@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/XperienceCommunity.Reporting/XperienceCommunity.Reporting.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XperienceCommunity.Reporting.Tests/XperienceCommunity.Reporting.Tests.csproj" />
+  </Folder>
+</Solution>

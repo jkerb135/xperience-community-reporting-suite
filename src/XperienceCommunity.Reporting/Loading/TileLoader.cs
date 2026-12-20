@@ -1,0 +1,244 @@
+using System.Text.Json;
+
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Reporting.Registration;
+
+namespace XperienceCommunity.Reporting.Loading;
+
+/// <summary>Loads one dashboard tile for the dashboard page: checks the request, then serves the widget's result from the cache or the widget.</summary>
+/// <param name="tiles">Reads the stored tile.</param>
+/// <param name="registry">The registered widgets.</param>
+/// <param name="services">The request's scope; creates widgets and filters.</param>
+/// <param name="cache">Holds results between loads.</param>
+/// <param name="timeProvider">Gives today's UTC date.</param>
+/// <param name="options">The tile timeout and the longest range.</param>
+/// <param name="logger">Receives failures, naming only the widget identifier and the tile ID.</param>
+internal sealed partial class TileLoader(
+    ITileStore tiles,
+    ReportRegistry registry,
+    IServiceProvider services,
+    IMemoryCache cache,
+    TimeProvider timeProvider,
+    IOptions<ReportingOptions> options,
+    ILogger<TileLoader> logger)
+{
+    /// <summary>Reads tile settings: field names in any case, unknown fields ignored, missing fields left at their defaults.</summary>
+    private static readonly JsonSerializerOptions PropertiesJson = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// Loads a tile: refuses a tile of another dashboard, an unregistered widget, a user without the widget's permission, an invalid
+    /// range or filter value and unreadable settings, in that order; then serves the cached result or runs the widget under the tile
+    /// timeout, and caches a result within its shape's limits. A failure, timeout or over-limit result is logged and becomes an error tile.
+    /// </summary>
+    /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
+    /// <param name="tileId">The tile's ID, from the client.</param>
+    /// <param name="from">First day of the range, UTC, from the client.</param>
+    /// <param name="to">Last day of the range, UTC, from the client.</param>
+    /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the widget didn't declare are ignored.</param>
+    /// <param name="hasPermission">Tells whether the current user has a permission of the reports application.</param>
+    /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
+    /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
+    /// <returns>What the tile shows.</returns>
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
+        Func<string, Task<bool>> hasPermission, bool canUpdate, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filterValues);
+        ArgumentNullException.ThrowIfNull(hasPermission);
+
+        // A tile of another dashboard is refused like a missing one, so the URL can't be used to probe tile IDs.
+        var tile = await tiles.Find(tileId, cancellationToken);
+        if (tile is null || tile.DashboardId != dashboardId)
+        {
+            return TileOutcome.NotFound;
+        }
+
+        if (registry.FindWidget(tile.WidgetIdentifier) is not { } widget)
+        {
+            // Only users who can edit the dashboard need the identifier, to find and remove the tile.
+            return TileOutcome.WidgetUnavailable(canUpdate ? tile.WidgetIdentifier : null);
+        }
+
+        // Checked on every load and before the cache, because cached results are shared by every user.
+        if (!await hasPermission(widget.Permission))
+        {
+            return TileOutcome.NoPermission;
+        }
+
+        if (FindRangeProblem(from, to) is { } rangeProblem)
+        {
+            return TileOutcome.InvalidRequest(rangeProblem);
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(options.Value.TileTimeout);
+        try
+        {
+            if (await SelectFilters(widget, filterValues, timeout.Token) is not { } selected)
+            {
+                return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
+            }
+
+            object? properties = null;
+            if (widget.PropertiesType is { } propertiesType && !TryReadProperties(tile.Properties, propertiesType, out properties))
+            {
+                return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
+            }
+
+            // Not keyed by user: the permission check above already ran for this user.
+            var key = new TileCacheKey(
+                widget.Identifier,
+                widget.PropertiesType is null ? string.Empty : tile.Properties ?? string.Empty,
+                from,
+                to,
+                JsonSerializer.Serialize(widget.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))));
+            if (widget.CacheMinutes > 0 && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
+            {
+                return TileOutcome.Loaded(cached);
+            }
+
+            var instance = (ReportWidget)services.GetRequiredService(widget.WidgetType);
+
+            // WaitAsync stops waiting at the timeout even when the widget ignores its token.
+            var result = await instance.LoadWithProperties(new ReportContext(from, to, selected), properties, timeout.Token).WaitAsync(timeout.Token);
+            var problem = result is null ? "The widget returned no result." : result.FindLimitProblem(to.DayNumber - from.DayNumber + 1);
+            if (problem is not null)
+            {
+                ResultRefused(logger, widget.Identifier, tileId, problem);
+                return TileOutcome.Error;
+            }
+
+            if (widget.CacheMinutes > 0)
+            {
+                cache.Set(key, result, TimeSpan.FromMinutes(widget.CacheMinutes));
+            }
+
+            return TileOutcome.Loaded(result!);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            TimedOut(logger, widget.Identifier, tileId, options.Value.TileTimeout);
+            return TileOutcome.Error;
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            LoadFailed(logger, exception, widget.Identifier, tileId);
+            return TileOutcome.Error;
+        }
+    }
+
+    /// <summary>Checks a requested range: in order, not after today (UTC), at most the longest range, with a previous period the calendar can hold.</summary>
+    /// <param name="from">First day of the range.</param>
+    /// <param name="to">Last day of the range.</param>
+    /// <returns>Why the range is refused, or null when it is valid.</returns>
+    private string? FindRangeProblem(DateOnly from, DateOnly to)
+    {
+        if (from > to)
+        {
+            return "The range starts after it ends.";
+        }
+
+        if (to > DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime))
+        {
+            return "The range ends after today.";
+        }
+
+        var days = to.DayNumber - from.DayNumber + 1;
+        if (days > options.Value.MaxRangeDays)
+        {
+            return $"The range is longer than {options.Value.MaxRangeDays} days.";
+        }
+
+        // The previous period is as long as the range and ends the day before it, so it must fit after the first calendar day.
+        return from.DayNumber < days ? "The range starts too early to compare it with a previous period." : null;
+    }
+
+    /// <summary>Picks the values of the filters the widget declared, and checks each against the filter's options.</summary>
+    /// <param name="widget">The widget.</param>
+    /// <param name="filterValues">The client's values by filter identifier.</param>
+    /// <param name="cancellationToken">Cancels reading the options.</param>
+    /// <returns>The selected values by filter identifier, without filters left at "All"; null when a value is not one of its filter's options.</returns>
+    private async Task<Dictionary<string, string>?> SelectFilters(ReportWidgetRegistration widget, IReadOnlyDictionary<string, string?> filterValues,
+        CancellationToken cancellationToken)
+    {
+        var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var filter in widget.Filters)
+        {
+            // No value, or an empty one, is the filter's "All" choice.
+            if (!filterValues.TryGetValue(filter.Identifier, out var value) || string.IsNullOrEmpty(value))
+            {
+                continue;
+            }
+
+            var options = await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(cancellationToken);
+            if (!options.Any(option => string.Equals(option.Value, value, StringComparison.Ordinal)))
+            {
+                return null;
+            }
+
+            selected[filter.Identifier] = value;
+        }
+
+        return selected;
+    }
+
+    /// <summary>Reads a tile's settings JSON into the widget's settings type.</summary>
+    /// <param name="json">The stored JSON; null or blank for a tile never configured.</param>
+    /// <param name="propertiesType">The widget's settings type.</param>
+    /// <param name="properties">The settings, or null for the defaults.</param>
+    /// <returns>False when the JSON can't be read into the type.</returns>
+    private static bool TryReadProperties(string? json, Type propertiesType, out object? properties)
+    {
+        properties = null;
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return true;
+        }
+
+        try
+        {
+            properties = JsonSerializer.Deserialize(json, propertiesType, PropertiesJson);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Logs a widget that threw.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="exception">What the widget threw.</param>
+    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    [LoggerMessage(EventId = 10, EventName = "LOAD_FAILED", Level = LogLevel.Error, Message = "Report widget {WidgetIdentifier} failed to load tile {TileId}.")]
+    private static partial void LoadFailed(ILogger logger, Exception exception, string widgetIdentifier, int tileId);
+
+    /// <summary>Logs a widget that outlasted the tile timeout.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="timeout">The tile timeout.</param>
+    [LoggerMessage(EventId = 11, EventName = "LOAD_TIMED_OUT", Level = LogLevel.Warning, Message = "Report widget {WidgetIdentifier} didn't load tile {TileId} within {Timeout}.")]
+    private static partial void TimedOut(ILogger logger, string widgetIdentifier, int tileId, TimeSpan timeout);
+
+    /// <summary>Logs a result refused for its shape's limits.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="problem">The limit broken; names no data values.</param>
+    [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report widget {WidgetIdentifier} returned a result for tile {TileId} that was refused: {Problem}")]
+    private static partial void ResultRefused(ILogger logger, string widgetIdentifier, int tileId, string problem);
+
+    /// <summary>Identifies a cached result: the same widget, settings, range and declared filter values give the same result for every user.</summary>
+    /// <param name="Widget">The widget identifier.</param>
+    /// <param name="Properties">The settings JSON as stored; empty for a widget without settings.</param>
+    /// <param name="From">First day of the range.</param>
+    /// <param name="To">Last day of the range.</param>
+    /// <param name="Filters">The declared filters' values as a JSON array in declaration order, null for "All".</param>
+    private sealed record TileCacheKey(string Widget, string Properties, DateOnly From, DateOnly To, string Filters);
+}

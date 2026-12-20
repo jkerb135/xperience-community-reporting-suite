@@ -1,0 +1,191 @@
+using System.Data;
+using System.Globalization;
+
+using CMS.DataEngine;
+using CMS.FormEngine;
+using CMS.Modules;
+
+using Microsoft.Data.SqlClient;
+
+namespace XperienceCommunity.Reporting.Data;
+
+/// <summary>Creates or extends the module, the dashboard and tile classes, and their indexes. Safe on every start, and on every instance at once.</summary>
+/// <param name="resources">Reads and writes the module row.</param>
+internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resources)
+{
+    /// <summary>Code name of the module (resource).</summary>
+    internal const string ResourceName = "XperienceCommunity.Reporting";
+
+    /// <summary>Name of the index that keeps dashboard code names unique.</summary>
+    internal const string DashboardNameIndexName = "UX_XperienceReporting_Dashboard_DashboardName";
+
+    /// <summary>Name of the index behind reading a dashboard's tiles.</summary>
+    internal const string TileDashboardIndexName = "IX_XperienceReporting_Tile_TileDashboardID";
+
+    private const string LockResource = "XperienceReporting.Install";
+    private const int LockTimeoutMs = 120_000;
+
+    /// <summary>
+    /// Installs under a farm-wide SQL application lock. Add-only: creates what is missing, and never drops or retypes a column.
+    /// Writes the module and class rows, and creates the tables and their indexes.
+    /// </summary>
+    /// <exception cref="TimeoutException">Another instance held the lock for too long.</exception>
+    /// <exception cref="SqlException">The database rejected the index or the lock.</exception>
+    public void Install()
+    {
+        using var connection = new SqlConnection(ConnectionHelper.ConnectionString);
+        connection.Open();
+
+        // A transaction-owned lock is released with the transaction, even when the connection returns to the pool.
+        using var transaction = connection.BeginTransaction();
+        AcquireLock(connection, transaction);
+
+        var resource = EnsureResource();
+        EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
+        EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
+
+        // No-op when the index exists. The bool in each tuple means ascending.
+        new TableManager(null).CreateIndex(
+            DashboardNameIndexName,
+            TableName(DashboardInfo.CLASS_NAME),
+            true,
+            [(nameof(DashboardInfo.DashboardName), true)]);
+        new TableManager(null).CreateIndex(
+            TileDashboardIndexName,
+            TableName(TileInfo.CLASS_NAME),
+            false,
+            [(nameof(TileInfo.TileDashboardID), true)]);
+
+        // Last, because CREATE INDEX holds a schema lock on the table until this commit.
+        transaction.Commit();
+    }
+
+    /// <summary>Gives the table of a class.</summary>
+    /// <param name="className">The class's code name.</param>
+    /// <returns>The table name.</returns>
+    internal static string TableName(string className) => className.Replace('.', '_');
+
+    /// <summary>Declares the dashboard table.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo DashboardForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(DashboardInfo.DashboardID));
+        Add(form, nameof(DashboardInfo.DashboardGUID), FieldDataType.Guid);
+        Add(form, nameof(DashboardInfo.DashboardName), FieldDataType.Text, DashboardInfo.NameMaxLength);
+        Add(form, nameof(DashboardInfo.DashboardDisplayName), FieldDataType.Text, DashboardInfo.DisplayNameMaxLength);
+        Add(form, nameof(DashboardInfo.DashboardDefaultRangeDays), FieldDataType.Integer, defaultValue: DashboardInfo.DefaultRangeDays.ToString(CultureInfo.InvariantCulture));
+        Add(form, nameof(DashboardInfo.DashboardLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declares the tile table.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo TileForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(TileInfo.TileID));
+        Add(form, nameof(TileInfo.TileGUID), FieldDataType.Guid);
+        Add(form, nameof(TileInfo.TileDashboardID), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileWidgetIdentifier), FieldDataType.Text, TileInfo.WidgetIdentifierMaxLength);
+        Add(form, nameof(TileInfo.TileTitle), FieldDataType.Text, TileInfo.TitleMaxLength);
+        Add(form, nameof(TileInfo.TileX), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileY), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileWidth), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileHeight), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileProperties), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TileInfo.TileLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Takes the exclusive install lock for the length of the transaction.</summary>
+    /// <param name="connection">The connection that owns the lock.</param>
+    /// <param name="transaction">The transaction that owns the lock.</param>
+    /// <exception cref="TimeoutException">The lock was not granted in time.</exception>
+    private static void AcquireLock(SqlConnection connection, SqlTransaction transaction)
+    {
+        using var command = new SqlCommand("sp_getapplock", connection, transaction)
+        {
+            CommandType = CommandType.StoredProcedure,
+            CommandTimeout = (LockTimeoutMs / 1000) + 30,
+        };
+        command.Parameters.AddWithValue("@Resource", LockResource);
+        command.Parameters.AddWithValue("@LockMode", "Exclusive");
+        command.Parameters.AddWithValue("@LockOwner", "Transaction");
+        command.Parameters.AddWithValue("@LockTimeout", LockTimeoutMs);
+        var result = command.Parameters.Add("@Result", SqlDbType.Int);
+        result.Direction = ParameterDirection.ReturnValue;
+        command.ExecuteNonQuery();
+
+        if ((int)result.Value < 0)
+        {
+            throw new TimeoutException($"sp_getapplock '{LockResource}' returned {result.Value}.");
+        }
+    }
+
+    /// <summary>Creates the module row when missing, and corrects it when it differs.</summary>
+    /// <returns>The module row.</returns>
+    private ResourceInfo EnsureResource()
+    {
+        var resource = resources.Get().WhereEquals(nameof(ResourceInfo.ResourceName), ResourceName).FirstOrDefault() ?? new ResourceInfo();
+        resource.ResourceName = ResourceName;
+        resource.ResourceDisplayName = "Report dashboards";
+        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards and their tiles).";
+        resource.ResourceIsInDevelopment = false;
+        if (resource.HasChanged)
+        {
+            resources.Set(resource);
+        }
+
+        return resource;
+    }
+
+    /// <summary>Creates a class and its table when missing, otherwise adds any declared columns it lacks. Writes nothing when nothing differs.</summary>
+    /// <param name="resource">The module the class belongs to.</param>
+    /// <param name="typeInfo">The class's type information.</param>
+    /// <param name="displayName">The class's display name.</param>
+    /// <param name="declared">The columns this build expects.</param>
+    private static void EnsureClass(ResourceInfo resource, ObjectTypeInfo typeInfo, string displayName, FormInfo declared)
+    {
+        var dataClass = DataClassInfoProvider.GetDataClassInfo(typeInfo.ObjectClassName);
+        var form = declared;
+        if (dataClass is null)
+        {
+            dataClass = DataClassInfo.New(typeInfo.ObjectType);
+        }
+        else
+        {
+            // Add-only: installed columns and their data are never dropped or retyped here.
+            form = new FormInfo(dataClass.ClassFormDefinition);
+            form.CombineWithForm(declared, new CombineWithFormSettings());
+        }
+
+        dataClass.ClassName = typeInfo.ObjectClassName;
+        dataClass.ClassTableName = TableName(typeInfo.ObjectClassName);
+        dataClass.ClassDisplayName = displayName;
+        dataClass.ClassType = ClassType.OTHER;
+        dataClass.ClassResourceID = resource.ResourceID;
+        dataClass.ClassFormDefinition = form.GetXmlDefinition();
+        if (dataClass.HasChanged)
+        {
+            DataClassInfoProvider.SetDataClassInfo(dataClass);
+        }
+    }
+
+    /// <summary>Adds one column to a form definition.</summary>
+    /// <param name="form">The form definition.</param>
+    /// <param name="name">The column name.</param>
+    /// <param name="dataType">The <see cref="FieldDataType"/> value.</param>
+    /// <param name="size">The length of a text column.</param>
+    /// <param name="allowEmpty">Whether the column allows NULL.</param>
+    /// <param name="defaultValue">The column's default value; null for none.</param>
+    private static void Add(FormInfo form, string name, string dataType, int size = 0, bool allowEmpty = false, string? defaultValue = null) =>
+        form.AddFormItem(new FormFieldInfo
+        {
+            Name = name,
+            DataType = dataType,
+            Size = size,
+            AllowEmpty = allowEmpty,
+            DefaultValue = defaultValue,
+            Visible = true,
+            Enabled = true,
+        }, -1);
+}

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Preview. This is a prerelease and may incorporate breaking changes upon release based on feedback received. Report dashboards for the Xperience by Kentico admin: developers register report widgets and filters with assembly attributes, and admin users arrange them on drag-and-drop dashboards.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Kentico.Xperience.Admin" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="CMS.AssemblyDiscoverableAttribute" />
+    <InternalsVisibleTo Include="XperienceCommunity.Reporting.Tests" />
+  </ItemGroup>
+</Project>

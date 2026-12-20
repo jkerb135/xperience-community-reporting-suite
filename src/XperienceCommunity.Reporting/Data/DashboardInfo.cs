@@ -1,0 +1,120 @@
+using System.Data;
+
+using CMS;
+using CMS.DataEngine;
+
+using XperienceCommunity.Reporting.Data;
+
+[assembly: RegisterObjectType(typeof(DashboardInfo), DashboardInfo.OBJECT_TYPE)]
+
+namespace XperienceCommunity.Reporting.Data;
+
+/// <summary>
+/// A report dashboard shared by every admin user who can see the reports application. Its tiles are child objects
+/// (<see cref="TileInfo"/>) and are deleted with it.
+/// </summary>
+public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<DashboardInfo>>, IInfoWithId
+{
+    /// <summary>Object type identifier.</summary>
+    public const string OBJECT_TYPE = "xperiencereporting.dashboard";
+
+    /// <summary>Code name of the module class; its table name is this with the dot replaced by an underscore.</summary>
+    public const string CLASS_NAME = "XperienceReporting.Dashboard";
+
+    /// <summary>Length of the code name column.</summary>
+    public const int NameMaxLength = 200;
+
+    /// <summary>Length of the display name column.</summary>
+    public const int DisplayNameMaxLength = 200;
+
+    /// <summary>Date range, in days, a dashboard opens with unless it was set otherwise.</summary>
+    public const int DefaultRangeDays = 30;
+
+    /// <summary>Type information. Serialized by continuous integration with its tiles, because dashboards are configuration that moves between environments.</summary>
+    public static readonly ObjectTypeInfo TYPEINFO = new(
+        typeof(IInfoProvider<DashboardInfo>),
+        OBJECT_TYPE,
+        CLASS_NAME,
+        nameof(DashboardID),
+        nameof(DashboardLastModified),
+        nameof(DashboardGUID),
+        nameof(DashboardName),
+        nameof(DashboardDisplayName),
+        null,
+        null,
+        null)
+    {
+        ContinuousIntegrationSettings = { Enabled = true },
+        LogEvents = true,
+        TouchCacheDependencies = true,
+        SupportsInvalidation = true,
+        SupportsCloning = false,
+    };
+
+    /// <summary>Creates an empty dashboard.</summary>
+    public DashboardInfo()
+        : base(TYPEINFO)
+    {
+    }
+
+    /// <summary>Creates a dashboard from a data row.</summary>
+    /// <param name="dr">The row holding the dashboard's columns.</param>
+    public DashboardInfo(DataRow dr)
+        : base(TYPEINFO, dr)
+    {
+    }
+
+    /// <summary>Gets or sets the primary key.</summary>
+    [DatabaseField]
+    public virtual int DashboardID
+    {
+        get => GetIntegerValue(nameof(DashboardID), 0);
+        set => SetValue(nameof(DashboardID), value);
+    }
+
+    /// <summary>Gets or sets the GUID that identifies the dashboard across environments.</summary>
+    [DatabaseField]
+    public virtual Guid DashboardGUID
+    {
+        get => GetGuidValue(nameof(DashboardGUID), Guid.Empty);
+        set => SetValue(nameof(DashboardGUID), value);
+    }
+
+    /// <summary>Gets or sets the unique code name (at most <see cref="NameMaxLength"/> characters).</summary>
+    [DatabaseField]
+    public virtual string DashboardName
+    {
+        get => GetStringValue(nameof(DashboardName), string.Empty);
+        set => SetValue(nameof(DashboardName), value);
+    }
+
+    /// <summary>Gets or sets the name shown to admin users (at most <see cref="DisplayNameMaxLength"/> characters).</summary>
+    [DatabaseField]
+    public virtual string DashboardDisplayName
+    {
+        get => GetStringValue(nameof(DashboardDisplayName), string.Empty);
+        set => SetValue(nameof(DashboardDisplayName), value);
+    }
+
+    /// <summary>Gets or sets the date range, in days, the dashboard opens with: 7, 30 or 90; <see cref="DefaultRangeDays"/> when not set.</summary>
+    [DatabaseField]
+    public virtual int DashboardDefaultRangeDays
+    {
+        get => GetIntegerValue(nameof(DashboardDefaultRangeDays), DefaultRangeDays);
+        set => SetValue(nameof(DashboardDefaultRangeDays), value);
+    }
+
+    /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>
+    [DatabaseField]
+    public virtual DateTime DashboardLastModified
+    {
+        get => GetDateTimeValue(nameof(DashboardLastModified), DateTime.MinValue);
+        set => SetValue(nameof(DashboardLastModified), value);
+    }
+
+    /// <summary>Deletes through the provider, which raises the object events and deletes the dashboard's tiles.</summary>
+    protected override void DeleteObject() => Provider.Delete(this);
+
+    /// <summary>Saves through the provider, which fills the GUID and the last modified time when they are empty and raises the object events.</summary>
+    protected override void SetObject() => Provider.Set(this);
+}

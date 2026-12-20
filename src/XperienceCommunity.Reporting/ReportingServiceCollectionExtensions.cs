@@ -1,0 +1,66 @@
+using CMS.Core;
+
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+using XperienceCommunity.Reporting;
+using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+/// <summary>Registers report dashboards.</summary>
+public static class ReportingServiceCollectionExtensions
+{
+    /// <summary>
+    /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportWidgetAttribute{TWidget}"/> and
+    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies now, registers the widget and filter types scoped,
+    /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Sets the options; null keeps the defaults.</param>
+    /// <returns>The same collection, for chaining.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="services"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">When this method was already called, or a registration is invalid (the message lists every problem).</exception>
+    public static IServiceCollection AddXperienceReporting(this IServiceCollection services, Action<ReportingOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        // A second call would register every widget twice and bind the options twice.
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(ReportRegistry)))
+        {
+            throw new InvalidOperationException("AddXperienceReporting was called twice. Call it once.");
+        }
+
+        var options = services.AddOptions<ReportingOptions>();
+        if (configure is not null)
+        {
+            options.Configure(configure);
+        }
+
+        options.ValidateDataAnnotations().ValidateOnStart();
+
+        // Read here rather than on first use, so an invalid registration stops the host at startup. The library's own assembly is
+        // added in case the host's discovery doesn't probe it.
+        var registry = new ReportRegistry(AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(ReportRegistry).Assembly));
+        services.AddSingleton(registry);
+        foreach (var widget in registry.Widgets)
+        {
+            services.AddScoped(widget.WidgetType);
+        }
+
+        foreach (var filter in registry.Filters)
+        {
+            services.AddScoped(filter.FilterType);
+        }
+
+        services.AddMemoryCache();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<TileLayoutRules>();
+        services.AddScoped<ITileStore, TileStore>();
+        services.AddScoped<TileLoader>();
+        services.AddSingleton<ReportingModuleInstaller>();
+        return services;
+    }
+}

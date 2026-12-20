@@ -1,0 +1,93 @@
+using XperienceCommunity.Reporting.Registration;
+
+namespace XperienceCommunity.Reporting.Layout;
+
+/// <summary>Decides which dashboard layouts the server stores, and where a new tile goes. Pure: reads only the widget registrations.</summary>
+/// <param name="registry">Supplies each widget's minimum tile size.</param>
+internal sealed class TileLayoutRules(ReportRegistry registry)
+{
+    /// <summary>Columns of the dashboard grid.</summary>
+    internal const int Columns = 12;
+
+    /// <summary>Most rows one tile may span.</summary>
+    internal const int MaxHeight = 24;
+
+    /// <summary>Checks a complete layout for one dashboard. Any problem refuses the whole layout.</summary>
+    /// <param name="layout">A placement for every tile of the dashboard, as the client sent it.</param>
+    /// <param name="dashboardTiles">The dashboard's stored tiles: tile ID to widget identifier.</param>
+    /// <returns>A description of the first problem; null when the layout can be stored.</returns>
+    public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(dashboardTiles);
+
+        // A save replaces the whole layout, so it must place every tile of this dashboard exactly once and nothing else.
+        if (layout.Count != dashboardTiles.Count
+            || layout.Select(tile => tile.TileId).Distinct().Count() != layout.Count
+            || layout.Any(tile => !dashboardTiles.ContainsKey(tile.TileId)))
+        {
+            return "The layout must place every tile of this dashboard exactly once, and no other tile.";
+        }
+
+        foreach (var tile in layout)
+        {
+            if (tile.X < 0 || tile.Y < 0 || tile.Width < 1 || tile.Height < 1 || tile.X + (long)tile.Width > Columns || tile.Height > MaxHeight)
+            {
+                return $"Tile {tile.TileId} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
+            }
+
+            // A tile whose widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
+            if (registry.FindWidget(dashboardTiles[tile.TileId]) is { } widget && (tile.Width < widget.MinWidth || tile.Height < widget.MinHeight))
+            {
+                return $"Tile {tile.TileId} is smaller than its widget's minimum of {widget.MinWidth} × {widget.MinHeight}.";
+            }
+        }
+
+        for (var first = 0; first < layout.Count; first++)
+        {
+            for (var second = first + 1; second < layout.Count; second++)
+            {
+                if (Overlaps(layout[first], layout[second]))
+                {
+                    return $"Tiles {layout[first].TileId} and {layout[second].TileId} overlap.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds where a new tile goes: the first free spot that fits it, scanning rows top-down, then columns left to right, gaps included.</summary>
+    /// <param name="existing">The dashboard's current tiles.</param>
+    /// <param name="width">The new tile's width in columns, 1 to 12.</param>
+    /// <param name="height">The new tile's height in rows, at least 1.</param>
+    /// <returns>The column and row of the new tile's top-left corner.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When the size can't fit the grid.</exception>
+    public static (int X, int Y) Place(IReadOnlyCollection<TilePlacement> existing, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(existing);
+        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(width, Columns);
+        ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
+
+        // Ends at the latest on the row below the lowest tile, which is free across the whole grid.
+        for (var y = 0; ; y++)
+        {
+            for (var x = 0; x + width <= Columns; x++)
+            {
+                var candidate = new TilePlacement(0, x, y, width, height);
+                if (!existing.Any(tile => Overlaps(tile, candidate)))
+                {
+                    return (x, y);
+                }
+            }
+        }
+    }
+
+    /// <summary>Tells whether two tiles share at least one grid cell; touching edges don't.</summary>
+    /// <param name="a">One tile.</param>
+    /// <param name="b">The other tile.</param>
+    /// <returns>True when they overlap.</returns>
+    private static bool Overlaps(TilePlacement a, TilePlacement b) =>
+        a.X < (long)b.X + b.Width && b.X < (long)a.X + a.Width && a.Y < (long)b.Y + b.Height && b.Y < (long)a.Y + a.Height;
+}

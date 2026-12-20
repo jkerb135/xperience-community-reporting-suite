@@ -1,0 +1,226 @@
+using System.Diagnostics;
+
+using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Reporting.Loading;
+
+namespace XperienceCommunity.Reporting.Tests;
+
+/// <summary>Loading one tile: the order of the checks, the cache, the timeout, result limits and what reaches the widget and the log.</summary>
+public class TileLoaderTests
+{
+    private static DateOnly Day(string value) => DateOnly.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+
+    [Fact]
+    public async Task A_user_without_the_widget_permission_gets_no_data_even_when_the_result_is_cached()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        Assert.Equal(TileState.Loaded, (await harness.Load()).State);
+
+        var outcome = await harness.Load(permitted: false);
+
+        Assert.Equal(TileState.NoPermission, outcome.State);
+        Assert.Null(outcome.Result);
+        Assert.Equal(1, harness.Probe.Calls);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(null)]
+    public async Task A_tile_of_another_dashboard_or_no_tile_is_not_found(int? storedOnDashboard)
+    {
+        using var harness = new LoaderHarness();
+        if (storedOnDashboard is { } dashboardId)
+        {
+            harness.Tiles.Add(1, dashboardId);
+        }
+
+        var outcome = await harness.Load(tileId: 1, dashboardId: 1);
+
+        Assert.Equal(TileState.NotFound, outcome.State);
+        Assert.Equal(0, harness.Probe.Calls);
+    }
+
+    [Theory]
+    [InlineData("2026-06-10", "2026-06-09", false)]
+    [InlineData("2026-06-15", "2026-06-15", true)]
+    [InlineData("2026-06-14", "2026-06-16", false)]
+    [InlineData("2025-06-15", "2026-06-15", true)]
+    [InlineData("2025-06-14", "2026-06-15", false)]
+    public async Task Only_ranges_in_order_ending_by_today_and_within_the_longest_range_load(string from, string to, bool loads)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(from: Day(from), to: Day(to));
+
+        Assert.Equal(loads ? TileState.Loaded : TileState.InvalidRequest, outcome.State);
+        Assert.Equal(loads ? 1 : 0, harness.Probe.Calls);
+    }
+
+    [Fact]
+    public async Task A_filter_value_that_is_not_an_option_is_refused()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "web' OR 1=1" });
+
+        Assert.Equal(TileState.InvalidRequest, outcome.State);
+        Assert.Equal(0, harness.Probe.Calls);
+    }
+
+    [Fact]
+    public async Task Only_declared_filters_reach_the_widget()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "anything" });
+
+        Assert.Equal(TileState.Loaded, outcome.State);
+        Assert.Equal(new Dictionary<string, string> { ["Tests.Channel"] = "web" }, harness.Probe.LastContext!.Filters);
+    }
+
+    [Theory]
+    [InlineData("""{"name":"Custom","renamedAway":true}""", true, "Loaded", "Custom", 7)]
+    [InlineData("""{"count":3}""", true, "Loaded", "default", 3)]
+    [InlineData("""{"name":""", true, "NeedsConfiguration", null, 0)]
+    [InlineData("""{"name":""", false, "Error", null, 0)]
+    public async Task Settings_ignore_unknown_fields_keep_defaults_and_unreadable_ones_ask_for_configuration(string json, bool canUpdate, string state,
+        string? name, int count)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, properties: json);
+
+        var outcome = await harness.Load(canUpdate: canUpdate);
+
+        Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
+        if (outcome.State == TileState.Loaded)
+        {
+            Assert.Equal(name, harness.Probe.LastProperties!.Name);
+            Assert.Equal(count, harness.Probe.LastProperties.Count);
+        }
+    }
+
+    [Theory]
+    [InlineData("2026-06-01", "2026-06-07", "2026-05-25", "2026-05-31")]
+    [InlineData("2026-03-01", "2026-03-01", "2026-02-28", "2026-02-28")]
+    [InlineData("2026-03-01", "2026-03-31", "2026-01-29", "2026-02-28")]
+    public async Task The_previous_period_is_as_long_as_the_range_and_ends_the_day_before_it(string from, string to, string previousFrom, string previousTo)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        await harness.Load(from: Day(from), to: Day(to));
+
+        Assert.Equal(Day(previousFrom), harness.Probe.LastContext!.PreviousFrom);
+        Assert.Equal(Day(previousTo), harness.Probe.LastContext.PreviousTo);
+    }
+
+    [Theory]
+    [InlineData("6 series", true)]
+    [InlineData("7 series", false)]
+    [InlineData("more points than days", false)]
+    [InlineData("50 breakdown rows", true)]
+    [InlineData("51 breakdown rows", false)]
+    [InlineData("10 columns", true)]
+    [InlineData("11 columns", false)]
+    [InlineData("500 table rows", true)]
+    [InlineData("501 table rows", false)]
+    public async Task A_result_over_its_shape_limits_is_an_error_not_truncated(string shape, bool loads)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        var week = Enumerable.Range(0, 7).Select(day => new ReportPoint(LoaderHarness.Today.AddDays(-day), day)).ToList();
+        ReportResult result = shape switch
+        {
+            "6 series" => new SeriesResult(Enumerable.Range(0, 6).Select(index => new ReportSeries($"S{index}", week)).ToList(), ReportFormat.Number),
+            "7 series" => new SeriesResult(Enumerable.Range(0, 7).Select(index => new ReportSeries($"S{index}", week)).ToList(), ReportFormat.Number),
+            "more points than days" => new SeriesResult([new ReportSeries("S", [.. week, new ReportPoint(LoaderHarness.Today.AddDays(-7), 1)])], ReportFormat.Number),
+            "50 breakdown rows" => Breakdown(50),
+            "51 breakdown rows" => Breakdown(51),
+            "10 columns" => Table(10, 1),
+            "11 columns" => Table(11, 1),
+            "500 table rows" => Table(1, 500),
+            "501 table rows" => Table(1, 501),
+            _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+        };
+        harness.Probe.Behavior = _ => Task.FromResult(result);
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(loads ? TileState.Loaded : TileState.Error, outcome.State);
+        Assert.Equal(loads ? result : null, outcome.Result);
+
+        static BreakdownResult Breakdown(int rows) =>
+            new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number);
+
+        static TableResult Table(int columns, int rows) => new(
+            Enumerable.Range(0, columns).Select(index => new ReportTableColumn($"C{index}", ReportFormat.Number)).ToList(),
+            Enumerable.Range(0, rows).Select(row => (IReadOnlyList<object?>)Enumerable.Range(0, columns).Select(column => (object?)column).ToList()).ToList());
+    }
+
+    [Fact]
+    public async Task A_load_that_outlasts_the_timeout_becomes_an_error_tile()
+    {
+        using var harness = new LoaderHarness(options => options.TileTimeout = TimeSpan.FromSeconds(1));
+        harness.Tiles.Add(1);
+
+        // Never completes and ignores its token.
+        harness.Probe.Behavior = _ => new TaskCompletionSource<ReportResult>().Task;
+        var stopwatch = Stopwatch.StartNew();
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(TileState.Error, outcome.State);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"The load took {stopwatch.Elapsed}.");
+        Assert.Contains(harness.Logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Tests.Probe", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_failed_load_is_logged_with_the_widget_and_tile_only()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(41, properties: """{"name":"secret-property-value"}""");
+        var failure = new InvalidOperationException("boom");
+        harness.Probe.Behavior = _ => throw failure;
+
+        var outcome = await harness.Load(tileId: 41, filters: new() { ["Tests.Channel"] = "secret-channel" });
+
+        Assert.Equal(TileState.Error, outcome.State);
+        var entry = Assert.Single(harness.Logger.Entries);
+        Assert.Same(failure, entry.Exception);
+        Assert.Contains("Tests.Probe", entry.Message, StringComparison.Ordinal);
+        Assert.Contains("41", entry.Message, StringComparison.Ordinal);
+        var logged = string.Join("|", entry.State.Select(pair => $"{pair.Key}={pair.Value}").Append(entry.Message));
+        Assert.DoesNotContain("secret", logged, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("nothing", 1)]
+    [InlineData("properties", 2)]
+    [InlineData("range", 2)]
+    [InlineData("declared filter", 2)]
+    [InlineData("undeclared filter", 1)]
+    public async Task The_cache_misses_on_settings_range_or_declared_filters_only(string changed, int loads)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, properties: """{"name":"a"}""");
+        harness.Tiles.Add(2, properties: """{"name":"b"}""");
+        await harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" });
+
+        await (changed switch
+        {
+            "nothing" => harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
+            "properties" => harness.Load(tileId: 2, filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
+            "range" => harness.Load(from: LoaderHarness.Today.AddDays(-7), filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
+            "declared filter" => harness.Load(filters: new() { ["Tests.Channel"] = "shop", ["Tests.Region"] = "eu" }),
+            "undeclared filter" => harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "us" }),
+            _ => throw new ArgumentOutOfRangeException(nameof(changed)),
+        });
+
+        Assert.Equal(loads, harness.Probe.Calls);
+    }
+}
