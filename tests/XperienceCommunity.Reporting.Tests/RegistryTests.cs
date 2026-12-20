@@ -36,6 +36,11 @@ public class RegistryTests
             named.Select(argument => argument.Value).ToArray());
     }
 
+    /// <summary>Builds a data source registration.</summary>
+    private static CustomAttributeBuilder Source<TSource>(string identifier)
+        where TSource : ReportDataSource =>
+        new(typeof(RegisterReportDataSourceAttribute<TSource>).GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"]);
+
     /// <summary>Builds a filter registration.</summary>
     private static CustomAttributeBuilder Filter<TFilter>(string identifier)
         where TFilter : ReportFilter =>
@@ -44,12 +49,12 @@ public class RegistryTests
     [Fact]
     public void AddXperienceReporting_discovers_the_registrations_of_discoverable_assemblies()
     {
-        using var provider = new ServiceCollection().AddXperienceReporting().AddSingleton<WidgetProbe>().BuildServiceProvider();
+        using var provider = new ServiceCollection().AddXperienceReporting().AddSingleton<WidgetProbe>().AddSingleton<SourceProbe>().BuildServiceProvider();
         var registry = provider.GetRequiredService<ReportRegistry>();
 
-        var widget = registry.FindWidget("tests.probe");
+        var widget = registry.FindComponent("tests.probe");
         Assert.NotNull(widget);
-        Assert.Equal(typeof(ProbeProperties), widget.PropertiesType);
+        Assert.Equal(typeof(ProbeProperties), widget.SettingsType);
         Assert.Equal(["Tests.Channel"], widget.Filters.Select(filter => filter.Identifier));
         Assert.Contains(registry.Filters, filter => filter.Identifier == "Tests.Region");
 
@@ -64,7 +69,7 @@ public class RegistryTests
     {
         var registry = new ReportRegistry([Assembly(discoverable, Filter<ChannelFilter>("Dynamic.Channel"), Widget<ProbeWidget>("Dynamic.Probe"))]);
 
-        Assert.Equal(discoverable, registry.FindWidget("Dynamic.Probe") is not null);
+        Assert.Equal(discoverable, registry.FindComponent("Dynamic.Probe") is not null);
         Assert.Equal(discoverable, registry.Filters.Any(filter => filter.Identifier == "Dynamic.Channel"));
     }
 
@@ -107,9 +112,93 @@ public class RegistryTests
     public void Startup_failure_lists_every_problem_at_once()
     {
         var exception = Assert.Throws<InvalidOperationException>(() => new ReportRegistry(
-            [Assembly(true, Widget<ProbeWidget>("Acme One"), Widget<ProbeWidget>("Acme.Two", ("Filters", new[] { "Acme.Missing" })))]));
+            [Assembly(true, Widget<ProbeWidget>("Acme One"), Widget<ProbeWidget>("Acme.Two", ("Filters", new[] { "Acme.Missing" })), Source<NoMeasureSource>("Acme.Three"))]));
 
         Assert.Contains("Acme One", exception.Message, StringComparison.Ordinal);
         Assert.Contains("Acme.Missing", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Acme.Three", exception.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(typeof(TwoTimeDimensionsSource))]
+    [InlineData(typeof(NoMeasureSource))]
+    [InlineData(typeof(DuplicateFieldSource))]
+    [InlineData(typeof(TextMeasureSource))]
+    [InlineData(typeof(SqlWithoutFromSource))]
+    [InlineData(typeof(ThrowingSource))]
+    public void An_invalid_data_source_description_fails_startup_naming_the_source(Type source)
+    {
+        var registration = (CustomAttributeBuilder)typeof(RegistryTests).GetMethod(nameof(Source), BindingFlags.NonPublic | BindingFlags.Static)!
+            .MakeGenericMethod(source).Invoke(null, ["Acme.Source"])!;
+
+        var exception = Assert.Throws<InvalidOperationException>(() => new ReportRegistry([Assembly(true, registration)]));
+
+        Assert.Contains("Acme.Source", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_valid_data_source_is_described_once_at_startup()
+    {
+        var registry = new ReportRegistry([Assembly(true, Source<ProbeSource>("Acme.Source"))]);
+
+        var source = registry.FindComponent("Acme.Source");
+        Assert.NotNull(source);
+        Assert.Equal(["Day", "Country", "Channel", "Count", "Unique"], source.Schema!.Fields.Select(field => field.Identifier));
+    }
+}
+
+/// <summary>Declares two time dimensions.</summary>
+public sealed class TwoTimeDimensionsSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) =>
+        source.TimeDimension("Created", "Created").TimeDimension("Modified", "Modified").Measure("Count", "Count", ReportFormat.Number);
+}
+
+/// <summary>Declares no measure.</summary>
+public sealed class NoMeasureSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Dimension("Country", "Country");
+}
+
+/// <summary>Declares one identifier twice, in different case.</summary>
+public sealed class DuplicateFieldSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) =>
+        source.Dimension("Country", "Country").Measure("country", "Countries", ReportFormat.Number);
+}
+
+/// <summary>Declares a measure formatted as text.</summary>
+public sealed class TextMeasureSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Text);
+}
+
+/// <summary>Declares SQL fields without a table.</summary>
+public sealed class SqlWithoutFromSource : SqlReportDataSource<NoSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Measure("Count", "Count", "COUNT(*)", ReportFormat.Number);
+}
+
+/// <summary>Throws while describing itself.</summary>
+public sealed class ThrowingSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => throw new InvalidOperationException("broken description");
+}
+
+/// <summary>A data source that is never queried, for description tests.</summary>
+public abstract class InvalidSource : ReportDataSource
+{
+    /// <inheritdoc />
+    public override Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>Settings with no fields.</summary>
+public sealed class NoSettings : IReportSettings
+{
 }

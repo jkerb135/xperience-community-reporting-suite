@@ -10,7 +10,7 @@ using XperienceCommunity.Reporting.Data;
 namespace XperienceCommunity.Reporting.Data;
 
 /// <summary>
-/// One tile of a dashboard (<see cref="DashboardInfo"/>): a registered report widget with its settings, placed on the dashboard's
+/// One tile of a dashboard (<see cref="DashboardInfo"/>): a registered data source with a view, or a custom widget, with its settings, placed on the dashboard's
 /// 12-column grid by its left column, top row, width and height in grid cells.
 /// </summary>
 public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWithId
@@ -21,8 +21,8 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
     /// <summary>Code name of the module class; its table name is this with the dot replaced by an underscore.</summary>
     public const string CLASS_NAME = "XperienceReporting.Tile";
 
-    /// <summary>Length of the widget identifier column.</summary>
-    public const int WidgetIdentifierMaxLength = 200;
+    /// <summary>Length of the component identifier column.</summary>
+    public const int ComponentIdentifierMaxLength = 200;
 
     /// <summary>Length of the title column.</summary>
     public const int TitleMaxLength = 200;
@@ -85,12 +85,20 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
         set => SetValue(nameof(TileDashboardID), value);
     }
 
-    /// <summary>Gets or sets the identifier the tile's widget is registered under; it may name a widget that is no longer registered.</summary>
+    /// <summary>Gets or sets what the tile shows: 0 for a data source with a view, 1 for a custom widget.</summary>
     [DatabaseField]
-    public virtual string TileWidgetIdentifier
+    public virtual int TileKind
     {
-        get => GetStringValue(nameof(TileWidgetIdentifier), string.Empty);
-        set => SetValue(nameof(TileWidgetIdentifier), value);
+        get => GetIntegerValue(nameof(TileKind), 0);
+        set => SetValue(nameof(TileKind), value);
+    }
+
+    /// <summary>Gets or sets the identifier the tile's data source or widget is registered under; it may name one that is no longer registered.</summary>
+    [DatabaseField]
+    public virtual string TileComponentIdentifier
+    {
+        get => GetStringValue(nameof(TileComponentIdentifier), string.Empty);
+        set => SetValue(nameof(TileComponentIdentifier), value);
     }
 
     /// <summary>Gets or sets the title shown on the tile (at most <see cref="TitleMaxLength"/> characters); the widget's display name when added.</summary>
@@ -117,7 +125,7 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
         set => SetValue(nameof(TileY), value);
     }
 
-    /// <summary>Gets or sets the width in grid columns, from the widget's minimum to 12.</summary>
+    /// <summary>Gets or sets the width in grid columns, from the minimum to 12.</summary>
     [DatabaseField]
     public virtual int TileWidth
     {
@@ -125,7 +133,7 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
         set => SetValue(nameof(TileWidth), value);
     }
 
-    /// <summary>Gets or sets the height in grid rows, from the widget's minimum to 24.</summary>
+    /// <summary>Gets or sets the height in grid rows, from the minimum to 24.</summary>
     [DatabaseField]
     public virtual int TileHeight
     {
@@ -133,7 +141,15 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
         set => SetValue(nameof(TileHeight), value);
     }
 
-    /// <summary>Gets or sets the JSON of the widget's properties object; null or empty when the tile was never configured.</summary>
+    /// <summary>Gets or sets the JSON of a data source tile's view; null or empty for a custom widget or a tile never configured.</summary>
+    [DatabaseField]
+    public virtual string? TileView
+    {
+        get => GetStringValue(nameof(TileView), null);
+        set => SetValue(nameof(TileView), value);
+    }
+
+    /// <summary>Gets or sets the JSON of the data source's settings or the widget's properties; null or empty when the tile was never configured.</summary>
     [DatabaseField]
     public virtual string? TileProperties
     {

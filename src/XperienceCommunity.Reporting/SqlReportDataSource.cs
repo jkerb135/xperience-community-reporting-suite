@@ -1,0 +1,162 @@
+using CMS.DataEngine;
+
+using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Views;
+
+namespace XperienceCommunity.Reporting;
+
+/// <summary>
+/// A data source over SQL tables whose queries the library builds with Kentico's <see cref="DataQuery"/>: the declared expressions as columns,
+/// the date range on the time dimension, day, week and month buckets, grouping, ordering and a row limit. Every value is a query parameter.
+/// Register it with <see cref="RegisterReportDataSourceAttribute{TSource}"/>.
+/// </summary>
+/// <typeparam name="TSettings">The settings class marketers edit per tile.</typeparam>
+public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSettings>
+    where TSettings : class, IReportSettings, new()
+{
+    /// <summary>
+    /// Describes the table and the fields marketers can pick, each with its SQL expression. Called once at startup on an instance created
+    /// without its constructor, so it must use only the builder and static data.
+    /// </summary>
+    /// <param name="source">Collects the table and the fields.</param>
+    public abstract void Describe(SqlReportDataSourceBuilder source);
+
+    /// <summary>Describes the source through <see cref="Describe(SqlReportDataSourceBuilder)"/>.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public sealed override void Describe(ReportDataSourceBuilder source) => Describe(new SqlReportDataSourceBuilder(source));
+
+    /// <summary>
+    /// Picks the table or join for a tile's settings, for example the table of the chosen form. Look table names up from Kentico's classes,
+    /// never from the settings' text.
+    /// </summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The source, or null (the default) for the one declared with <see cref="SqlReportDataSourceBuilder.From"/>.</returns>
+    public virtual string? From(TSettings settings) => null;
+
+    /// <summary>
+    /// Adds conditions to every query, for example the declared filters' values or a setting. Pass values through the condition's
+    /// <c>Where…</c> methods, such as <c>where.WhereEquals("FormID", settings.FormId)</c>, so each one is sent as a parameter.
+    /// </summary>
+    /// <param name="where">Collects the conditions; they are joined to the range with <c>AND</c>.</param>
+    /// <param name="query">The query, with the filter values in its <see cref="ReportQuery.Context"/>.</param>
+    /// <param name="settings">The tile's settings.</param>
+    public virtual void Where(WhereCondition where, ReportQuery query, TSettings settings)
+    {
+    }
+
+    /// <summary>Runs the query the library builds against Kentico's database, on its own connection.</summary>
+    /// <param name="query">What to read.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="cancellationToken">Cancels the database call.</param>
+    /// <returns>The rows, with the query's result columns.</returns>
+    /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
+    public sealed override async Task<ReportRows> Query(ReportQuery query, TSettings settings, CancellationToken cancellationToken)
+    {
+        var count = query.ResultColumns.Count;
+
+        // A dedicated connection, because the tiles of one dashboard load in parallel.
+        var containers = await BuildQuery(query, settings).GetDataContainerResultAsync(newConnection: true, cancellationToken: cancellationToken);
+        var rows = containers
+            .Select(container => (IReadOnlyList<object?>)Enumerable.Range(0, count)
+                .Select(index => container[Alias(query, index)] is var value && value is DBNull ? null : value)
+                .ToArray())
+            .ToList();
+        return new ReportRows(query.ResultColumns, rows);
+    }
+
+    /// <summary>Builds the query for a report query and the tile's settings, from the source's declared expressions, table and conditions.</summary>
+    /// <param name="query">What to read.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The query, not yet run.</returns>
+    /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
+    internal DataQuery BuildQuery(ReportQuery query, TSettings settings)
+    {
+        var schema = query.Schema;
+        var columns = new List<IQueryColumn>();
+        var groupBy = new List<string>();
+
+        // Result columns get positional aliases, so field identifiers never appear in the query.
+        var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (query.Kind == ReportQueryKind.Aggregate)
+        {
+            foreach (var (group, index) in query.GroupBy.Select((group, index) => (group, index)))
+            {
+                var field = Require(schema, group.Identifier, ReportFieldKind.Time, ReportFieldKind.Dimension);
+                var expression = field.Kind == ReportFieldKind.Time ? ReportGrains.Sql(field.Sql!, group.Grain ?? ReportGrain.Day) : $"({field.Sql})";
+                columns.Add(QueryColumn.FromExpression(expression).As(Alias(query, index)));
+                groupBy.Add(expression);
+                aliases[field.Identifier] = Alias(query, index);
+            }
+
+            foreach (var (measure, index) in query.Measures.Select((measure, index) => (measure, index)))
+            {
+                var field = Require(schema, measure, ReportFieldKind.Measure);
+                var alias = Alias(query, query.GroupBy.Count + index);
+                columns.Add(QueryColumn.FromExpression(field.Sql!).As(alias));
+                aliases[field.Identifier] = alias;
+            }
+        }
+        else
+        {
+            // Row column names come from the source's own GetRowColumns, never from the client.
+            foreach (var (column, index) in query.Columns.Select((column, index) => (column, index)))
+            {
+                columns.Add(new QueryColumn(column).As(Alias(query, index)));
+                aliases[column] = Alias(query, index);
+            }
+        }
+
+        var data = new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }
+            .From(From(settings) ?? schema.SqlFrom!)
+            .Columns(columns.ToArray())
+            .TopN(query.Limit);
+
+        if (schema.TimeDimension is { } time)
+        {
+            // Half-open on whole UTC days, so the last day is included whatever the column's time of day.
+            var date = QueryColumn.FromExpression($"({time.Sql})");
+            data = data
+                .WhereGreaterOrEquals(date, query.Context.From.ToDateTime(TimeOnly.MinValue))
+                .WhereLessThan(date, query.Context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        }
+
+        var where = new WhereCondition();
+        Where(where, query, settings);
+        data = data.Where(where);
+
+        if (groupBy.Count > 0)
+        {
+            data = data.GroupBy(groupBy.ToArray());
+        }
+
+        if (query.Sort is { } sort)
+        {
+            if (!aliases.TryGetValue(sort.Identifier, out var alias))
+            {
+                throw new InvalidOperationException("The query sorts by a column it doesn't return.");
+            }
+
+            data = data.OrderBy(sort.Descending ? OrderDirection.Descending : OrderDirection.Ascending, $"[{alias}]");
+        }
+
+        return data;
+    }
+
+    /// <summary>Gives a result column's alias: <c>g</c> for groups, <c>m</c> for measures, <c>c</c> for row columns, numbered within each.</summary>
+    /// <param name="query">The query; its group columns come before its measures.</param>
+    /// <param name="index">The column's position among the query's result columns.</param>
+    /// <returns>The alias, without brackets.</returns>
+    private static string Alias(ReportQuery query, int index) =>
+        query.Kind == ReportQueryKind.Rows ? $"c{index}" : index < query.GroupBy.Count ? $"g{index}" : $"m{index - query.GroupBy.Count}";
+
+    /// <summary>Finds a field the query names, refusing names the source didn't describe or fields of the wrong role.</summary>
+    /// <param name="schema">The source's description.</param>
+    /// <param name="identifier">The identifier from the query.</param>
+    /// <param name="kinds">The roles allowed here.</param>
+    /// <returns>The field.</returns>
+    /// <exception cref="InvalidOperationException">When the field is missing or has another role.</exception>
+    private static ReportField Require(ReportSourceSchema schema, string identifier, params ReportFieldKind[] kinds) =>
+        schema.Find(identifier) is { } field && kinds.Contains(field.Kind)
+            ? field
+            : throw new InvalidOperationException($"The query names a field the data source doesn't describe as {string.Join(" or ", kinds)}.");
+}

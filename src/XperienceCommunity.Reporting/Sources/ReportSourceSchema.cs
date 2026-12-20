@@ -1,0 +1,36 @@
+namespace XperienceCommunity.Reporting.Sources;
+
+/// <summary>A validated data source description: its fields, whether it offers detail rows, and the table of an SQL source.</summary>
+internal sealed class ReportSourceSchema
+{
+    private readonly Dictionary<string, ReportField> byIdentifier;
+
+    /// <summary>Creates a description from fields with distinct identifiers.</summary>
+    /// <param name="fields">The fields, in declaration order.</param>
+    /// <param name="hasRows">Whether the source offers the Rows view.</param>
+    /// <param name="sqlFrom">The <c>FROM</c> clause of an SQL source; null for other sources.</param>
+    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, string? sqlFrom)
+    {
+        Fields = fields;
+        HasRows = hasRows;
+        SqlFrom = sqlFrom;
+        byIdentifier = fields.ToDictionary(field => field.Identifier, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Gets the fields in declaration order.</summary>
+    public IReadOnlyList<ReportField> Fields { get; }
+
+    /// <summary>Gets whether the source offers the Rows view.</summary>
+    public bool HasRows { get; }
+
+    /// <summary>Gets the <c>FROM</c> clause of an SQL source; null for other sources.</summary>
+    public string? SqlFrom { get; }
+
+    /// <summary>Gets the time dimension, or null when the source ignores the date range.</summary>
+    public ReportField? TimeDimension => Fields.FirstOrDefault(candidate => candidate.Kind == ReportFieldKind.Time);
+
+    /// <summary>Finds a field by identifier, ignoring case.</summary>
+    /// <param name="identifier">The identifier, for example from a stored view.</param>
+    /// <returns>The field, or null when the source has none by that identifier.</returns>
+    public ReportField? Find(string? identifier) => identifier is null ? null : byIdentifier.GetValueOrDefault(identifier);
+}

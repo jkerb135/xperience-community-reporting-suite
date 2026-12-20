@@ -1,0 +1,154 @@
+using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Reporting.Loading;
+
+namespace XperienceCommunity.Reporting.Tests;
+
+/// <summary>Loading data source tiles: views checked on load, answers checked against the request, folding into "Other" and the contact model.</summary>
+public class DataSourceTileTests
+{
+    private static readonly DateOnly Monday = new(2026, 6, 8);
+
+    [Theory]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"renamedAway":1}""", true, "Loaded")]
+    [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Removed"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Number","measures":["Count","Unique"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":3}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Sparkle","measures":["Count"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":""", true, "NeedsConfiguration")]
+    [InlineData(null, true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "Error")]
+    public async Task A_view_that_no_longer_fits_its_source_asks_for_configuration_without_querying(string? view, bool canUpdate, string state)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view);
+
+        var outcome = await harness.Load(canUpdate: canUpdate);
+
+        Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
+        Assert.Equal(outcome.State == TileState.Loaded ? 1 : 0, harness.Source.Queries.Count);
+    }
+
+    [Theory]
+    [InlineData("columns reordered")]
+    [InlineData("extra column")]
+    [InlineData("more rows than the limit")]
+    [InlineData("row longer than the columns")]
+    public async Task An_answer_other_than_the_request_is_an_error_not_shown(string answer)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Table","measures":["Count","Unique"],"groupBy":["Country"],"topN":2}""");
+        harness.Source.Behavior = query => answer switch
+        {
+            // Both measures are numbers, so swapped columns would show plausible but wrong values.
+            "columns reordered" => new ReportRows(["Country", "Unique", "Count"], [["NL", 1, 5]]),
+            "extra column" => new ReportRows(["Country", "Count", "Unique", "Channel"], [["NL", 5, 1, "web"]]),
+            "more rows than the limit" => new ReportRows(query.ResultColumns, [["NL", 5, 1], ["DE", 4, 1], ["FR", 3, 1]]),
+            "row longer than the columns" => new ReportRows(query.ResultColumns, [["NL", 5, 1, 99]]),
+            _ => throw new ArgumentOutOfRangeException(nameof(answer)),
+        };
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(TileState.Error, outcome.State);
+        Assert.Contains(harness.Logger.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("Tests.Source", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("Count", true, 7, "A=70|B=60|C=50|D=40|E=30|Other=30")]
+    [InlineData("Count", false, 7, "A=70|B=60|C=50|D=40|E=30")]
+    [InlineData("Unique", true, 7, "A=70|B=60|C=50|D=40|E=30")]
+    [InlineData("Count", true, 5, "A=70|B=60|C=50|D=40|E=30")]
+    public async Task A_breakdown_keeps_the_top_groups_and_folds_the_rest_into_Other_only_when_it_can(string measure, bool other, int groups, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Bar","measures":["{{measure}}"],"groupBy":["Country"],"topN":5,"other":{{(other ? "true" : "false")}}}""");
+        harness.Source.AnswerWith([.. new[] { ("C", 50), ("A", 70), ("E", 30), ("D", 40), ("B", 60), ("G", 10), ("F", 20) }.Take(groups)
+            .Select(group => new object?[] { group.Item1, group.Item2 })]);
+
+        var outcome = await harness.Load();
+
+        var breakdown = Assert.IsType<BreakdownResult>(outcome.Result);
+        Assert.Equal(expected, string.Join("|", breakdown.Rows.Select(row => $"{row.Label}={row.Value}")));
+    }
+
+    [Theory]
+    [InlineData("Count", "A|B|C|D|E|Other")]
+    [InlineData("Unique", "A|B|C|D|E")]
+    public async Task A_split_line_keeps_the_five_largest_totals_and_folds_the_rest_into_Other(string measure, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Line","measures":["{{measure}}"],"splitBy":"Country"}""");
+
+        // F has the largest single day but the sixth largest total, so ranking by a day instead of the total would keep it.
+        harness.Source.AnswerWith(
+            [Monday, "A", 100],
+            [Monday, "B", 20], [Monday.AddDays(1), "B", 20], [Monday.AddDays(2), "B", 20],
+            [Monday, "C", 50],
+            [Monday, "D", 40],
+            [Monday, "E", 10], [Monday.AddDays(1), "E", 10], [Monday.AddDays(2), "E", 10],
+            [Monday.AddDays(3), "F", 25],
+            [Monday, "G", 3], [Monday.AddDays(1), "G", 2]);
+
+        var outcome = await harness.Load();
+
+        var series = Assert.IsType<SeriesResult>(outcome.Result).Series;
+        Assert.Equal(expected, string.Join("|", series.Select(line => line.Name)));
+        if (expected.EndsWith("Other", StringComparison.Ordinal))
+        {
+            Assert.Equal(30, series[^1].Points.Sum(point => point.Value));
+        }
+    }
+
+    [Fact]
+    public async Task Customer_Data_Platform_is_read_on_every_load_and_reaches_the_query()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Count"]}""");
+
+        await harness.Load();
+        harness.CustomerDataPlatform = true;
+        await harness.Load();
+
+        Assert.Equal([false, true], harness.Source.Queries.Select(query => query.Context.CustomerDataPlatform));
+    }
+
+    [Theory]
+    [InlineData("Tests.WithoutCdp", false, true)]
+    [InlineData("Tests.WithoutCdp", true, false)]
+    [InlineData("Tests.WithCdp", false, false)]
+    [InlineData("Tests.WithCdp", true, true)]
+    [InlineData("Tests.Source", true, true)]
+    public async Task A_source_only_for_the_other_contact_model_is_neither_offered_nor_queried(string source, bool customerDataPlatform, bool available)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Count"]}""", source);
+
+        // Loaded once in the contact model it was made for, so a cached result exists when the model changes.
+        harness.CustomerDataPlatform = source == "Tests.WithCdp";
+        await harness.Load();
+        var queries = harness.Source.Queries.Count;
+        harness.CustomerDataPlatform = customerDataPlatform;
+
+        var outcome = await harness.Load();
+        var offered = await harness.Registry.ListUsable(customerDataPlatform, permission => Task.FromResult(permission == "Tests.Secret"));
+
+        Assert.Equal(available ? TileState.Loaded : TileState.NotAvailable, outcome.State);
+        Assert.Equal(available, offered.Any(component => component.Identifier == source));
+        if (!available)
+        {
+            Assert.Equal(queries, harness.Source.Queries.Count);
+        }
+    }
+
+    [Fact]
+    public async Task The_picker_leaves_out_what_the_user_has_no_permission_for()
+    {
+        using var harness = new LoaderHarness();
+
+        var offered = await harness.Registry.ListUsable(false, _ => Task.FromResult(false));
+
+        Assert.Empty(offered);
+    }
+}

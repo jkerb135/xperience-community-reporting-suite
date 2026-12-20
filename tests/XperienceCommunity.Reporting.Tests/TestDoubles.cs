@@ -1,7 +1,10 @@
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -16,7 +19,14 @@ internal sealed class FakeTiles : ITileStore
     /// <param name="properties">The settings JSON.</param>
     /// <param name="widget">The widget identifier.</param>
     public void Add(int tileId, int dashboardId = 1, string? properties = null, string widget = "Tests.Probe") =>
-        tiles[tileId] = new StoredTile(dashboardId, widget, properties);
+        tiles[tileId] = new StoredTile(dashboardId, ReportComponentKind.Widget, widget, null, properties);
+
+    /// <summary>Stores a data source tile, of <see cref="ProbeSource"/> unless another source is given.</summary>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="view">The view JSON.</param>
+    /// <param name="source">The data source identifier.</param>
+    public void AddSource(int tileId, string? view, string source = "Tests.Source") =>
+        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, null);
 
     /// <inheritdoc />
     public Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) => Task.FromResult(tiles.GetValueOrDefault(tileId));
@@ -60,7 +70,14 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>The date the clock reports as today.</summary>
     public static readonly DateOnly Today = new(2026, 6, 15);
 
+    /// <summary>Kentico's Customer Data Platform options type, read by name so the tests don't reference its experimental API.</summary>
+    private static readonly Type CustomerDataPlatformOptionsType =
+        Type.GetType("CMS.ContactManagement.CustomerDataPlatformOptions, CMS.ContactManagement", throwOnError: true)!;
+
     private readonly ServiceProvider provider;
+
+    /// <summary>The options instance the loader reads; changing it takes effect on the next load.</summary>
+    private readonly object customerDataPlatformOptions = Activator.CreateInstance(CustomerDataPlatformOptionsType)!;
 
     /// <summary>Builds the services.</summary>
     /// <param name="configure">Sets the reporting options; null keeps the defaults.</param>
@@ -71,8 +88,25 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton(Probe);
+        services.AddSingleton(Source);
+        services.AddSingleton(
+            typeof(IOptions<>).MakeGenericType(CustomerDataPlatformOptionsType),
+            Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(CustomerDataPlatformOptionsType), customerDataPlatformOptions)!);
         provider = services.BuildServiceProvider(validateScopes: true);
     }
+
+    /// <summary>Gets or sets whether Customer Data Platform is on, starting from Kentico's default.</summary>
+    public bool CustomerDataPlatform
+    {
+        get => (bool)CustomerDataPlatformOptionsType.GetProperty("Enabled")!.GetValue(customerDataPlatformOptions)!;
+        set => CustomerDataPlatformOptionsType.GetProperty("Enabled")!.SetValue(customerDataPlatformOptions, value);
+    }
+
+    /// <summary>Gets the probe of <see cref="ProbeSource"/>.</summary>
+    public SourceProbe Source { get; } = new();
+
+    /// <summary>Gets the registry, as the picker reads it.</summary>
+    public ReportRegistry Registry => provider.GetRequiredService<ReportRegistry>();
 
     /// <summary>Gets the stored tiles.</summary>
     public FakeTiles Tiles { get; } = new();
@@ -89,7 +123,7 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="from">First day; a week before <see cref="Today"/> when null.</param>
     /// <param name="to">Last day; <see cref="Today"/> when null.</param>
     /// <param name="filters">The client's filter values; none when null.</param>
-    /// <param name="permitted">Whether the user has the probe widget's permission.</param>
+    /// <param name="permitted">Whether the user has the probes' permission.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,

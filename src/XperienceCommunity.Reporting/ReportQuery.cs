@@ -1,0 +1,62 @@
+using XperienceCommunity.Reporting.Sources;
+
+namespace XperienceCommunity.Reporting;
+
+/// <summary>
+/// What the library asks a data source for, built from a tile's view: either measures grouped by up to two fields (<see cref="ReportQueryKind.Aggregate"/>)
+/// or detail rows (<see cref="ReportQueryKind.Rows"/>). Every identifier in it comes from the source's own description or row columns.
+/// </summary>
+public sealed class ReportQuery
+{
+    /// <summary>Creates a query.</summary>
+    /// <param name="context">The range, previous range, filter values and contact model.</param>
+    /// <param name="kind">Aggregate or rows.</param>
+    /// <param name="groupBy">The fields to group by; empty for rows.</param>
+    /// <param name="measures">The measures; empty for rows.</param>
+    /// <param name="columns">The row columns; empty for aggregates.</param>
+    /// <param name="sort">The order, or null for any.</param>
+    /// <param name="limit">The most rows to return.</param>
+    /// <param name="schema">The source's description.</param>
+    internal ReportQuery(ReportContext context, ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
+        IReadOnlyList<string> columns, ReportSort? sort, int limit, ReportSourceSchema schema)
+    {
+        Context = context;
+        Kind = kind;
+        GroupBy = groupBy;
+        Measures = measures;
+        Columns = columns;
+        Sort = sort;
+        Limit = limit;
+        Schema = schema;
+    }
+
+    /// <summary>
+    /// Gets the range to read (<see cref="ReportContext.From"/> to <see cref="ReportContext.To"/>, UTC days, inclusive), the previous range, the values
+    /// of the filters the source declared, and whether Customer Data Platform is on.
+    /// </summary>
+    public ReportContext Context { get; }
+
+    /// <summary>Gets whether the query asks for aggregates or detail rows.</summary>
+    public ReportQueryKind Kind { get; }
+
+    /// <summary>Gets the fields to group by, 0 to 2; the time dimension carries its grain. Empty for rows.</summary>
+    public IReadOnlyList<ReportGrouping> GroupBy { get; }
+
+    /// <summary>Gets the identifiers of the measures, 1 to 6. Empty for rows.</summary>
+    public IReadOnlyList<string> Measures { get; }
+
+    /// <summary>Gets the identifiers of the row columns. Empty for aggregates.</summary>
+    public IReadOnlyList<string> Columns { get; }
+
+    /// <summary>Gets the order to return rows in, or null when any order will do.</summary>
+    public ReportSort? Sort { get; }
+
+    /// <summary>Gets the most rows to return.</summary>
+    public int Limit { get; }
+
+    /// <summary>Gets the columns the answer must have, in order: the groupings, then the measures; or the row columns.</summary>
+    public IReadOnlyList<string> ResultColumns => Kind == ReportQueryKind.Rows ? Columns : [.. GroupBy.Select(group => group.Identifier), .. Measures];
+
+    /// <summary>Gets the source's description the query was built from.</summary>
+    internal ReportSourceSchema Schema { get; }
+}

@@ -1,0 +1,337 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using XperienceCommunity.Reporting.Sources;
+
+namespace XperienceCommunity.Reporting.Views;
+
+/// <summary>Reads and checks a data source tile's view, turns it into queries, and maps the source's answers to a result shape.</summary>
+internal static class ReportViews
+{
+    /// <summary>Most measures one view shows.</summary>
+    internal const int MaxMeasures = 6;
+
+    /// <summary>Groups a split Line view keeps as their own series; the rest become "Other".</summary>
+    internal const int SplitSeries = 5;
+
+    /// <summary>Most groups an answer may hold when the library folds groups into "Other"; more refuses the tile.</summary>
+    internal const int FoldRowLimit = 50_000;
+
+    /// <summary>The label of the folded groups.</summary>
+    internal const string OtherLabel = "Other";
+
+    /// <summary>The label of a group whose value is null.</summary>
+    internal const string NoneLabel = "(none)";
+
+    /// <summary>Reads views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>Reads a stored view.</summary>
+    /// <param name="json">The view JSON; null or blank for a tile never configured.</param>
+    /// <param name="view">The view, when read.</param>
+    /// <returns>False when the JSON is missing or can't be read.</returns>
+    public static bool TryRead(string? json, out TileView? view)
+    {
+        view = null;
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        try
+        {
+            view = JsonSerializer.Deserialize<TileView>(json, Json);
+            return view is not null;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Checks a view against the description of its source.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="schema">The source's description.</param>
+    /// <returns>A description of the first problem; null when the view can be queried.</returns>
+    public static string? FindProblem(TileView view, ReportSourceSchema schema)
+    {
+        var measures = view.Measures ?? [];
+        var groupBy = view.GroupBy ?? [];
+        if (measures.Any(measure => schema.Find(measure) is not { Kind: ReportFieldKind.Measure }))
+        {
+            return "A measure of the view is not one of the data source's measures.";
+        }
+
+        if (groupBy.Any(group => schema.Find(group) is null or { Kind: ReportFieldKind.Measure })
+            || groupBy.Distinct(StringComparer.OrdinalIgnoreCase).Count() != groupBy.Count)
+        {
+            return "A grouping of the view is not one of the data source's dimensions, or repeats.";
+        }
+
+        if (!Enum.IsDefined(view.Grain))
+        {
+            return "The view's time grain is not day, week or month.";
+        }
+
+        return view.Kind switch
+        {
+            ReportViewKind.Number when measures.Count != 1 => "A Number view shows exactly one measure.",
+            ReportViewKind.Line when schema.TimeDimension is null => "A Line view needs a data source with a time dimension.",
+            ReportViewKind.Line when view.SplitBy is not null
+                && (measures.Count != 1 || schema.Find(view.SplitBy) is not { Kind: ReportFieldKind.Dimension }) =>
+                "A split Line view shows one measure split by one of the data source's dimensions.",
+            ReportViewKind.Line when measures.Count is < 1 or > MaxMeasures => $"A Line view shows 1 to {MaxMeasures} measures.",
+            ReportViewKind.Bar or ReportViewKind.Donut when groupBy.Count != 1 || measures.Count != 1 =>
+                "A Bar or Donut view shows one measure by one field.",
+
+            // "Other" takes a row of its own, and a breakdown holds at most 50.
+            ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
+                $"A Bar or Donut view keeps 5 to {BreakdownResult.MaxRows} groups, including \"Other\".",
+            ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
+                $"A Table view groups by up to 2 fields and shows 1 to {MaxMeasures} measures.",
+            ReportViewKind.Table when view.SortBy is not null && !groupBy.Concat(measures).Contains(view.SortBy, StringComparer.OrdinalIgnoreCase) =>
+                "A Table view sorts by one of its own columns.",
+            ReportViewKind.Table or ReportViewKind.Rows when view.TopN is < 1 or > TableResult.MaxRows => $"A Table or Rows view shows 1 to {TableResult.MaxRows} rows.",
+            ReportViewKind.Rows when !schema.HasRows => "The data source doesn't offer detail rows.",
+            null => "The view has no kind.",
+            _ => null,
+        };
+    }
+
+    /// <summary>Runs a checked view: queries the source (twice for a compared Number), checks each answer, and maps it to the view's result shape.</summary>
+    /// <param name="source">The data source.</param>
+    /// <param name="schema">Its description.</param>
+    /// <param name="view">A view <see cref="FindProblem"/> accepted.</param>
+    /// <param name="settings">The tile's settings, or null for the defaults.</param>
+    /// <param name="context">The range, filters and contact model.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The result, not yet checked against its shape's limits.</returns>
+    /// <exception cref="InvalidOperationException">When the source answers other than asked, or with too many groups to fold.</exception>
+    public static async Task<ReportResult> Run(ReportDataSource source, ReportSourceSchema schema, TileView view, object? settings, ReportContext context,
+        CancellationToken cancellationToken)
+    {
+        var measures = view.Measures.Select(measure => schema.Find(measure)!).ToList();
+        var groups = view.GroupBy.Select(group => schema.Find(group)!).ToList();
+
+        // Every identifier sent to the source is its own, in the case it declared.
+        Task<ReportRows> Ask(ReportQuery query) => AskChecked(source, settings, query, cancellationToken);
+        ReportQuery Aggregate(ReportContext at, IEnumerable<ReportField> by, IEnumerable<ReportField> values, ReportSort? sort, int limit) => new(
+            at, ReportQueryKind.Aggregate, [.. by.Select(field => new ReportGrouping(field.Identifier, field.Kind == ReportFieldKind.Time ? view.Grain : null))],
+            [.. values.Select(field => field.Identifier)], [], sort, limit, schema);
+
+        switch (view.Kind)
+        {
+            case ReportViewKind.Number:
+                var value = Single(await Ask(Aggregate(context, [], measures, null, 1)));
+                decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1))) : null;
+                return new KpiResult(value, previous, measures[0].Format!);
+
+            case ReportViewKind.Line when view.SplitBy is not null:
+                return SplitLine(await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1)),
+                    schema.Find(view.SplitBy)!, measures[0], view.Grain);
+
+            case ReportViewKind.Line:
+                var time = schema.TimeDimension!;
+                var days = context.To.DayNumber - context.From.DayNumber + 1;
+                var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
+                return new SeriesResult(
+                    [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), view.Grain)))],
+                    measures[0].Format!);
+
+            case ReportViewKind.Bar or ReportViewKind.Donut:
+                // Folding needs every group; without it the source cuts at top N itself.
+                var fold = view.Other && measures[0].Additive;
+                var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
+                return new BreakdownResult(Breakdown(bars, groups[0], view, fold), measures[0].Format!,
+                    view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
+
+            case ReportViewKind.Table:
+                var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
+                var table = await Ask(Aggregate(context, groups, measures, new ReportSort(sortBy.Identifier, view.SortDescending), view.TopN));
+                return new TableResult(
+                    [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
+                        .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
+                    [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
+                        .. measures.Select((_, index) => (object?)Number(row[groups.Count + index]))])]);
+
+            default:
+                return await Rows(source, schema, view, settings, context, Ask, cancellationToken);
+        }
+    }
+
+    /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
+    /// <param name="source">The data source.</param>
+    /// <param name="schema">Its description.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="context">The range, filters and contact model.</param>
+    /// <param name="ask">Runs and checks a query.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The rows as a table.</returns>
+    private static async Task<ReportResult> Rows(ReportDataSource source, ReportSourceSchema schema, TileView view, object? settings, ReportContext context,
+        Func<ReportQuery, Task<ReportRows>> ask, CancellationToken cancellationToken)
+    {
+        var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+
+        // Row columns can change with the settings (a form's fields); a sort column that no longer exists leaves the rows unsorted.
+        var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
+        var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
+            sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), view.TopN, schema));
+        return new TableResult(
+            [.. columns.Select(column => new ReportTableColumn(column.DisplayName, column.Format))],
+            [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
+                row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? Text(row[index]) : (object?)Number(row[index]))])]);
+    }
+
+    /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
+    /// <param name="source">The data source.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="query">The query.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The answer: the query's result columns in order, one value per column, at most the query's limit of rows.</returns>
+    /// <exception cref="InvalidOperationException">When the answer differs from the request.</exception>
+    private static async Task<ReportRows> AskChecked(ReportDataSource source, object? settings, ReportQuery query, CancellationToken cancellationToken)
+    {
+        var answer = await source.QueryWithSettings(query, settings, cancellationToken);
+        var expected = query.ResultColumns;
+        if (answer?.Columns is null || answer.Rows is null || !answer.Columns.SequenceEqual(expected, StringComparer.Ordinal)
+            || answer.Rows.Count > query.Limit || answer.Rows.Any(row => row is null || row.Count != expected.Count))
+        {
+            throw new InvalidOperationException("The data source answered with columns or rows other than those requested.");
+        }
+
+        return answer;
+    }
+
+    /// <summary>Reads the one value of an ungrouped, single-measure answer.</summary>
+    /// <param name="answer">The answer.</param>
+    /// <returns>The value; 0 when the source found nothing.</returns>
+    private static decimal Single(ReportRows answer) => answer.Rows.Count == 0 ? 0 : Number(answer.Rows[0][0]);
+
+    /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest totals over the range get a series each, the rest one "Other" series.</summary>
+    /// <param name="answer">Rows of time bucket, group value and measure value.</param>
+    /// <param name="split">The dimension split by.</param>
+    /// <param name="measure">The measure; non-additive measures get no "Other".</param>
+    /// <param name="grain">The time buckets.</param>
+    /// <returns>Up to 6 series.</returns>
+    /// <exception cref="InvalidOperationException">When the answer has more rows than can be folded.</exception>
+    private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain)
+    {
+        RefuseOverFoldLimit(answer);
+        var rows = answer.Rows.Select(row => (Day: row[0], Group: Label(split, row[1], grain), Value: row[2])).ToList();
+
+        // Ranked by the total over the whole range, not by any single day.
+        var top = rows.GroupBy(row => row.Group).Select(group => (Group: group.Key, Total: group.Sum(row => Number(row.Value))))
+            .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
+            .Take(SplitSeries).Select(group => group.Group).ToList();
+        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), grain))).ToList();
+
+        var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
+        if (measure.Additive && rest.Count > 0)
+        {
+            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), grain)));
+        }
+
+        return new SeriesResult(series, measure.Format!);
+    }
+
+    /// <summary>Keeps the top N groups by value, largest first, and folds the rest into "Other" when asked and something was cut.</summary>
+    /// <param name="answer">Rows of group value and measure value.</param>
+    /// <param name="group">The field grouped by.</param>
+    /// <param name="view">The view, for top N and the grain.</param>
+    /// <param name="fold">Whether groups past top N become "Other".</param>
+    /// <returns>The breakdown rows.</returns>
+    /// <exception cref="InvalidOperationException">When a folding answer has more rows than can be folded.</exception>
+    private static List<ReportBreakdownRow> Breakdown(ReportRows answer, ReportField group, TileView view, bool fold)
+    {
+        if (fold)
+        {
+            RefuseOverFoldLimit(answer);
+        }
+
+        var ranked = answer.Rows.Select(row => new ReportBreakdownRow(Label(group, row[0], view.Grain), Number(row[1]))).OrderByDescending(row => row.Value).ToList();
+        var kept = ranked.Take(view.TopN).ToList();
+        if (fold && ranked.Count > view.TopN)
+        {
+            kept.Add(new ReportBreakdownRow(OtherLabel, ranked.Skip(view.TopN).Sum(row => row.Value)));
+        }
+
+        return kept;
+    }
+
+    /// <summary>Refuses an answer cut at the fold limit, whose "Other" would be wrong.</summary>
+    /// <param name="answer">The answer of a query limited to one row past <see cref="FoldRowLimit"/>.</param>
+    /// <exception cref="InvalidOperationException">When the answer has more than <see cref="FoldRowLimit"/> rows.</exception>
+    private static void RefuseOverFoldLimit(ReportRows answer)
+    {
+        if (answer.Rows.Count > FoldRowLimit)
+        {
+            throw new InvalidOperationException($"The data source has more than {FoldRowLimit} groups to fold into \"Other\"; narrow the range or turn \"Other\" off.");
+        }
+    }
+
+    /// <summary>Turns (time value, measure value) pairs into daily points at the bucket start, summing values that land in the same bucket.</summary>
+    /// <param name="values">The pairs.</param>
+    /// <param name="grain">The time buckets.</param>
+    /// <returns>The points in day order.</returns>
+    private static List<ReportPoint> Points(IEnumerable<(object? Day, object? Value)> values, ReportGrain grain) =>
+        [.. values.GroupBy(value => ReportGrains.BucketStart(Day(value.Day), grain))
+            .Select(bucket => new ReportPoint(bucket.Key, bucket.Sum(value => Number(value.Value))))
+            .OrderBy(point => point.Day)];
+
+    /// <summary>Gives the label of a group value: the bucket's first day for the time dimension, the source's label, or the value as text.</summary>
+    /// <param name="field">The field grouped by.</param>
+    /// <param name="value">The raw value.</param>
+    /// <param name="grain">The time buckets.</param>
+    /// <returns>The label; "(none)" for null.</returns>
+    private static string Label(ReportField field, object? value, ReportGrain grain) => value switch
+    {
+        null => NoneLabel,
+        _ when field.Kind == ReportFieldKind.Time => ReportGrains.BucketStart(Day(value), grain).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        _ when field.Labels is { } labels => labels(value),
+        _ => Text(value)!,
+    };
+
+    /// <summary>Gives a value as plain text: dates in ISO form, Booleans as "Yes" or "No", numbers in the invariant culture.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The text, or null for null.</returns>
+    private static string? Text(object? value) => value switch
+    {
+        null => null,
+        string text => text,
+        bool flag => flag ? "Yes" : "No",
+        DateOnly day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        DateTime time => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString(),
+    };
+
+    /// <summary>Reads a measure value.</summary>
+    /// <param name="value">The raw value: any number type, or null.</param>
+    /// <returns>The number; 0 for null, as SQL gives for a sum over no rows.</returns>
+    /// <exception cref="InvalidOperationException">When the value isn't a finite number.</exception>
+    private static decimal Number(object? value)
+    {
+        try
+        {
+            return value is null ? 0 : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        }
+        catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException)
+        {
+            throw new InvalidOperationException("A measure value of the data source is not a number.", exception);
+        }
+    }
+
+    /// <summary>Reads a time dimension value.</summary>
+    /// <param name="value">A <see cref="DateOnly"/>, <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
+    /// <returns>The day.</returns>
+    /// <exception cref="InvalidOperationException">When the value isn't a date.</exception>
+    private static DateOnly Day(object? value) => value switch
+    {
+        DateOnly day => day,
+        DateTime time => DateOnly.FromDateTime(time),
+        DateTimeOffset time => DateOnly.FromDateTime(time.UtcDateTime),
+        _ => throw new InvalidOperationException("A time dimension value of the data source is not a date."),
+    };
+}

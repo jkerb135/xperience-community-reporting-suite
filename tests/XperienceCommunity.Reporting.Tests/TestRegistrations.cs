@@ -11,6 +11,11 @@ using XperienceCommunity.Reporting.Tests;
     Filters = ["Tests.Channel"],
     MinWidth = 3,
     MinHeight = 2)]
+[assembly: RegisterReportDataSource<ProbeSource>("Tests.Source", "Source", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
+[assembly: RegisterReportDataSource<ProbeSource>("Tests.WithoutCdp", "Without Customer Data Platform", Permission = "Tests.Secret",
+    Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+[assembly: RegisterReportDataSource<ProbeSource>("Tests.WithCdp", "With Customer Data Platform", Permission = "Tests.Secret",
+    Availability = ReportAvailability.WithCustomerDataPlatform)]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -68,6 +73,75 @@ public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbePropertie
 /// <summary>A widget that can't be created, for registration tests.</summary>
 public abstract class AbstractWidget : ReportWidget
 {
+}
+
+/// <summary>Controls what <see cref="ProbeSource"/> answers and records the queries it received.</summary>
+public sealed class SourceProbe
+{
+    private readonly List<ReportQuery> queries = [];
+
+    /// <summary>Gets the queries received, in order.</summary>
+    public IReadOnlyList<ReportQuery> Queries
+    {
+        get
+        {
+            lock (queries)
+            {
+                return [.. queries];
+            }
+        }
+    }
+
+    /// <summary>Gets or sets the answer to a query; by default no rows with the requested columns.</summary>
+    public Func<ReportQuery, ReportRows> Behavior { get; set; } = query => new ReportRows(query.ResultColumns, []);
+
+    /// <summary>Makes the source answer from a fixed table, as a database would: sorted as asked and cut at the query's limit.</summary>
+    /// <param name="rows">The full answer, one value per result column.</param>
+    public void AnswerWith(params object?[][] rows) => Behavior = query =>
+    {
+        var index = query.Sort is { } sort ? query.ResultColumns.ToList().FindIndex(column => column == sort.Identifier) : -1;
+        var sorted = index < 0 ? rows : query.Sort!.Descending
+            ? [.. rows.OrderByDescending(row => Convert.ToDecimal(row[index], System.Globalization.CultureInfo.InvariantCulture))]
+            : rows.OrderBy(row => row[index]).ToArray();
+        return new ReportRows(query.ResultColumns, [.. sorted.Take(query.Limit)]);
+    };
+
+    /// <summary>Records one query and runs <see cref="Behavior"/>.</summary>
+    /// <param name="query">The query.</param>
+    /// <returns>The behavior's answer.</returns>
+    internal Task<ReportRows> Record(ReportQuery query)
+    {
+        lock (queries)
+        {
+            queries.Add(query);
+        }
+
+        return Task.FromResult(Behavior(query));
+    }
+}
+
+/// <summary>
+/// A data source of contacts by day, country and channel, with an additive count and a non-additive distinct count, whose answers the test
+/// sets through <see cref="SourceProbe"/>.
+/// </summary>
+/// <param name="probe">The test's probe.</param>
+public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source
+        .TimeDimension("Day", "Day")
+        .Dimension("Country", "Country")
+        .Dimension("Channel", "Channel")
+        .Measure("Count", "Contacts", ReportFormat.Number)
+        .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
+        .Rows();
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportColumn>>([new("Email", "Email", ReportFormat.Text), new("Score", "Score", ReportFormat.Number)]);
+
+    /// <inheritdoc />
+    public override Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken) => probe.Record(query);
 }
 
 /// <summary>A filter with fixed channel options.</summary>

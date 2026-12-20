@@ -85,12 +85,14 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
         var form = FormHelper.GetBasicFormDefinition(nameof(TileInfo.TileID));
         Add(form, nameof(TileInfo.TileGUID), FieldDataType.Guid);
         Add(form, nameof(TileInfo.TileDashboardID), FieldDataType.Integer);
-        Add(form, nameof(TileInfo.TileWidgetIdentifier), FieldDataType.Text, TileInfo.WidgetIdentifierMaxLength);
+        Add(form, nameof(TileInfo.TileKind), FieldDataType.Integer, defaultValue: "0");
+        Add(form, nameof(TileInfo.TileComponentIdentifier), FieldDataType.Text, TileInfo.ComponentIdentifierMaxLength);
         Add(form, nameof(TileInfo.TileTitle), FieldDataType.Text, TileInfo.TitleMaxLength);
         Add(form, nameof(TileInfo.TileX), FieldDataType.Integer);
         Add(form, nameof(TileInfo.TileY), FieldDataType.Integer);
         Add(form, nameof(TileInfo.TileWidth), FieldDataType.Integer);
         Add(form, nameof(TileInfo.TileHeight), FieldDataType.Integer);
+        Add(form, nameof(TileInfo.TileView), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileProperties), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileLastModified), FieldDataType.DateTime);
         return form;

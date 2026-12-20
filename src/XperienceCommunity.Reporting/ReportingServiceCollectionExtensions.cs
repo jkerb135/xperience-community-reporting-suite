@@ -14,8 +14,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
-    /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportWidgetAttribute{TWidget}"/> and
-    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies now, registers the widget and filter types scoped,
+    /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportDataSourceAttribute{TSource}"/>,
+    /// <see cref="RegisterReportWidgetAttribute{TWidget}"/> and <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies
+    /// now, runs each data source's description, registers the data source, widget and filter types scoped,
     /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -27,7 +28,7 @@ public static class ReportingServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // A second call would register every widget twice and bind the options twice.
+        // A second call would register every data source and widget twice and bind the options twice.
         if (services.Any(descriptor => descriptor.ServiceType == typeof(ReportRegistry)))
         {
             throw new InvalidOperationException("AddXperienceReporting was called twice. Call it once.");
@@ -45,9 +46,9 @@ public static class ReportingServiceCollectionExtensions
         // added in case the host's discovery doesn't probe it.
         var registry = new ReportRegistry(AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(ReportRegistry).Assembly));
         services.AddSingleton(registry);
-        foreach (var widget in registry.Widgets)
+        foreach (var component in registry.Components)
         {
-            services.AddScoped(widget.WidgetType);
+            services.AddScoped(component.ComponentType);
         }
 
         foreach (var filter in registry.Filters)
@@ -58,6 +59,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddMemoryCache();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TileLayoutRules>();
+        services.AddSingleton<CustomerDataPlatformDetector>();
         services.AddScoped<ITileStore, TileStore>();
         services.AddScoped<TileLoader>();
         services.AddSingleton<ReportingModuleInstaller>();

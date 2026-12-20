@@ -1,0 +1,57 @@
+using XperienceCommunity.Reporting.Sources;
+
+namespace XperienceCommunity.Reporting.Registration;
+
+/// <summary>A validated data source or widget registration.</summary>
+/// <param name="Kind">Data source or widget.</param>
+/// <param name="Identifier">The identifier as registered.</param>
+/// <param name="DisplayName">The name shown in the picker.</param>
+/// <param name="CustomerDataPlatformDisplayName">The name shown while Customer Data Platform is on, or null to use <paramref name="DisplayName"/>.</param>
+/// <param name="Description">The description shown in the picker, or null.</param>
+/// <param name="IconName">The icon shown in the picker, or null.</param>
+/// <param name="Permission">The permission that gates its data.</param>
+/// <param name="Filters">The filters it reads, each once, in declaration order.</param>
+/// <param name="CacheMinutes">The minutes a result stays cached; 0 for none.</param>
+/// <param name="MinWidth">The smallest tile width in grid columns.</param>
+/// <param name="MinHeight">The smallest tile height in grid rows.</param>
+/// <param name="DefaultWidth">The width of a new tile in grid columns.</param>
+/// <param name="DefaultHeight">The height of a new tile in grid rows.</param>
+/// <param name="Availability">Which contact model it works with.</param>
+/// <param name="ComponentType">The concrete type, resolved from dependency injection.</param>
+/// <param name="SettingsType">The settings or properties type; null when it has none.</param>
+/// <param name="Schema">A data source's description; null for a widget.</param>
+internal sealed record ReportComponentRegistration(
+    ReportComponentKind Kind,
+    string Identifier,
+    string DisplayName,
+    string? CustomerDataPlatformDisplayName,
+    string? Description,
+    string? IconName,
+    string Permission,
+    IReadOnlyList<ReportFilterRegistration> Filters,
+    int CacheMinutes,
+    int MinWidth,
+    int MinHeight,
+    int DefaultWidth,
+    int DefaultHeight,
+    ReportAvailability Availability,
+    Type ComponentType,
+    Type? SettingsType,
+    ReportSourceSchema? Schema)
+{
+    /// <summary>Tells whether it works with the site's contact model.</summary>
+    /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
+    /// <returns>True when its tiles may load.</returns>
+    public bool IsAvailable(bool customerDataPlatform) => Availability switch
+    {
+        ReportAvailability.WithoutCustomerDataPlatform => !customerDataPlatform,
+        ReportAvailability.WithCustomerDataPlatform => customerDataPlatform,
+        _ => true,
+    };
+
+    /// <summary>Gives the name to show for the site's contact model.</summary>
+    /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
+    /// <returns>The Customer Data Platform name when it is on and one was registered; otherwise the display name.</returns>
+    public string DisplayNameFor(bool customerDataPlatform) =>
+        customerDataPlatform && !string.IsNullOrWhiteSpace(CustomerDataPlatformDisplayName) ? CustomerDataPlatformDisplayName : DisplayName;
+}

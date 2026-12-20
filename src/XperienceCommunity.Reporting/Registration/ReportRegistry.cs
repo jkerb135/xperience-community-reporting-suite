@@ -1,21 +1,26 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 using CMS;
 using CMS.Helpers;
 
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Registration;
 
-/// <summary>The registered report widgets and filters, read once from the assembly attributes of discoverable assemblies.</summary>
+/// <summary>The registered data sources, widgets and filters, read once from the assembly attributes of discoverable assemblies.</summary>
 internal sealed class ReportRegistry
 {
-    private readonly Dictionary<string, ReportWidgetRegistration> widgets = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ReportComponentRegistration> components = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ReportFilterRegistration> filters = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Reads and validates the registrations of the assemblies marked <see cref="AssemblyDiscoverableAttribute"/>; other assemblies are ignored.</summary>
+    /// <summary>
+    /// Reads and validates the registrations of the assemblies marked <see cref="AssemblyDiscoverableAttribute"/>; other assemblies are ignored.
+    /// Runs every data source's <see cref="ReportDataSource.Describe"/> once.
+    /// </summary>
     /// <param name="assemblies">The assemblies to scan.</param>
-    /// <exception cref="InvalidOperationException">When any registration is invalid; the message lists every problem.</exception>
+    /// <exception cref="InvalidOperationException">When any registration or description is invalid; the message lists every problem.</exception>
     public ReportRegistry(IEnumerable<Assembly> assemblies)
     {
         ArgumentNullException.ThrowIfNull(assemblies);
@@ -24,8 +29,8 @@ internal sealed class ReportRegistry
         var discoverable = assemblies.Distinct().Where(assembly => assembly.IsDefined(typeof(AssemblyDiscoverableAttribute))).ToList();
         var errors = new List<string>();
 
-        // Filters first, so widgets can be checked against them.
-        foreach (var attribute in discoverable.SelectMany(assembly => Read<IReportFilterAttribute>(assembly, typeof(RegisterReportFilterAttribute<>))))
+        // Filters first, so data sources and widgets can be checked against them.
+        foreach (var attribute in discoverable.SelectMany(Read<IReportFilterAttribute>))
         {
             var problems = errors.Count;
             CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.FilterType, "filter", errors);
@@ -35,86 +40,147 @@ internal sealed class ReportRegistry
             }
         }
 
-        foreach (var attribute in discoverable.SelectMany(assembly => Read<IReportWidgetAttribute>(assembly, typeof(RegisterReportWidgetAttribute<>))))
+        // Data sources and widgets share one set of identifiers, so a tile's identifier names exactly one of them.
+        foreach (var attribute in discoverable.SelectMany(Read<RegisterReportComponentAttribute>))
         {
-            var problems = errors.Count;
-            CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.WidgetType, "widget", errors);
-            if (string.IsNullOrWhiteSpace(attribute.Permission))
+            if (Register(attribute, errors) is { } registration && !components.TryAdd(attribute.Identifier, registration))
             {
-                errors.Add($"{attribute.Identifier}: the permission is empty.");
-            }
-
-            if (attribute.CacheMinutes < 0)
-            {
-                errors.Add($"{attribute.Identifier}: CacheMinutes is negative; use 0 to turn caching off.");
-            }
-
-            CheckSize(attribute, errors);
-
-            var declared = new List<ReportFilterRegistration>();
-            foreach (var identifier in (attribute.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                if (filters.TryGetValue(identifier ?? string.Empty, out var filter))
-                {
-                    declared.Add(filter);
-                }
-                else
-                {
-                    errors.Add($"{attribute.Identifier}: the filter '{identifier}' is not registered.");
-                }
-            }
-
-            if (errors.Count > problems)
-            {
-                continue;
-            }
-
-            var registration = new ReportWidgetRegistration(attribute.Identifier, attribute.DisplayName, attribute.Description, attribute.IconName,
-                attribute.Permission, declared, attribute.CacheMinutes, attribute.MinWidth, attribute.MinHeight, attribute.DefaultWidth,
-                attribute.DefaultHeight, attribute.WidgetType, FindPropertiesType(attribute.WidgetType));
-            if (!widgets.TryAdd(attribute.Identifier, registration))
-            {
-                errors.Add($"{attribute.Identifier}: the widget identifier is registered more than once.");
+                errors.Add($"{attribute.Identifier}: the identifier is registered more than once.");
             }
         }
 
         if (errors.Count > 0)
         {
-            throw new InvalidOperationException($"Report widget and filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
+            throw new InvalidOperationException($"Report data source, widget and filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
         }
     }
 
-    /// <summary>Gets the registered widgets.</summary>
-    public IReadOnlyCollection<ReportWidgetRegistration> Widgets => widgets.Values;
+    /// <summary>Gets the registered data sources and widgets.</summary>
+    public IReadOnlyCollection<ReportComponentRegistration> Components => components.Values;
 
     /// <summary>Gets the registered filters.</summary>
     public IReadOnlyCollection<ReportFilterRegistration> Filters => filters.Values;
 
-    /// <summary>Finds a widget by identifier, ignoring case.</summary>
+    /// <summary>Finds a data source or widget by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example one a tile stores.</param>
-    /// <returns>The registration, or null when no widget is registered under it.</returns>
-    public ReportWidgetRegistration? FindWidget(string identifier) => widgets.GetValueOrDefault(identifier);
+    /// <returns>The registration, or null when nothing is registered under it.</returns>
+    public ReportComponentRegistration? FindComponent(string identifier) => components.GetValueOrDefault(identifier);
 
-    /// <summary>Reads an assembly's registrations of one generic attribute, without creating its other attributes.</summary>
-    /// <typeparam name="T">The view of the attribute the registry reads.</typeparam>
+    /// <summary>Lists what the picker offers: data sources and widgets that work with the site's contact model and whose permission the user has.</summary>
+    /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
+    /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
+    /// <returns>The usable registrations.</returns>
+    public async Task<IReadOnlyList<ReportComponentRegistration>> ListUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission)
+    {
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        var usable = new List<ReportComponentRegistration>();
+        foreach (var component in components.Values.Where(component => component.IsAvailable(customerDataPlatform)))
+        {
+            if (await hasPermission(component.Permission))
+            {
+                usable.Add(component);
+            }
+        }
+
+        return usable;
+    }
+
+    /// <summary>Checks one data source or widget registration, and describes a data source.</summary>
+    /// <param name="attribute">The registration.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    /// <returns>The registration, or null when it has a problem.</returns>
+    private ReportComponentRegistration? Register(RegisterReportComponentAttribute attribute, List<string> errors)
+    {
+        var problems = errors.Count;
+        var kind = attribute.Kind == ReportComponentKind.DataSource ? "data source" : "widget";
+        CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.ComponentType, kind, errors);
+        if (string.IsNullOrWhiteSpace(attribute.Permission))
+        {
+            errors.Add($"{attribute.Identifier}: the permission is empty.");
+        }
+
+        if (attribute.CacheMinutes < 0)
+        {
+            errors.Add($"{attribute.Identifier}: CacheMinutes is negative; use 0 to turn caching off.");
+        }
+
+        if (!Enum.IsDefined(attribute.Availability))
+        {
+            errors.Add($"{attribute.Identifier}: Availability is not a defined value.");
+        }
+
+        CheckSize(attribute, errors);
+
+        var declared = new List<ReportFilterRegistration>();
+        foreach (var identifier in (attribute.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (filters.TryGetValue(identifier ?? string.Empty, out var filter))
+            {
+                declared.Add(filter);
+            }
+            else
+            {
+                errors.Add($"{attribute.Identifier}: the filter '{identifier}' is not registered.");
+            }
+        }
+
+        if (errors.Count > problems)
+        {
+            return null;
+        }
+
+        var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, errors) : null;
+        return errors.Count > problems
+            ? null
+            : new ReportComponentRegistration(attribute.Kind, attribute.Identifier, attribute.DisplayName, attribute.CustomerDataPlatformDisplayName,
+                attribute.Description, attribute.IconName, attribute.Permission, declared, attribute.CacheMinutes, attribute.MinWidth, attribute.MinHeight,
+                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema);
+    }
+
+    /// <summary>Runs a data source's description and checks it.</summary>
+    /// <param name="attribute">The data source's registration; its type is concrete.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    /// <returns>The description; usable only when no problem was added.</returns>
+    private static ReportSourceSchema? Describe(RegisterReportComponentAttribute attribute, List<string> errors)
+    {
+        // Describe declares fields only, so it runs once here on an instance without its injected services, before any container exists.
+        var source = (ReportDataSource)RuntimeHelpers.GetUninitializedObject(attribute.ComponentType);
+        var builder = new ReportDataSourceBuilder();
+        try
+        {
+            source.Describe(builder);
+        }
+        catch (Exception exception)
+        {
+            errors.Add($"{attribute.Identifier}: Describe threw {exception.GetType().Name}: {exception.Message}");
+            return null;
+        }
+
+        var problems = new List<string>();
+        var schema = builder.Build(problems);
+        errors.AddRange(problems.Select(problem => $"{attribute.Identifier}: {problem}"));
+        return schema;
+    }
+
+    /// <summary>Reads an assembly's registrations of one kind, without creating its other attributes.</summary>
+    /// <typeparam name="T">The attribute type or interface the registry reads.</typeparam>
     /// <param name="assembly">The assembly.</param>
-    /// <param name="definition">The open generic attribute type.</param>
     /// <returns>The attributes.</returns>
-    private static IEnumerable<T> Read<T>(Assembly assembly, Type definition) =>
+    private static IEnumerable<T> Read<T>(Assembly assembly) =>
 
         // Only this library's attributes are created: some of Kentico's resolve services in their constructors, which fails before Kentico starts.
         assembly.GetCustomAttributesData()
             .Select(data => data.AttributeType)
-            .Where(type => type.IsGenericType && type.GetGenericTypeDefinition() == definition)
+            .Where(type => typeof(T).IsAssignableFrom(type))
             .Distinct()
             .SelectMany(type => assembly.GetCustomAttributes(type))
             .OfType<T>();
 
-    /// <summary>Checks what widget and filter registrations share: a code name identifier, a display name and a concrete type.</summary>
+    /// <summary>Checks what all registrations share: a code name identifier, a display name and a concrete type.</summary>
     /// <param name="identifier">The registered identifier.</param>
     /// <param name="displayName">The registered display name.</param>
     /// <param name="type">The registered type.</param>
-    /// <param name="kind">"widget" or "filter", for the messages.</param>
+    /// <param name="kind">"data source", "widget" or "filter", for the messages.</param>
     /// <param name="errors">Receives one sentence per problem.</param>
     private static void CheckCommon(string identifier, string displayName, Type type, string kind, List<string> errors)
     {
@@ -135,10 +201,10 @@ internal sealed class ReportRegistry
         }
     }
 
-    /// <summary>Checks a widget's minimum and default tile sizes against each other and the grid.</summary>
+    /// <summary>Checks the minimum and default tile sizes against each other and the grid.</summary>
     /// <param name="attribute">The registration.</param>
     /// <param name="errors">Receives one sentence per problem.</param>
-    private static void CheckSize(IReportWidgetAttribute attribute, List<string> errors)
+    private static void CheckSize(RegisterReportComponentAttribute attribute, List<string> errors)
     {
         if (attribute.MinWidth < 1 || attribute.MinHeight < 1)
         {
@@ -156,14 +222,14 @@ internal sealed class ReportRegistry
         }
     }
 
-    /// <summary>Finds the settings type of a widget.</summary>
-    /// <param name="widgetType">The widget type.</param>
-    /// <returns>The <c>TProperties</c> of the <see cref="ReportWidget{TProperties}"/> it derives from, or null for a widget without settings.</returns>
-    private static Type? FindPropertiesType(Type widgetType)
+    /// <summary>Finds the settings type of a data source or the properties type of a widget.</summary>
+    /// <param name="componentType">The registered type.</param>
+    /// <returns>The type argument of the <see cref="ReportDataSource{TSettings}"/> or <see cref="ReportWidget{TProperties}"/> it derives from, or null when it has none.</returns>
+    private static Type? FindSettingsType(Type componentType)
     {
-        for (var type = widgetType; type is not null; type = type.BaseType)
+        for (var type = componentType; type is not null; type = type.BaseType)
         {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReportWidget<>))
+            if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(ReportWidget<>) || type.GetGenericTypeDefinition() == typeof(ReportDataSource<>)))
             {
                 return type.GetGenericArguments()[0];
             }

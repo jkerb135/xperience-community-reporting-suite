@@ -4,7 +4,7 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// Registers a report filter, a drop-down in the dashboard's filter bar, under an identifier that widgets name in
-/// <see cref="RegisterReportWidgetAttribute{TWidget}.Filters"/>. Put it on an assembly marked <c>[assembly: AssemblyDiscoverable]</c>.
+/// <see cref="RegisterReportComponentAttribute.Filters"/>. Put it on an assembly marked <c>[assembly: AssemblyDiscoverable]</c>.
 /// </summary>
 /// <typeparam name="TFilter">The filter: a concrete <see cref="ReportFilter"/>.</typeparam>
 /// <param name="identifier">Unique identifier, a valid code name, for example <c>Acme.Channel</c>.</param>

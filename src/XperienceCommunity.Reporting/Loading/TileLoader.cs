@@ -6,23 +6,29 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Loads one dashboard tile for the dashboard page: checks the request, then serves the widget's result from the cache or the widget.</summary>
+/// <summary>
+/// Loads one dashboard tile for the dashboard page: checks the request, then serves the result from the cache, or from the data source
+/// through the tile's view, or from the custom widget.
+/// </summary>
 /// <param name="tiles">Reads the stored tile.</param>
-/// <param name="registry">The registered widgets.</param>
-/// <param name="services">The request's scope; creates widgets and filters.</param>
+/// <param name="registry">The registered data sources, widgets and filters.</param>
+/// <param name="services">The request's scope; creates data sources, widgets and filters.</param>
 /// <param name="cache">Holds results between loads.</param>
 /// <param name="timeProvider">Gives today's UTC date.</param>
+/// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
-/// <param name="logger">Receives failures, naming only the widget identifier and the tile ID.</param>
+/// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
     ITileStore tiles,
     ReportRegistry registry,
     IServiceProvider services,
     IMemoryCache cache,
     TimeProvider timeProvider,
+    CustomerDataPlatformDetector customerDataPlatform,
     IOptions<ReportingOptions> options,
     ILogger<TileLoader> logger)
 {
@@ -30,16 +36,17 @@ internal sealed partial class TileLoader(
     private static readonly JsonSerializerOptions PropertiesJson = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// Loads a tile: refuses a tile of another dashboard, an unregistered widget, a user without the widget's permission, an invalid
-    /// range or filter value and unreadable settings, in that order; then serves the cached result or runs the widget under the tile
-    /// timeout, and caches a result within its shape's limits. A failure, timeout or over-limit result is logged and becomes an error tile.
+    /// Loads a tile. Refuses, in this order: a tile of another dashboard, an unregistered data source or widget, one that doesn't work with
+    /// the site's contact model, a user without its permission, an invalid range or filter value, and unreadable settings or a view that no
+    /// longer fits its source. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
+    /// A failure, timeout, refused answer or over-limit result is logged and becomes an error tile.
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
     /// <param name="tileId">The tile's ID, from the client.</param>
     /// <param name="from">First day of the range, UTC, from the client.</param>
     /// <param name="to">Last day of the range, UTC, from the client.</param>
-    /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the widget didn't declare are ignored.</param>
-    /// <param name="hasPermission">Tells whether the current user has a permission of the reports application.</param>
+    /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile's component didn't declare are ignored.</param>
+    /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
     /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
     /// <returns>What the tile shows.</returns>
@@ -57,14 +64,21 @@ internal sealed partial class TileLoader(
             return TileOutcome.NotFound;
         }
 
-        if (registry.FindWidget(tile.WidgetIdentifier) is not { } widget)
+        if (registry.FindComponent(tile.ComponentIdentifier) is not { } component || component.Kind != tile.Kind)
         {
             // Only users who can edit the dashboard need the identifier, to find and remove the tile.
-            return TileOutcome.WidgetUnavailable(canUpdate ? tile.WidgetIdentifier : null);
+            return TileOutcome.Unregistered(canUpdate ? tile.ComponentIdentifier : null);
+        }
+
+        // Read on every load. An unavailable source never runs a query, so this comes before the cache and the permission check.
+        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        if (!component.IsAvailable(withCustomerDataPlatform))
+        {
+            return TileOutcome.NotAvailable;
         }
 
         // Checked on every load and before the cache, because cached results are shared by every user.
-        if (!await hasPermission(widget.Permission))
+        if (!await hasPermission(component.Permission))
         {
             return TileOutcome.NoPermission;
         }
@@ -78,55 +92,66 @@ internal sealed partial class TileLoader(
         timeout.CancelAfter(options.Value.TileTimeout);
         try
         {
-            if (await SelectFilters(widget, filterValues, timeout.Token) is not { } selected)
+            if (await SelectFilters(component, filterValues, timeout.Token) is not { } selected)
             {
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
 
-            object? properties = null;
-            if (widget.PropertiesType is { } propertiesType && !TryReadProperties(tile.Properties, propertiesType, out properties))
+            object? settings = null;
+            TileView? view = null;
+
+            // A view that no longer fits its source (a field the developer removed) is refused here, before any query.
+            if ((component.SettingsType is { } settingsType && !TryReadProperties(tile.Properties, settingsType, out settings))
+                || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null)))
             {
                 return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
             }
 
             // Not keyed by user: the permission check above already ran for this user.
             var key = new TileCacheKey(
-                widget.Identifier,
-                widget.PropertiesType is null ? string.Empty : tile.Properties ?? string.Empty,
+                component.Identifier,
+                component.SettingsType is null ? string.Empty : tile.Properties ?? string.Empty,
+                component.Kind == ReportComponentKind.DataSource ? tile.View! : string.Empty,
                 from,
                 to,
-                JsonSerializer.Serialize(widget.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))));
-            if (widget.CacheMinutes > 0 && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
+                JsonSerializer.Serialize(component.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
+                withCustomerDataPlatform);
+            if (component.CacheMinutes > 0 && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
                 return TileOutcome.Loaded(cached);
             }
 
-            var instance = (ReportWidget)services.GetRequiredService(widget.WidgetType);
+            var context = new ReportContext(from, to, selected, withCustomerDataPlatform);
+            var load = services.GetRequiredService(component.ComponentType) switch
+            {
+                ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
+                var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token),
+            };
 
-            // WaitAsync stops waiting at the timeout even when the widget ignores its token.
-            var result = await instance.LoadWithProperties(new ReportContext(from, to, selected), properties, timeout.Token).WaitAsync(timeout.Token);
-            var problem = result is null ? "The widget returned no result." : result.FindLimitProblem(to.DayNumber - from.DayNumber + 1);
+            // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.
+            var result = await load.WaitAsync(timeout.Token);
+            var problem = result is null ? "No result was returned." : result.FindLimitProblem(to.DayNumber - from.DayNumber + 1);
             if (problem is not null)
             {
-                ResultRefused(logger, widget.Identifier, tileId, problem);
+                ResultRefused(logger, component.Identifier, tileId, problem);
                 return TileOutcome.Error;
             }
 
-            if (widget.CacheMinutes > 0)
+            if (component.CacheMinutes > 0)
             {
-                cache.Set(key, result, TimeSpan.FromMinutes(widget.CacheMinutes));
+                cache.Set(key, result, TimeSpan.FromMinutes(component.CacheMinutes));
             }
 
             return TileOutcome.Loaded(result!);
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
-            TimedOut(logger, widget.Identifier, tileId, options.Value.TileTimeout);
+            TimedOut(logger, component.Identifier, tileId, options.Value.TileTimeout);
             return TileOutcome.Error;
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            LoadFailed(logger, exception, widget.Identifier, tileId);
+            LoadFailed(logger, exception, component.Identifier, tileId);
             return TileOutcome.Error;
         }
     }
@@ -157,16 +182,16 @@ internal sealed partial class TileLoader(
         return from.DayNumber < days ? "The range starts too early to compare it with a previous period." : null;
     }
 
-    /// <summary>Picks the values of the filters the widget declared, and checks each against the filter's options.</summary>
-    /// <param name="widget">The widget.</param>
+    /// <summary>Picks the values of the filters a data source or widget declared, and checks each against the filter's options.</summary>
+    /// <param name="component">The data source or widget.</param>
     /// <param name="filterValues">The client's values by filter identifier.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
     /// <returns>The selected values by filter identifier, without filters left at "All"; null when a value is not one of its filter's options.</returns>
-    private async Task<Dictionary<string, string>?> SelectFilters(ReportWidgetRegistration widget, IReadOnlyDictionary<string, string?> filterValues,
+    private async Task<Dictionary<string, string>?> SelectFilters(ReportComponentRegistration component, IReadOnlyDictionary<string, string?> filterValues,
         CancellationToken cancellationToken)
     {
         var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var filter in widget.Filters)
+        foreach (var filter in component.Filters)
         {
             // No value, or an empty one, is the filter's "All" choice.
             if (!filterValues.TryGetValue(filter.Identifier, out var value) || string.IsNullOrEmpty(value))
@@ -186,9 +211,9 @@ internal sealed partial class TileLoader(
         return selected;
     }
 
-    /// <summary>Reads a tile's settings JSON into the widget's settings type.</summary>
+    /// <summary>Reads a tile's settings JSON into the data source's settings type or the widget's properties type.</summary>
     /// <param name="json">The stored JSON; null or blank for a tile never configured.</param>
-    /// <param name="propertiesType">The widget's settings type.</param>
+    /// <param name="propertiesType">The settings or properties type.</param>
     /// <param name="properties">The settings, or null for the defaults.</param>
     /// <returns>False when the JSON can't be read into the type.</returns>
     private static bool TryReadProperties(string? json, Type propertiesType, out object? properties)
@@ -210,35 +235,37 @@ internal sealed partial class TileLoader(
         }
     }
 
-    /// <summary>Logs a widget that threw.</summary>
+    /// <summary>Logs a data source or widget that threw, or a data source answer that was refused.</summary>
     /// <param name="logger">The logger.</param>
-    /// <param name="exception">What the widget threw.</param>
-    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="exception">What was thrown.</param>
+    /// <param name="identifier">The data source's or widget's identifier.</param>
     /// <param name="tileId">The tile's ID.</param>
-    [LoggerMessage(EventId = 10, EventName = "LOAD_FAILED", Level = LogLevel.Error, Message = "Report widget {WidgetIdentifier} failed to load tile {TileId}.")]
-    private static partial void LoadFailed(ILogger logger, Exception exception, string widgetIdentifier, int tileId);
+    [LoggerMessage(EventId = 10, EventName = "LOAD_FAILED", Level = LogLevel.Error, Message = "Report component {Identifier} failed to load tile {TileId}.")]
+    private static partial void LoadFailed(ILogger logger, Exception exception, string identifier, int tileId);
 
-    /// <summary>Logs a widget that outlasted the tile timeout.</summary>
+    /// <summary>Logs a data source or widget that outlasted the tile timeout.</summary>
     /// <param name="logger">The logger.</param>
-    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="identifier">The data source's or widget's identifier.</param>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="timeout">The tile timeout.</param>
-    [LoggerMessage(EventId = 11, EventName = "LOAD_TIMED_OUT", Level = LogLevel.Warning, Message = "Report widget {WidgetIdentifier} didn't load tile {TileId} within {Timeout}.")]
-    private static partial void TimedOut(ILogger logger, string widgetIdentifier, int tileId, TimeSpan timeout);
+    [LoggerMessage(EventId = 11, EventName = "LOAD_TIMED_OUT", Level = LogLevel.Warning, Message = "Report component {Identifier} didn't load tile {TileId} within {Timeout}.")]
+    private static partial void TimedOut(ILogger logger, string identifier, int tileId, TimeSpan timeout);
 
     /// <summary>Logs a result refused for its shape's limits.</summary>
     /// <param name="logger">The logger.</param>
-    /// <param name="widgetIdentifier">The widget's identifier.</param>
+    /// <param name="identifier">The data source's or widget's identifier.</param>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="problem">The limit broken; names no data values.</param>
-    [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report widget {WidgetIdentifier} returned a result for tile {TileId} that was refused: {Problem}")]
-    private static partial void ResultRefused(ILogger logger, string widgetIdentifier, int tileId, string problem);
+    [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
+    private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same widget, settings, range and declared filter values give the same result for every user.</summary>
-    /// <param name="Widget">The widget identifier.</param>
-    /// <param name="Properties">The settings JSON as stored; empty for a widget without settings.</param>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values and contact model give the same result for every user.</summary>
+    /// <param name="Component">The data source or widget identifier.</param>
+    /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
+    /// <param name="View">The view JSON as stored; empty for a widget.</param>
     /// <param name="From">First day of the range.</param>
     /// <param name="To">Last day of the range.</param>
     /// <param name="Filters">The declared filters' values as a JSON array in declaration order, null for "All".</param>
-    private sealed record TileCacheKey(string Widget, string Properties, DateOnly From, DateOnly To, string Filters);
+    /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
+    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform);
 }

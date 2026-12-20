@@ -1,18 +1,23 @@
 namespace XperienceCommunity.Reporting;
 
-/// <summary>What one tile load asks a widget for: the date range, the previous period of equal length, and the widget's filter values.</summary>
+/// <summary>
+/// What one tile load asks a data source or widget for: the date range, the previous period of equal length, its filter values, and the
+/// contact model in use.
+/// </summary>
 public sealed class ReportContext
 {
     /// <summary>Creates a context and works out the previous period.</summary>
     /// <param name="from">First day of the range, UTC.</param>
     /// <param name="to">Last day of the range, UTC; not before <paramref name="from"/>.</param>
-    /// <param name="filters">Selected values of the filters the widget declared, by filter identifier; a filter left at "All" is absent.</param>
+    /// <param name="filters">Selected values of the filters it declared, by filter identifier; a filter left at "All" is absent.</param>
+    /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <exception cref="ArgumentOutOfRangeException">When the previous period would start before <see cref="DateOnly.MinValue"/>.</exception>
-    internal ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, string> filters)
+    internal ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, string> filters, bool customerDataPlatform)
     {
         From = from;
         To = to;
         Filters = filters;
+        CustomerDataPlatform = customerDataPlatform;
 
         // The previous period is as long as the range and ends the day before it starts.
         var days = to.DayNumber - from.DayNumber + 1;
@@ -33,8 +38,18 @@ public sealed class ReportContext
     public DateOnly PreviousTo { get; }
 
     /// <summary>
-    /// Gets the selected value of each filter the widget declared, by filter identifier (case-insensitive). A filter left at "All" has
-    /// no entry, and filters the widget didn't declare never appear. Every value is one of the filter's own options.
+    /// Gets the selected value of each filter it declared, by filter identifier (case-insensitive). A filter left at "All" has
+    /// no entry, and filters it didn't declare never appear. Every value is one of the filter's own options.
     /// </summary>
     public IReadOnlyDictionary<string, string> Filters { get; }
+
+    /// <summary>
+    /// Gets whether Customer Data Platform is on. With it, people are profiles (each linked to one contact) and some data, such as custom
+    /// activities and emails, isn't recorded; branch on it when the two models need different queries.
+    /// </summary>
+    public bool CustomerDataPlatform { get; }
+
+    /// <summary>Gives the context of the previous period, for a comparison query.</summary>
+    /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
+    internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform);
 }

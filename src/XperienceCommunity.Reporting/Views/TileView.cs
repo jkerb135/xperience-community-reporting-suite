@@ -1,0 +1,35 @@
+namespace XperienceCommunity.Reporting.Views;
+
+/// <summary>What a marketer picked for a data source tile; stored as the tile's view JSON and checked against the source on every save and load.</summary>
+internal sealed class TileView
+{
+    /// <summary>Gets or sets how the tile shows its data; null in a view that was never configured.</summary>
+    public ReportViewKind? Kind { get; set; }
+
+    /// <summary>Gets or sets the identifiers of the measures shown.</summary>
+    public List<string> Measures { get; set; } = [];
+
+    /// <summary>Gets or sets the identifiers of the fields grouped by (Bar, Donut and Table).</summary>
+    public List<string> GroupBy { get; set; } = [];
+
+    /// <summary>Gets or sets the dimension a Line view splits its one measure by; null for one line per measure.</summary>
+    public string? SplitBy { get; set; }
+
+    /// <summary>Gets or sets the time buckets of the time dimension.</summary>
+    public ReportGrain Grain { get; set; } = ReportGrain.Day;
+
+    /// <summary>Gets or sets how many groups or rows are kept (Bar, Donut, Table, Rows).</summary>
+    public int TopN { get; set; } = 10;
+
+    /// <summary>Gets or sets whether Bar and Donut fold the groups past <see cref="TopN"/> into "Other".</summary>
+    public bool Other { get; set; }
+
+    /// <summary>Gets or sets the field or column a Table or Rows view sorts by; null for the first measure, or no order for Rows.</summary>
+    public string? SortBy { get; set; }
+
+    /// <summary>Gets or sets whether the sort puts the largest first.</summary>
+    public bool SortDescending { get; set; } = true;
+
+    /// <summary>Gets or sets whether a Number view also shows the previous period.</summary>
+    public bool Compare { get; set; }
+}

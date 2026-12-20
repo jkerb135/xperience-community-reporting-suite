@@ -3,7 +3,7 @@ using XperienceCommunity.Reporting.Registration;
 namespace XperienceCommunity.Reporting.Layout;
 
 /// <summary>Decides which dashboard layouts the server stores, and where a new tile goes. Pure: reads only the widget registrations.</summary>
-/// <param name="registry">Supplies each widget's minimum tile size.</param>
+/// <param name="registry">Supplies each data source's and widget's minimum tile size.</param>
 internal sealed class TileLayoutRules(ReportRegistry registry)
 {
     /// <summary>Columns of the dashboard grid.</summary>
@@ -14,7 +14,7 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
 
     /// <summary>Checks a complete layout for one dashboard. Any problem refuses the whole layout.</summary>
     /// <param name="layout">A placement for every tile of the dashboard, as the client sent it.</param>
-    /// <param name="dashboardTiles">The dashboard's stored tiles: tile ID to widget identifier.</param>
+    /// <param name="dashboardTiles">The dashboard's stored tiles: tile ID to data source or widget identifier.</param>
     /// <returns>A description of the first problem; null when the layout can be stored.</returns>
     public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles)
     {
@@ -36,10 +36,10 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
                 return $"Tile {tile.TileId} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
             }
 
-            // A tile whose widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
-            if (registry.FindWidget(dashboardTiles[tile.TileId]) is { } widget && (tile.Width < widget.MinWidth || tile.Height < widget.MinHeight))
+            // A tile whose data source or widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
+            if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && (tile.Width < component.MinWidth || tile.Height < component.MinHeight))
             {
-                return $"Tile {tile.TileId} is smaller than its widget's minimum of {widget.MinWidth} × {widget.MinHeight}.";
+                return $"Tile {tile.TileId} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
             }
         }
 
