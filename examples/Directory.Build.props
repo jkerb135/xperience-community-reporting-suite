@@ -1,0 +1,6 @@
+<Project>
+  <!-- Examples are sample sites, not packages: they don't inherit the library's packaging or warnings-as-errors settings. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

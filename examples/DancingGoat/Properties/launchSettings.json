@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "DancingGoat": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:36955",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "DancingGoat (Customer Data Platform)": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:36956",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ReportingExample__CustomerDataPlatform": "true",
+        "ConnectionStrings__CMSConnectionString": "Data Source=localhost;Initial Catalog=xbyk_reporting_cdp;Integrated Security=True;Persist Security Info=False;Connect Timeout=60;Encrypt=False;Current Language=English;"
+      }
+    }
+  }
+}

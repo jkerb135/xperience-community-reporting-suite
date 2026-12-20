@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <NoWarn>$(NoWarn);NU1507</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="kentico.xperience.admin" Version="32.0.2" />
+    <PackageVersion Include="kentico.xperience.azurestorage" Version="32.0.2" />
+    <PackageVersion Include="kentico.xperience.cloud" Version="32.0.2" />
+    <PackageVersion Include="kentico.xperience.managementapi" Version="32.0.2" />
+    <PackageVersion Include="kentico.xperience.mjml" Version="32.0.2" />
+    <PackageVersion Include="kentico.xperience.webapp" Version="32.0.2" />
+    <PackageVersion Include="Microsoft.ApplicationInsights.AspNetCore" Version="2.23.0" />
+  </ItemGroup>
+</Project>
