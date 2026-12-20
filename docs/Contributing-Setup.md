@@ -1,0 +1,35 @@
+# Contributing setup
+
+> **Preview:** this library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+## Requirements
+
+- .NET 10 SDK (see `global.json`)
+- SQL Server on your machine, for the example site
+- An Xperience by Kentico license key, for the example site
+
+## Build and test
+
+```powershell
+dotnet build XperienceCommunity.Reporting.slnx
+```
+
+```powershell
+dotnet test XperienceCommunity.Reporting.slnx
+```
+
+The tests don't need a database.
+
+## Example site
+
+`examples/DancingGoat` is Kentico's Dancing Goat sample with this library added by project reference, in two databases: one with Customer Data Platform and one without. [examples/README.md](../examples/README.md) explains how to create the databases and run each one.
+
+## Formatting
+
+CI checks whitespace with:
+
+```powershell
+dotnet format whitespace XperienceCommunity.Reporting.slnx --verify-no-changes --exclude examples
+```
+
+Run it without `--verify-no-changes` to fix the files. `examples/` is Kentico's sample code and keeps its own formatting.
