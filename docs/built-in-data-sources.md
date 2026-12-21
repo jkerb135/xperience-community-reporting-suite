@@ -71,6 +71,22 @@ Counts the submissions stored for one form, or for all of them.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.
 
+## Filter by country or channel
+
+A dashboard with a **Contacts** or **Activities** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
+
+| | Country | Channel |
+|---|---|---|
+| Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel |
+| Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
+| Form submissions | Not filtered | Not filtered |
+
+![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
+
+- A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
+- A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
+- Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
+
 ## Use them in code
 
 In code, for example in [Provisioning dashboards](provisioning-dashboards.md), use these names. A name never changes with Customer Data Platform.

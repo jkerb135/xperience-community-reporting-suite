@@ -1,4 +1,7 @@
+using System.Globalization;
+
 using CMS.Activities;
+using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Helpers;
@@ -16,7 +19,8 @@ using XperienceCommunity.Reporting.BuiltIn;
     "Activities",
     Description = "What people do on your site: page visits, form submissions, clicks and other logged activities.",
     IconName = Icons.LogActivity,
-    Permission = ReportingPermissions.MarketingData)]
+    Permission = ReportingPermissions.MarketingData,
+    Filters = [ReportingFilters.Country, ReportingFilters.Channel])]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
@@ -80,9 +84,9 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             + $" WHERE r.{CustomerDataPlatformNames.ProfileReferenceContactIdColumn} = a.{nameof(ActivityInfo.ActivityContactID)}) person"
         : null;
 
-    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms.</summary>
+    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, for the selected country and channel.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">Not used: the source declares no filters.</param>
+    /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
     public override void Where(WhereCondition where, ReportQuery query, ActivitiesSettings settings)
     {
@@ -102,6 +106,18 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             && settings.Forms?.ToList() is { Count: > 0 } forms)
         {
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
+        }
+
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out var channel))
+        {
+            where.WhereEquals($"a.{nameof(ActivityInfo.ActivityChannelID)}", int.Parse(channel, CultureInfo.InvariantCulture));
+        }
+
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        {
+            where.WhereIn($"a.{nameof(ActivityInfo.ActivityContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }.From("OM_Contact")
+                .Column(nameof(ContactInfo.ContactID))
+                .WhereEquals(nameof(ContactInfo.ContactCountryID), int.Parse(country, CultureInfo.InvariantCulture)));
         }
     }
 }

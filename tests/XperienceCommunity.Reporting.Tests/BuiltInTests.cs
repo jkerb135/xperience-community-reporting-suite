@@ -70,6 +70,31 @@ public class BuiltInTests
         Assert.Equal(byForm, query.Contains("ContactUs", StringComparison.Ordinal));
     }
 
+    // Bug: a tile says it follows a filter but ignores the value, so it shows the figures of every country or channel.
+    [Theory]
+    [InlineData(ContactsSource.Identifier, ReportingFilters.Country)]
+    [InlineData(ActivitiesSource.Identifier, ReportingFilters.Country, ReportingFilters.Channel)]
+    [InlineData(FormSubmissionsSource.Identifier)]
+    public void Every_filter_a_source_declares_narrows_its_query(string source, params string[] filters)
+    {
+        _ = KenticoForms.Provider;
+        using var harness = new LoaderHarness();
+        var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
+        string Query(string? filter)
+        {
+            var values = filter is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [filter] = "731" };
+            var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), values, false);
+            ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
+            return source == ContactsSource.Identifier
+                ? new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(true)
+                : new ActivitiesSource(detector).BuildQuery(Count("Activities"), new ActivitiesSettings()).ToString(true);
+        }
+
+        Assert.Equal(filters, harness.Registry.FindComponent(source)!.Filters.Select(filter => filter.Identifier));
+        Assert.DoesNotContain("731", Query(null), StringComparison.Ordinal);
+        Assert.All(filters, filter => Assert.Contains("731", Query(filter), StringComparison.Ordinal));
+    }
+
     // Bug: the properties dialog offers pages for form submissions, or hides the choice for the type it belongs to.
     [Theory]
     [InlineData("pagevisit", "ActivityType", "Pages")]

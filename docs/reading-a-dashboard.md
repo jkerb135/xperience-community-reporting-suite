@@ -62,7 +62,7 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 ## Filter the whole dashboard
 
-When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. Filters come from developers, for example **Country**; a dashboard without such tiles has no Filter button.
+When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. **Country** and **Channel** come with the library ([Filter by country or channel](built-in-data-sources.md#filter-by-country-or-channel)); developers can add others. A dashboard without such tiles has no Filter button.
 
 1. Select **Filter**. The **Filters** side panel opens with a drop-down for each filter.
 2. Choose values. **All** removes a filter; **Clear all** sets every filter to **All**.

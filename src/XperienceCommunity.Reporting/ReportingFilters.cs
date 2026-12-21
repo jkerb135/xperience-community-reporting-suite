@@ -1,0 +1,14 @@
+namespace XperienceCommunity.Reporting;
+
+/// <summary>
+/// The filters that come with the library, for a data source's or widget's <see cref="RegisterReportComponentAttribute.Filters"/>. A dashboard shows
+/// one drop-down for all its tiles that name the same filter.
+/// </summary>
+public static class ReportingFilters
+{
+    /// <summary>The country of a contact; the value is the ID of a Kentico country.</summary>
+    public const string Country = "XperienceReporting.Country";
+
+    /// <summary>The channel something happened on; the value is a channel's ID.</summary>
+    public const string Channel = "XperienceReporting.Channel";
+}

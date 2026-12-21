@@ -56,6 +56,7 @@ Common setup, unless a row says otherwise:
 | `assets/images/permissions/role-permissions.png` | Permissions › Give a role access to dashboards | **Role management**, a role with **View**, **Export** and **Marketing data**; the permission list open |
 | `assets/images/built-in-data-sources/pages.png` | Data sources that come with the library › Compare specific pages | **Properties** of an **Activities** tile; type **Page visit**, pages **Home** and **Coffee samples** |
 | `assets/images/built-in-data-sources/visits-by-page.png` | Data sources that come with the library › Compare specific pages | The same tile, range **90 days** |
+| `assets/images/built-in-data-sources/filters.png` | Data sources that come with the library › Filter by country or channel | **Marketing overview**; **Filter** selected, **Country** Germany and **Channel** Dancing Goat Pages chosen, not applied |
 | `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked |
 | `assets/images/email-reports/email-me.png` | Dashboards by email › Get a dashboard by email | **Email me** open on **Store performance** |
 | `assets/images/aira-agent/answer.png` | Asking AIRA about dashboards | AIRA open beside **Marketing overview**, after asking how many new contacts came last week, compared with the week before |
