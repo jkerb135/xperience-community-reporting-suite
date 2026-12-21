@@ -74,9 +74,9 @@ internal sealed class ReportRegistry
     {
         ArgumentNullException.ThrowIfNull(hasPermission);
         var usable = new List<ReportComponentRegistration>();
-        foreach (var component in components.Values.Where(component => component.IsAvailable(customerDataPlatform)))
+        foreach (var component in components.Values)
         {
-            if (await hasPermission(component.Permission))
+            if (await component.IsUsable(customerDataPlatform, hasPermission))
             {
                 usable.Add(component);
             }

@@ -1,17 +1,123 @@
 using CMS.DataEngine;
 
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads stored tiles through Kentico's info provider.</summary>
+/// <summary>Reads and writes stored tiles through Kentico's info providers.</summary>
 /// <param name="tiles">The tile provider.</param>
-internal sealed class TileStore(IInfoProvider<TileInfo> tiles) : ITileStore
+/// <param name="dashboards">The dashboard provider; saving it updates its last-modified time.</param>
+internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards) : ITileStore
 {
     /// <inheritdoc />
     public async Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) =>
-        await tiles.GetAsync(tileId, cancellationToken) is { } tile
-            ? new StoredTile(tile.TileDashboardID, (ReportComponentKind)tile.TileKind, tile.TileComponentIdentifier, tile.TileView, tile.TileProperties)
-            : null;
+        await tiles.GetAsync(tileId, cancellationToken) is { } tile ? ToStored(tile) : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken) =>
+        [.. (await tiles.Get()
+            .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
+            .OrderBy(nameof(TileInfo.TileY), nameof(TileInfo.TileX))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(ToStored)];
+
+    /// <inheritdoc />
+    public async Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
+    {
+        var info = new TileInfo
+        {
+            TileDashboardID = tile.DashboardId,
+            TileKind = (int)tile.Kind,
+            TileComponentIdentifier = tile.ComponentIdentifier,
+            TileTitle = tile.Title,
+            TileX = tile.Placement.X,
+            TileY = tile.Placement.Y,
+            TileWidth = tile.Placement.Width,
+            TileHeight = tile.Placement.Height,
+            TileView = tile.View,
+            TileProperties = tile.Properties,
+        };
+        using var scope = new CMSTransactionScope();
+        await tiles.SetAsync(info, cancellationToken);
+        await Touch(tile.DashboardId, cancellationToken);
+        scope.Commit();
+        return info.TileID;
+    }
+
+    /// <inheritdoc />
+    public async Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
+    {
+        var places = layout.ToDictionary(place => place.TileId);
+        using var scope = new CMSTransactionScope();
+        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+        {
+            // Unchanged tiles aren't written, so their last-modified time keeps telling when their settings changed.
+            if (places.TryGetValue(tile.TileID, out var place)
+                && (tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight) != (place.X, place.Y, place.Width, place.Height))
+            {
+                (tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight) = (place.X, place.Y, place.Width, place.Height);
+                await tiles.SetAsync(tile, cancellationToken);
+            }
+        }
+
+        await Touch(dashboardId, cancellationToken);
+        scope.Commit();
+    }
+
+    /// <inheritdoc />
+    public async Task SaveProperties(int tileId, string title, string? view, string? properties, CancellationToken cancellationToken)
+    {
+        if (await tiles.GetAsync(tileId, cancellationToken) is not { } tile)
+        {
+            return;
+        }
+
+        tile.TileTitle = title;
+        tile.TileView = view;
+        tile.TileProperties = properties;
+        using var scope = new CMSTransactionScope();
+        await tiles.SetAsync(tile, cancellationToken);
+        await Touch(tile.TileDashboardID, cancellationToken);
+        scope.Commit();
+    }
+
+    /// <inheritdoc />
+    public async Task Remove(int tileId, CancellationToken cancellationToken)
+    {
+        if (await tiles.GetAsync(tileId, cancellationToken) is not { } tile)
+        {
+            return;
+        }
+
+        using var scope = new CMSTransactionScope();
+        await tiles.DeleteAsync(tile, cancellationToken);
+        await Touch(tile.TileDashboardID, cancellationToken);
+        scope.Commit();
+    }
+
+    /// <summary>Moves a dashboard's last-modified time to now.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    private async Task Touch(int dashboardId, CancellationToken cancellationToken)
+    {
+        if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
+        {
+            // Kentico skips saving an object with no changed column; the time stamp itself is the change.
+            dashboard.DashboardLastModified = DateTime.Now;
+            await dashboards.SetAsync(dashboard, cancellationToken);
+        }
+    }
+
+    /// <summary>Maps a tile row to what the library reads.</summary>
+    /// <param name="tile">The row.</param>
+    /// <returns>The stored tile.</returns>
+    private static StoredTile ToStored(TileInfo tile) =>
+        new(tile.TileDashboardID, (ReportComponentKind)tile.TileKind, tile.TileComponentIdentifier, tile.TileView, tile.TileProperties)
+        {
+            Title = tile.TileTitle,
+            Placement = new TilePlacement(tile.TileID, tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight),
+            LastModified = tile.TileLastModified,
+        };
 }

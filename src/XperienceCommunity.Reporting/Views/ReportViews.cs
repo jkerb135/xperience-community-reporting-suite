@@ -21,10 +21,13 @@ internal static class ReportViews
     /// <summary>The label of the folded groups.</summary>
     internal const string OtherLabel = "Other";
 
+    /// <summary>The message of a view whose source found nothing to show.</summary>
+    internal const string NoDataMessage = "No data for this range.";
+
     /// <summary>The label of a group whose value is null.</summary>
     internal const string NoneLabel = "(none)";
 
-    /// <summary>Reads views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
+    /// <summary>Reads and writes views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>Reads a stored view.</summary>
@@ -49,6 +52,11 @@ internal static class ReportViews
             return false;
         }
     }
+
+    /// <summary>Writes a view as the JSON a tile stores, with enums as names.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The JSON.</returns>
+    public static string Write(TileView view) => JsonSerializer.Serialize(view, Json);
 
     /// <summary>Checks a view against the description of its source.</summary>
     /// <param name="view">The view.</param>
@@ -128,14 +136,14 @@ internal static class ReportViews
                 return new KpiResult(value, previous, measures[0].Format!);
 
             case ReportViewKind.Line when view.SplitBy is not null:
-                return SplitLine(await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1)),
-                    schema.Find(view.SplitBy)!, measures[0], view.Grain);
+                var split = await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1));
+                return split.Rows.Count == 0 ? NoData() : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
                 var days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
-                return new SeriesResult(
+                return lines.Rows.Count == 0 ? NoData() : new SeriesResult(
                     [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), view.Grain)))],
                     measures[0].Format!);
 
@@ -143,13 +151,13 @@ internal static class ReportViews
                 // Folding needs every group; without it the source cuts at top N itself.
                 var fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
-                return new BreakdownResult(Breakdown(bars, groups[0], view, fold), measures[0].Format!,
+                return bars.Rows.Count == 0 ? NoData() : new BreakdownResult(Breakdown(bars, groups[0], view, fold), measures[0].Format!,
                     view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
                 var table = await Ask(Aggregate(context, groups, measures, new ReportSort(sortBy.Identifier, view.SortDescending), view.TopN));
-                return new TableResult(
+                return table.Rows.Count == 0 ? NoData() : new TableResult(
                     [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
                         .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
                     [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
@@ -178,11 +186,15 @@ internal static class ReportViews
         var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
         var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
             sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), view.TopN, schema));
-        return new TableResult(
+        return rows.Rows.Count == 0 ? NoData() : new TableResult(
             [.. columns.Select(column => new ReportTableColumn(column.DisplayName, column.Format))],
             [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
                 row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? Text(row[index]) : (object?)Number(row[index]))])]);
     }
+
+    /// <summary>The result of a view whose source found no rows in the range and filters; a Number view shows 0 instead.</summary>
+    /// <returns>An empty result with the no-data message.</returns>
+    private static ReportResult NoData() => ReportResult.Empty(NoDataMessage);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>

@@ -49,6 +49,13 @@ internal sealed record ReportComponentRegistration(
         _ => true,
     };
 
+    /// <summary>Tells whether a user may use it: it works with the site's contact model and the user has its permission.</summary>
+    /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <returns>True when the user may add it, see its data and edit its tiles.</returns>
+    public async Task<bool> IsUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission) =>
+        IsAvailable(customerDataPlatform) && await hasPermission(Permission);
+
     /// <summary>Gives the name to show for the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>The Customer Data Platform name when it is on and one was registered; otherwise the display name.</returns>

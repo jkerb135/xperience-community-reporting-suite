@@ -1,0 +1,90 @@
+/**
+ * The Dashboard template's styles, scoped by the rp- prefix and drawn only from tokens the admin runtime defines. It includes the
+ * few react-grid-layout and react-resizable rules the grid needs, so the bundle needs no CSS loader.
+ */
+export const STYLES = `
+.rp-page{display:flex;flex-direction:column;gap:24px;color:var(--color-text-default-on-light);padding-bottom:40px}
+.rp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rp-head h1{margin:0;font-size:24px;line-height:32px;font-weight:700;flex:1 1 auto}
+.rp-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.rp-range{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500}
+.rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}
+.rp-fsep{width:1px;height:32px;background:var(--color-divider-default)}
+.rp-filter{width:180px}
+.rp-custom{max-width:360px}
+.rp-hint{font-size:13px;color:var(--color-text-low-emphasis);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
+.rp-kbd{display:inline-block;border:1px solid var(--color-border-default);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;line-height:16px;background:var(--color-paper-background)}
+/* grid */
+.rp-grid{position:relative}
+.rp-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:80px;gap:16px;pointer-events:none}
+.rp-cell{border:1px dashed var(--color-border-low-emphasis, #dfdfdf);border-radius:8px}
+.react-grid-layout{position:relative;transition:height 200ms ease}
+.react-grid-item{transition:all 200ms ease;transition-property:left,top,width,height}
+.react-grid-item.cssTransforms{transition-property:transform,width,height}
+.react-grid-item.resizing,.react-grid-item.react-draggable-dragging{transition:none;z-index:3}
+.react-grid-item.react-grid-placeholder{border:2px dashed var(--color-product);border-radius:16px;background:var(--color-background-highlighted, #f4f2ff);z-index:0;transition-duration:100ms;user-select:none;box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){.react-grid-layout,.react-grid-item{transition:none}}
+.rp-stack{display:flex;flex-direction:column;gap:16px}
+/* tile */
+.rp-tile{background:var(--color-paper-background);border-radius:16px;box-shadow:0 8px 14px rgba(38,38,38,.08),0 0 8px rgba(38,38,38,.03);display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;box-sizing:border-box;position:relative;overflow:hidden;container-type:inline-size}
+.rp-thead{display:flex;align-items:flex-start;gap:8px;padding:14px 12px 0 16px;min-height:32px}
+.rp-thead h2{margin:0;font-size:15px;line-height:20px;font-weight:700;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:4px}
+.rp-tact{display:flex;gap:2px;opacity:0}
+.rp-tile:hover .rp-tact,.rp-tile:focus-within .rp-tact{opacity:1}
+.rp-thint{font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);padding:0 16px;display:flex;gap:4px;align-items:center}
+.rp-tbody{flex:1 1 auto;min-height:0;padding:8px 16px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.rp-ib{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--color-text-default-on-light);padding:0;font-size:16px}
+.rp-ib:hover{background:var(--color-hover, rgba(156,136,127,.3))}
+.rp-ib[aria-pressed=true]{background:var(--color-background-selected, #e0dcff);color:var(--color-product)}
+.rp-ib:focus-visible,.rp-scroll:focus-visible,.rp-rhandle:focus-visible,.rp-card:focus-visible{outline:none;box-shadow:0 0 0 1px #fff,0 0 0 3px var(--color-focus)}
+.rp-kpi{font-size:32px;line-height:40px;font-weight:700}
+.rp-delta{font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
+.rp-up{color:var(--color-success-text)}.rp-down{color:var(--color-alert-text)}.rp-mut{color:var(--color-text-low-emphasis);font-weight:400}
+.rp-chart{flex:1 1 auto;min-height:60px;position:relative}
+.rp-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--color-text-low-emphasis)}
+.rp-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rp-sw{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
+.rp-dn{display:flex;gap:16px;align-items:center;flex:1 1 auto;min-height:0}
+.rp-dn .rp-chart{width:170px;height:170px;flex:none}
+.rp-lg{flex:1 1 auto;min-width:0}
+.rp-lg-row{display:flex;gap:8px;align-items:center;font-size:12px;line-height:22px}
+.rp-lg-name{flex:1 1 auto;white-space:nowrap}
+.rp-lg-val{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-low-emphasis)}
+/* A tile too narrow for the legend beside the donut stacks it below. */
+@container (max-width: 460px){.rp-dn{flex-direction:column;align-items:stretch;gap:8px}.rp-dn .rp-chart{width:116px;height:116px;align-self:center}.rp-lg-row{line-height:20px}}
+.rp-scroll{flex:1 1 auto;min-height:0;overflow:auto}
+.rp-dt{width:100%;border-collapse:collapse;font-size:13px}
+.rp-dt th{font-weight:400;color:var(--color-text-low-emphasis);text-align:left;padding:6px 8px;border-bottom:1px solid var(--color-divider-default);white-space:nowrap;position:sticky;top:0;background:var(--color-paper-background)}
+.rp-dt td{padding:0 8px;height:36px;border-bottom:1px solid var(--color-divider-default);white-space:nowrap}
+.rp-dt .rp-n{text-align:right;font-variant-numeric:tabular-nums}
+.rp-tfoot{font-size:12px;color:var(--color-text-low-emphasis)}
+.rp-state{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:8px 16px 16px;font-size:13px;line-height:18px;color:var(--color-text-low-emphasis)}
+.rp-state strong{color:var(--color-text-default-on-light);font-size:14px}
+.rp-bad{color:var(--color-alert-icon)}.rp-warn{color:var(--color-warning-icon)}
+.rp-code{font-family:Consolas,monospace;font-size:12px;background:var(--color-background-subtle, #f5f5f5);border-radius:4px;padding:2px 6px;color:var(--color-text-default-on-light)}
+.rp-tile.rp-needs{outline:2px solid var(--color-warning-background-high-emphasis)}
+/* Edit mode: a resting tile looks as in view mode. Hover, focus inside, a drag or a resize show the Page Builder-style bar, the outline
+   and the resize corner. opacity, not display, keeps the bar's buttons in the tab order. */
+.rp-ed:hover,.rp-ed:focus-within,.rp-ed.rp-active{outline:1px solid var(--color-product);box-shadow:0 8px 16px rgba(38,38,38,.16),0 0 8px rgba(38,38,38,.03)}
+.rp-pbbar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 4px;background:var(--color-product);color:var(--color-text-default-on-dark);font-size:13px;opacity:0}
+.rp-pbbar .rp-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-pbbar .rp-ib{color:var(--color-text-default-on-dark);border-radius:4px}
+.rp-pbbar .rp-ib:hover{background:rgba(255,255,255,.2)}
+.rp-move{cursor:grab}
+.rp-rhandle{position:absolute;right:2px;bottom:2px;width:24px;height:24px;border:0;border-radius:4px;background:var(--color-product);color:var(--color-text-default-on-dark);display:flex;align-items:center;justify-content:center;cursor:nwse-resize;padding:0;opacity:0;z-index:2}
+.rp-ed:hover .rp-pbbar,.rp-ed:focus-within .rp-pbbar,.rp-ed.rp-active .rp-pbbar,.react-grid-item:hover .rp-rhandle,.react-grid-item:focus-within .rp-rhandle,.react-grid-item.resizing .rp-rhandle,.react-grid-item.react-draggable-dragging .rp-rhandle{opacity:1}
+.rp-ed:hover .rp-thead,.rp-ed:focus-within .rp-thead,.rp-ed.rp-active .rp-thead{opacity:0}
+.rp-sizetip{position:absolute;right:32px;bottom:4px;background:var(--color-text-default-on-light);color:var(--color-text-default-on-dark);font-size:12px;border-radius:4px;padding:2px 8px;z-index:2}
+.rp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px;text-align:center;background:var(--color-paper-background);border-radius:16px}
+.rp-empty strong{font-size:16px}
+/* picker */
+.rp-pick{display:flex;flex-direction:column;gap:20px}
+.rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}
+.rp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rp-card{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--color-paper-border, #dfdfdf);border-radius:8px;background:var(--color-paper-background);padding:14px;cursor:pointer;font:inherit;color:inherit}
+.rp-card:hover{background:var(--color-background-highlighted, #f4f2ff)}
+.rp-cardic{width:40px;height:40px;border-radius:8px;background:var(--color-background-highlighted, #f4f2ff);color:var(--color-product);display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
+.rp-card b{display:block;font-size:14px;line-height:20px}
+.rp-card .rp-desc{display:block;font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);margin-top:2px}
+`;

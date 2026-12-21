@@ -2,6 +2,11 @@
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Preview. This is a prerelease and may incorporate breaking changes upon release based on feedback received. Report dashboards for the Xperience by Kentico admin: developers register report widgets and filters with assembly attributes, and admin users arrange them on drag-and-drop dashboards.</Description>
+    <!-- AdminOrgName and the AdminClientPath ProjectName must match RegisterClientModule and Admin/Client/webpack.config.js. -->
+    <AdminOrgName>xperience-community</AdminOrgName>
+    <ReportingClientDir>$(MSBuildProjectDirectory)\Admin\Client\</ReportingClientDir>
+    <ReportingClientStamp>$(ReportingClientDir)dist\.reporting-build.stamp</ReportingClientStamp>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Admin\Client\node_modules\**;Admin\Client\dist\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -11,4 +16,51 @@
     <AssemblyAttribute Include="CMS.AssemblyDiscoverableAttribute" />
     <InternalsVisibleTo Include="XperienceCommunity.Reporting.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The admin client bundles amCharts and react-grid-layout, whose licenses must ship with it. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdminClientPath Include="Admin\Client\dist\**" Exclude="$(ReportingClientStamp)">
+      <ProjectName>reporting</ProjectName>
+    </AdminClientPath>
+    <ReportingClientInput Include="Admin\Client\src\**;Admin\Client\package.json;Admin\Client\package-lock.json;Admin\Client\webpack.config.js;Admin\Client\babel.config.json;Admin\Client\tsconfig.json" />
+  </ItemGroup>
+
+  <!--
+    Every configuration except Debug restores and compiles the admin client and embeds it; Debug serves it in Proxy mode.
+    The embedded files manifest is generated in every configuration, because the admin reads it for every client module.
+  -->
+  <Target Name="CheckReportingClientNode" Condition="'$(Configuration)' != 'Debug'">
+    <Exec Command="node --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_ReportingClientNodeExitCode" />
+    </Exec>
+    <Error Condition="'$(_ReportingClientNodeExitCode)' != '0'" Text="Node.js is required to build the reporting admin client ($(ReportingClientDir)) for configuration '$(Configuration)'. Install Node.js, or build with -c Debug and serve the client in Proxy mode." />
+  </Target>
+
+  <!-- node_modules/.package-lock.json is written by npm ci, so it is missing or older when a restore is due. -->
+  <Target Name="RestoreReportingClient" Condition="'$(Configuration)' != 'Debug'" DependsOnTargets="CheckReportingClientNode"
+          Inputs="$(ReportingClientDir)package.json;$(ReportingClientDir)package-lock.json" Outputs="$(ReportingClientDir)node_modules\.package-lock.json">
+    <Exec Command="npm ci --ignore-scripts" WorkingDirectory="$(ReportingClientDir)" />
+    <Touch Files="$(ReportingClientDir)node_modules\.package-lock.json" />
+  </Target>
+
+  <Target Name="BuildReportingClient" Condition="'$(Configuration)' != 'Debug'" DependsOnTargets="RestoreReportingClient"
+          Inputs="@(ReportingClientInput)" Outputs="$(ReportingClientStamp)">
+    <Exec Command="npm run build" WorkingDirectory="$(ReportingClientDir)" />
+    <Touch Files="$(ReportingClientStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- Re-globs dist after the npm build, because AdminClientPath was evaluated before the bundle existed. -->
+  <Target Name="IncludeReportingAdminClient" Condition="'$(Configuration)' != 'Debug' And '$(DesignTimeBuild)' != 'true'" DependsOnTargets="BuildReportingClient" BeforeTargets="IncludeEmbededResource">
+    <ItemGroup>
+      <AdminClientPath Remove="@(AdminClientPath)" />
+      <AdminClientPath Include="$(ReportingClientDir)dist\**" Exclude="$(ReportingClientStamp)">
+        <ProjectName>reporting</ProjectName>
+      </AdminClientPath>
+      <_ReportingAdminClientBundle Include="$(ReportingClientDir)dist\*.js" />
+    </ItemGroup>
+    <Error Condition="'@(_ReportingAdminClientBundle)' == ''" Text="The reporting admin client bundle is missing: no .js in $(ReportingClientDir)dist. Run 'npm ci --ignore-scripts &amp;&amp; npm run build' there." />
+  </Target>
 </Project>

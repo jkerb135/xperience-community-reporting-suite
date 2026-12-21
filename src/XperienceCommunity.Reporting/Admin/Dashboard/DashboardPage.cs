@@ -1,0 +1,201 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using CMS.DataEngine;
+using CMS.Membership;
+
+using Kentico.Xperience.Admin.Base;
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Admin.DashboardListing;
+using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Views;
+
+[assembly: UIPage(
+    parentType: typeof(DashboardListingPage),
+    slug: PageParameterConstants.PARAMETERIZED_SLUG,
+    uiPageType: typeof(DashboardPage),
+    name: "Dashboard",
+    templateName: "@xperience-community/reporting/Dashboard",
+    order: UIPageOrder.NoOrder)]
+
+namespace XperienceCommunity.Reporting.Admin.Dashboard;
+
+/// <summary>
+/// One dashboard: its filter bar and tile grid, and in edit mode the layout, picker and tile commands. Every command reads the
+/// dashboard from the URL and checks its permission on the server.
+/// </summary>
+/// <param name="dashboards">Reads the dashboard.</param>
+/// <param name="tiles">Reads the dashboard's tiles.</param>
+/// <param name="loader">Loads one tile's data.</param>
+/// <param name="commands">Changes tiles.</param>
+/// <param name="registry">The registered data sources, widgets and filters.</param>
+/// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+/// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
+/// <param name="services">Creates the filters, to read their options.</param>
+/// <param name="timeProvider">Gives today's UTC date.</param>
+/// <param name="options">The longest range.</param>
+[UIEvaluatePermission(SystemPermissions.VIEW)]
+internal sealed class DashboardPage(
+    IInfoProvider<DashboardInfo> dashboards,
+    ITileStore tiles,
+    TileLoader loader,
+    DashboardCommands commands,
+    ReportRegistry registry,
+    CustomerDataPlatformDetector customerDataPlatform,
+    IUIPermissionEvaluator permissions,
+    IServiceProvider services,
+    TimeProvider timeProvider,
+    IOptions<ReportingOptions> options) : Page<DashboardClientProperties>
+{
+    /// <summary>Writes results for the client: camel case, enums as names, the result's shape as "shape".</summary>
+    private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
+    [PageParameter(typeof(IntPageModelBinder))]
+    public int DashboardId { get; set; }
+
+    /// <summary>The dashboard must exist.</summary>
+    /// <returns>Invalid when it doesn't.</returns>
+    public override Task<PageValidationResult> ValidatePage() =>
+        Task.FromResult(dashboards.Get(DashboardId) is null
+            ? new PageValidationResult { IsValid = false, ErrorMessageKey = "This dashboard no longer exists." }
+            : new PageValidationResult { IsValid = true });
+
+    /// <inheritdoc />
+    public override async Task<DashboardClientProperties> ConfigureTemplateProperties(DashboardClientProperties properties)
+    {
+        var dashboard = dashboards.Get(DashboardId);
+        var stored = await tiles.List(DashboardId, CancellationToken.None);
+        properties.DashboardId = DashboardId;
+        properties.Name = dashboard.DashboardDisplayName;
+        properties.Breadcrumbs.Label = dashboard.DashboardDisplayName;
+        properties.DefaultRangeDays = dashboard.DashboardDefaultRangeDays;
+        properties.MaxRangeDays = options.Value.MaxRangeDays;
+        properties.Today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        properties.CanUpdate = await Has(SystemPermissions.UPDATE);
+        properties.Tiles = [.. stored.Select(Describe)];
+
+        // The bar shows each filter a tile on this dashboard reads, once, in the order the tiles declare them.
+        var filters = new List<DashboardFilter>();
+        foreach (var filter in stored.SelectMany(tile => registry.FindComponent(tile.ComponentIdentifier)?.Filters ?? []).DistinctBy(filter => filter.Identifier))
+        {
+            var choices = await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(CancellationToken.None);
+            filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, choices));
+        }
+
+        properties.Filters = filters;
+        return properties;
+    }
+
+    /// <summary>Loads one tile for the range and filter values; the client gets the outcome's state and data, nothing more.</summary>
+    /// <param name="arguments">The tile, range and filter values.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The tile's state, message and result.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<LoadTileResult>> LoadTile(LoadTileArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
+        {
+            return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), "The range isn't a valid pair of dates.", null, null));
+        }
+
+        var outcome = await loader.Load(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], Has, await Has(SystemPermissions.UPDATE), cancellationToken);
+        return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
+            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, ResultJson)));
+    }
+
+    /// <summary>Lists the dashboard's tiles as stored now, so the client can reload the tiles whose settings changed.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The tiles in reading order.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<TileListResult>> ListTiles(CancellationToken cancellationToken) =>
+        ResponseFrom(new TileListResult([.. (await tiles.List(DashboardId, cancellationToken)).Select(Describe)]));
+
+    /// <summary>Replaces the layout; a layout with any problem is refused whole.</summary>
+    /// <param name="arguments">Every tile's place.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether it was saved, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<ChangeResult>> SaveLayout(SaveLayoutArguments arguments, CancellationToken cancellationToken) =>
+        Changed(await commands.SaveLayout(DashboardId, await Has(SystemPermissions.UPDATE),
+            [.. (arguments.Tiles ?? []).Select(place => new TilePlacement(place.TileId, place.X, place.Y, place.Width, place.Height))], cancellationToken));
+
+    /// <summary>Adds a tile of a data source or widget at the first free spot.</summary>
+    /// <param name="arguments">The data source or widget.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The new tile, or why it wasn't added.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<AddTileResult>> AddTile(AddTileArguments arguments, CancellationToken cancellationToken)
+    {
+        var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ComponentIdentifier, Has, cancellationToken);
+        return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile), problem));
+    }
+
+    /// <summary>Removes a tile of the dashboard.</summary>
+    /// <param name="arguments">The tile.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether it was removed, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<ChangeResult>> RemoveTile(RemoveTileArguments arguments, CancellationToken cancellationToken) =>
+        Changed(await commands.RemoveTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.TileId, cancellationToken));
+
+    /// <summary>Lists what the picker offers: the data sources and widgets this user may use with the site's contact model.</summary>
+    /// <returns>The items, data sources first, each group by name.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<PickerResult>> ListComponents()
+    {
+        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        var usable = await registry.ListUsable(withCustomerDataPlatform, Has);
+        return ResponseFrom(new PickerResult([.. usable
+            .Select(component => new PickerItem(component.Identifier, component.DisplayNameFor(withCustomerDataPlatform), component.Description,
+                component.IconName, component.Kind == ReportComponentKind.Widget))
+            .OrderBy(item => item.IsWidget)
+            .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)]));
+    }
+
+    /// <summary>Tells whether the current user has a permission of the Dashboards application.</summary>
+    /// <param name="permission">The permission's name.</param>
+    /// <returns>True when granted.</returns>
+    private async Task<bool> Has(string permission) => (await permissions.Evaluate(permission)).Succeeded;
+
+    /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The tile without its data.</returns>
+    private DashboardTile Describe(StoredTile tile)
+    {
+        var component = registry.FindComponent(tile.ComponentIdentifier) is { } found && found.Kind == tile.Kind ? found : null;
+        var schema = component?.Schema;
+        DashboardTileView? view = null;
+        if (schema is not null && ReportViews.TryRead(tile.View, out var read) && read!.Kind is { } kind)
+        {
+            view = new DashboardTileView(kind.ToString(), read.Grain.ToString(), read.TopN, read.Other,
+                read.GroupBy.Count > 0 ? schema.Find(read.GroupBy[0])?.DisplayName : null);
+        }
+
+        var place = tile.Placement;
+        return new DashboardTile(place.TileId, tile.Title, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
+            [.. component?.Filters.Select(filter => filter.Identifier) ?? []], schema is null || schema.TimeDimension is not null,
+            component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
+            tile.LastModified.ToString("O", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Turns a command's refusal into its response.</summary>
+    /// <param name="problem">Why it was refused; null when saved.</param>
+    /// <returns>The response.</returns>
+    private ICommandResponse<ChangeResult> Changed(string? problem) => ResponseFrom(new ChangeResult(problem is null, problem));
+
+    /// <summary>Reads a date the client sent as yyyy-MM-dd.</summary>
+    /// <param name="value">The text.</param>
+    /// <param name="day">The date.</param>
+    /// <returns>False when it isn't a date in that form.</returns>
+    private static bool TryParseDay(string? value, out DateOnly day) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+}

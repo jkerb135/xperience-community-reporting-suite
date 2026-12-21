@@ -1,8 +1,15 @@
 
+using CMS.DataEngine;
+using CMS.Core;
+
+using Kentico.Xperience.Admin.Base.Forms.Internal;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -19,17 +26,69 @@ internal sealed class FakeTiles : ITileStore
     /// <param name="properties">The settings JSON.</param>
     /// <param name="widget">The widget identifier.</param>
     public void Add(int tileId, int dashboardId = 1, string? properties = null, string widget = "Tests.Probe") =>
-        tiles[tileId] = new StoredTile(dashboardId, ReportComponentKind.Widget, widget, null, properties);
+        tiles[tileId] = new StoredTile(dashboardId, ReportComponentKind.Widget, widget, null, properties) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
 
     /// <summary>Stores a data source tile, of <see cref="ProbeSource"/> unless another source is given.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="view">The view JSON.</param>
     /// <param name="source">The data source identifier.</param>
     public void AddSource(int tileId, string? view, string source = "Tests.Source") =>
-        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, null);
+        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, null) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
 
     /// <inheritdoc />
     public Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) => Task.FromResult(tiles.GetValueOrDefault(tileId));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
+
+    /// <inheritdoc />
+    public Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
+    {
+        var tileId = tiles.Count == 0 ? 1 : tiles.Keys.Max() + 1;
+        tiles[tileId] = tile with { Placement = tile.Placement with { TileId = tileId } };
+        return Task.FromResult(tileId);
+    }
+
+    /// <inheritdoc />
+    public Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
+    {
+        foreach (var place in layout)
+        {
+            tiles[place.TileId] = tiles[place.TileId] with { Placement = place };
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task SaveProperties(int tileId, string title, string? view, string? properties, CancellationToken cancellationToken)
+    {
+        tiles[tileId] = tiles[tileId] with { Title = title, View = view, Properties = properties };
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task Remove(int tileId, CancellationToken cancellationToken)
+    {
+        tiles.Remove(tileId);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Kentico's form engine, started once per test run without a database, as the settings rule check needs it.</summary>
+internal static class KenticoForms
+{
+    private static readonly Lazy<IFormItemCollectionProvider> Instance = new(() =>
+    {
+        // Kentico's form components need an HTTP context accessor, which only the web host registers; it must be in place before start-up.
+        Service.Use(typeof(IHttpContextAccessor), new HttpContextAccessor());
+        CMSApplication.PreInit(true);
+        return Service.Resolve<IFormItemCollectionProvider>();
+    });
+
+    /// <summary>Gets Kentico's form item provider.</summary>
+    public static IFormItemCollectionProvider Provider => Instance.Value;
 }
 
 /// <summary>A clock stopped at one instant.</summary>
@@ -89,6 +148,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton(Probe);
         services.AddSingleton(Source);
+        services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(CustomerDataPlatformOptionsType),
             Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(CustomerDataPlatformOptionsType), customerDataPlatformOptions)!);
@@ -104,6 +164,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="ProbeSource"/>.</summary>
     public SourceProbe Source { get; } = new();
+
+    /// <summary>Gets the services, for resolving the loader's collaborators in a scope.</summary>
+    public IServiceProvider Services => provider;
 
     /// <summary>Gets the registry, as the picker reads it.</summary>
     public ReportRegistry Registry => provider.GetRequiredService<ReportRegistry>();

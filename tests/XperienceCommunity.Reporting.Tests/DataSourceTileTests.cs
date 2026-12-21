@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -99,6 +100,24 @@ public class DataSourceTileTests
         {
             Assert.Equal(30, series[^1].Points.Sum(point => point.Value));
         }
+    }
+
+    // Bug: a range without data makes a split Line answer with no series, which fails the result's limits and shows as an error.
+    [Theory]
+    [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Country"}""")]
+    [InlineData("""{"kind":"Line","measures":["Count"]}""")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"]}""")]
+    [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Country"]}""")]
+    [InlineData("""{"kind":"Rows"}""")]
+    public async Task A_view_whose_source_finds_nothing_shows_no_data_instead_of_an_error(string view)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view);
+        harness.Source.AnswerWith();
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(ReportViews.NoDataMessage, Assert.IsType<EmptyReportResult>(outcome.Result).Message);
     }
 
     [Fact]

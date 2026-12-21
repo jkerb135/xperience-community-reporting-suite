@@ -1,0 +1,175 @@
+using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
+
+namespace XperienceCommunity.Reporting.Admin.Dashboard;
+
+/// <summary>
+/// The dashboard page's changes to tiles. Each checks, on the server, that the user may edit the dashboard and that the tile belongs to
+/// the dashboard in the page's URL, so a direct call can't change what the page wouldn't let the user change.
+/// </summary>
+/// <param name="tiles">Reads and writes tiles.</param>
+/// <param name="layoutRules">Checks a whole layout.</param>
+/// <param name="registry">The registered data sources and widgets.</param>
+/// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layoutRules, ReportRegistry registry, CustomerDataPlatformDetector customerDataPlatform)
+{
+    /// <summary>Refuses a change from a user without the Update permission.</summary>
+    internal const string NoUpdateMessage = "You don't have permission to edit this dashboard.";
+
+    /// <summary>Refuses a change to a tile that isn't on the dashboard of the page's URL, without saying whether it exists.</summary>
+    internal const string NotOnDashboardMessage = "This tile isn't on this dashboard.";
+
+    /// <summary>Refuses adding a data source or widget the user may not use.</summary>
+    internal const string NotUsableMessage = "This data source or widget can't be added.";
+
+    /// <summary>Refuses editing a tile whose data source or widget is gone, unavailable in this contact model, or not permitted to the user.</summary>
+    internal const string NotEditableMessage = "You can't edit this tile's data source or widget.";
+
+    /// <summary>Replaces the layout of a dashboard after checking all of it; a layout with any problem is refused whole.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="layout">Every tile's place.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <returns>Why the layout was refused; null when it was saved.</returns>
+    public async Task<string?> SaveLayout(int dashboardId, bool canUpdate, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        if (!canUpdate)
+        {
+            return NoUpdateMessage;
+        }
+
+        var current = await tiles.List(dashboardId, cancellationToken);
+        if (layoutRules.FindProblem(layout, current.ToDictionary(tile => tile.Placement.TileId, tile => tile.ComponentIdentifier)) is { } problem)
+        {
+            return problem;
+        }
+
+        await tiles.SaveLayout(dashboardId, layout, cancellationToken);
+        return null;
+    }
+
+    /// <summary>
+    /// Adds a tile of a data source or widget at the first free spot, at its default size and titled with its name. The tile has no view
+    /// or settings yet, so it asks to be configured.
+    /// </summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="componentIdentifier">The data source's or widget's identifier.</param>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <returns>The new tile, or why it was refused.</returns>
+    public async Task<(StoredTile? Tile, string? Problem)> AddTile(int dashboardId, bool canUpdate, string? componentIdentifier,
+        Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        if (!canUpdate)
+        {
+            return (null, NoUpdateMessage);
+        }
+
+        // Only what the picker would offer this user: registered, working with the site's contact model, and permitted.
+        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        if (string.IsNullOrEmpty(componentIdentifier) || registry.FindComponent(componentIdentifier) is not { } component
+            || !await component.IsUsable(withCustomerDataPlatform, hasPermission))
+        {
+            return (null, NotUsableMessage);
+        }
+
+        var existing = await tiles.List(dashboardId, cancellationToken);
+        var (x, y) = TileLayoutRules.Place([.. existing.Select(tile => tile.Placement)], component.DefaultWidth, component.DefaultHeight);
+        var title = component.DisplayNameFor(withCustomerDataPlatform);
+        var tile = new StoredTile(dashboardId, component.Kind, component.Identifier, null, null)
+        {
+            Title = title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
+            Placement = new TilePlacement(0, x, y, component.DefaultWidth, component.DefaultHeight),
+        };
+        var tileId = await tiles.Add(tile, cancellationToken);
+        return (tile with { Placement = tile.Placement with { TileId = tileId }, LastModified = DateTime.Now }, null);
+    }
+
+    /// <summary>Deletes a tile of the dashboard.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="tileId">The tile's ID, from the client.</param>
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>Why it was refused; null when it was deleted.</returns>
+    public async Task<string?> RemoveTile(int dashboardId, bool canUpdate, int tileId, CancellationToken cancellationToken)
+    {
+        if (await FindProblem(dashboardId, canUpdate, tileId, cancellationToken) is { } problem)
+        {
+            return problem;
+        }
+
+        await tiles.Remove(tileId, cancellationToken);
+        return null;
+    }
+
+    /// <summary>
+    /// Finds a tile whose properties the user may edit: the user may edit the dashboard, the tile is on it, its data source or widget is
+    /// still registered, works with the site's contact model, and the user has its permission.
+    /// </summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="tileId">The tile's ID, from the URL.</param>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The tile and its data source or widget, or why the tile can't be edited.</returns>
+    public async Task<(StoredTile? Tile, ReportComponentRegistration? Component, string? Problem)> FindEditable(int dashboardId, bool canUpdate, int tileId,
+        Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        if (!canUpdate)
+        {
+            return (null, null, NoUpdateMessage);
+        }
+
+        var tile = await tiles.Find(tileId, cancellationToken);
+        if (tile is null || tile.DashboardId != dashboardId)
+        {
+            return (null, null, NotOnDashboardMessage);
+        }
+
+        // The same rule as the picker and the tile load: what the user can't see, the user can't configure.
+        return registry.FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind
+            && await component.IsUsable(customerDataPlatform.IsEnabled, hasPermission)
+            ? (tile, component, null)
+            : (null, null, NotEditableMessage);
+    }
+
+    /// <summary>Stores a tile's title, view and settings, already checked by the properties form.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="tileId">The tile's ID, from the URL.</param>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="title">The title.</param>
+    /// <param name="view">The view JSON; null for a widget.</param>
+    /// <param name="properties">The settings or properties JSON; null when it has none.</param>
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>Why it was refused; null when it was saved.</returns>
+    public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, Func<string, Task<bool>> hasPermission, string title, string? view,
+        string? properties, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        if ((await FindEditable(dashboardId, canUpdate, tileId, hasPermission, cancellationToken)).Problem is { } problem)
+        {
+            return problem;
+        }
+
+        await tiles.SaveProperties(tileId, title.Trim(), view, properties, cancellationToken);
+        return null;
+    }
+
+    /// <summary>Checks that the user may edit the dashboard and that the tile is on it.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The refusal, or null when the change may go ahead.</returns>
+    private async Task<string?> FindProblem(int dashboardId, bool canUpdate, int tileId, CancellationToken cancellationToken) =>
+        !canUpdate ? NoUpdateMessage
+        : (await tiles.Find(tileId, cancellationToken))?.DashboardId != dashboardId ? NotOnDashboardMessage
+        : null;
+}

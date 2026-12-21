@@ -20,6 +20,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="cache">Holds results between loads.</param>
 /// <param name="timeProvider">Gives today's UTC date.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+/// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
 /// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
@@ -29,16 +30,14 @@ internal sealed partial class TileLoader(
     IMemoryCache cache,
     TimeProvider timeProvider,
     CustomerDataPlatformDetector customerDataPlatform,
+    TileSettingsRules settingsRules,
     IOptions<ReportingOptions> options,
     ILogger<TileLoader> logger)
 {
-    /// <summary>Reads tile settings: field names in any case, unknown fields ignored, missing fields left at their defaults.</summary>
-    private static readonly JsonSerializerOptions PropertiesJson = new(JsonSerializerDefaults.Web);
-
     /// <summary>
     /// Loads a tile. Refuses, in this order: a tile of another dashboard, an unregistered data source or widget, one that doesn't work with
-    /// the site's contact model, a user without its permission, an invalid range or filter value, and unreadable settings or a view that no
-    /// longer fits its source. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
+    /// the site's contact model, a user without its permission, an invalid range or filter value, and unreadable settings, settings that
+    /// fail their class's validation rules, or a view that no longer fits its source. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
     /// A failure, timeout, refused answer or over-limit result is logged and becomes an error tile.
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
@@ -100,8 +99,11 @@ internal sealed partial class TileLoader(
             object? settings = null;
             TileView? view = null;
 
-            // A view that no longer fits its source (a field the developer removed) is refused here, before any query.
-            if ((component.SettingsType is { } settingsType && !TryReadProperties(tile.Properties, settingsType, out settings))
+            // A view that no longer fits its source (a field the developer removed), or settings that fail a rule added since they were
+            // saved, are refused here, before any query. Settings never saved are checked at their defaults.
+            if ((component.SettingsType is { } settingsType
+                    && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
+                        || !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token)))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null)))
             {
                 return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
@@ -209,30 +211,6 @@ internal sealed partial class TileLoader(
         }
 
         return selected;
-    }
-
-    /// <summary>Reads a tile's settings JSON into the data source's settings type or the widget's properties type.</summary>
-    /// <param name="json">The stored JSON; null or blank for a tile never configured.</param>
-    /// <param name="propertiesType">The settings or properties type.</param>
-    /// <param name="properties">The settings, or null for the defaults.</param>
-    /// <returns>False when the JSON can't be read into the type.</returns>
-    private static bool TryReadProperties(string? json, Type propertiesType, out object? properties)
-    {
-        properties = null;
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return true;
-        }
-
-        try
-        {
-            properties = JsonSerializer.Deserialize(json, propertiesType, PropertiesJson);
-            return true;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 
     /// <summary>Logs a data source or widget that threw, or a data source answer that was refused.</summary>

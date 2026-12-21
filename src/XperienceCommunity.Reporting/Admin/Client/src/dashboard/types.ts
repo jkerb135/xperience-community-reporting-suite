@@ -1,0 +1,88 @@
+/** How a value shows: a number, a fraction as a percentage, seconds as a duration, an amount in a currency, or text. */
+export interface ReportFormat {
+  readonly kind: "Number" | "Percent" | "Duration" | "Currency" | "Text";
+  readonly currencyCode?: string | null;
+}
+
+/** A tile's view as the dashboard needs it for footnotes; null for widgets and unreadable views. */
+export interface TileView {
+  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Table" | "Rows";
+  readonly grain: "Day" | "Week" | "Month";
+  readonly topN: number;
+  readonly other: boolean;
+  readonly groupBy: string | null;
+}
+
+/** A tile on the dashboard: its place in grid cells, its minimum size and what it reads. */
+export interface DashboardTile {
+  readonly id: number;
+  readonly title: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly minWidth: number;
+  readonly minHeight: number;
+  /** Identifiers of the dashboard filters the tile reads. */
+  readonly filters: readonly string[];
+  readonly filteredByDate: boolean;
+  /** The data source's or widget's display name; null when it's no longer registered. */
+  readonly componentName: string | null;
+  readonly view: TileView | null;
+  /** When the tile last changed, as an ISO date; a change after the properties dialog closes reloads the tile. */
+  readonly lastModified: string;
+}
+
+/** A dashboard filter with its choices; "All" is added by the bar. */
+export interface DashboardFilter {
+  readonly identifier: string;
+  readonly displayName: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+}
+
+/** What the server passes to the Dashboard template. */
+export interface DashboardProperties {
+  readonly dashboardId: number;
+  readonly name: string;
+  readonly defaultRangeDays: number;
+  readonly maxRangeDays: number;
+  /** Today on the server, "yyyy-MM-dd". */
+  readonly today: string;
+  readonly canUpdate: boolean;
+  readonly tiles: readonly DashboardTile[];
+  readonly filters: readonly DashboardFilter[];
+}
+
+/** The result of a loaded tile, by shape. */
+export type ReportResult =
+  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
+  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[] }[]; readonly format: ReportFormat }
+  | { readonly shape: "breakdown"; readonly rows: readonly { readonly label: string; readonly value: number }[]; readonly format: ReportFormat; readonly display: "Bar" | "Donut" }
+  | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
+  | { readonly shape: "empty"; readonly message: string };
+
+/** The state the server gives a tile load. */
+export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "NoPermission" | "InvalidRequest" | "NeedsConfiguration" | "Error";
+
+/** The LoadTile command's answer; the result is JSON so its shape survives the admin's serializer. */
+export interface LoadTileResult {
+  readonly state: TileState;
+  readonly message: string | null;
+  readonly componentIdentifier: string | null;
+  readonly result: string | null;
+}
+
+/** A card of the Add tile dialog. */
+export interface PickerItem {
+  readonly identifier: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly icon: string | null;
+  readonly isWidget: boolean;
+}
+
+/** The answer of a command that changes the dashboard. */
+export interface ChangeResult {
+  readonly saved: boolean;
+  readonly message: string | null;
+}

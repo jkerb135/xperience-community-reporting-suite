@@ -1,0 +1,151 @@
+using Kentico.Xperience.Admin.Base;
+
+namespace XperienceCommunity.Reporting.Admin.Dashboard;
+
+/// <summary>What the dashboard template needs to draw the page.</summary>
+internal sealed class DashboardClientProperties : TemplateClientProperties
+{
+    /// <summary>Gets or sets the dashboard's ID; keys the page's remembered range and filters.</summary>
+    public int DashboardId { get; set; }
+
+    /// <summary>Gets or sets the dashboard's name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the number of days the dashboard opens with.</summary>
+    public int DefaultRangeDays { get; set; }
+
+    /// <summary>Gets or sets the longest range a user may pick, in days.</summary>
+    public int MaxRangeDays { get; set; }
+
+    /// <summary>Gets or sets today's UTC date as yyyy-MM-dd; no range may end later.</summary>
+    public string Today { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the user may edit the dashboard.</summary>
+    public bool CanUpdate { get; set; }
+
+    /// <summary>Gets or sets the tiles in reading order.</summary>
+    public IReadOnlyList<DashboardTile> Tiles { get; set; } = [];
+
+    /// <summary>Gets or sets the filters any tile reads, in the order the bar shows them.</summary>
+    public IReadOnlyList<DashboardFilter> Filters { get; set; } = [];
+}
+
+/// <summary>A tile as the dashboard template draws it, without its data.</summary>
+/// <param name="Id">The tile's ID.</param>
+/// <param name="Title">The title.</param>
+/// <param name="X">The first column, from 0.</param>
+/// <param name="Y">The first row, from 0.</param>
+/// <param name="Width">The width in columns.</param>
+/// <param name="Height">The height in rows.</param>
+/// <param name="MinWidth">The smallest width in columns.</param>
+/// <param name="MinHeight">The smallest height in rows.</param>
+/// <param name="Filters">The identifiers of the filters it reads.</param>
+/// <param name="FilteredByDate">False for a data source without a time dimension, which ignores the range.</param>
+/// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
+/// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
+/// <param name="LastModified">When it was last saved, as a round-trip timestamp; a change means its settings changed.</param>
+internal sealed record DashboardTile(int Id, string Title, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
+    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified);
+
+/// <summary>The parts of a tile's view its footnotes mention.</summary>
+/// <param name="Kind">The view: Number, Line, Bar, Donut, Table or Rows.</param>
+/// <param name="Grain">The time grain: Day, Week or Month.</param>
+/// <param name="TopN">The most groups or rows shown.</param>
+/// <param name="Other">Whether the rest of the groups are folded into "Other".</param>
+/// <param name="GroupBy">The display name of the field a Bar or Donut groups by; null otherwise.</param>
+internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bool Other, string? GroupBy);
+
+/// <summary>A filter of the bar with its choices.</summary>
+/// <param name="Identifier">The filter's identifier.</param>
+/// <param name="DisplayName">Its label.</param>
+/// <param name="Options">Its choices, without "All".</param>
+internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options);
+
+/// <summary>A data source or widget the picker offers.</summary>
+/// <param name="Identifier">Its identifier.</param>
+/// <param name="Name">Its name for the site's contact model.</param>
+/// <param name="Description">Its description, or null.</param>
+/// <param name="Icon">Its Kentico icon name, or null.</param>
+/// <param name="IsWidget">True for a custom widget, false for a data source.</param>
+internal sealed record PickerItem(string Identifier, string Name, string? Description, string? Icon, bool IsWidget);
+
+/// <summary>The data sources and widgets the user may add.</summary>
+/// <param name="Items">The items, data sources first, each group by name.</param>
+internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
+
+/// <summary>The tiles of the dashboard as stored now.</summary>
+/// <param name="Tiles">The tiles in reading order.</param>
+internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles);
+
+/// <summary>Asks for one tile's data.</summary>
+internal sealed class LoadTileArguments
+{
+    /// <summary>Gets or sets the tile's ID.</summary>
+    public int TileId { get; set; }
+
+    /// <summary>Gets or sets the first day of the range, yyyy-MM-dd.</summary>
+    public string? From { get; set; }
+
+    /// <summary>Gets or sets the last day of the range, yyyy-MM-dd.</summary>
+    public string? To { get; set; }
+
+    /// <summary>Gets or sets the bar's filter values by filter identifier; a missing or empty value is "All".</summary>
+    public Dictionary<string, string?> Filters { get; set; } = [];
+}
+
+/// <summary>What a tile shows: its state and, when loaded, its data.</summary>
+/// <param name="State">The tile state's name.</param>
+/// <param name="Message">A message for the state, or null.</param>
+/// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
+/// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
+internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result);
+
+/// <summary>Asks to replace the dashboard's layout.</summary>
+internal sealed class SaveLayoutArguments
+{
+    /// <summary>Gets or sets every tile's place.</summary>
+    public List<TilePlace> Tiles { get; set; } = [];
+}
+
+/// <summary>One tile's place on the grid.</summary>
+internal sealed class TilePlace
+{
+    /// <summary>Gets or sets the tile's ID.</summary>
+    public int TileId { get; set; }
+
+    /// <summary>Gets or sets the first column, from 0.</summary>
+    public int X { get; set; }
+
+    /// <summary>Gets or sets the first row, from 0.</summary>
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets the width in columns.</summary>
+    public int Width { get; set; }
+
+    /// <summary>Gets or sets the height in rows.</summary>
+    public int Height { get; set; }
+}
+
+/// <summary>Asks to add a tile.</summary>
+internal sealed class AddTileArguments
+{
+    /// <summary>Gets or sets the identifier of the data source or widget to add.</summary>
+    public string? ComponentIdentifier { get; set; }
+}
+
+/// <summary>The added tile, or why it wasn't added.</summary>
+/// <param name="Tile">The new tile; null when refused.</param>
+/// <param name="Message">Why it was refused; null when added.</param>
+internal sealed record AddTileResult(DashboardTile? Tile, string? Message);
+
+/// <summary>Asks to remove a tile.</summary>
+internal sealed class RemoveTileArguments
+{
+    /// <summary>Gets or sets the tile's ID.</summary>
+    public int TileId { get; set; }
+}
+
+/// <summary>Whether a change was saved.</summary>
+/// <param name="Saved">True when saved.</param>
+/// <param name="Message">Why it was refused; null when saved.</param>
+internal sealed record ChangeResult(bool Saved, string? Message);
