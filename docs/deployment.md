@@ -18,10 +18,13 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 |---|---|
 | `xperiencereporting.dashboard` | A dashboard: its code name, name, default range and workspace |
 | `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view and settings |
+| `xperiencereporting.view` | A [view of the dashboard](dashboard-views.md), as a child of it: its name, order, tiles and their arrangement. Not the roles and users it is for |
 
 1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved with **Save**. Unsaved changes in edit mode aren't written, and the drafts that hold them aren't part of continuous integration. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
-2. Commit the files under `xperiencereporting.dashboard` and `xperiencereporting.tile` with the rest of your changes.
+2. Commit the files under `xperiencereporting.dashboard`, `xperiencereporting.tile` and `xperiencereporting.view` with the rest of your changes.
 3. On the other environment, stop the site and run `dotnet run --kxp-ci-restore` in the project folder.
+
+Views and their tiles are carried too; the roles and users a view is for are not, so choose them again on each environment ([Views of a dashboard](dashboard-views.md)).
 
 A tile is a child of its dashboard: it's serialized, restored and deleted together with it. A restore also deletes the dashboards that aren't in the repository, as it does for every object type continuous integration covers. See Kentico's [Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration) for the details of store and restore, and [Configure CI/CD repositories](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/configure-ci-cd-repositories) to include or exclude these object types.
 

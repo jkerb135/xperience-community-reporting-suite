@@ -19,13 +19,14 @@ Read and build dashboards in the **Dashboards** application.
 1. [Dashboards](dashboards.md): find, create, rename and delete dashboards.
 2. [Reading a dashboard](reading-a-dashboard.md): date ranges, the comparison with the previous period, filters and "Show as table".
 3. [Building a dashboard](building-a-dashboard.md): add, configure, move, resize and remove tiles.
-4. [Views](views.md): what each view shows and which fields it asks for.
-5. [Data sources that come with the library](built-in-data-sources.md): contacts, activities and form submissions, without a developer.
-6. [Dashboards by email](email-reports.md): get a dashboard every day, week or month.
-7. [Exporting](exporting.md): CSV files of a tile's data.
-8. [Walkthrough: form submissions](walkthrough-form-submissions.md): a form's submissions by week, then row by row, then in Excel.
-9. [Tile messages](tile-messages.md): what each message on a tile means and what to do.
-10. [Customer Data Platform](customer-data-platform.md): what changes when the site uses profiles.
+4. [Views of a dashboard](dashboard-views.md): show roles and users only the tiles meant for them.
+5. [Views](views.md): what each view shows and which fields it asks for.
+6. [Data sources that come with the library](built-in-data-sources.md): contacts, activities and form submissions, without a developer.
+7. [Dashboards by email](email-reports.md): get a dashboard every day, week or month.
+8. [Exporting](exporting.md): CSV files of a tile's data.
+9. [Walkthrough: form submissions](walkthrough-form-submissions.md): a form's submissions by week, then row by row, then in Excel.
+10. [Tile messages](tile-messages.md): what each message on a tile means and what to do.
+11. [Customer Data Platform](customer-data-platform.md): what changes when the site uses profiles.
 
 ## Administrators
 

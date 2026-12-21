@@ -25,6 +25,7 @@ Control who can read dashboards, who can build them, and who can export their da
 | **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
+| **Manage access** | With **Update**: choose the roles and users each view of a dashboard is for, and delete a view that has people ([Views of a dashboard](dashboard-views.md)). Without it an editor can still make views, rename them, choose their tiles and arrange them. |
 | **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
 
 There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
@@ -78,7 +79,7 @@ A permission a developer adds for their own data source appears in **Role manage
 
 ### What a person without the permission sees
 
-A tile shows when the person has the permission its data source or widget names, and **View** in every workspace its settings read.
+A tile shows when it is in the person's views (when they are in any) and the person has the permission its data source or widget names, and **View** in every workspace its settings read. A view never grants access: the tile's permission and workspace access still apply.
 
 - **Readers.** The server doesn't send the tile, its title or its ID. Rows left empty close up; an empty space beside a visible tile stays, so put tiles meant for one audience in rows of their own. Filters used only by hidden tiles aren't offered. If nothing is left, the page says "There are no tiles for you on this dashboard".
 - **People with Update.** In edit mode they see a box, **Hidden from you**, and can move, resize and remove the tile, but not open its **Properties**, export it or see its data ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)). Outside edit mode it's hidden for them too.
@@ -89,7 +90,7 @@ A tile shows when the person has the permission its data source or widget names,
 
 ## See who can't view a dashboard's tiles
 
-When people can open a dashboard but not see all of its tiles, everyone who can edit it sees a warning bar with their number: "Some tiles are hidden from 3 users who can open this dashboard, because they don't have permission to see the data." With one person it says "1 user".
+When people can open a dashboard but not see all of the tiles in their own views, everyone who can edit it sees a warning bar with their number: "Some tiles are hidden from 3 users who can open this dashboard, because they don't have permission to see the data." With one person it says "1 user".
 
 ![The warning bar above a dashboard with the View users button](assets/images/permissions/missing-access.png)
 

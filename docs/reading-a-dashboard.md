@@ -94,6 +94,12 @@ The table is also what [Export CSV](exporting.md) writes for a chart.
 
 Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
 
+## Views of a dashboard
+
+An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). If you are in one or more views, you see only their tiles, in their arrangement, and you start on the first of them. When you are in more than one, a **View** drop-down above the date range lets you switch. If you are in no view, you see the whole dashboard. Date range, filters and exports work the same in every view, and a tile in your view that you lack the permission for is still hidden from you.
+
+People with **Update** start on the whole dashboard, and the drop-down lists **Whole dashboard** and every view.
+
 ## Hidden tiles
 
 A tile shows only to people who have the permission its data source or widget names, and **View** in every workspace its settings read. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing.

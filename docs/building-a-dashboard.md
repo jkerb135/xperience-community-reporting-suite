@@ -17,6 +17,8 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 3. Make your changes.
 4. Select **Save** to publish them, or **Cancel** to leave without them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 
+In edit mode **New view** appears above the tiles, beside the **View** drop-down, and **View settings** once you choose a view. They make arrangements of the dashboard for roles and users ([Views of a dashboard](dashboard-views.md)). While a view is chosen, you edit that view: **Remove** takes a tile out of the view only, and the **Add tile** strip reads **Choose tiles for this view**.
+
 ![The top of a dashboard in edit mode, with Cancel and Save level with the breadcrumbs](assets/images/building-a-dashboard/edit-mode-header.png)
 
 **Cancel** and **Save** stay visible while you scroll. In a narrow window they sit beside the dashboard's title.
@@ -174,6 +176,7 @@ If somebody else saved the dashboard after you began changing it, **Save** asks 
 
 ### Related pages
 
+- [Views of a dashboard](dashboard-views.md)
 - [Views](views.md)
 - [Tile messages](tile-messages.md)
 - [Walkthrough: form submissions](walkthrough-form-submissions.md)
