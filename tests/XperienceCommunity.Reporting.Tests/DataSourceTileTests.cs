@@ -92,7 +92,7 @@ public class DataSourceTileTests
             [Monday.AddDays(3), "F", 25],
             [Monday, "G", 3], [Monday.AddDays(1), "G", 2]);
 
-        var outcome = await harness.Load();
+        var outcome = await harness.Load(from: Monday);
 
         var series = Assert.IsType<SeriesResult>(outcome.Result).Series;
         Assert.Equal(expected, string.Join("|", series.Select(line => line.Name)));
@@ -100,6 +100,23 @@ public class DataSourceTileTests
         {
             Assert.Equal(30, series[^1].Points.Sum(point => point.Value));
         }
+    }
+
+    // Bug: a line runs straight across days without orders, or shows an average of 0 for days that have none.
+    [Theory]
+    [InlineData("""{"kind":"Line","measures":["Count"]}""", "06-08=5|06-09=0|06-10=7|06-11=0")]
+    [InlineData("""{"kind":"Line","measures":["Unique"]}""", "06-08=5|06-10=7")]
+    [InlineData("""{"kind":"Line","measures":["Count"],"grain":"Week"}""", "06-08=12")]
+    public async Task A_line_shows_empty_days_as_zero_only_for_measures_that_add_up(string view, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view);
+        harness.Source.AnswerWith([Monday, 5], [Monday.AddDays(2), 7]);
+
+        var outcome = await harness.Load(from: Monday, to: Monday.AddDays(3));
+
+        var points = Assert.Single(Assert.IsType<SeriesResult>(outcome.Result).Series).Points;
+        Assert.Equal(expected, string.Join("|", points.Select(point => $"{point.Day:MM-dd}={point.Value}")));
     }
 
     // Bug: a range without data makes a split Line answer with no series, which fails the result's limits and shows as an error.

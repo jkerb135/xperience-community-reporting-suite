@@ -22,10 +22,9 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## Results
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
-- **Days are UTC.** The range and the day, week and month buckets use the stored date values with no time zone conversion. Columns stored in local time move events near midnight to the neighboring day. Kentico stores its own dates in UTC.
+- **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone.
 - **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the value, even when the result is cached. Keep `GetOptions` fast.
 - **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
-- **A split Line with no data is an error.** A split Line over a range without any data shows "This report couldn't be loaded." instead of the no-data message.
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
 

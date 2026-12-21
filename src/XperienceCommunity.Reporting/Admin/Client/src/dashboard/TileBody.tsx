@@ -108,7 +108,10 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
         <DataTable
           title={tile.title}
           headers={[{ text: grain === "Day" ? "Day" : grain === "Week" ? "Week of" : "Month of", numeric: false }, ...lines.map((line) => ({ text: line.name, numeric: true }))]}
-          rows={days.map((day) => [dayText(day, true), ...result.series.map((line) => formatValue(line.points.find((point) => point.day === day)?.value ?? 0, result.format))])}
+          rows={days.map((day) => [dayText(day, true), ...result.series.map((line) => {
+            const point = line.points.find((item) => item.day === day);
+            return point ? formatValue(point.value, result.format) : "–";
+          })])}
         />
       );
     }

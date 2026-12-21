@@ -91,7 +91,7 @@ Rules while you move and resize:
 - A tile can't be smaller than the minimum its developer set, 2 columns by 2 rows unless they chose otherwise.
 - Dropping a tile onto other tiles pushes them down. Tiles never move up on their own to fill a gap; gaps stay where you leave them.
 
-The new layout is saved when you drop the tile or let go of the edge or corner. If the server refuses it, for example because another editor changed the dashboard at the same time, the tiles go back to the last saved layout and a message says why. <!-- verify in WP-6b -->
+The new layout is saved when you drop the tile or let go of the edge or corner. If someone else, or you in another browser tab, moved, added or removed a tile since you opened the dashboard, your change isn't saved: the page shows the current layout and a message says so. Make your change again from there.
 
 ## Move and resize tiles with the keyboard
 

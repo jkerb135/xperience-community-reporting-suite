@@ -40,7 +40,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
 /// <param name="services">Creates the filters, to read their options.</param>
-/// <param name="timeProvider">Gives today's UTC date.</param>
+/// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="options">The longest range.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 internal sealed class DashboardPage(
@@ -79,7 +79,7 @@ internal sealed class DashboardPage(
         properties.Breadcrumbs.Label = dashboard.DashboardDisplayName;
         properties.DefaultRangeDays = dashboard.DashboardDefaultRangeDays;
         properties.MaxRangeDays = options.Value.MaxRangeDays;
-        properties.Today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);
         properties.Tiles = [.. stored.Select(Describe)];
 
@@ -119,14 +119,14 @@ internal sealed class DashboardPage(
     public async Task<ICommandResponse<TileListResult>> ListTiles(CancellationToken cancellationToken) =>
         ResponseFrom(new TileListResult([.. (await tiles.List(DashboardId, cancellationToken)).Select(Describe)]));
 
-    /// <summary>Replaces the layout; a layout with any problem is refused whole.</summary>
-    /// <param name="arguments">Every tile's place.</param>
+    /// <summary>Replaces the layout; a layout with any problem, or based on one that is no longer stored, is refused whole.</summary>
+    /// <param name="arguments">Every tile's place, before and after the change.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>Whether it was saved, or why not.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<ChangeResult>> SaveLayout(SaveLayoutArguments arguments, CancellationToken cancellationToken) =>
         Changed(await commands.SaveLayout(DashboardId, await Has(SystemPermissions.UPDATE),
-            [.. (arguments.Tiles ?? []).Select(place => new TilePlacement(place.TileId, place.X, place.Y, place.Width, place.Height))], cancellationToken));
+            Placements(arguments.Previous), Placements(arguments.Tiles), cancellationToken));
 
     /// <summary>Adds a tile of a data source or widget at the first free spot.</summary>
     /// <param name="arguments">The data source or widget.</param>
@@ -186,6 +186,12 @@ internal sealed class DashboardPage(
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
             tile.LastModified.ToString("O", CultureInfo.InvariantCulture));
     }
+
+    /// <summary>Reads the places the client sent.</summary>
+    /// <param name="places">The places; null when the client sent none.</param>
+    /// <returns>The places as the layout rules read them.</returns>
+    private static List<TilePlacement> Placements(List<TilePlace>? places) =>
+        [.. (places ?? []).Select(place => new TilePlacement(place.TileId, place.X, place.Y, place.Width, place.Height))];
 
     /// <summary>Turns a command's refusal into its response.</summary>
     /// <param name="problem">Why it was refused; null when saved.</param>

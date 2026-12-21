@@ -27,14 +27,24 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
     /// <summary>Refuses editing a tile whose data source or widget is gone, unavailable in this contact model, or not permitted to the user.</summary>
     internal const string NotEditableMessage = "You can't edit this tile's data source or widget.";
 
-    /// <summary>Replaces the layout of a dashboard after checking all of it; a layout with any problem is refused whole.</summary>
+    /// <summary>Refuses a layout based on places or tiles another user or tab has changed since.</summary>
+    internal const string StaleLayoutMessage =
+        "This dashboard was changed in another tab or by someone else, so your last move wasn't saved. The current layout is shown now.";
+
+    /// <summary>
+    /// Replaces the layout of a dashboard after checking all of it. A layout with any problem is refused whole, and so is one based on a
+    /// layout that is no longer the stored one, which would undo another editor's change.
+    /// </summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="previous">Every tile's place before the change, as the client last knew it.</param>
     /// <param name="layout">Every tile's place.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
     /// <returns>Why the layout was refused; null when it was saved.</returns>
-    public async Task<string?> SaveLayout(int dashboardId, bool canUpdate, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
+    public async Task<string?> SaveLayout(int dashboardId, bool canUpdate, IReadOnlyList<TilePlacement> previous, IReadOnlyList<TilePlacement> layout,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(previous);
         ArgumentNullException.ThrowIfNull(layout);
         if (!canUpdate)
         {
@@ -42,6 +52,11 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
         }
 
         var current = await tiles.List(dashboardId, cancellationToken);
+        if (!current.Select(tile => tile.Placement).ToHashSet().SetEquals(previous))
+        {
+            return StaleLayoutMessage;
+        }
+
         if (layoutRules.FindProblem(layout, current.ToDictionary(tile => tile.Placement.TileId, tile => tile.ComponentIdentifier)) is { } problem)
         {
             return problem;

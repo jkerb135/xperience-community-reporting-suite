@@ -17,7 +17,7 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the longest range a user may pick, in days.</summary>
     public int MaxRangeDays { get; set; }
 
-    /// <summary>Gets or sets today's UTC date as yyyy-MM-dd; no range may end later.</summary>
+    /// <summary>Gets or sets today's date in the server's time zone as yyyy-MM-dd; no range may end later.</summary>
     public string Today { get; set; } = string.Empty;
 
     /// <summary>Gets or sets whether the user may edit the dashboard.</summary>
@@ -105,6 +105,9 @@ internal sealed class SaveLayoutArguments
 {
     /// <summary>Gets or sets every tile's place.</summary>
     public List<TilePlace> Tiles { get; set; } = [];
+
+    /// <summary>Gets or sets every tile's place before the change, as the client last knew it; the save is refused when it is no longer stored.</summary>
+    public List<TilePlace> Previous { get; set; } = [];
 }
 
 /// <summary>One tile's place on the grid.</summary>

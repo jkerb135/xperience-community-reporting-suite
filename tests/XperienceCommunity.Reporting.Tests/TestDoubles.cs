@@ -118,11 +118,14 @@ internal static class KenticoForms
 }
 
 /// <summary>A clock stopped at one instant.</summary>
-/// <param name="now">The instant.</param>
+/// <param name="now">The instant; its offset is the server's time zone.</param>
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
     /// <inheritdoc />
-    public override DateTimeOffset GetUtcNow() => now;
+    public override TimeZoneInfo LocalTimeZone { get; } = TimeZoneInfo.CreateCustomTimeZone("Tests", now.Offset, "Tests", "Tests");
+
+    /// <inheritdoc />
+    public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
 }
 
 /// <summary>A logger that keeps every entry.</summary>
@@ -166,11 +169,12 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Builds the services.</summary>
     /// <param name="configure">Sets the reporting options; null keeps the defaults.</param>
-    public LoaderHarness(Action<ReportingOptions>? configure = null)
+    /// <param name="now">The time and time zone of the server; 13:30 UTC on <see cref="Today"/> when null.</param>
+    public LoaderHarness(Action<ReportingOptions>? configure = null, DateTimeOffset? now = null)
     {
         var services = new ServiceCollection().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
-        services.AddSingleton<TimeProvider>(new FixedClock(new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
+        services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton(Probe);
         services.AddSingleton(Source);

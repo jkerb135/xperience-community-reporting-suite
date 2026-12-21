@@ -31,7 +31,7 @@ A custom range:
 - can be at most 366 days long, unless a developer set another limit;
 - can't start so early that the previous period of the same length would start before the year 1.
 
-Days are UTC days: a day starts at midnight UTC, whatever your time zone. An activity logged at 23:30 in New York on March 3 counts on March 4.
+Days follow the clock of the server Xperience runs on, not your own time zone: a day starts at midnight there. If you work in another time zone, events near midnight can count on the day before or after.
 
 ### Step back and forward
 

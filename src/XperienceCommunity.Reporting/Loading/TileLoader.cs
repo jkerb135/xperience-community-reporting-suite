@@ -18,7 +18,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="registry">The registered data sources, widgets and filters.</param>
 /// <param name="services">The request's scope; creates data sources, widgets and filters.</param>
 /// <param name="cache">Holds results between loads.</param>
-/// <param name="timeProvider">Gives today's UTC date.</param>
+/// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
@@ -42,8 +42,8 @@ internal sealed partial class TileLoader(
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
     /// <param name="tileId">The tile's ID, from the client.</param>
-    /// <param name="from">First day of the range, UTC, from the client.</param>
-    /// <param name="to">Last day of the range, UTC, from the client.</param>
+    /// <param name="from">First day of the range, from the client.</param>
+    /// <param name="to">Last day of the range, from the client.</param>
     /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile's component didn't declare are ignored.</param>
     /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
@@ -158,7 +158,7 @@ internal sealed partial class TileLoader(
         }
     }
 
-    /// <summary>Checks a requested range: in order, not after today (UTC), at most the longest range, with a previous period the calendar can hold.</summary>
+    /// <summary>Checks a requested range: in order, not after today in the server's time zone, at most the longest range, with a previous period the calendar can hold.</summary>
     /// <param name="from">First day of the range.</param>
     /// <param name="to">Last day of the range.</param>
     /// <returns>Why the range is refused, or null when it is valid.</returns>
@@ -169,7 +169,7 @@ internal sealed partial class TileLoader(
             return "The range starts after it ends.";
         }
 
-        if (to > DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime))
+        if (to > DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
         {
             return "The range ends after today.";
         }

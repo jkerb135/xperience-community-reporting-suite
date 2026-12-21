@@ -46,7 +46,7 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
     /// <returns>Exactly the query's result columns, at most <see cref="ReportQuery.Limit"/> rows.</returns>
     public override async Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken)
     {
-        // The range covers whole UTC days: from the first day, up to but not including the day after the last.
+        // The range covers whole days: from the first day, up to but not including the day after the last.
         var created = await customers.Get()
             .Columns(nameof(CustomerInfo.CustomerCreatedWhen), nameof(CustomerInfo.CustomerMemberID))
             .WhereGreaterOrEquals(nameof(CustomerInfo.CustomerCreatedWhen), query.Context.From.ToDateTime(TimeOnly.MinValue))

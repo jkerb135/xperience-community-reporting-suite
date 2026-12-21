@@ -20,13 +20,19 @@ public class DashboardCommandsTests
         var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
         return change switch
         {
-            "layout" => await commands.SaveLayout(1, canUpdate, [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
+            "layout" => await commands.SaveLayout(1, canUpdate, await Stored(harness), [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
             "add" => (await commands.AddTile(1, canUpdate, "Tests.Probe", _ => Task.FromResult(true), CancellationToken.None)).Problem,
             "remove" => await commands.RemoveTile(1, canUpdate, tileId, CancellationToken.None),
             "properties" => await commands.SaveProperties(1, canUpdate, tileId, _ => Task.FromResult(true), "Renamed", null, null, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         };
     }
+
+    /// <summary>The stored layout of dashboard 1, which a client that is up to date sends with its change.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <returns>Every tile's place.</returns>
+    private static async Task<IReadOnlyList<TilePlacement>> Stored(LoaderHarness harness) =>
+        [.. (await harness.Tiles.List(1, CancellationToken.None)).Select(tile => tile.Placement)];
 
     /// <summary>A harness with tiles 1 and 2 on dashboard 1 and tile 3 on dashboard 2.</summary>
     /// <returns>The harness.</returns>
@@ -72,6 +78,32 @@ public class DashboardCommandsTests
         Assert.Equal(before, await harness.Tiles.Find(3, CancellationToken.None));
     }
 
+    // Bug: a page opened before another editor moved, added or removed a tile saves its old layout and undoes their change.
+    [Theory]
+    [InlineData("moved")]
+    [InlineData("added")]
+    [InlineData("removed")]
+    public async Task A_layout_based_on_one_another_editor_has_changed_is_refused(string change)
+    {
+        using var harness = WithTiles();
+        using var scope = harness.Services.CreateScope();
+        var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
+        var opened = await Stored(harness);
+        Assert.Null(change switch
+        {
+            "moved" => await commands.SaveLayout(1, true, opened, [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
+            "added" => await Run(harness, "add", canUpdate: true),
+            "removed" => await Run(harness, "remove", canUpdate: true, tileId: 2),
+            _ => throw new ArgumentOutOfRangeException(nameof(change)),
+        });
+        var theirs = await harness.Tiles.List(1, CancellationToken.None);
+
+        var refused = await commands.SaveLayout(1, true, opened, [new TilePlacement(1, 0, 12, 4, 3), new TilePlacement(2, 4, 12, 4, 3)], CancellationToken.None);
+
+        Assert.Equal(DashboardCommands.StaleLayoutMessage, refused);
+        Assert.Equal(theirs, await harness.Tiles.List(1, CancellationToken.None));
+    }
+
     // Bug: a layout save moves a tile of another dashboard.
     [Fact]
     public async Task A_layout_that_places_a_tile_of_another_dashboard_is_refused_whole()
@@ -81,7 +113,7 @@ public class DashboardCommandsTests
         var before = await harness.Tiles.List(1, CancellationToken.None);
         var other = await harness.Tiles.Find(3, CancellationToken.None);
 
-        var refused = await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveLayout(1, true,
+        var refused = await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveLayout(1, true, await Stored(harness),
             [new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3), new TilePlacement(3, 8, 0, 4, 3)], CancellationToken.None);
 
         Assert.NotNull(refused);

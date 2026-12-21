@@ -113,7 +113,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
 
         if (schema.TimeDimension is { } time)
         {
-            // Half-open on whole UTC days, so the last day is included whatever the column's time of day.
+            // Half-open on whole days, so the last day is included whatever the column's time of day.
             var date = QueryColumn.FromExpression($"({time.Sql})");
             data = data
                 .WhereGreaterOrEquals(date, query.Context.From.ToDateTime(TimeOnly.MinValue))

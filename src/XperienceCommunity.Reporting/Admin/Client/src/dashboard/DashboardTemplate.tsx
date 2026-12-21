@@ -24,7 +24,9 @@ const HINT_ID = "rp-keyboard-hint";
  */
 const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: tile.y, w: tile.width, h: tile.height, minW: tile.minWidth, minH: tile.minHeight });
 
-/** The resize corner react-grid-layout draws on each tile: a labeled button that also takes Shift+arrow keys. */
+/** The places of a layout as the SaveLayout command reads them. */
+const placesOf = (layout: readonly Place[]) => layout.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h }));
+
 /** The edges and corners a tile can be resized from with the pointer. */
 const RESIZE_HANDLES = ["n", "e", "s", "w", "ne", "se", "sw", "nw"] as const;
 
@@ -58,6 +60,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(props.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => props.tiles.map(placeOf));
   const saved = useRef<readonly Place[]>(layout);
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const refusals = useRef(0);
   const [gridVersion, setGridVersion] = useState(0);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), props.today, props.maxRangeDays,
@@ -142,6 +146,24 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /**
+   * Shows the tiles and layout as stored now, and loads the data of tiles that are new or changed.
+   * @returns False when they couldn't be read; the page then stays as it was.
+   */
+  const reloadTiles = async () => {
+    const answer = await executeCommand<{ tiles: DashboardTile[] }>("ListTiles").catch(() => undefined);
+    if (!answer) {
+      return false;
+    }
+    const before = new Map(tiles.map((tile) => [tile.id, tile.lastModified]));
+    setTiles(answer.tiles);
+    saved.current = answer.tiles.map(placeOf);
+    setLayout(saved.current);
+    setGridVersion((version) => version + 1);
+    answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
+    return true;
+  };
+
   // Back from the properties dialog: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
   useEffect(() => {
     const tileId = propertiesOf.current;
@@ -151,12 +173,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     propertiesOf.current = null;
     sessionStorage.removeItem(openerKey);
     void (async () => {
-      const answer = await executeCommand<{ tiles: DashboardTile[] }>("ListTiles").catch(() => undefined);
-      if (answer) {
-        const before = new Map(tiles.map((tile) => [tile.id, tile.lastModified]));
-        setTiles(answer.tiles);
-        answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
-      }
+      await reloadTiles();
       (document.querySelector<HTMLElement>(`[data-properties="${tileId}"]`) ?? document.getElementById(`rp-tile-box-${tileId}`))?.focus();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,22 +181,31 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   const tileById = useMemo(() => new Map(tiles.map((tile) => [tile.id, tile])), [tiles]);
 
-  /** Saves a settled layout; on refusal puts back the last saved one and shows the server's reason. */
-  const saveLayout = async (next: readonly Place[]) => {
-    setLayout(next);
+  /** Sends one layout with the one it is based on; on refusal shows the stored tiles, or the last saved layout when they can't be read. */
+  const sendLayout = async (next: readonly Place[]) => {
     if (sameLayout(next, saved.current)) {
       return;
     }
-    const answer = await executeCommand<ChangeResult, object>("SaveLayout", { tiles: next.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h })) })
-      .catch(() => undefined);
+    const answer = await executeCommand<ChangeResult, object>("SaveLayout", { previous: placesOf(saved.current), tiles: placesOf(next) }).catch(() => undefined);
     if (answer?.saved) {
       saved.current = next;
       setProblem(null);
-    } else {
+      return;
+    }
+    // Layouts still waiting build on the refused one, so they are dropped.
+    refusals.current += 1;
+    if (!answer || !await reloadTiles()) {
       setLayout(saved.current);
       setGridVersion((version) => version + 1);
-      setProblem(answer?.message ?? "The layout couldn't be saved.");
     }
+    setProblem(answer?.message ?? "The layout couldn't be saved.");
+  };
+
+  /** Shows a settled layout and saves it after any save still running, so quick changes don't look like another editor's. */
+  const saveLayout = (next: readonly Place[]) => {
+    setLayout(next);
+    const refusalsBefore = refusals.current;
+    saving.current = saving.current.then(() => (refusals.current === refusalsBefore ? sendLayout(next) : undefined));
   };
 
   /** Applies a mouse drop or resize end: the tile keeps its new place and the tiles it covers move down. */
@@ -196,7 +222,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
     // react-grid-layout keeps its own drag position, so the grid redraws from the settled layout.
     setGridVersion((version) => version + 1);
-    void saveLayout(next);
+    saveLayout(next);
   };
 
   /** Arrow keys on a move or resize handle move or resize the tile; Escape puts it back; leaving the handle saves. */
@@ -229,7 +255,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const onHandleBlur = () => {
     if (keyboardStart.current) {
       keyboardStart.current = null;
-      void saveLayout(layout);
+      saveLayout(layout);
     }
   };
 

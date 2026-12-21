@@ -137,14 +137,14 @@ internal static class ReportViews
 
             case ReportViewKind.Line when view.SplitBy is not null:
                 var split = await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1));
-                return split.Rows.Count == 0 ? NoData() : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain);
+                return split.Rows.Count == 0 ? NoData() : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
                 var days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
                 return lines.Rows.Count == 0 ? NoData() : new SeriesResult(
-                    [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), view.Grain)))],
+                    [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)))],
                     measures[0].Format!);
 
             case ReportViewKind.Bar or ReportViewKind.Donut:
@@ -226,9 +226,10 @@ internal static class ReportViews
     /// <param name="split">The dimension split by.</param>
     /// <param name="measure">The measure; non-additive measures get no "Other".</param>
     /// <param name="grain">The time buckets.</param>
+    /// <param name="context">The range.</param>
     /// <returns>Up to 6 series.</returns>
     /// <exception cref="InvalidOperationException">When the answer has more rows than can be folded.</exception>
-    private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain)
+    private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
     {
         RefuseOverFoldLimit(answer);
         var rows = answer.Rows.Select(row => (Day: row[0], Group: Label(split, row[1], grain), Value: row[2])).ToList();
@@ -237,12 +238,12 @@ internal static class ReportViews
         var top = rows.GroupBy(row => row.Group).Select(group => (Group: group.Key, Total: group.Sum(row => Number(row.Value))))
             .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
             .Take(SplitSeries).Select(group => group.Group).ToList();
-        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), grain))).ToList();
+        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context))).ToList();
 
         var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
         if (measure.Additive && rest.Count > 0)
         {
-            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), grain)));
+            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)));
         }
 
         return new SeriesResult(series, measure.Format!);
@@ -283,14 +284,24 @@ internal static class ReportViews
         }
     }
 
-    /// <summary>Turns (time value, measure value) pairs into daily points at the bucket start, summing values that land in the same bucket.</summary>
+    /// <summary>
+    /// Turns (time value, measure value) pairs into points at the bucket start, summing values that land in the same bucket. An additive
+    /// measure gets a 0 for each bucket of the range without a value; any other measure keeps the gap, because an average of nothing isn't 0.
+    /// </summary>
     /// <param name="values">The pairs.</param>
+    /// <param name="measure">The measure.</param>
     /// <param name="grain">The time buckets.</param>
+    /// <param name="context">The range.</param>
     /// <returns>The points in day order.</returns>
-    private static List<ReportPoint> Points(IEnumerable<(object? Day, object? Value)> values, ReportGrain grain) =>
-        [.. values.GroupBy(value => ReportGrains.BucketStart(Day(value.Day), grain))
-            .Select(bucket => new ReportPoint(bucket.Key, bucket.Sum(value => Number(value.Value))))
+    private static List<ReportPoint> Points(IEnumerable<(object? Day, object? Value)> values, ReportField measure, ReportGrain grain, ReportContext context)
+    {
+        var found = values.Select(value => (Day: Day(value.Day), Value: Number(value.Value)));
+        var empty = Enumerable.Range(0, measure.Additive ? context.To.DayNumber - context.From.DayNumber + 1 : 0)
+            .Select(offset => (Day: context.From.AddDays(offset), Value: 0m));
+        return [.. found.Concat(empty).GroupBy(value => ReportGrains.BucketStart(value.Day, grain))
+            .Select(bucket => new ReportPoint(bucket.Key, bucket.Sum(value => value.Value)))
             .OrderBy(point => point.Day)];
+    }
 
     /// <summary>Gives the label of a group value: the bucket's first day for the time dimension, the source's label, or the value as text.</summary>
     /// <param name="field">The field grouped by.</param>
@@ -343,7 +354,7 @@ internal static class ReportViews
     {
         DateOnly day => day,
         DateTime time => DateOnly.FromDateTime(time),
-        DateTimeOffset time => DateOnly.FromDateTime(time.UtcDateTime),
+        DateTimeOffset time => DateOnly.FromDateTime(time.LocalDateTime),
         _ => throw new InvalidOperationException("A time dimension value of the data source is not a date."),
     };
 }

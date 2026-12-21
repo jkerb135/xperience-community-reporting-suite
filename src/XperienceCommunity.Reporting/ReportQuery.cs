@@ -31,7 +31,7 @@ public sealed class ReportQuery
     }
 
     /// <summary>
-    /// Gets the range to read (<see cref="ReportContext.From"/> to <see cref="ReportContext.To"/>, UTC days, inclusive), the previous range, the values
+    /// Gets the range to read (<see cref="ReportContext.From"/> to <see cref="ReportContext.To"/>, whole days, inclusive), the previous range, the values
     /// of the filters the source declared, and whether Customer Data Platform is on.
     /// </summary>
     public ReportContext Context { get; }

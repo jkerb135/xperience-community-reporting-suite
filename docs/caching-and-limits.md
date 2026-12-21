@@ -40,7 +40,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 |---|---|---|---|
 | Time a tile may load | 30 seconds | `ReportingOptions.TileTimeout`, 1 second to 5 minutes ([Getting started › Options](getting-started.md#options)) | The tile shows an error; `LOAD_TIMED_OUT` is logged. |
 | Length of a range | 366 days, both ends included | `ReportingOptions.MaxRangeDays`, 1 to 3,650 | Refused before any query: "The range is longer than 366 days." |
-| Range end | Today, UTC | | "The range ends after today." |
+| Range end | Today, in the server's time zone | | "The range ends after today." |
 | Measures per Line or Table | 6 | | The view can't be saved. |
 | Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |
 | Groups of a Bar or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |

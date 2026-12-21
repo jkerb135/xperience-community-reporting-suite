@@ -57,7 +57,7 @@ public sealed class ActivePeopleWidget : ReportWidget
         return new KpiResult(current, previous, ReportFormat.Number);
     }
 
-    /// <summary>Counts the people with an activity between two UTC days, both included. Reads the database.</summary>
+    /// <summary>Counts the people with an activity between two days, both included. Reads the database.</summary>
     /// <param name="customerDataPlatform">Whether to count profiles instead of contacts.</param>
     /// <param name="from">The first day.</param>
     /// <param name="to">The last day.</param>

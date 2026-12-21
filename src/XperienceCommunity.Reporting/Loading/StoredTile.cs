@@ -17,6 +17,6 @@ internal sealed record StoredTile(int DashboardId, ReportComponentKind Kind, str
     /// <summary>Gets the tile's ID and place on the grid.</summary>
     public TilePlacement Placement { get; init; } = new(0, 0, 0, 1, 1);
 
-    /// <summary>Gets when the tile was last saved, UTC.</summary>
+    /// <summary>Gets when the tile was last saved, in the server's time zone.</summary>
     public DateTime LastModified { get; init; }
 }

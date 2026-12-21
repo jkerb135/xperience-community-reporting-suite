@@ -32,7 +32,7 @@ public sealed class ActivePeopleWidget : ReportWidget
         return new KpiResult(current, previous, ReportFormat.Number);
     }
 
-    /// <summary>Counts the people with an activity between two UTC days, both included. Reads the database.</summary>
+    /// <summary>Counts the people with an activity between two days, both included. Reads the database.</summary>
     /// <param name="customerDataPlatform">Whether to count profiles instead of contacts.</param>
     /// <param name="from">The first day.</param>
     /// <param name="to">The last day.</param>
@@ -65,8 +65,8 @@ public sealed class ActivePeopleWidget : ReportWidget
 
 | Member | Type | Holds |
 |---|---|---|
-| `From` | `DateOnly` | The first day of the range, UTC, included. |
-| `To` | `DateOnly` | The last day of the range, UTC, included. Never after today. |
+| `From` | `DateOnly` | The first day of the range, in the server's time zone, included. |
+| `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
 | `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
 | `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
 | `Filters` | `IReadOnlyDictionary<string, string>` | The selected value of each filter the registration reads, keyed by identifier, ignoring case. A filter at **All** has no entry ([Filters](filters.md#read-the-selected-value)). |
@@ -76,14 +76,14 @@ For a range of the last 30 days ending December 20, 2026, `From` is November 21,
 
 ## Query whole days
 
-The range is a list of whole UTC days. To query a `datetime` column, include every moment of the last day: on or after `From` at midnight and before the day after `To` at midnight, as the sample does with `to.AddDays(1)`. [SQL data sources](sql-data-sources.md) do this for you.
+The range is a list of whole days in the server's time zone. To query a `datetime` column, include every moment of the last day: on or after `From` at midnight and before the day after `To` at midnight, as the sample does with `to.AddDays(1)`. [SQL data sources](sql-data-sources.md) do this for you.
 
 ## What the library has checked
 
 Before your code runs, the library has refused, with a message on the tile and no query:
 
 - a range that starts after it ends: "The range starts after it ends.";
-- a range that ends after today, UTC: "The range ends after today.";
+- a range that ends after today in the server's time zone: "The range ends after today.";
 - a range longer than `MaxRangeDays`: "The range is longer than 366 days.";
 - a range whose previous period would start before the first day the calendar holds: "The range starts too early to compare it with a previous period.";
 - a filter value that isn't one of the filter's options: "A filter value is not one of the filter's options."

@@ -59,6 +59,21 @@ public class TileLoaderTests
         Assert.Equal(loads ? 1 : 0, harness.Probe.Calls);
     }
 
+    // Bug: in the evening west of UTC the range ends tomorrow, and in the morning east of it today is refused.
+    [Theory]
+    [InlineData(20, -5, 0, "Loaded")]
+    [InlineData(20, -5, 1, "InvalidRequest")]
+    [InlineData(1, 9, 0, "Loaded")]
+    public async Task Today_is_the_servers_day_not_the_UTC_day(int hour, int offset, int daysAfterToday, string state)
+    {
+        using var harness = new LoaderHarness(now: new DateTimeOffset(LoaderHarness.Today, new TimeOnly(hour, 0), TimeSpan.FromHours(offset)));
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(to: LoaderHarness.Today.AddDays(daysAfterToday));
+
+        Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
+    }
+
     [Fact]
     public async Task A_filter_value_that_is_not_an_option_is_refused()
     {

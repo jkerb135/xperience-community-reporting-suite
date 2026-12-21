@@ -7,8 +7,8 @@ namespace XperienceCommunity.Reporting;
 public sealed class ReportContext
 {
     /// <summary>Creates a context and works out the previous period.</summary>
-    /// <param name="from">First day of the range, UTC.</param>
-    /// <param name="to">Last day of the range, UTC; not before <paramref name="from"/>.</param>
+    /// <param name="from">First day of the range, in the server's time zone.</param>
+    /// <param name="to">Last day of the range; not before <paramref name="from"/>.</param>
     /// <param name="filters">Selected values of the filters it declared, by filter identifier; a filter left at "All" is absent.</param>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <exception cref="ArgumentOutOfRangeException">When the previous period would start before <see cref="DateOnly.MinValue"/>.</exception>
@@ -25,10 +25,10 @@ public sealed class ReportContext
         PreviousFrom = from.AddDays(-days);
     }
 
-    /// <summary>Gets the first day of the range, UTC, included.</summary>
+    /// <summary>Gets the first day of the range, in the server's time zone, included.</summary>
     public DateOnly From { get; }
 
-    /// <summary>Gets the last day of the range, UTC, included; never after today.</summary>
+    /// <summary>Gets the last day of the range, in the server's time zone, included; never after today.</summary>
     public DateOnly To { get; }
 
     /// <summary>Gets the first day of the previous period, which has as many days as the range.</summary>

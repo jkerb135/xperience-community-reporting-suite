@@ -58,7 +58,7 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
     /// <returns>Three bars or slices, or the no-data message when all three counts are 0.</returns>
     public override async Task<ReportResult> Load(ReportContext context, CartsAndOrdersProperties properties, CancellationToken cancellationToken)
     {
-        // Whole UTC days: from the first day, up to but not including the day after the last.
+        // Whole days: from the first day, up to but not including the day after the last.
         var from = context.From.ToDateTime(TimeOnly.MinValue);
         var to = context.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
 

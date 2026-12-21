@@ -70,7 +70,7 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
 
   for (const line of lines) {
     const color = resolve(element, line.color);
-    const series = chart.series.push(am5xy.LineSeries.new(root, { name: line.name, xAxis, yAxis, valueYField: "value", valueXField: "date", stroke: color, fill: color }));
+    const series = chart.series.push(am5xy.LineSeries.new(root, { name: line.name, xAxis, yAxis, valueYField: "value", valueXField: "date", stroke: color, fill: color, connect: false }));
     series.strokes.template.setAll({ strokeWidth: 2, templateField: "strokeSettings" });
     series.bullets.push(() => am5.Bullet.new(root, { sprite: am5.Circle.new(root, { radius: 3, fill: resolve(element, "var(--color-paper-background)"), stroke: color, strokeWidth: 2 }) }));
     const tooltip = am5.Tooltip.new(root, {});
