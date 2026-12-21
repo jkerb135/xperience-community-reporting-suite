@@ -23,9 +23,10 @@ namespace XperienceCommunity.Reporting.Admin.DashboardListing;
 
 /// <summary>Lists the dashboards; a row opens the dashboard, and editors create, rename and delete dashboards here.</summary>
 /// <param name="tiles">Counts each dashboard's tiles.</param>
+/// <param name="links">Builds the path of a row's settings page.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 [UIBreadcrumbs(false)]
-internal sealed class DashboardListingPage(IInfoProvider<TileInfo> tiles) : ListingPage
+internal sealed class DashboardListingPage(IInfoProvider<TileInfo> tiles, IPageLinkGenerator links) : ListingPage
 {
     /// <summary>Tile counts by dashboard ID, read once per page of rows.</summary>
     private Dictionary<int, int>? tileCounts;
@@ -46,10 +47,18 @@ internal sealed class DashboardListingPage(IInfoProvider<TileInfo> tiles) : List
 
         PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>("New dashboard", Icons.Plus);
         PageConfiguration.AddEditRowAction<DashboardPage>();
-        PageConfiguration.TableActions.AddLink<DashboardEditPage>("Edit", Icons.Edit, title: "Edit");
+        // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
+        PageConfiguration.TableActions.AddCommand("Edit", nameof(Edit), Icons.Edit);
         PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), "Delete", title: "Delete");
         await base.ConfigurePage();
     }
+
+    /// <summary>Opens a dashboard's settings page.</summary>
+    /// <param name="id">The dashboard's ID.</param>
+    /// <returns>A response that navigates to the settings page.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public Task<INavigateResponse> Edit(int id) =>
+        Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardPage), id } })));
 
     /// <summary>Deletes a dashboard; Kentico deletes its tiles with it, as they are its child objects.</summary>
     /// <param name="id">The dashboard's ID.</param>

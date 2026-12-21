@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
@@ -272,7 +272,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const rows = Math.max(0, ...layout.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
   const gridLayout: Layout = layout.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
 
+  // Child pages, such as the tile properties dialog, render through the placeholder's routes.
   return (
+    <RoutingContentPlaceholder>
     <div className="rp-page">
       <style>{STYLES}</style>
       <div className="rp-head">
@@ -388,5 +390,6 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         <p style={{ margin: 0 }}>Remove “{removing?.tile.title}” from this dashboard? Its settings are deleted.</p>
       </Dialog>
     </div>
+    </RoutingContentPlaceholder>
   );
 };
