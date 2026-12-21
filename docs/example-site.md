@@ -75,6 +75,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`) | [Custom widgets](custom-widgets.md) |
+| `ReadyMadeTiles.cs` | Ready-made tile **Monthly revenue** (`DancingGoat.MonthlyRevenue`) | [Ready-made tiles](ready-made-tiles.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
 | `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |

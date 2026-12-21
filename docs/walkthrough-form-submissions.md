@@ -25,7 +25,7 @@ It also needs **View** for the **Forms** application in the form's workspace.
 ## Count one form's submissions by week
 
 1. Open a dashboard, or create one ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)), and select **Edit dashboard**.
-2. Select **Add tile**, then the **Form submissions** card, then **Add tile** in the dialog.
+2. Select **Add tile**, then the **Form submissions** card under **Build your own**, then **Add tile** in the dialog.
 3. Point at the new tile, select **Properties** on its bar, and fill in the dialog:
 
    | Field | Value |

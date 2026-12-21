@@ -55,7 +55,7 @@ public sealed class DashboardProvisioner
             return new DashboardProvisionResult(existing.Id, false);
         }
 
-        var id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(ToStored)], cancellationToken);
+        var id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
         return new DashboardProvisionResult(id, true);
     }
 
@@ -83,7 +83,7 @@ public sealed class DashboardProvisioner
 
         var dashboard = await ToStored(definition, cancellationToken) with { Id = existing.Id };
         await store.ReplaceDashboard(definition.Workspace is null ? dashboard with { WorkspaceId = existing.WorkspaceId } : dashboard,
-            [.. definition.Tiles.Select(ToStored)], cancellationToken);
+            [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
         return new DashboardProvisionResult(existing.Id, false);
     }
 
@@ -152,7 +152,7 @@ public sealed class DashboardProvisioner
 
         foreach (var (index, tile) in definition.Tiles.Index())
         {
-            if (FindProblem(tile) is { } problem)
+            if (FindProblem(tile, registry) is { } problem)
             {
                 yield return $"Tile {nameTile(index)}: {problem}";
             }
@@ -171,8 +171,9 @@ public sealed class DashboardProvisioner
 
     /// <summary>Checks a tile's title, description, component, view and properties, not its place.</summary>
     /// <param name="tile">The tile.</param>
+    /// <param name="registry">The registered data sources and widgets.</param>
     /// <returns>A description of the first problem; null when there is none.</returns>
-    private string? FindProblem(TileDefinition tile)
+    internal static string? FindProblem(TileDefinition tile, ReportRegistry registry)
     {
         if (string.IsNullOrWhiteSpace(tile.Title) || tile.Title.Trim().Length > TileInfo.TitleMaxLength)
         {
@@ -203,8 +204,9 @@ public sealed class DashboardProvisioner
 
     /// <summary>Turns a checked tile into the form the dashboard page stores.</summary>
     /// <param name="tile">The tile.</param>
+    /// <param name="registry">The registered data sources and widgets.</param>
     /// <returns>The tile, without the ID of its dashboard or its own.</returns>
-    private StoredTile ToStored(TileDefinition tile)
+    internal static StoredTile ToStored(TileDefinition tile, ReportRegistry registry)
     {
         var component = registry.FindComponent(tile.ComponentIdentifier)!;
         return new StoredTile(0, component.Kind, component.Identifier, tile.View is null ? null : ReportViews.Write(tile.View.View),

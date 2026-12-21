@@ -170,7 +170,7 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<AddTileResult>> AddTile(AddTileArguments arguments, CancellationToken cancellationToken)
     {
         TilePlacement? place = arguments.Place is { } wanted ? new TilePlacement(0, wanted.X, wanted.Y, wanted.Width, wanted.Height) : null;
-        var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ComponentIdentifier, place, Has, cancellationToken);
+        var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.Identifier, place, Has, cancellationToken, arguments.ReadyMade);
         return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile), problem));
     }
 
@@ -182,20 +182,10 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<ChangeResult>> RemoveTile(RemoveTileArguments arguments, CancellationToken cancellationToken) =>
         Changed(await commands.RemoveTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.TileId, cancellationToken));
 
-    /// <summary>Lists what the picker offers: the data sources and widgets this user may use with the site's contact model.</summary>
-    /// <returns>The items, data sources first, each group by name.</returns>
+    /// <summary>Lists what the picker offers this user: ready-made tiles, custom widgets and data sources.</summary>
+    /// <returns>The items in the order of the dialog.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
-    public async Task<ICommandResponse<PickerResult>> ListComponents()
-    {
-        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
-        var usable = await registry.ListUsable(withCustomerDataPlatform, Has);
-        return ResponseFrom(new PickerResult([.. usable
-            .Select(component => new PickerItem(component.Identifier, component.DisplayNameFor(withCustomerDataPlatform), component.Description,
-                component.IconName, component.Kind == ReportComponentKind.Widget,
-                component.DefaultWidth, component.DefaultHeight, component.MinWidth, component.MinHeight))
-            .OrderBy(item => item.IsWidget)
-            .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)]));
-    }
+    public async Task<ICommandResponse<PickerResult>> ListComponents() => ResponseFrom(new PickerResult(await commands.ListAddable(Has)));
 
     /// <summary>Finds the people who can open this dashboard but can't see some of its tiles, for the editors' warning.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>

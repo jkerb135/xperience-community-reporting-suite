@@ -41,6 +41,20 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: DefaultWidth and DefaultHeight must not be below MinWidth and MinHeight.` | Raise the default size or lower the minimum. |
 | `{identifier}: a tile is at most 12 columns wide and 24 rows high.` | Keep sizes within the grid. |
 
+### Ready-made tiles
+
+A wrong [ready-made tile](ready-made-tiles.md) stops the site with an `OptionsValidationException`. Each problem starts with `Ready-made tile '{identifier}':`.
+
+| Message | Fix |
+|---|---|
+| `The identifier is not a valid code name.` | Use letters, digits, `.`, `_` and `-` only. |
+| `the identifier is used more than once.` | Rename one; case doesn't matter. |
+| `The group is empty.` | Pass the heading for the dialog. |
+| `It has no view, so a tile made from it would ask to be configured.` | Set `View`. |
+| `Tile of {size} is smaller than the minimum of {size}.` or `is outside the 12-column grid or taller than 24 rows.` | Change `Width` and `Height`. |
+
+Other messages are about the title, component, view or properties, and are the same as for [dashboards created in code](provisioning-dashboards.md).
+
 ### Description problems
 
 These come from a data source's `Describe` ([Writing a data source › Describe the fields](writing-a-data-source.md#describe-the-fields)):

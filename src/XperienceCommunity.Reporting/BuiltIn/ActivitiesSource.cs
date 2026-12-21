@@ -48,19 +48,33 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + " WHERE EXISTS (SELECT 1 FROM CMS_WebPageUrlPath u WHERE u.WebPageUrlPathWebPageItemID = w.WebPageItemID)) n)";
 
     /// <summary>
-    /// The activities with their type, channel, page and, for form submissions, form. An activity type that was deleted leaves its code name.
+    /// The site a visitor came from: the domain of the referrer without "www.", or null without a referrer. Never its path or query, which can
+    /// hold what a person searched for.
+    /// </summary>
+    private const string Referrer = " CROSS APPLY (SELECT CASE WHEN a.ActivityURLReferrer LIKE '%://%'"
+        + " THEN SUBSTRING(a.ActivityURLReferrer, CHARINDEX('://', a.ActivityURLReferrer) + 3, 300) END AS Address) ra"
+        + " CROSS APPLY (SELECT NULLIF(LEFT(ra.Address, PATINDEX('%[/?#:]%', ra.Address + '/') - 1), '') AS Host) rh"
+        + " CROSS APPLY (SELECT CASE WHEN rh.Host LIKE 'www.%' THEN STUFF(rh.Host, 1, 4, '') ELSE rh.Host END AS Site) referrer";
+
+    /// <summary>Leaves out activities whose referring site is the domain of a website channel; those without a referrer stay.</summary>
+    private const string NotFromOwnSites = "NOT EXISTS (SELECT 1 FROM CMS_WebsiteChannel own"
+        + " WHERE referrer.Site = CASE WHEN own.WebsiteChannelDomain LIKE 'www.%' THEN STUFF(own.WebsiteChannelDomain, 1, 4, '') ELSE own.WebsiteChannelDomain END)";
+
+    /// <summary>
+    /// The activities with their type, channel, page, referring site and, for form submissions, form. An activity type that was deleted leaves its code name.
     /// The item ID is a form's ID only for form submissions; other activities use it for other objects.
     /// </summary>
     private const string Activities = "OM_Activity a"
         + " LEFT JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = a.ActivityChannelID"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
-        + $" LEFT JOIN {Pages} p ON p.PageGUID = a.ActivityWebPageItemGUID";
+        + $" LEFT JOIN {Pages} p ON p.PageGUID = a.ActivityWebPageItemGUID"
+        + Referrer;
 
     /// <summary>Each activity's contact.</summary>
     private const string ByContact = Activities + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
 
-    /// <summary>Declares the date, the type, page, form and channel, and the counts of activities and people.</summary>
+    /// <summary>Declares the date, the type, page, form, channel and referring site, and the counts of activities and people.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From(ByContact)
@@ -72,6 +86,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Dimension("Page", "Page", $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))")
         .Dimension("Form", "Form", $"f.{nameof(BizFormInfo.FormDisplayName)}")
         .Dimension("Channel", "Channel", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .Dimension("ReferringSite", "Referring site", "referrer.Site")
         .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false);
 
@@ -100,6 +115,11 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         {
             // A text that isn't an ID matches no page: skipping it could leave no condition, and count every page.
             where.WhereIn($"a.{nameof(ActivityInfo.ActivityWebPageItemGUID)}", [.. pages.Select(page => Guid.TryParse(page, out var id) ? id : Guid.Empty)]);
+        }
+
+        if (ActivitiesSettings.HasPages(settings.ActivityType) && settings.LeaveOutOwnSites)
+        {
+            where.Where(NotFromOwnSites);
         }
 
         if (string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)
@@ -138,6 +158,11 @@ public sealed class ActivitiesSettings : IReportSettings
     [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "Forms", ExplanationText = "Leave empty for all forms. Group or split by Form to compare them.", Order = 3)]
     [VisibleIfEqualTo(nameof(ActivityType), PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)]
     public IEnumerable<string> Forms { get; set; } = [];
+
+    /// <summary>Gets or sets whether to leave out visits that came from a page of the site's own website channels, for page visits and landing pages only.</summary>
+    [CheckBoxComponent(Label = "Leave out my own sites", ExplanationText = "Doesn't count visits that came from another page of your website channels.", Order = 4)]
+    [VisibleForPageActivities(nameof(ActivityType))]
+    public bool LeaveOutOwnSites { get; set; }
 
     /// <summary>Tells whether activities of a type happen on a page that can be chosen.</summary>
     /// <param name="activityType">The type's code name, or null for every type.</param>

@@ -76,13 +76,14 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
+| `ReadyMadeTiles` | The library's 11 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. See [Ready-made tiles](ready-made-tiles.md). |
 
 ## What is checked at startup
 
 Problems stop the site at startup rather than on a marketer's first click:
 
 - **Registrations** are read and checked when `AddXperienceReporting` runs: every identifier, display name, type, size, filter and data source description. One `InvalidOperationException` lists every problem at once. Calling `AddXperienceReporting` a second time throws too. [Troubleshooting](troubleshooting.md) explains each message.
-- **Options** are validated when the host starts. An option out of its range stops the host with an `OptionsValidationException`, for example: `DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.`
+- **Options**, the [ready-made tiles](ready-made-tiles.md) among them, are validated when the host starts. An option out of its range stops the host with an `OptionsValidationException`, for example: `DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.`
 
 Next, give marketers something to measure: [Writing a data source](writing-a-data-source.md), or [SQL data sources](sql-data-sources.md) for data in Kentico's database.
 

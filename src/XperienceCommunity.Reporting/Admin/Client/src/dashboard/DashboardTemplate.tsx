@@ -346,15 +346,14 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setPicker((current) => current && (answer ? { ...current, items: answer.items } : { ...current, error: "The list couldn't be loaded." }));
   };
 
-  const addTile = async (identifier: string) => {
+  const addTile = async (item: PickerItem) => {
     setPicker((current) => current && { ...current, busy: true, error: null });
     // The server checks the place against the stored layout, so a move that is still being saved goes first.
     await saving.current;
-    const item = picker?.items?.find((component) => component.identifier === identifier);
-    // Too little room around the chosen space for this data source or widget: the server picks the first free spot.
-    const area = free && item && fitAround(saved.current, free, { w: item.width, h: item.height, minW: item.minWidth, minH: item.minHeight });
+    // Too little room around the chosen space for this tile: the server picks the first free spot.
+    const area = free && fitAround(saved.current, free, { w: item.width, h: item.height, minW: item.minWidth, minH: item.minHeight });
     const answer = await executeCommand<{ tile: DashboardTile | null; message: string | null }, object>("AddTile",
-      { componentIdentifier: identifier, place: area && { x: area.x, y: area.y, width: area.w, height: area.h } }).catch(() => undefined);
+      { identifier: item.identifier, readyMade: item.group !== null, place: area && { x: area.x, y: area.y, width: area.w, height: area.h } }).catch(() => undefined);
     if (!answer?.tile) {
       setPicker((current) => current && { ...current, busy: false, error: answer?.message ?? "The tile couldn't be added." });
       return;
@@ -571,7 +570,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         items={picker?.items ?? null}
         error={picker?.error ?? null}
         busy={picker?.busy ?? false}
-        onAdd={(identifier) => void addTile(identifier)}
+        onAdd={(item) => void addTile(item)}
         // The box in the free space stays until the pointer moves, so the dialog can return focus to it.
         onClose={() => setPicker(null)}
       />

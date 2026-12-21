@@ -1,6 +1,7 @@
 using CMS.Core;
 
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin.Dashboard;
@@ -63,6 +64,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddMemoryCache();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TileLayoutRules>();
+        services.AddSingleton<IValidateOptions<ReportingOptions>, ReadyMadeTileCheck>();
         services.AddSingleton<CustomerDataPlatformDetector>();
         services.AddScoped<ITileStore, TileStore>();
         services.AddScoped<TileSettingsRules>();

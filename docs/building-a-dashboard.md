@@ -34,21 +34,23 @@ The tile also gets an outline and a resize grip in its bottom-right corner; ever
 ## Add a tile
 
 1. In edit mode, select **Add tile**. The **Add tile** dialog opens.
-2. Find what you want to show. The cards are in two groups:
-   - **Data sources**: data you can show in any view that fits it. Most tiles start here.
-   - **Custom widgets**: ready-made tiles a developer built for something data sources can't show, such as a funnel. They have no view to choose.
-   Type in **Search** to narrow the cards by name and description.
+2. Find what you want to show. Finished tiles come first:
+   - **Audience**, **Website**, **Forms** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
+   - **Custom**: tiles your developers programmed for something special, such as a funnel. They have no view to choose.
+   - **Build your own**: data you can show in any view that fits it. Choose one when no finished tile shows what you need.
+
+   Type in **Search** to narrow the cards by name, description and heading.
 3. Select a card, then **Add tile**.
 
-![The Add tile dialog with cards for data sources and custom widgets](assets/images/building-a-dashboard/add-tile-dialog.png)
+![The Add tile dialog with ready-made tiles under Audience, Website and Forms](assets/images/building-a-dashboard/add-tile-dialog.png)
 
-The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size the developer chose for it (4 columns by 3 rows unless they chose otherwise), and its title is the card's name. It shows **Configure this tile** until you set its properties.
+The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties.
 
 To choose the place yourself, point at free space on the grid in edit mode. A dashed **Add tile** box marks the space; click it and pick a card as above. The tile goes there, in its usual size or as large as the space allows. If the space is smaller than the tile's minimum size, the tile goes to the first free spot instead. Tiles already on the dashboard don't move.
 
-The dialog lists only what you may use: a data source or widget whose permission your role doesn't have isn't offered, and neither is one that doesn't work with your site's marketing setup ([Customer Data Platform](customer-data-platform.md)).
+The dialog lists only what you may use: a tile whose permission your role doesn't have isn't offered, and neither is one that doesn't work with your site's marketing setup ([Customer Data Platform](customer-data-platform.md)).
 
-The cards come from developers. To get a data source that isn't there, ask a developer ([Writing a data source](writing-a-data-source.md)).
+To get a card that isn't there, ask a developer ([Ready-made tiles](ready-made-tiles.md), [Writing a data source](writing-a-data-source.md)).
 {: .developer }
 
 ## Set a tile's properties
