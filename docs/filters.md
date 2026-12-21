@@ -24,6 +24,15 @@ Add a drop-down to the dashboard's **Filters** side panel, such as a website cha
 
 The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it.
 
+### Filters that come with the library
+
+| Filter | Constant | Value | Read by |
+|---|---|---|---|
+| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities |
+| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities |
+
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country or channel filter of your own. A dashboard then has one **Country** drop-down for all its tiles; two filters with the same label would be two drop-downs.
+
 ## Give the options
 
 Derive from `ReportFilter` and return the options:

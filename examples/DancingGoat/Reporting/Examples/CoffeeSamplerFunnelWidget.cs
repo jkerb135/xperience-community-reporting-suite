@@ -27,7 +27,7 @@ using XperienceCommunity.Reporting;
     Description = "Sampler page views, form starts and requests sent.",
     IconName = Icons.Funnel,
     Permission = SamplerPermission.Name,
-    Filters = [CountryFilter.Identifier],
+    Filters = [ReportingFilters.Country],
     CacheMinutes = 5)]
 
 namespace DancingGoat.Reporting.Examples;
@@ -94,7 +94,7 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
             .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
         // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (context.Filters.TryGetValue(CountryFilter.Identifier, out var country))
+        if (context.Filters.TryGetValue(ReportingFilters.Country, out var country))
         {
             query.WhereIn(nameof(ActivityInfo.ActivityContactID), new ObjectQuery<ContactInfo>()
                 .Column(nameof(ContactInfo.ContactID))

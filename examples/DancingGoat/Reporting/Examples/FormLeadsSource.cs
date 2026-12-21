@@ -27,7 +27,7 @@ using XperienceCommunity.Reporting;
     Description = "Form submissions by website channel. Example source in this site's code.",
     IconName = Icons.Chain,
     Permission = ReportingPermissions.MarketingData,
-    Filters = [CountryFilter.Identifier],
+    Filters = [ReportingFilters.Country],
     CacheMinutes = 5,
     AllowAssistant = true)]
 
@@ -84,7 +84,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
         }
 
         // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (query.Context.Filters.TryGetValue(CountryFilter.Identifier, out var country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
         {
             where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }
