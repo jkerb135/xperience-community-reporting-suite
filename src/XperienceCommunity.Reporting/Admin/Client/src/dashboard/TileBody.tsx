@@ -13,6 +13,8 @@ interface TileBodyProps {
   readonly today: string;
   /** Whether a chart shows its values as a table instead. */
   readonly asTable: boolean;
+  /** Whether the tile is drawn for paper: charts without animation. */
+  readonly printing: boolean;
 }
 
 /** A table of a tile's values in a focusable, labeled area that scrolls sideways and down; cells never wrap. */
@@ -65,7 +67,7 @@ const periodEnd = (day: string, grain: "Day" | "Week" | "Month") => {
 };
 
 /** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut or a table. */
-export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyProps) => {
+export const TileBody = ({ tile, result, from, to, today, asTable, printing }: TileBodyProps) => {
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
 
   if (result.shape === "kpi") {
@@ -124,7 +126,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
     const chart: ChartData = { kind: "line", lines, grain, partialLast };
     return (
       <>
-        <Chart data={chart} format={format(result.format)} summary={`Line chart of ${tile.title}, ${rangeText(from, to)}: ${lines.map((line) => line.name).join(", ")}. Use Show as table for the values.`} />
+        <Chart still={printing} data={chart} format={format(result.format)} summary={`Line chart of ${tile.title}, ${rangeText(from, to)}: ${lines.map((line) => line.name).join(", ")}. Use Show as table for the values.`} />
         <Legend items={lines} partial={partialLast} />
         {footnote && <div className="rp-tfoot">{footnote}</div>}
       </>
@@ -148,7 +150,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
   if (result.display === "Donut") {
     return (
       <div className="rp-dn">
-        <Chart data={{ kind: "donut", parts, center: valueText(total) }} format={valueText} summary={`Donut chart of ${tile.title}: ${listed}.`} />
+        <Chart still={printing} data={{ kind: "donut", parts, center: valueText(total) }} format={valueText} summary={`Donut chart of ${tile.title}: ${listed}.`} />
         <div className="rp-lg">
           {parts.map((part) => (
             <div key={part.label} className="rp-lg-row">
@@ -164,7 +166,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
   const folded = parts.some((part) => part.label === OTHER_LABEL);
   return (
     <>
-      <Chart data={{ kind: "bar", parts }} format={valueText} summary={`Bar chart of ${tile.title}: ${listed}.`} />
+      <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} summary={`Bar chart of ${tile.title}: ${listed}.`} />
       {folded && tile.view && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}, the rest in Other.</div>}
     </>
   );

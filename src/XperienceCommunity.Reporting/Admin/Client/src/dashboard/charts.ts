@@ -27,18 +27,20 @@ const resolve = (element: Element, color: string) =>
   am5.color(color.startsWith("var(") ? getComputedStyle(element).getPropertyValue(color.slice(4, -1).split(",")[0].trim()).trim() || "#8c8c8c" : color);
 
 /**
- * A new amCharts root in the element, with labels in the admin's text tokens; animated unless the user asks for reduced motion.
+ * A new amCharts root in the element, with labels in the admin's text tokens; animated unless the user asks for reduced motion or it
+ * is drawn for paper.
  * @param element The chart's element.
+ * @param still Whether to draw it without animation.
  * @returns The root; the caller disposes it.
  */
-const rootIn = (element: HTMLElement) => {
+const rootIn = (element: HTMLElement, still: boolean) => {
   const root = am5.Root.new(element);
   // Points are dated at midnight UTC; drawn in browser time they would show a day early west of it.
   root.utc = true;
   const tokens = am5.Theme.new(root);
   tokens.rule("Label").setAll({ fill: resolve(element, "var(--color-text-low-emphasis)"), fontSize: 11, fontFamily: getComputedStyle(element).fontFamily });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  root.setThemes(reduceMotion ? [tokens] : [am5themes_Animated.new(root), tokens]);
+  root.setThemes(still || reduceMotion ? [tokens] : [am5themes_Animated.new(root), tokens]);
   return root;
 };
 
@@ -52,10 +54,11 @@ const plain = (text: string) => text.replace(/\[/g, "[[");
  * @param grain The interval of the points.
  * @param partialLast Whether the last period isn't complete yet, which dashes the last segment.
  * @param format Formats a value for axis labels and tooltips.
+ * @param still Whether to draw it without animation.
  * @returns Disposes the chart.
  */
-export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: "Day" | "Week" | "Month", partialLast: boolean, format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: "Day" | "Week" | "Month", partialLast: boolean, format: (value: number) => string, still: boolean) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
@@ -95,10 +98,11 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
  * @param element The chart's element.
  * @param parts The bars.
  * @param format Formats a value for labels and tooltips.
+ * @param still Whether to draw it without animation.
  * @returns Disposes the chart.
  */
-export const drawBars = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawBars = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string, still: boolean) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
   const yRenderer = am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 10 });
   yRenderer.grid.template.set("forceHidden", true);
@@ -130,10 +134,11 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
  * @param parts The slices.
  * @param center The total as text.
  * @param format Formats a value for tooltips.
+ * @param still Whether to draw it without animation.
  * @returns Disposes the chart.
  */
-export const drawDonut = (element: HTMLElement, parts: readonly PartData[], center: string, format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawDonut = (element: HTMLElement, parts: readonly PartData[], center: string, format: (value: number) => string, still: boolean) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5percent.PieChart.new(root, { innerRadius: am5.percent(62), radius: am5.percent(96) }));
   const series = chart.series.push(am5percent.PieSeries.new(root, { valueField: "value", categoryField: "label" }));
   series.labels.template.set("forceHidden", true);

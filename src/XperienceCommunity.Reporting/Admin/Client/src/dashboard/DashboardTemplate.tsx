@@ -8,8 +8,9 @@ import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
+import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
-import { STYLES } from "./styles.ts";
+import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import { ViewPanel } from "./ViewPanel.tsx";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
@@ -92,6 +93,19 @@ const focusInPlace = (find: () => HTMLElement | null) => {
   requestAnimationFrame(() => attempt(120));
 };
 
+/**
+ * The outermost element around the page that still defines the admin's color tokens. The print layout goes in it, so its charts and
+ * swatches keep their colors.
+ * @returns The element; the body when the page isn't found.
+ */
+const themeRoot = () => {
+  let element = document.querySelector<HTMLElement>(".rp-page");
+  while (element?.parentElement && getComputedStyle(element.parentElement).getPropertyValue("--color-text-low-emphasis")) {
+    element = element.parentElement;
+  }
+  return element ?? document.body;
+};
+
 /** Finds the box of a tile, which is what the keyboard moves. */
 const tileBox = (id: number | string) => document.getElementById(`rp-tile-box-${id}`);
 
@@ -172,6 +186,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // What Save or Cancel asks, or is busy with.
   const [leaving, setLeaving] = useState<{ ask: "discard" | "replace" | null; busy: boolean; error: string | null } | null>(null);
   const propertiesOpen = useRef(false);
+  // When the user asked to print; null while the dashboard isn't being printed.
+  const [printing, setPrinting] = useState<Date | null>(null);
+  // Counts the seconds while waiting to print, so the time limit is checked without a load changing.
+  const [, setWaitTick] = useState(0);
+  const printButton = useRef<HTMLDivElement>(null);
+  // The chart tiles switched to Show as table; kept here so a printout shows them the same way.
+  const [asTables, setAsTables] = useState<ReadonlySet<number>>(new Set());
 
   /** Turns edit mode on or off and remembers it for this dashboard in the browser tab. */
   const setEditing = (on: boolean) => {
@@ -426,6 +447,45 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   }, [location.pathname]);
 
   const tileById = useMemo(() => new Map(tiles.map((tile) => [tile.id, tile])), [tiles]);
+  const printed = printing ? tiles.filter((tile) => !tile.isHidden) : [];
+  const canPrint = printing !== null && printReady(printed, loads, Date.now() - printing.getTime());
+
+  // While printing, the page checks once a second whether the time limit has passed.
+  useEffect(() => {
+    if (!printing) {
+      return;
+    }
+    const timer = setInterval(() => setWaitTick((tick) => tick + 1), 1000);
+    return () => clearInterval(timer);
+  }, [printing]);
+
+  // Once every tile has settled, the charts get time to draw at the print width, then the browser's print dialog opens. Closing it
+  // returns to the dashboard. The wait covers the amCharts logo, which its free license requires and which shows about three seconds
+  // after a chart is drawn.
+  useEffect(() => {
+    if (!canPrint) {
+      return;
+    }
+    const done = () => {
+      setPrinting(null);
+      setAnnouncement("");
+      focusInPlace(() => printButton.current?.querySelector("button") ?? null);
+    };
+    const timer = setTimeout(() => {
+      window.addEventListener("afterprint", done, { once: true });
+      window.print();
+    }, 3500);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [canPrint]);
+
+  /** Lays the dashboard out for paper and prints it once its tiles have loaded. */
+  const startPrinting = () => {
+    setAnnouncement("Preparing to print…");
+    setPrinting(new Date());
+  };
 
   // Outside edit mode the page looks as it does for everyone with this user's access: without the hidden tiles and the rows they leave empty.
   const isHidden = (item: Place) => tileById.get(item.id)?.isHidden === true;
@@ -600,8 +660,17 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     navigate(`${basePath}/${tile.id}`);
   };
 
-  const renderTile = (tile: DashboardTile) => (
+  const renderTile = (tile: DashboardTile, forPaper = false) => (
     <Tile
+      printing={forPaper}
+      asTable={asTables.has(tile.id)}
+      onAsTable={() => setAsTables((current) => {
+        const next = new Set(current);
+        if (!next.delete(tile.id)) {
+          next.add(tile.id);
+        }
+        return next;
+      })}
       tile={tile}
       load={loads[tile.id]}
       editing={editing}
@@ -714,6 +783,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         maxRangeDays={props.maxRangeDays}
         filters={filters}
         onRange={(next) => applyView(next, tiles)}
+        onPrint={editing ? null : startPrinting}
+        printButton={printButton}
         onFilters={(chosen) => {
           // Only tiles that read a filter whose value changed reload.
           const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
@@ -802,6 +873,34 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void (shownView ? openViewPanel(shownView) : openPicker())}>
           <Icon name="xp-plus" /> {shownView ? "Choose tiles for this view" : "Add tile"}
         </button>
+      )}
+      {printing && createPortal(
+        // The admin sets its font below the element the layout goes in, so the layout takes it from the page.
+        <div className="rp-print" aria-busy={!canPrint} style={{ fontFamily: getComputedStyle(document.querySelector(".rp-page")!).fontFamily }}>
+          <div style={{ width: PRINT_WIDTH }}>
+            <style>{PRINT_STYLES}</style>
+            <p className="rp-print-note" aria-hidden="true">Preparing to print…</p>
+            <h1>{props.name}</h1>
+            <ul className="rp-print-head">
+              {printHeader(view, filters, sheets.length > 1 ? (shownView ?? whole)?.name ?? null : null, printing, notLoaded(printed, loads)).map((line) => <li key={line}>{line}</li>)}
+            </ul>
+            <div className="rp-print-tiles">
+              {printOrder(shown).map((item) => {
+                const tile = tileById.get(item.id);
+                const load = loads[item.id];
+                // A table, or a chart shown as one, grows to all its rows and may run over pages; every other tile keeps its height and stays on one page.
+                const long = load?.status === "done" && (load.result?.shape === "table" || asTables.has(item.id));
+                return tile && (
+                  <div key={item.id} className={long ? "rp-long" : undefined}
+                    style={{ width: `calc(${item.percent / 100} * (100% + ${GAP}px) - ${GAP}px)`, height: long ? undefined : item.h * ROW_HEIGHT + (item.h - 1) * GAP }}>
+                    {renderTile(tile, true)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>,
+        themeRoot(),
       )}
       <PickerDialog
         isOpen={picker !== null}

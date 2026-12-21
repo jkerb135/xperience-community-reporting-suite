@@ -13,13 +13,15 @@ interface ChartProps {
   readonly format: (value: number) => string;
   /** What the chart shows, for assistive technology; the canvas itself is one image. */
   readonly summary: string;
+  /** Whether to draw it without animation, as for paper. */
+  readonly still?: boolean;
 }
 
 /**
  * An amCharts 5 chart. amCharts loads the first time a chart tile draws, as its own bundle chunk, so a dashboard without charts never
  * downloads it. Redraws when the data changes and disposes the chart on unmount.
  */
-export const Chart = ({ data, format, summary }: ChartProps) => {
+export const Chart = ({ data, format, summary, still = false }: ChartProps) => {
   const element = useRef<HTMLDivElement>(null);
   // Callers build the formatter afresh on every render, so the chart redraws only when what it shows changes.
   const formatRef = useRef(format);
@@ -36,10 +38,10 @@ export const Chart = ({ data, format, summary }: ChartProps) => {
       }
       dispose =
         data.kind === "line"
-          ? charts.drawLines(element.current, data.lines, data.grain, data.partialLast, formatted)
+          ? charts.drawLines(element.current, data.lines, data.grain, data.partialLast, formatted, still)
           : data.kind === "bar"
-            ? charts.drawBars(element.current, data.parts, formatted)
-            : charts.drawDonut(element.current, data.parts, data.center, formatted);
+            ? charts.drawBars(element.current, data.parts, formatted, still)
+            : charts.drawDonut(element.current, data.parts, data.center, formatted, still);
     });
     return () => {
       canceled = true;

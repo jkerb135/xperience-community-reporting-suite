@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move, clone and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
+Find, create, rename, move, clone, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -119,6 +119,36 @@ It doesn't get the email subscriptions, so nobody gets a second email they didn'
 
 Changing who can see the copy needs **Update** and **Manage access** ([Views of a dashboard](dashboard-views.md#who-can-see-this)). If saving the copy fails, no part of it is left.
 
+## Print a dashboard
+
+Anyone who can open a dashboard can print it or save it as a PDF.
+
+1. Open the dashboard, and choose the view, date range and filters you want on paper.
+2. Select **Print**, next to **Filter** at the right of the filter bar. A dashboard without filters has **Print** too.
+3. Wait while **Preparing to print…** shows. The page waits until every tile has loaded, failed or found no data, for at most 30 seconds, after which it prints what has loaded. It then gives the charts a few seconds to draw and opens the browser's print dialog.
+4. Print, or choose **Save as PDF** in the dialog for a PDF file.
+
+Closing the dialog returns you to the dashboard. **Print** isn't shown in edit mode, so unsaved changes are never printed.
+
+![The printed Store performance dashboard: its name, the date range and print time, and the first two rows of tiles](assets/images/dashboards/print.png)
+
+The printout shows the dashboard as you see it: the same view, tiles, date range and filters. Printing reads nothing new from the server. It leaves out the Kentico menu, AIRA and the tiles' buttons. Under the dashboard's name it lists:
+
+- the view, if the dashboard has [views](dashboard-views.md);
+- the date range, and the period it's compared with;
+- every filter that is set, with its label;
+- how many tiles couldn't load, if any;
+- when it was printed. It doesn't say who printed it.
+
+On paper:
+
+- Tiles print in reading order, row by row and left to right, and keep their share of the width.
+- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated.
+- A chart switched to [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) prints as its table, and can continue over pages like other tables.
+- Pages are landscape. Chrome and Edge don't offer portrait, because the page asks for landscape.
+
+To get the numbers as a file instead, see [Exporting](exporting.md).
+
 ## Delete a dashboard
 
 You need the application's **Delete** permission.
@@ -132,4 +162,5 @@ The dashboard and all its tiles are deleted, for everyone. The data the tiles sh
 
 - [Reading a dashboard](reading-a-dashboard.md)
 - [Building a dashboard](building-a-dashboard.md)
+- [Exporting](exporting.md)
 - [Permissions](permissions.md)

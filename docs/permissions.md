@@ -20,7 +20,7 @@ Control who can read dashboards, who can build them, and who can export their da
 
 | Permission | Lets the role |
 |---|---|
-| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view. Without it, the application isn't in the menu. |
+| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**) and copy the ones they see the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
 | **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |

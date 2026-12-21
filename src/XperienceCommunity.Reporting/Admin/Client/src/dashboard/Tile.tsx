@@ -37,6 +37,12 @@ interface TileProps {
   readonly onExport: () => Promise<void>;
   readonly onProperties: () => void;
   readonly onRemove: () => void;
+  /** Whether a chart shows its values as a table instead. */
+  readonly asTable: boolean;
+  /** Switches a chart between its drawing and its table. */
+  readonly onAsTable: () => void;
+  /** Whether the tile is drawn for paper: no buttons, charts without animation. */
+  readonly printing?: boolean;
 }
 
 /** The pane of a tile that isn't showing data: an icon, a bold line, an explanation and at most one action. */
@@ -51,8 +57,7 @@ const State = ({ icon, tone, title, children, action, role }: { readonly icon?: 
 
 /** A dashboard tile: its heading and actions, filter hints, and its data or the state that stands in for it. */
 export const Tile = (props: TileProps) => {
-  const { tile, load, editing, canUpdate } = props;
-  const [asTable, setAsTable] = useState(false);
+  const { tile, load, editing, canUpdate, asTable } = props;
   const [exporting, setExporting] = useState(false);
   const headingId = `rp-tile-${tile.id}`;
   const descriptionId = `rp-tile-description-${tile.id}`;
@@ -109,11 +114,11 @@ export const Tile = (props: TileProps) => {
         ? <State icon="xp-graph" title="No data for this range">{rangeText(props.from, props.to)}. Try a longer range.</State>
         : <State icon="xp-graph" title={result.message} />;
     }
-    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} />;
+    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} />;
   };
 
   const tableToggle = isChart && (
-    <button className="rp-ib" type="button" aria-pressed={asTable} aria-label={`Show ${tile.title} as table`} title="Show as table" onClick={() => setAsTable(!asTable)}>
+    <button className="rp-ib" type="button" aria-pressed={asTable} aria-label={`Show ${tile.title} as table`} title="Show as table" onClick={props.onAsTable}>
       {editing ? <SolidIcon name="table" /> : <Icon name="xp-table" />}
     </button>
   );

@@ -115,5 +115,29 @@ export const STYLES = `
 .rp-card:hover{background:var(--color-background-highlighted, #f4f2ff)}
 .rp-cardic{width:40px;height:40px;border-radius:8px;background:var(--color-background-highlighted, #f4f2ff);color:var(--color-product);display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
 .rp-card b{display:block;font-size:14px;line-height:20px}
+.rp-print{position:fixed;inset:0;z-index:10000;overflow:auto;background:#fff;padding:24px;color:var(--color-text-default-on-light)}
+.rp-print h1{margin:0 0 4px;font-size:22px;line-height:28px}
+.rp-print-note{margin:0 0 16px;font-size:13px;color:var(--color-text-low-emphasis)}
+.rp-print-head{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;line-height:16px;color:var(--color-text-low-emphasis)}
+.rp-print-tiles{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.rp-print-tiles>div{break-inside:avoid}
+.rp-print .rp-tile{box-shadow:none;border:1px solid var(--color-border-default,#d9d9d9)}
+.rp-print .rp-tact,.rp-print .rp-state button{display:none}
+.rp-print-tiles>.rp-long{break-inside:auto}
+.rp-print .rp-long .rp-tile,.rp-print .rp-long .rp-tbody,.rp-print .rp-long .rp-scroll{height:auto;overflow:visible}
+.rp-print .rp-dt thead{display:table-header-group}
+.rp-print .rp-dt tr{break-inside:avoid}
 .rp-card .rp-desc{display:block;font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);margin-top:2px}
+`;
+
+/** The rules that print only the dashboard's print layout, in landscape. On the page only while that layout is, so the browser's own print of the page is unchanged. */
+export const PRINT_STYLES = `
+@media print{
+body *:not(.rp-print):not(.rp-print *):not(:has(.rp-print)){display:none!important}
+html,body,:has(.rp-print){height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+.rp-print{position:static;overflow:visible;padding:0}
+.rp-print-note{display:none}
+.rp-print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:landscape;margin:10mm}
 `;
