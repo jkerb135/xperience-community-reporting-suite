@@ -110,7 +110,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             where.WhereEquals($"a.{nameof(ActivityInfo.ActivityType)}", settings.ActivityType);
         }
 
-        // Settings written in code can hold pages or forms for another type, which the properties dialog would hide.
+        // Settings written in code can hold pages or forms for another type, which the properties panel would hide.
         if (ActivitiesSettings.HasPages(settings.ActivityType) && settings.Pages?.ToList() is { Count: > 0 } pages)
         {
             // A text that isn't an ID matches no page: skipping it could leave no condition, and count every page.

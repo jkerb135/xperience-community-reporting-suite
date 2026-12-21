@@ -31,7 +31,7 @@ export interface DashboardTile {
   /** The data source's or widget's display name; null when it's no longer registered. */
   readonly componentName: string | null;
   readonly view: TileView | null;
-  /** When the tile last changed, as an ISO date; a change after the properties dialog closes reloads the tile. */
+  /** When the tile last changed, as an ISO date; a change after the properties panel closes reloads the tile. */
   readonly lastModified: string;
   /** The user may not see it: only edit mode shows it, as a box without data. The server sends such a tile only to editors. */
   readonly isHidden: boolean;

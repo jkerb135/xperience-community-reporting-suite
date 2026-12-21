@@ -25,7 +25,7 @@ using XperienceCommunity.Reporting.Views;
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
-/// The tile properties dialog: the title and description, for a data source tile the view and the fields that view uses, then the settings class of the
+/// The tile properties panel: the title and description, for a data source tile the view and the fields that view uses, then the settings class of the
 /// data source or the properties class of the custom widget, built by Kentico's form engine with its own components, rules, visibility
 /// conditions and categories. Saving runs Kentico's server-side rules, checks the view against the data source, and stores both as JSON.
 /// </summary>
@@ -39,7 +39,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="links">Builds the dashboard's path.</param>
 /// <param name="services">Creates the data source, to read its detail columns.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
-[UIPageLocation(PageLocationEnum.Dialog)]
+[UIPageLocation(PageLocationEnum.SidePanel)]
 [UIBreadcrumbs(false)]
 [UINavigation(false)]
 internal sealed class TilePropertiesPage(
@@ -284,7 +284,7 @@ internal sealed class TilePropertiesPage(
     /// <summary>Reads the detail columns a Rows view of the data source shows with the stored settings.</summary>
     /// <param name="component">The data source.</param>
     /// <param name="settings">The stored settings.</param>
-    /// <returns>The columns; none when the user can't view a workspace they come from, or the data source fails to give them, so the dialog still opens.</returns>
+    /// <returns>The columns; none when the user can't view a workspace they come from, or the data source fails to give them, so the panel still opens.</returns>
     private async Task<IReadOnlyList<ReportColumn>> RowColumns(ReportComponentRegistration component, object? settings)
     {
         try

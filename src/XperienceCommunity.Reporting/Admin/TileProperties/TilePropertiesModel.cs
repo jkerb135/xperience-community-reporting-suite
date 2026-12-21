@@ -7,7 +7,7 @@ using XperienceCommunity.Reporting.Views;
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
-/// A tile's title, description and view as the properties dialog edits them. Each view field is shown only for the views that use it; the choices
+/// A tile's title, description and view as the properties panel edits them. Each view field is shown only for the views that use it; the choices
 /// of the drop-downs and selectors come from the data source's description when the form is built. Names start with "Tile" so they
 /// don't meet the settings class's own fields in the same form.
 /// </summary>

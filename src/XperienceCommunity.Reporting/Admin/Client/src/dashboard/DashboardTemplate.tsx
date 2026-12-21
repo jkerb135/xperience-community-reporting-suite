@@ -106,13 +106,13 @@ const ResizeHandle = forwardRef<HTMLSpanElement, { readonly axis: string; readon
 
 /**
  * The Dashboard page: the filter bar and the tile grid. Edit mode adds the Page Builder-style bars, moving and resizing by mouse and
- * keyboard, Add tile and Remove; tile properties open in Kentico's dialog page. Range and filters live in sessionStorage per dashboard.
+ * keyboard, Add tile and Remove; tile properties open in Kentico's side panel. Range and filters live in sessionStorage per dashboard.
  */
 export const DashboardTemplate = (props: DashboardProperties) => {
   const { executeCommand } = usePageCommandProvider();
   const navigate = useNavigate();
   const location = useLocation();
-  // The dashboard's own path; the properties dialog is a child page at <path>/<tile ID>.
+  // The dashboard's own path; the properties panel is a child page at <path>/<tile ID>.
   const basePath = useMemo(() => {
     const marker = `/list/${props.dashboardId}/dashboard`;
     const at = location.pathname.indexOf(marker);
@@ -133,7 +133,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
   const requests = useRef<Record<number, AbortController>>({});
-  // Kentico mounts the template again when the properties dialog closes, so edit mode and the dialog's opener are kept per dashboard in sessionStorage.
+  // Kentico mounts the template again when the properties panel closes, so edit mode and the panel's opener are kept per dashboard in sessionStorage.
   const editKey = `${stateKey(props.dashboardId)}:editing`;
   const openerKey = `${stateKey(props.dashboardId)}:opener`;
   const [editing, setEditingState] = useState(() => props.canUpdate && sessionStorage.getItem(editKey) === "1");
@@ -192,7 +192,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   };
 
   /**
-   * Returns focus to the properties button of the tile whose dialog closed. Kentico may mount the page again right after that, so the
+   * Returns focus to the properties button of the tile whose panel closed. Kentico may mount the page again right after that, so the
    * tile, and how far the page was scrolled, are remembered until the user's next click, key press or scroll.
    */
   const focusOpener = () => {
@@ -210,7 +210,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     focusInPlace(() => document.querySelector<HTMLElement>(`[data-properties="${opener}"]`) ?? tileBox(opener!));
   };
 
-  // Mounted again after the properties dialog closed: the page goes back to where it was scrolled, in the update that draws the grid.
+  // Mounted again after the properties panel closed: the page goes back to where it was scrolled, in the update that draws the grid.
   useLayoutEffect(() => {
     const top = sessionStorage.getItem(openerKey)?.split(":")[1];
     if (mounted && top && location.pathname === basePath) {
@@ -247,7 +247,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     return true;
   };
 
-  // Back from the properties dialog: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
+  // Back from the properties panel: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
   useEffect(() => {
     if (location.pathname !== basePath || !propertiesOpen.current) {
       return;
@@ -465,7 +465,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const rows = Math.max(0, ...shown.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
   const gridLayout: Layout = shown.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
 
-  // Child pages, such as the tile properties dialog, render through the placeholder's routes.
+  // Child pages, such as the tile properties panel, render through the placeholder's routes.
   return (
     <RoutingContentPlaceholder>
     <div className="rp-page">
