@@ -128,14 +128,15 @@ internal sealed class DashboardPage(
         Changed(await commands.SaveLayout(DashboardId, await Has(SystemPermissions.UPDATE),
             Placements(arguments.Previous), Placements(arguments.Tiles), cancellationToken));
 
-    /// <summary>Adds a tile of a data source or widget at the first free spot.</summary>
-    /// <param name="arguments">The data source or widget.</param>
+    /// <summary>Adds a tile of a data source or widget at the given place, or at the first free spot.</summary>
+    /// <param name="arguments">The data source or widget, and the place.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The new tile, or why it wasn't added.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<AddTileResult>> AddTile(AddTileArguments arguments, CancellationToken cancellationToken)
     {
-        var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ComponentIdentifier, Has, cancellationToken);
+        TilePlacement? place = arguments.Place is { } wanted ? new TilePlacement(0, wanted.X, wanted.Y, wanted.Width, wanted.Height) : null;
+        var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ComponentIdentifier, place, Has, cancellationToken);
         return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile), problem));
     }
 
@@ -156,7 +157,8 @@ internal sealed class DashboardPage(
         var usable = await registry.ListUsable(withCustomerDataPlatform, Has);
         return ResponseFrom(new PickerResult([.. usable
             .Select(component => new PickerItem(component.Identifier, component.DisplayNameFor(withCustomerDataPlatform), component.Description,
-                component.IconName, component.Kind == ReportComponentKind.Widget))
+                component.IconName, component.Kind == ReportComponentKind.Widget,
+                component.DefaultWidth, component.DefaultHeight, component.MinWidth, component.MinHeight))
             .OrderBy(item => item.IsWidget)
             .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)]));
     }

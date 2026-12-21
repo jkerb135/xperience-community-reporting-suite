@@ -21,7 +21,7 @@ public class DashboardCommandsTests
         return change switch
         {
             "layout" => await commands.SaveLayout(1, canUpdate, await Stored(harness), [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
-            "add" => (await commands.AddTile(1, canUpdate, "Tests.Probe", _ => Task.FromResult(true), CancellationToken.None)).Problem,
+            "add" => (await commands.AddTile(1, canUpdate, "Tests.Probe", null, _ => Task.FromResult(true), CancellationToken.None)).Problem,
             "remove" => await commands.RemoveTile(1, canUpdate, tileId, CancellationToken.None),
             "properties" => await commands.SaveProperties(1, canUpdate, tileId, _ => Task.FromResult(true), "Renamed", null, null, null, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
@@ -173,10 +173,32 @@ public class DashboardCommandsTests
         using var scope = harness.Services.CreateScope();
 
         var (tile, problem) = await scope.ServiceProvider.GetRequiredService<DashboardCommands>()
-            .AddTile(1, true, "Tests.Probe", _ => Task.FromResult(false), CancellationToken.None);
+            .AddTile(1, true, "Tests.Probe", null, _ => Task.FromResult(false), CancellationToken.None);
 
         Assert.Null(tile);
         Assert.Equal(DashboardCommands.NotUsableMessage, problem);
         Assert.Equal(2, (await harness.Tiles.List(1, CancellationToken.None)).Count);
+    }
+
+    // Bug: a tile added from free space goes to the first free spot instead, or is stored outside the grid, over another tile or too small.
+    [Theory]
+    [InlineData(6, 20, 5, 2, true)]
+    [InlineData(10, 20, 4, 3, false)]
+    [InlineData(0, -1, 4, 3, false)]
+    [InlineData(0, 0, 4, 3, false)]
+    [InlineData(6, 20, 1, 1, false)]
+    public async Task A_new_tile_goes_exactly_where_it_was_asked_or_nowhere(int x, int y, int width, int height, bool added)
+    {
+        using var harness = WithTiles();
+        await harness.Tiles.SaveLayout(1, [new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3)], CancellationToken.None);
+        using var scope = harness.Services.CreateScope();
+        var before = await Stored(harness);
+
+        var (tile, problem) = await scope.ServiceProvider.GetRequiredService<DashboardCommands>()
+            .AddTile(1, true, "Tests.Probe", new TilePlacement(0, x, y, width, height), _ => Task.FromResult(true), CancellationToken.None);
+
+        var after = (await Stored(harness)).Except(before).ToList();
+        Assert.Equal(added ? null : DashboardCommands.PlaceNotFreeMessage, problem);
+        Assert.Equal(added ? [new TilePlacement(tile!.Placement.TileId, x, y, width, height)] : [], after);
     }
 }

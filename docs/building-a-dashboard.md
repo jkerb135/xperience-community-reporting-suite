@@ -38,7 +38,9 @@ The tile also gets an outline and a resize grip in its bottom-right corner; ever
    Type in **Search** to narrow the cards by name and description.
 3. Select a card.
 
-The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size the developer chose for it (4 columns by 3 rows unless they chose otherwise), its title is the card's name, and its properties dialog opens straight away.
+The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size the developer chose for it (4 columns by 3 rows unless they chose otherwise), and its title is the card's name. It shows **Configure this tile** until you set its properties.
+
+To choose the place yourself, point at free space on the grid in edit mode. A dashed **Add tile** box marks the space; click it and pick a card as above. The tile goes there, in its usual size or as large as the space allows. If the space is smaller than the tile's minimum size, the tile goes to the first free spot instead. Tiles already on the dashboard don't move.
 
 The dialog lists only what you may use: a data source or widget whose permission your role doesn't have isn't offered, and neither is one that doesn't work with your site's marketing setup ([Customer Data Platform](customer-data-platform.md)).
 
@@ -47,7 +49,7 @@ The cards come from developers. To get a data source that isn't there, ask a dev
 
 ## Set a tile's properties
 
-The properties dialog opens when you add a tile, and when you select **Properties** on a tile's bar. It's titled with the tile's title, for example "New contacts properties", and ends with **Cancel** and **Apply**.
+The properties dialog opens when you select **Properties** on a tile's bar. It's titled with the tile's title, for example "New contacts properties", and ends with **Cancel** and **Apply**.
 
 For a data source tile the dialog asks, in this order:
 

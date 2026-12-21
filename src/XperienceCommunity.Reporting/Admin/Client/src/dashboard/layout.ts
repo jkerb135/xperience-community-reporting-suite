@@ -15,6 +15,9 @@ export interface Place {
   readonly minH: number;
 }
 
+/** A block of grid cells: column, row, width and height. */
+export type Area = Pick<Place, "x" | "y" | "w" | "h">;
+
 /** What one key press does to the focused tile: move or resize by one cell, cancel the unfinished keyboard change, or nothing. */
 export type KeyAction = { readonly kind: "move" | "resize"; readonly dx: number; readonly dy: number } | { readonly kind: "cancel" } | null;
 
@@ -35,12 +38,40 @@ export const keyAction = (key: string, shift: boolean): KeyAction => {
 };
 
 /**
- * Whether two tiles cover a common cell.
- * @param a One tile.
- * @param b The other tile.
+ * Whether two areas cover a common cell.
+ * @param a One area.
+ * @param b The other area.
  * @returns True when they overlap.
  */
-const overlaps = (a: Place, b: Place) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const overlaps = (a: Area, b: Area) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Fits a new tile into the free space around a cell: the largest free area that covers the cell, up to the wanted size, starting as
+ * close to the cell as it can. Leaves every other tile where it is.
+ * @param layout The current layout.
+ * @param cell The cell the tile must cover.
+ * @param size The wanted size and the least the tile allows.
+ * @param rows The row the area must end above; none by default.
+ * @returns The area, or null when the cell is taken or the space around it is too small.
+ */
+export const fitAround = (layout: readonly Area[], cell: Pick<Area, "x" | "y">, size: Pick<Place, "w" | "h" | "minW" | "minH">, rows = Infinity): Area | null => {
+  let best: Area | null = null;
+  const shift = (area: Area) => cell.x - area.x + cell.y - area.y;
+  for (let w = Math.min(size.w, COLUMNS); w >= size.minW; w--) {
+    for (let h = Math.min(size.h, MAX_HEIGHT); h >= size.minH; h--) {
+      for (let x = Math.max(0, cell.x - w + 1); x <= Math.min(cell.x, COLUMNS - w); x++) {
+        for (let y = Math.max(0, cell.y - h + 1); y <= Math.min(cell.y, rows - h); y++) {
+          const area = { x, y, w, h };
+          const better = !best || w * h > best.w * best.h || (w * h === best.w * best.h && shift(area) < shift(best));
+          if (better && !layout.some((tile) => overlaps(tile, area))) {
+            best = area;
+          }
+        }
+      }
+    }
+  }
+  return best;
+};
 
 /**
  * Settles a layout after one tile was placed: that tile keeps its place, and every tile it now covers moves straight down until it
@@ -70,7 +101,7 @@ export const pushDown = (layout: readonly Place[], fixedId: number): Place[] => 
  * @param to The wanted column, row, width and height.
  * @returns The settled layout, or null when the tile is unknown or the clamped place equals the current one.
  */
-export const place = (layout: readonly Place[], id: number, to: Pick<Place, "x" | "y" | "w" | "h">): Place[] | null => {
+export const place = (layout: readonly Place[], id: number, to: Area): Place[] | null => {
   const tile = layout.find((item) => item.id === id);
   if (!tile) {
     return null;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyAction, movedText, place, pushDown, readingOrder, resizedText, step, type Place } from "./layout.ts";
+import { fitAround, keyAction, movedText, place, pushDown, readingOrder, resizedText, step, type Place } from "./layout.ts";
 
 const tile = (id: number, x: number, y: number, w: number, h: number, minW = 1, minH = 1): Place => ({ id, x, y, w, h, minW, minH });
 const at = (layout: readonly Place[] | null) => layout?.map((t) => `${t.id}:${t.x},${t.y} ${t.w}x${t.h}`).join(" ");
@@ -40,6 +40,17 @@ test("pushDown keeps the dropped tile and moves only what it covers, downward", 
 
 // Bug: a drop outside the grid is saved, and the server refuses the whole layout.
 test("place keeps a dropped tile inside the 12 columns", () => assert.equal(at(place([tile(1, 0, 0, 4, 2)], 1, { x: 11, y: -2, w: 4, h: 2 })), "1:8,0 4x2"));
+
+// Bug: a tile added from free space lands on another tile, outside the grid, away from the space, or under its minimum size.
+for (const [name, layout, cell, size, expected] of [
+  ["open space starts at the cell", [], { x: 2, y: 1 }, { w: 4, h: 3, minW: 2, minH: 2 }, { x: 2, y: 1, w: 4, h: 3 }],
+  ["the right edge shifts it left", [], { x: 11, y: 0 }, { w: 4, h: 3, minW: 2, minH: 2 }, { x: 8, y: 0, w: 4, h: 3 }],
+  ["a gap between tiles shrinks it", [tile(1, 0, 0, 4, 4), tile(2, 7, 0, 5, 4), tile(3, 0, 4, 12, 2)], { x: 5, y: 3 }, { w: 6, h: 5, minW: 2, minH: 2 }, { x: 4, y: 0, w: 3, h: 4 }],
+  ["a gap under the minimum has no room", [tile(1, 0, 0, 4, 4), tile(2, 7, 0, 5, 4)], { x: 5, y: 1 }, { w: 6, h: 3, minW: 4, minH: 2 }, null],
+  ["a taken cell has no room", [tile(1, 0, 0, 4, 4)], { x: 1, y: 1 }, { w: 4, h: 3, minW: 1, minH: 1 }, null],
+] as const) {
+  test(`fitAround: ${name}`, () => assert.deepEqual(fitAround(layout, cell, size), expected));
+}
 
 test("the live region names the tile and counts columns and rows from 1", () => {
   assert.equal(movedText("Form submissions", tile(1, 4, 2, 3, 2)), "Moved Form submissions to column 5, row 3");

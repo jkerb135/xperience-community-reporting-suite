@@ -24,6 +24,9 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
     /// <summary>Refuses adding a data source or widget the user may not use.</summary>
     internal const string NotUsableMessage = "This data source or widget can't be added.";
 
+    /// <summary>Refuses adding a tile at a place outside the grid, too small for it, or taken by another tile.</summary>
+    internal const string PlaceNotFreeMessage = "The tile can't go there: that space isn't free anymore. Reload the page to see the current layout, or use the Add tile button.";
+
     /// <summary>Refuses editing a tile whose data source or widget is gone, unavailable in this contact model, or not permitted to the user.</summary>
     internal const string NotEditableMessage = "You can't edit this tile's data source or widget.";
 
@@ -67,17 +70,18 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
     }
 
     /// <summary>
-    /// Adds a tile of a data source or widget at the first free spot, at its default size and titled with its name. The tile has no view
-    /// or settings yet, so it asks to be configured.
+    /// Adds a tile of a data source or widget, titled with its name, at the given place, or else at the first free spot in its default
+    /// size. The tile has no view or settings yet, so it asks to be configured.
     /// </summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="componentIdentifier">The data source's or widget's identifier.</param>
+    /// <param name="place">The place the user picked, from the client; null for the first free spot.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
     /// <returns>The new tile, or why it was refused.</returns>
     public async Task<(StoredTile? Tile, string? Problem)> AddTile(int dashboardId, bool canUpdate, string? componentIdentifier,
-        Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken)
+        TilePlacement? place, Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(hasPermission);
         if (!canUpdate)
@@ -93,13 +97,28 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
             return (null, NotUsableMessage);
         }
 
-        var existing = await tiles.List(dashboardId, cancellationToken);
-        var (x, y) = TileLayoutRules.Place([.. existing.Select(tile => tile.Placement)], component.DefaultWidth, component.DefaultHeight);
+        TilePlacement[] existing = [.. (await tiles.List(dashboardId, cancellationToken)).Select(tile => tile.Placement)];
+        TilePlacement placement;
+        if (place is { } wanted)
+        {
+            if (!TileLayoutRules.Fits(existing, wanted, component))
+            {
+                return (null, PlaceNotFreeMessage);
+            }
+
+            placement = wanted;
+        }
+        else
+        {
+            var (x, y) = TileLayoutRules.Place(existing, component.DefaultWidth, component.DefaultHeight);
+            placement = new TilePlacement(0, x, y, component.DefaultWidth, component.DefaultHeight);
+        }
+
         var title = component.DisplayNameFor(withCustomerDataPlatform);
         var tile = new StoredTile(dashboardId, component.Kind, component.Identifier, null, null)
         {
             Title = title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
-            Placement = new TilePlacement(0, x, y, component.DefaultWidth, component.DefaultHeight),
+            Placement = placement,
         };
         var tileId = await tiles.Add(tile, cancellationToken);
         return (tile with { Placement = tile.Placement with { TileId = tileId }, LastModified = DateTime.Now }, null);

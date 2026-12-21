@@ -1,10 +1,10 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
-import { canceledText, COLUMNS, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Place } from "./layout.ts";
+import { canceledText, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
 import { STYLES } from "./styles.ts";
@@ -16,6 +16,8 @@ const NARROW = 996;
 const ROW_HEIGHT = 80;
 const GAP = 16;
 const HINT_ID = "rp-keyboard-hint";
+/** The largest box shown over free space while the pointer is there: a data source's default tile size. */
+const FREE_BOX = { w: 4, h: 3, minW: 1, minH: 1 };
 
 /**
  * A tile's place on the grid, with the minimum size of its data source or widget.
@@ -79,6 +81,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [active, setActive] = useState<{ id: number; size: string | null } | null>(null);
   const keyboardStart = useRef<{ id: number; layout: readonly Place[] } | null>(null);
   const [picker, setPicker] = useState<{ items: readonly PickerItem[] | null; error: string | null; busy: boolean } | null>(null);
+  // The free space under the pointer; it stays while the picker it opened is up.
+  const [free, setFree] = useState<Area | null>(null);
   const [removing, setRemoving] = useState<{ tile: DashboardTile; busy: boolean; error: string | null } | null>(null);
   const propertiesOf = useRef<number | null>(null);
 
@@ -259,8 +263,17 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
   };
 
-  const openPicker = async () => {
+  /**
+   * Opens the Add tile dialog.
+   * @param at The free space the tile should go to; null for the first free spot.
+   */
+  const openPicker = async (at: Area | null = null) => {
     setEditing(true);
+    setFree(at);
+    if (at) {
+      // The dialog returns focus to where it was, and the box in the free space goes away, so focus waits on the Add tile button.
+      addButton.current?.querySelector("button")?.focus({ preventScroll: true });
+    }
     setPicker({ items: null, error: null, busy: false });
     const answer = await executeCommand<{ items: PickerItem[] }>("ListComponents").catch(() => undefined);
     setPicker((current) => current && (answer ? { ...current, items: answer.items } : { ...current, error: "The list couldn't be loaded." }));
@@ -268,13 +281,20 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   const addTile = async (identifier: string) => {
     setPicker((current) => current && { ...current, busy: true, error: null });
-    const answer = await executeCommand<{ tile: DashboardTile | null; message: string | null }, object>("AddTile", { componentIdentifier: identifier }).catch(() => undefined);
+    // The server checks the place against the stored layout, so a move that is still being saved goes first.
+    await saving.current;
+    const item = picker?.items?.find((component) => component.identifier === identifier);
+    // Too little room around the chosen space for this data source or widget: the server picks the first free spot.
+    const area = free && item && fitAround(saved.current, free, { w: item.width, h: item.height, minW: item.minWidth, minH: item.minHeight });
+    const answer = await executeCommand<{ tile: DashboardTile | null; message: string | null }, object>("AddTile",
+      { componentIdentifier: identifier, place: area && { x: area.x, y: area.y, width: area.w, height: area.h } }).catch(() => undefined);
     if (!answer?.tile) {
       setPicker((current) => current && { ...current, busy: false, error: answer?.message ?? "The tile couldn't be added." });
       return;
     }
     const tile = answer.tile;
     setPicker(null);
+    setFree(null);
     setTiles((current) => [...current, tile]);
     setLayout((current) => [...current, placeOf(tile)]);
     saved.current = [...saved.current, placeOf(tile)];
@@ -332,6 +352,25 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       onRemove={() => setRemoving({ tile, busy: false, error: null })}
     />
   );
+
+  /** Shows the Add tile box over the free space under the pointer; hides it over a tile and while a tile is dragged or resized. */
+  const onGridPointer = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    // Over the box itself nothing changes, so it doesn't slide away from the pointer.
+    if (!movable || picker || target.closest(".rp-free")) {
+      return;
+    }
+    if (event.buttons || target.closest(".react-grid-item")) {
+      setFree(null);
+      return;
+    }
+    const grid = event.currentTarget.getBoundingClientRect();
+    const cell = {
+      x: Math.min(COLUMNS - 1, Math.max(0, Math.floor(((event.clientX - grid.left) / (width + GAP)) * COLUMNS))),
+      y: Math.max(0, Math.floor((event.clientY - grid.top) / (ROW_HEIGHT + GAP))),
+    };
+    setFree(fitAround(layout, cell, FREE_BOX, rows));
+  };
 
   const rows = Math.max(0, ...layout.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
   const gridLayout: Layout = layout.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
@@ -396,7 +435,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
             ))}
           </div>
         ) : (
-          <div className="rp-grid" style={{ minHeight: rows * (ROW_HEIGHT + GAP) - GAP }}>
+          <div className="rp-grid" style={{ minHeight: rows * (ROW_HEIGHT + GAP) - GAP }}
+            onMouseMove={onGridPointer} onMouseLeave={() => !picker && setFree(null)}>
             {movable && (
               <div className="rp-cells" aria-hidden="true" style={{ gridTemplateRows: `repeat(${rows}, ${ROW_HEIGHT}px)` }}>
                 {Array.from({ length: rows * COLUMNS }, (_, index) => <div key={index} className="rp-cell" />)}
@@ -427,6 +467,16 @@ export const DashboardTemplate = (props: DashboardProperties) => {
                 </div>
               ))}
             </GridLayout>
+            {/* For the pointer only, so it isn't a tab stop; the keyboard has the Add tile button at the top. */}
+            {movable && free && (
+              <button type="button" tabIndex={-1} className="rp-free" aria-label="Add tile here" onClick={() => void openPicker(free)}
+                style={{
+                  left: (free.x * (width + GAP)) / COLUMNS, width: (free.w * (width + GAP)) / COLUMNS - GAP,
+                  top: free.y * (ROW_HEIGHT + GAP), height: free.h * (ROW_HEIGHT + GAP) - GAP,
+                }}>
+                <Icon name="xp-plus" />{free.w > 1 && <span>Add tile</span>}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -436,7 +486,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         error={picker?.error ?? null}
         busy={picker?.busy ?? false}
         onAdd={(identifier) => void addTile(identifier)}
-        onClose={() => setPicker(null)}
+        onClose={() => {
+          setPicker(null);
+          setFree(null);
+        }}
       />
       <Dialog
         isOpen={removing !== null}
