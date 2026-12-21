@@ -83,6 +83,18 @@ public class MissingAccessTests
         Assert.Equal(0, (await Find(harness)).UserCount);
     }
 
+    // Bug: people a dashboard is hidden from are reported as missing its tiles, although they can't open it.
+    [Fact]
+    public async Task People_the_dashboard_is_hidden_from_are_not_counted()
+    {
+        using var harness = WithTiles();
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Team", "Team", 30, 6));
+        harness.Audience.Add(2, "In the workspace", [SystemPermissions.VIEW], [6]);
+        harness.Audience.Add(3, "Outside it", [SystemPermissions.VIEW]);
+
+        Assert.Equal("In the workspace", Assert.Single((await Find(harness)).Users!).Name);
+    }
+
     [Theory]
     [InlineData(false, true, 0, false)]
     [InlineData(true, false, 1, false)]

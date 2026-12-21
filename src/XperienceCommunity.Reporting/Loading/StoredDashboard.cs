@@ -5,4 +5,5 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="CodeName">The code name.</param>
 /// <param name="DisplayName">The name shown to admin users.</param>
 /// <param name="DefaultRangeDays">The date range, in days, the dashboard opens with.</param>
-internal sealed record StoredDashboard(int Id, string CodeName, string DisplayName, int DefaultRangeDays);
+/// <param name="WorkspaceId">The workspace it belongs to; null when it is shared with everyone who can open the application.</param>
+internal sealed record StoredDashboard(int Id, string CodeName, string DisplayName, int DefaultRangeDays, int? WorkspaceId = null);

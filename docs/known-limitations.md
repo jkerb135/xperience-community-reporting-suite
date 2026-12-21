@@ -41,6 +41,8 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they stop working, the warning disappears and the application log says so; who sees which data isn't affected.
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
 
+- **Dashboards has no workspace permissions of its own.** Kentico has no public way for a library to add an application to a role's workspace permissions, so **View** in Content hub or Forms opens the dashboards of a workspace ([Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Creating, changing and deleting aren't separate per workspace either: a role with **Update** can change every dashboard it can open.
+
 ## Widgets
 
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.

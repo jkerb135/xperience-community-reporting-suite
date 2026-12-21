@@ -38,8 +38,8 @@ public sealed class DashboardProvisioner
     /// <returns>The dashboard's ID and whether it was created.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="definition"/> is null.</exception>
     /// <exception cref="ArgumentException">
-    /// When the definition can't be stored: an invalid name or default range, a data source or widget that isn't registered, a view its data
-    /// source can't show, properties of another type than the component's, or a layout the grid can't hold. Nothing is written; the message
+    /// When the definition can't be stored: an invalid name or default range, an unknown workspace, a data source or widget that isn't
+    /// registered, a view its data source can't show, properties of another type than the component's, or a layout the grid can't hold. Nothing is written; the message
     /// names the tile and the problem.
     /// </exception>
     public async Task<DashboardProvisionResult> Ensure(DashboardDefinition definition, CancellationToken cancellationToken)
@@ -55,15 +55,14 @@ public sealed class DashboardProvisioner
             return new DashboardProvisionResult(existing.Id, false);
         }
 
-        ThrowOnProblem(definition);
-        var id = await store.AddDashboard(definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
-            [.. definition.Tiles.Select(ToStored)], cancellationToken);
+        var id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(ToStored)], cancellationToken);
         return new DashboardProvisionResult(id, true);
     }
 
     /// <summary>
-    /// Creates the dashboard, or replaces the display name, default range and all tiles of the one that has its code name, in one
-    /// transaction. Whatever a user changed on that dashboard is lost.
+    /// Creates the dashboard, or replaces the display name, default range, workspace and all tiles of the one that has its code name, in one
+    /// transaction. Whatever a user changed on that dashboard is lost. A definition whose workspace is null, rather than empty, keeps the
+    /// workspace of the replaced dashboard, so that leaving it out never opens a dashboard to more people.
     /// </summary>
     /// <param name="definition">The dashboard.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
@@ -77,13 +76,14 @@ public sealed class DashboardProvisioner
             throw new ArgumentException(codeNameProblem, nameof(definition));
         }
 
-        ThrowOnProblem(definition);
         if (await store.FindDashboard(definition.CodeName, cancellationToken) is not { } existing)
         {
             return await Ensure(definition, cancellationToken);
         }
 
-        await store.ReplaceDashboard(existing.Id, definition.DisplayName.Trim(), definition.DefaultRangeDays, [.. definition.Tiles.Select(ToStored)], cancellationToken);
+        var dashboard = await ToStored(definition, cancellationToken) with { Id = existing.Id };
+        await store.ReplaceDashboard(definition.Workspace is null ? dashboard with { WorkspaceId = existing.WorkspaceId } : dashboard,
+            [.. definition.Tiles.Select(ToStored)], cancellationToken);
         return new DashboardProvisionResult(existing.Id, false);
     }
 
@@ -95,24 +95,38 @@ public sealed class DashboardProvisioner
             ? $"The dashboard code name '{codeName}' is not a valid code name of at most {DashboardInfo.NameMaxLength} characters."
             : null;
 
-    /// <summary>Refuses a definition that can't be stored.</summary>
+    /// <summary>Checks a definition and turns it into the form the dashboard page stores, without its tiles. Reads the workspaces.</summary>
     /// <param name="definition">The dashboard.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The dashboard, without an ID.</returns>
     /// <exception cref="ArgumentException">When the definition has a problem; the message describes the first.</exception>
-    private void ThrowOnProblem(DashboardDefinition definition)
+    private async Task<StoredDashboard> ToStored(DashboardDefinition definition, CancellationToken cancellationToken)
     {
-        if (FindProblems(definition, index => $"'{definition.Tiles[index].Title}'").FirstOrDefault() is { } problem)
+        var workspaces = await store.ListWorkspaces(cancellationToken);
+        if (FindProblems(definition, workspaces, index => $"'{definition.Tiles[index].Title}'").FirstOrDefault() is { } problem)
         {
             throw new ArgumentException($"Dashboard '{definition.CodeName}': {problem}", nameof(definition));
         }
+
+        return new StoredDashboard(0, definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
+            string.IsNullOrEmpty(definition.Workspace) ? null : FindWorkspace(workspaces, definition.Workspace)!.Id);
     }
+
+    /// <summary>Finds a workspace by its code name, ignoring case.</summary>
+    /// <param name="workspaces">The workspaces of the site.</param>
+    /// <param name="codeName">The code name.</param>
+    /// <returns>The workspace, or null when none has the code name.</returns>
+    private static StoredWorkspace? FindWorkspace(IReadOnlyList<StoredWorkspace> workspaces, string codeName) =>
+        workspaces.FirstOrDefault(workspace => string.Equals(workspace.CodeName, codeName, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Checks everything but the code name by the rules of the dashboard's own forms and canvas, one problem at a time as the result is read.
     /// </summary>
     /// <param name="definition">The dashboard.</param>
+    /// <param name="workspaces">The workspaces of the site.</param>
     /// <param name="nameTile">Gives the name of a tile in a description, by its position in the definition.</param>
     /// <returns>A description of each problem; none when the dashboard can be stored.</returns>
-    internal IEnumerable<string> FindProblems(DashboardDefinition definition, Func<int, string> nameTile)
+    internal IEnumerable<string> FindProblems(DashboardDefinition definition, IReadOnlyList<StoredWorkspace> workspaces, Func<int, string> nameTile)
     {
         if (string.IsNullOrWhiteSpace(definition.DisplayName) || definition.DisplayName.Trim().Length > DashboardInfo.DisplayNameMaxLength)
         {
@@ -123,6 +137,11 @@ public sealed class DashboardProvisioner
         if (definition.DefaultRangeDays is not (7 or 30 or 90))
         {
             yield return "The default range must be 7, 30 or 90 days.";
+        }
+
+        if (!string.IsNullOrEmpty(definition.Workspace) && FindWorkspace(workspaces, definition.Workspace) is null)
+        {
+            yield return $"There is no workspace with the code name '{definition.Workspace}'. The workspaces are: {string.Join(", ", workspaces.Select(workspace => workspace.CodeName))}.";
         }
 
         if (definition.Tiles is null || definition.Tiles.Any(tile => tile is null))

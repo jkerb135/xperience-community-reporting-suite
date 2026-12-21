@@ -102,7 +102,7 @@ internal sealed class ReportingAssistantFunctions(
     /// <returns>The dashboard, or null when none has the code name.</returns>
     public async Task<AssistantDashboard?> GetDashboard(string codeName, CancellationToken cancellationToken) =>
         await store.FindDashboard(codeName, cancellationToken) is { } dashboard
-            ? new AssistantDashboard(dashboard.CodeName, dashboard.DisplayName, dashboard.DefaultRangeDays,
+            ? new AssistantDashboard(dashboard.CodeName, dashboard.DisplayName, dashboard.DefaultRangeDays, await FindWorkspace(dashboard, cancellationToken),
                 [.. (await store.List(dashboard.Id, cancellationToken)).Select(ToAssistant)])
             : null;
 
@@ -145,8 +145,12 @@ internal sealed class ReportingAssistantFunctions(
             problems.AddRange(tileProblems.Select(problem => $"Tile {NameTile(index)}: {problem}"));
         }
 
-        var definition = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, definitions) { DefaultRangeDays = dashboard.DefaultRangeDays };
-        problems.AddRange(provisioner.FindProblems(definition, NameTile));
+        var definition = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, definitions)
+        {
+            DefaultRangeDays = dashboard.DefaultRangeDays,
+            Workspace = dashboard.Workspace,
+        };
+        problems.AddRange(provisioner.FindProblems(definition, await store.ListWorkspaces(cancellationToken), NameTile));
         if (definitions.Any(tile => registry.FindComponent(tile.ComponentIdentifier) is null))
         {
             problems.Add($"The registered data sources and widgets are: {string.Join(", ", registry.Components.Select(component => component.Identifier))}.");
@@ -229,12 +233,28 @@ internal sealed class ReportingAssistantFunctions(
             }
         }
 
-        var result = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, tiles) { DefaultRangeDays = dashboard.DefaultRangeDays };
-        problems.AddRange(provisioner.FindProblems(result, index => $"'{tiles[index].Title}'"));
+        var result = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, tiles)
+        {
+            DefaultRangeDays = dashboard.DefaultRangeDays,
+            Workspace = await FindWorkspace(dashboard, cancellationToken),
+        };
+        if (dashboard.WorkspaceId is not null && result.Workspace is null)
+        {
+            problems.Add("The dashboard's workspace was deleted, so the code creates a dashboard shared with everyone. Set another workspace.");
+        }
+
+        problems.AddRange(provisioner.FindProblems(result, await store.ListWorkspaces(cancellationToken), index => $"'{tiles[index].Title}'"));
         var code = DashboardCode.Write(result, identifier => registry.FindComponent(identifier)?.Schema,
             (type, name, value) => FindIdNote(described[type].First(setting => setting.Name == name), value));
         return new AssistantCode(code, problems.Count == 0 ? null : problems);
     }
+
+    /// <summary>Finds the code name of a dashboard's workspace. Reads the database.</summary>
+    /// <param name="dashboard">The dashboard.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The code name; null when the dashboard is shared or its workspace was deleted.</returns>
+    private async Task<string?> FindWorkspace(StoredDashboard dashboard, CancellationToken cancellationToken) =>
+        (await store.ListWorkspaces(cancellationToken)).FirstOrDefault(workspace => workspace.Id == dashboard.WorkspaceId)?.CodeName;
 
     /// <summary>Gives a stored tile as a definition. A view or settings that can't be used are left out, as the tile shows without them.</summary>
     /// <param name="tile">The stored tile.</param>

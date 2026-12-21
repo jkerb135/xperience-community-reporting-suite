@@ -2,6 +2,7 @@ using System.Data;
 
 using CMS;
 using CMS.DataEngine;
+using CMS.Workspaces;
 
 using XperienceCommunity.Reporting.Data;
 
@@ -10,8 +11,8 @@ using XperienceCommunity.Reporting.Data;
 namespace XperienceCommunity.Reporting.Data;
 
 /// <summary>
-/// A report dashboard shared by every admin user who can see the reports application. Its tiles are child objects
-/// (<see cref="TileInfo"/>) and are deleted with it.
+/// A report dashboard, shared by every admin user who can open the Dashboards application or kept to the users of one workspace. Its tiles
+/// are child objects (<see cref="TileInfo"/>) and are deleted with it.
 /// </summary>
 public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<DashboardInfo>>, IInfoWithId
 {
@@ -50,6 +51,21 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         SupportsInvalidation = true,
         SupportsCloning = false,
     };
+
+    /// <summary>
+    /// Tells Kentico that dashboards belong to workspaces: it then stores the workspace by name in continuous integration and refuses to delete
+    /// a workspace that has dashboards. Changes the type for the whole process. Kentico keeps what it read of a type, so this comes before it starts.
+    /// </summary>
+    internal static void LinkToWorkspaces()
+    {
+        // Not part of TYPEINFO, because Kentico then reads the dashboard table whenever a workspace is deleted. On a site that only references
+        // the library there is no such table, and no workspace could be deleted.
+        TYPEINFO.WorkspaceIDColumn = nameof(DashboardWorkspaceID);
+
+        // Required, although a shared dashboard has no workspace: a restore on a site without the workspace then refuses the dashboard.
+        // An optional reference would be restored empty, which shares the dashboard with everyone.
+        TYPEINFO.DependsOn = [new ObjectDependency(nameof(DashboardWorkspaceID), WorkspaceInfo.OBJECT_TYPE, ObjectDependencyEnum.Required)];
+    }
 
     /// <summary>Creates an empty dashboard.</summary>
     public DashboardInfo()
@@ -102,6 +118,14 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
     {
         get => GetIntegerValue(nameof(DashboardDefaultRangeDays), DefaultRangeDays);
         set => SetValue(nameof(DashboardDefaultRangeDays), value);
+    }
+
+    /// <summary>Gets or sets the ID of the workspace whose users can open the dashboard; 0, stored as null, when it is shared.</summary>
+    [DatabaseField]
+    public virtual int DashboardWorkspaceID
+    {
+        get => GetIntegerValue(nameof(DashboardWorkspaceID), 0);
+        set => SetValue(nameof(DashboardWorkspaceID), value, 0);
     }
 
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>

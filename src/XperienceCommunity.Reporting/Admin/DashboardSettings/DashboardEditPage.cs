@@ -20,14 +20,19 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Edits a dashboard's name and default range.</summary>
+/// <summary>Edits a dashboard's name, default range and workspace.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves the dashboard.</param>
+/// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the dashboard's path.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
-internal sealed class DashboardEditPage(IFormItemCollectionProvider formItems, IFormDataBinder formData, IInfoProvider<DashboardInfo> dashboards, IPageLinkGenerator links)
-    : DashboardSettingsPageBase(formItems, formData, dashboards, links)
+internal sealed class DashboardEditPage(
+    IFormItemCollectionProvider formItems,
+    IFormDataBinder formData,
+    IInfoProvider<DashboardInfo> dashboards,
+    DashboardAccess access,
+    IPageLinkGenerator links) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links)
 {
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]

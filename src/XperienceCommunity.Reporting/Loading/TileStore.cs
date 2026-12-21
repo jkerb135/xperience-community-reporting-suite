@@ -1,4 +1,5 @@
 using CMS.DataEngine;
+using CMS.Workspaces;
 
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
@@ -9,7 +10,8 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <summary>Reads and writes stored tiles, and reads, creates and replaces dashboards, through Kentico's info providers.</summary>
 /// <param name="tiles">The tile provider.</param>
 /// <param name="dashboards">The dashboard provider; saving a dashboard updates its last-modified time.</param>
-internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards) : ITileStore
+/// <param name="workspaces">The workspace provider.</param>
+internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards, IInfoProvider<WorkspaceInfo> workspaces) : ITileStore
 {
     /// <inheritdoc />
     public async Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
@@ -19,6 +21,17 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
             .Select(ToStored)
             .FirstOrDefault();
+
+    /// <inheritdoc />
+    public async Task<StoredDashboard?> FindDashboard(int dashboardId, CancellationToken cancellationToken) =>
+        await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard ? ToStored(dashboard) : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredWorkspace>> ListWorkspaces(CancellationToken cancellationToken) =>
+        [.. (await workspaces.Get()
+            .OrderBy(nameof(WorkspaceInfo.WorkspaceDisplayName))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(workspace => new StoredWorkspace(workspace.WorkspaceID, workspace.WorkspaceName, workspace.WorkspaceDisplayName))];
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken)
@@ -35,49 +48,49 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     }
 
     /// <inheritdoc />
-    public async Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
-        CancellationToken cancellationToken)
+    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
-        var dashboard = new DashboardInfo
+        var info = new DashboardInfo
         {
-            DashboardName = codeName,
-            DashboardDisplayName = displayName,
-            DashboardDefaultRangeDays = defaultRangeDays,
+            DashboardName = dashboard.CodeName,
+            DashboardDisplayName = dashboard.DisplayName,
+            DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
+            DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
         };
         using var scope = new CMSTransactionScope();
-        await dashboards.SetAsync(dashboard, cancellationToken);
+        await dashboards.SetAsync(info, cancellationToken);
         foreach (var tile in newTiles)
         {
-            await Insert(tile with { DashboardId = dashboard.DashboardID }, cancellationToken);
+            await Insert(tile with { DashboardId = info.DashboardID }, cancellationToken);
         }
 
         scope.Commit();
-        return dashboard.DashboardID;
+        return info.DashboardID;
     }
 
     /// <inheritdoc />
-    public async Task ReplaceDashboard(int dashboardId, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
-        CancellationToken cancellationToken)
+    public async Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
         using var scope = new CMSTransactionScope();
-        var dashboard = await dashboards.GetAsync(dashboardId, cancellationToken)
+        var info = await dashboards.GetAsync(dashboard.Id, cancellationToken)
             ?? throw new InvalidOperationException("The dashboard to replace no longer exists.");
-        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboard.Id).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
         {
             await tiles.DeleteAsync(tile, cancellationToken);
         }
 
         foreach (var tile in newTiles)
         {
-            await Insert(tile with { DashboardId = dashboardId }, cancellationToken);
+            await Insert(tile with { DashboardId = dashboard.Id }, cancellationToken);
         }
 
-        dashboard.DashboardDisplayName = displayName;
-        dashboard.DashboardDefaultRangeDays = defaultRangeDays;
+        info.DashboardDisplayName = dashboard.DisplayName;
+        info.DashboardDefaultRangeDays = dashboard.DefaultRangeDays;
+        info.DashboardWorkspaceID = dashboard.WorkspaceId ?? 0;
 
         // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles alone.
-        dashboard.DashboardLastModified = DateTime.Now;
-        await dashboards.SetAsync(dashboard, cancellationToken);
+        info.DashboardLastModified = DateTime.Now;
+        await dashboards.SetAsync(info, cancellationToken);
         scope.Commit();
     }
 
@@ -196,7 +209,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <param name="dashboard">The row.</param>
     /// <returns>The stored dashboard.</returns>
     private static StoredDashboard ToStored(DashboardInfo dashboard) =>
-        new(dashboard.DashboardID, dashboard.DashboardName, dashboard.DashboardDisplayName, dashboard.DashboardDefaultRangeDays);
+        new(dashboard.DashboardID, dashboard.DashboardName, dashboard.DashboardDisplayName, dashboard.DashboardDefaultRangeDays,
+            dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null);
 
     /// <summary>Maps a tile row to what the library reads.</summary>
     /// <param name="tile">The row.</param>

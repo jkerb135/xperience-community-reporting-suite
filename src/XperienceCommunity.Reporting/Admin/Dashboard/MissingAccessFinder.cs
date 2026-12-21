@@ -21,7 +21,7 @@ internal sealed class MissingAccessFinder(
     IServiceProvider services)
 {
     /// <summary>
-    /// Finds who is missing access. Administrators and people who can't open Dashboards aren't counted. Tiles that load for nobody, such as
+    /// Finds who is missing access. Administrators and people who can't open the dashboard aren't counted. Tiles that load for nobody, such as
     /// those of a removed data source, are left out.
     /// </summary>
     /// <param name="dashboardId">The dashboard.</param>
@@ -65,9 +65,11 @@ internal sealed class MissingAccessFinder(
             needs.Add((tile.Title, component.Permission, workspaces));
         }
 
+        var openedBy = (await tiles.FindDashboard(dashboardId, cancellationToken))?.WorkspaceId is { } workspaceId ? DashboardAccess.OpenedBy(workspaceId) : null;
         var everyone = await audience.ListUsers(cancellationToken);
         var people = new List<MissingAccessUser>();
-        foreach (var user in everyone.Where(user => !user.IsAdministrator && audience.HasPermission(user.Id, SystemPermissions.VIEW)))
+        foreach (var user in everyone.Where(user => !user.IsAdministrator && audience.HasPermission(user.Id, SystemPermissions.VIEW)
+            && (openedBy is null || openedBy.Any(access => audience.CanView(user.Id, access)))))
         {
             // Tiles often need the same access, so each is asked about once per user.
             var granted = new Dictionary<object, bool>();

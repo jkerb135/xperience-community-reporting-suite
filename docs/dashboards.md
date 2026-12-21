@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename and delete dashboards in the **Dashboards** application. Dashboards are shared: everyone with access to the application sees the same dashboards, and a change one editor makes is what everyone sees next.
+Find, create, rename and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -23,10 +23,13 @@ The list shows, for each dashboard:
 |---|---|
 | Name | The dashboard's name |
 | Tiles | How many tiles the dashboard has |
+| Workspace | The workspace the dashboard belongs to, or **Shared** |
 | Default range | The date range the dashboard opens with: 7, 30 or 90 days |
 | Last modified | When the dashboard or one of its tiles was last changed |
 
 <!-- verify in WP-6b -->
+
+The list leaves out the dashboards of workspaces you can't view. If a dashboard you expect is missing, or its link says "This dashboard no longer exists", ask an administrator whether it belongs to such a workspace ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)).
 
 ## Find a dashboard
 
@@ -34,7 +37,7 @@ The list shows, for each dashboard:
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name and default range. Without the application's **Update** permission there is only the dashboard, and no menu.
+If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range and workspace. Without the application's **Update** permission there is only the dashboard, and no menu.
 
 The list pages at 25 dashboards; use the paging below the list to see more. <!-- verify in WP-6b -->
 
@@ -58,21 +61,24 @@ You need the application's **Create** permission.
 1. In the list, select **New dashboard**.
 2. Enter a **Name**, up to 200 characters. <!-- verify in WP-6b -->
 3. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
-4. Save.
+4. Choose the **Workspace**. **Shared** shows the dashboard to everyone who can open Dashboards; a workspace shows it only to people who can view that workspace. The list offers the workspaces you can view.
+5. Save.
 
 The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button. Continue with [Building a dashboard](building-a-dashboard.md).
 
 The default range is only the range the dashboard opens with. Anyone reading it can switch to another range ([Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range)); that choice isn't saved on the dashboard.
 
-## Rename a dashboard or change its default range
+## Change a dashboard's name, default range or workspace
 
 You need the application's **Update** permission.
 
 1. Open the dashboard and select **General** in the menu on the right, or select the **Edit** action (pencil) on the dashboard's row in the list.
-2. Change the **Name** or the **Default range**.
+2. Change the **Name**, the **Default range** or the **Workspace**.
 3. Save.
 
 The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change. <!-- verify in WP-6b -->
+
+Moving a dashboard into a workspace hides it from everyone who can't view that workspace. Changing it to **Shared** shows it to everyone who can open Dashboards.
 
 ## Delete a dashboard
 

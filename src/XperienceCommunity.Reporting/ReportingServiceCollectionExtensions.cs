@@ -65,6 +65,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<ITileStore, TileStore>();
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileLoader>();
+        services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardCommands>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
@@ -73,6 +74,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
         services.AddScoped<ReportingAssistantFunctions>();
+        DashboardInfo.LinkToWorkspaces();
         services.AddSingleton<ReportingModuleInstaller>();
         return services;
     }

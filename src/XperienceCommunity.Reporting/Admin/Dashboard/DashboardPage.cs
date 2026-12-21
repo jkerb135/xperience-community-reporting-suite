@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using CMS.DataEngine;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
@@ -13,7 +12,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
-using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -34,7 +32,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// One dashboard: its range bar, Filters panel and tile grid, and in edit mode the layout, picker and tile commands. Every command reads the
 /// dashboard from the URL and checks its permission on the server.
 /// </summary>
-/// <param name="dashboards">Reads the dashboard.</param>
+/// <param name="access">Reads the dashboard when the user can open it.</param>
 /// <param name="tiles">Reads the dashboard's tiles.</param>
 /// <param name="loader">Loads one tile's data.</param>
 /// <param name="commands">Changes tiles.</param>
@@ -49,7 +47,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="logger">Receives a failed look for missing access.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 internal sealed partial class DashboardPage(
-    IInfoProvider<DashboardInfo> dashboards,
+    DashboardAccess access,
     ITileStore tiles,
     TileLoader loader,
     DashboardCommands commands,
@@ -70,21 +68,21 @@ internal sealed partial class DashboardPage(
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
     public int DashboardId { get; set; }
 
-    /// <summary>The dashboard must exist.</summary>
-    /// <returns>Invalid when it doesn't.</returns>
-    public override Task<PageValidationResult> ValidatePage() =>
-        Task.FromResult(dashboards.Get(DashboardId) is null
-            ? new PageValidationResult { IsValid = false, ErrorMessageKey = "This dashboard no longer exists." }
-            : new PageValidationResult { IsValid = true });
+    /// <summary>The dashboard must exist and the user must be able to open it. Kentico asks before every command too.</summary>
+    /// <returns>Invalid otherwise, with the same message for both.</returns>
+    public override async Task<PageValidationResult> ValidatePage() =>
+        await access.Find(DashboardId, CancellationToken.None) is null
+            ? new PageValidationResult { IsValid = false, ErrorMessageKey = DashboardAccess.MissingMessage }
+            : new PageValidationResult { IsValid = true };
 
     /// <inheritdoc />
     public override async Task<DashboardClientProperties> ConfigureTemplateProperties(DashboardClientProperties properties)
     {
-        var dashboard = dashboards.Get(DashboardId);
+        var dashboard = await access.Find(DashboardId, CancellationToken.None) ?? throw new InvalidOperationException(DashboardAccess.MissingMessage);
         var stored = await tiles.List(DashboardId, CancellationToken.None);
         properties.DashboardId = DashboardId;
-        properties.Name = dashboard.DashboardDisplayName;
-        properties.DefaultRangeDays = dashboard.DashboardDefaultRangeDays;
+        properties.Name = dashboard.DisplayName;
+        properties.DefaultRangeDays = dashboard.DefaultRangeDays;
         properties.MaxRangeDays = options.Value.MaxRangeDays;
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);

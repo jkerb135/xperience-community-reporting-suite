@@ -20,13 +20,14 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// One dashboard's pages with the menu on the right that switches between them. It opens on the first one, the tiles. Kentico leaves out
 /// pages the user has no permission for, and the whole menu when one page is left.
 /// </summary>
+/// <param name="access">Tells whether the user can open the dashboard.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
-internal sealed class DashboardSectionPage : EditSectionPage<DashboardInfo>
+internal sealed class DashboardSectionPage(DashboardAccess access) : EditSectionPage<DashboardInfo>
 {
-    /// <summary>The dashboard must exist.</summary>
-    /// <returns>Invalid when it doesn't.</returns>
+    /// <summary>The dashboard must exist and the user must be able to open it.</summary>
+    /// <returns>Invalid otherwise, with the same message for both.</returns>
     public override async Task<PageValidationResult> ValidatePage() =>
-        await GetInfoObject() is null
-            ? new PageValidationResult { IsValid = false, ErrorMessageKey = "This dashboard no longer exists." }
+        await access.Find(ObjectId, CancellationToken.None) is null
+            ? new PageValidationResult { IsValid = false, ErrorMessageKey = DashboardAccess.MissingMessage }
             : new PageValidationResult { IsValid = true };
 }

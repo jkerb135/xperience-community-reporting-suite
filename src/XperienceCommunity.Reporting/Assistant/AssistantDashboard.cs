@@ -7,8 +7,12 @@ namespace XperienceCommunity.Reporting.Assistant;
 /// <param name="CodeName">The code name.</param>
 /// <param name="DisplayName">The name shown to admin users.</param>
 /// <param name="DefaultRangeDays">The date range, in days, the dashboard opens with.</param>
+/// <param name="Workspace">
+/// The code name of the workspace it belongs to. When read, null means shared. When saved, null keeps the workspace of a replaced dashboard and an
+/// empty text shares the dashboard.
+/// </param>
 /// <param name="Tiles">The tiles.</param>
-internal sealed record AssistantDashboard(string CodeName, string DisplayName, int DefaultRangeDays, IReadOnlyList<AssistantTile> Tiles);
+internal sealed record AssistantDashboard(string CodeName, string DisplayName, int DefaultRangeDays, string? Workspace, IReadOnlyList<AssistantTile> Tiles);
 
 /// <summary>One tile as an assistant reads and saves it.</summary>
 internal sealed record AssistantTile

@@ -75,6 +75,7 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
         Add(form, nameof(DashboardInfo.DashboardDisplayName), FieldDataType.Text, DashboardInfo.DisplayNameMaxLength);
         Add(form, nameof(DashboardInfo.DashboardDefaultRangeDays), FieldDataType.Integer, defaultValue: DashboardInfo.DefaultRangeDays.ToString(CultureInfo.InvariantCulture));
         Add(form, nameof(DashboardInfo.DashboardLastModified), FieldDataType.DateTime);
+        Add(form, nameof(DashboardInfo.DashboardWorkspaceID), FieldDataType.Integer, allowEmpty: true);
         return form;
     }
 
