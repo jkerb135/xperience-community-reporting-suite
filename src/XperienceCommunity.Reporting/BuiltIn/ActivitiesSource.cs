@@ -146,8 +146,8 @@ internal sealed class PageActivitiesVisibilityCondition : VisibilityConditionWit
 }
 
 /// <summary>
-/// Lists the pages of all website channels for the Pages setting. Kentico's own page selector needs a web request, which a dashboard sent by
-/// email and the local MCP server don't have.
+/// Lists the pages of all website channels for the Pages setting, by the names the Page grouping shows. The local MCP server can offer them as
+/// choices, which it can't with Kentico's page tree.
 /// </summary>
 internal sealed class ActivityPageOptions : IGeneralSelectorDataProvider
 {
