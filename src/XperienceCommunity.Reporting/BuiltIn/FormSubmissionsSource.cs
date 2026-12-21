@@ -18,7 +18,8 @@ using XperienceCommunity.Reporting.BuiltIn;
     "Form submissions",
     Description = "Submissions of one form or of all forms, as totals or row by row.",
     IconName = Icons.Form,
-    Permission = ReportingPermissions.MarketingData)]
+    Permission = ReportingPermissions.MarketingData,
+    AllowAssistant = true)]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 

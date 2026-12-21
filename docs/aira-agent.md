@@ -1,0 +1,146 @@
+---
+title: Asking AIRA about dashboards
+parent: Developers
+nav_order: 78
+---
+
+# Asking AIRA about dashboards
+
+> **Experimental:** This package is built on internal parts of Xperience that Kentico doesn't document or support for other developers, and that can change with any update. Test every Xperience update before you use it on a site people rely on. When something breaks, remove the package: your dashboards don't depend on it.
+
+The package `XperienceCommunity.Reporting.Aira` adds a dashboard analyst to [AIRA](https://docs.kentico.com/documentation/business-users/aira), the assistant in the Xperience administration. People ask about the numbers on their dashboards in the AIRA chat, and can have a new dashboard made.
+
+![The AIRA chat next to a dashboard, with an answer that compares two weeks of new contacts](assets/images/aira-agent/answer.png)
+
+## Before you install it
+
+- **Data goes to Kentico's AI service.** Numbers and labels the analyst reads leave your site ([What is sent](#what-is-sent)). Kentico describes how AIRA treats data in [Privacy and data protection](https://docs.kentico.com/documentation/developers-and-admins/configuration/aira-configuration#privacy-and-data-protection).
+- **It uses your AIRA credits.** One question often takes several requests, because the analyst looks up the dashboards first and then reads each tile. The **Overview** and **Usage** tabs of the **AIRA** application show the credits.
+- **Answers can be wrong.** The numbers come from your tiles, but the AI writes the text around them. Check a number on the dashboard before you act on it.
+
+## Set it up
+
+1. Make sure AIRA works on the site: its chat opens in the administration and answers.
+
+2. Install the package next to `XperienceCommunity.Reporting`, in the same version:
+
+   ```powershell
+   dotnet add package XperienceCommunity.Reporting.Aira --prerelease
+   ```
+
+3. Add the analyst after `AddXperienceReporting`. The compiler reports `XCRAIRA001` until you confirm that you know it's experimental:
+
+<!-- sample: AiraAgent.cs#add-aira -->
+```csharp
+#pragma warning disable XCRAIRA001 // The dashboard analyst relies on Kentico internals that can change with any update.
+services.AddXperienceReportingAira();
+#pragma warning restore XCRAIRA001
+```
+
+   In `Program.cs`, `services` is `builder.Services`.
+
+4. Restart the site, open AIRA and ask "What dashboards do I have?"
+
+To turn it off, remove the call. There's no switch for it in the **AIRA** application.
+
+### Xperience versions
+
+| Package | Tested with Xperience |
+|---|---|
+| 0.x (preview) | 32.0.2 up to, not including, 32.1.0 |
+
+NuGet refuses to install the package with another version. If another version runs anyway, the analyst isn't added, the site and AIRA work as usual, and the log has the warning `AIRA_VERSION_NOT_TESTED`.
+
+## Choose which data it may read
+
+The analyst reads a tile only when the developer of its data source or widget allowed it:
+
+<!-- sample: SqlDataSources.cs#orders-registration -->
+```csharp
+[assembly: RegisterReportDataSource<OrdersSource>(
+    "DancingGoat.Orders",
+    "Orders",
+    Description = "Orders of the Dancing Goat store: count, revenue and customers.",
+    IconName = Icons.ShoppingCart,
+    Permission = ReportingPermissions.MarketingData,
+    Filters = [PaymentMethodFilter.Identifier],
+    CacheMinutes = 15,
+    AllowAssistant = true)]
+```
+
+`AllowAssistant` is false unless you set it. Set it when every dimension holds values that may leave the site, such as countries, products or statuses. Leave it out when a dimension can hold a name, an email address, or text that visitors typed: a chart grouped by it would send those values.
+
+| Data source that comes with the library | Readable | Why |
+|---|---|---|
+| **Contacts** | Yes | Counts by day and country |
+| **Form submissions** | Yes, except **Rows** | Counts by day and form |
+| **Activities** | No | Page addresses can hold anything a site puts in them |
+
+These three can't be changed. To make activities readable, register a data source of your own without the page address.
+
+## What is sent
+
+| | Sent to the AI service |
+|---|---|
+| Names of the dashboards and tiles the user can open, and of their data sources | Yes, also for tiles it may not read |
+| Names and descriptions of data sources, widgets, fields and measures | Yes, when somebody asks for a new dashboard |
+| Numbers and group names of tiles with `AllowAssistant` | Yes, for the tiles and days the question needs: at most 200 values per tile, text cut to 200 characters |
+| Numbers of other tiles | Never |
+| Tiles with the **Rows** view, which list single records | Never |
+| Tables of custom widgets | Never |
+| What people type in the chat | Yes, as with any AIRA question |
+
+## Who can see and do what
+
+The analyst has the permissions of the person who asks, checked again on every call:
+
+- It lists and reads only dashboards and tiles this person can see. It says that a tile doesn't exist when the person may not see it.
+- Creating a dashboard needs the **Create** permission of the **Dashboards** application.
+- It can't change, move or delete anything that exists.
+
+## Ask it something
+
+- "How many new contacts did we get last week, compared with the week before?"
+- "Which form got more submissions in November than in October?"
+- "Which tiles on Marketing overview show form submissions?"
+- "Create a dashboard Weekly leads with the New contacts by week tile and submissions by form as bars."
+
+AIRA picks the agent that answers. If you get a general answer, mention the dashboard or the tile by name.
+
+## Create a dashboard
+
+The analyst first lists the tiles it plans. Nothing is created until you select **Allow**; **Dismiss** creates nothing.
+
+![The AIRA chat with the planned tiles of a new dashboard and the buttons Allow and Dismiss](assets/images/aira-agent/approve.png)
+
+- Read the list above the buttons. The box with the buttons doesn't repeat it.
+- **Allow in this conversation**, in the menu next to **Allow**, creates further dashboards in the same conversation without asking again.
+- A copied tile keeps its settings, such as its form. A new tile gets the default settings.
+- The dashboard is shared, unless tiles were copied from a workspace's dashboard; then it belongs to that workspace.
+- The log records each one as `AIRA_DASHBOARD_CREATED`, with the IDs of the dashboard and the user.
+
+Open the new dashboard and check it: change or remove tiles as on any other ([Building a dashboard](building-a-dashboard.md)).
+
+## Limits
+
+- It reads tiles with every filter at **All**. It can't apply a filter.
+- It lists at most 50 dashboards, and creates at most 12 tiles.
+- Text in your data, such as a form's name, is passed to the AI, which is told not to follow instructions in it. That isn't a guarantee, which is why creating needs your approval and nothing can be changed or deleted.
+- The links it gives always use `/admin`.
+
+## When it doesn't answer
+
+| What you see | Cause |
+|---|---|
+| AIRA answers in general terms, or says it can't see dashboards | The analyst isn't added. Look in the log for `AIRA_VERSION_NOT_TESTED` or `AIRA_AGENT_FAILED`. If there's neither, mention a dashboard by name |
+| It says a tile isn't available to it | The data source has no `AllowAssistant`, or the tile lists single records |
+| It says a tile doesn't exist | The tile was deleted, or this person may not see its data |
+| A new dashboard is refused after **Allow** | The person lacks **Create** |
+| A new dashboard is always rejected, without the buttons | Xperience changed how the chat asks for approval. Report it as an [issue](https://github.com/jkerb135/xperience-community-reporting-suite/issues) |
+
+### Related pages
+
+- [Writing a data source](writing-a-data-source.md)
+- [Permissions](permissions.md)
+- [Building dashboards with a coding agent](mcp-server.md)
+- [Known limitations](known-limitations.md)

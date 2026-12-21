@@ -445,7 +445,7 @@ internal sealed class ReportingAssistantFunctions(
     /// <summary>Gives a stored tile as an assistant reads it. A view or settings that can't be read are left out.</summary>
     /// <param name="tile">The stored tile.</param>
     /// <returns>The tile.</returns>
-    private AssistantTile ToAssistant(StoredTile tile)
+    public AssistantTile ToAssistant(StoredTile tile)
     {
         // Read through the settings class, so settings it no longer has are gone, as they are when the tile loads.
         JsonElement? json = null;

@@ -103,7 +103,8 @@ Set `Availability` for data that doesn't exist in one of the modes:
     "Custom activities",
     Description = "Activities of the site's custom activity types.",
     IconName = Icons.LogActivity,
-    Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+    Availability = ReportAvailability.WithoutCustomerDataPlatform,
+    AllowAssistant = true)]
 ```
 
 | `ReportAvailability` | The data source or widget |

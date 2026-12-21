@@ -134,7 +134,7 @@ internal sealed class ReportRegistry
             ? null
             : new ReportComponentRegistration(attribute.Kind, attribute.Identifier, attribute.DisplayName, attribute.CustomerDataPlatformDisplayName,
                 attribute.Description, attribute.IconName, attribute.Permission, declared, attribute.CacheMinutes, attribute.MinWidth, attribute.MinHeight,
-                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema);
+                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema);
     }
 
     /// <summary>Runs a data source's description and checks it.</summary>

@@ -12,7 +12,8 @@ using XperienceCommunity.Reporting.BuiltIn;
     CustomerDataPlatformDisplayName = "Profiles",
     Description = "People your site got to know, by the day they were first seen and their country.",
     IconName = Icons.Users,
-    Permission = ReportingPermissions.MarketingData)]
+    Permission = ReportingPermissions.MarketingData,
+    AllowAssistant = true)]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 

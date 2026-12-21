@@ -21,7 +21,8 @@ For data in Kentico's database, declare a SQL expression per field and let the l
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],
-    CacheMinutes = 15)]
+    CacheMinutes = 15,
+    AllowAssistant = true)]
 ```
 
 The registration works as for any data source ([Writing a data source › Register it](writing-a-data-source.md#register-it)). This one also:

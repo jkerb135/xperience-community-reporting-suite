@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Experimental preview. This is a prerelease and may incorporate breaking changes upon release based on feedback received. Adds a dashboard analyst to AIRA, the assistant in the Xperience by Kentico administration: it answers questions from the report dashboards of XperienceCommunity.Reporting and creates new ones. Relies on Kentico internals that may change with any update.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- The agent types are Kentico internals, so each new Kentico version is tested before this package allows it. Keep in step with TestedVersions. -->
+    <PackageReference Include="Kentico.Xperience.Admin" VersionOverride="[32.0.2, 32.1.0)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XperienceCommunity.Reporting\XperienceCommunity.Reporting.csproj" />
+  </ItemGroup>
+
+  <!-- This package uses internals of the reporting package, so it depends on exactly the version it was built with. -->
+  <Target Name="PinProjectReferenceVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+</Project>

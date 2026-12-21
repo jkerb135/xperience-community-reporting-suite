@@ -17,6 +17,7 @@ namespace XperienceCommunity.Reporting.Registration;
 /// <param name="DefaultWidth">The width of a new tile in grid columns.</param>
 /// <param name="DefaultHeight">The height of a new tile in grid rows.</param>
 /// <param name="Availability">Which contact model it works with.</param>
+/// <param name="AllowAssistant">Whether an AI assistant in the administration may read its data.</param>
 /// <param name="ComponentType">The concrete type, resolved from dependency injection.</param>
 /// <param name="SettingsType">The settings or properties type; null when it has none.</param>
 /// <param name="Schema">A data source's description; null for a widget.</param>
@@ -35,6 +36,7 @@ internal sealed record ReportComponentRegistration(
     int DefaultWidth,
     int DefaultHeight,
     ReportAvailability Availability,
+    bool AllowAssistant,
     Type ComponentType,
     Type? SettingsType,
     ReportSourceSchema? Schema)
