@@ -4,7 +4,7 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting;
 
-/// <summary>Limits of report tile loading and exporting, the switch for emailed reports and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
+/// <summary>Limits of report tile loading and exporting, the switch for emailed reports, the store's currency and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
 public sealed class ReportingOptions
 {
     /// <summary>Gets or sets how long one tile's load may run before the tile shows an error: 1 second to 5 minutes, 30 seconds by default.</summary>
@@ -24,6 +24,14 @@ public sealed class ReportingOptions
     /// a copy of the production database holds every subscription, and a test site that has one would send real people email.
     /// </summary>
     public bool EmailReports { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency the <b>Orders</b> and <b>Products sold</b> data sources show amounts in: an ISO 4217 code, <c>USD</c> by default.
+    /// Xperience stores amounts without a currency, so nothing is converted.
+    /// </summary>
+    [Required(ErrorMessage = "CurrencyCode is missing. Set three letters, for example USD.")]
+    [RegularExpression("[A-Za-z]{3}", ErrorMessage = "CurrencyCode is three letters, for example USD.")]
+    public string CurrencyCode { get; set; } = "USD";
 
     /// <summary>
     /// Gets the tiles the <b>Add tile</b> dialog offers ready-made, in its order; starts with those of the library. Add your own, or remove any.

@@ -1,6 +1,7 @@
 using Kentico.Xperience.Admin.Base.Forms;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Loading;
@@ -75,6 +76,8 @@ public class BuiltInTests
     [InlineData(ContactsSource.Identifier, ReportingFilters.Country)]
     [InlineData(ActivitiesSource.Identifier, ReportingFilters.Country, ReportingFilters.Channel)]
     [InlineData(FormSubmissionsSource.Identifier)]
+    [InlineData(OrdersSource.Identifier, ReportingFilters.Country)]
+    [InlineData(ProductsSoldSource.Identifier, ReportingFilters.Country)]
     public void Every_filter_a_source_declares_narrows_its_query(string source, params string[] filters)
     {
         _ = KenticoForms.Provider;
@@ -85,14 +88,50 @@ public class BuiltInTests
             var values = filter is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [filter] = "731" };
             var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), values, false);
             ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
-            return source == ContactsSource.Identifier
-                ? new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(true)
-                : new ActivitiesSource(detector).BuildQuery(Count("Activities"), new ActivitiesSettings()).ToString(true);
+            return source switch
+            {
+                ContactsSource.Identifier => new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(true),
+                OrdersSource.Identifier => new OrdersSource(Options.Create(new ReportingOptions())).BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
+                ProductsSoldSource.Identifier => new ProductsSoldSource().BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
+                _ => new ActivitiesSource(detector).BuildQuery(Count("Activities"), new ActivitiesSettings()).ToString(true),
+            };
         }
 
         Assert.Equal(filters, harness.Registry.FindComponent(source)!.Filters.Select(filter => filter.Identifier));
         Assert.DoesNotContain("731", Query(null), StringComparison.Ordinal);
         Assert.All(filters, filter => Assert.Contains("731", Query(filter), StringComparison.Ordinal));
+    }
+
+    // Bug: a tile set to paid orders also counts failed payments, in its totals or in its rows.
+    [Fact]
+    public void Only_orders_with_the_chosen_statuses_count()
+    {
+        _ = KenticoForms.Provider;
+        using var harness = new LoaderHarness();
+        var chosen = new OrdersSettings { OrderStatuses = ["PaymentReceived"] };
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+        ReportQuery total = new(context, ReportQueryKind.Aggregate, [], ["Orders"], [], null, 10);
+        ReportQuery rows = new(context, ReportQueryKind.Rows, [], [], ["OrderNumber"], null, 10);
+        var orders = new OrdersSource(Options.Create(new ReportingOptions()));
+
+        Assert.All(
+            [orders.BuildQuery(total, chosen), orders.BuildQuery(rows, chosen), new ProductsSoldSource().BuildQuery(total, chosen)],
+            query => Assert.Contains("PaymentReceived", query.ToString(true), StringComparison.Ordinal));
+        Assert.DoesNotContain("PaymentReceived", orders.BuildQuery(total, new OrdersSettings()).ToString(true), StringComparison.Ordinal);
+    }
+
+    // Bug: a typing mistake in the currency breaks every store tile instead of stopping the site with a message.
+    [Theory]
+    [InlineData("EURO")]
+    [InlineData("E1R")]
+    [InlineData("")]
+    public void The_site_does_not_start_with_a_wrong_currency(string currencyCode)
+    {
+        using var harness = new LoaderHarness(options => options.CurrencyCode = currencyCode);
+
+        var failure = Assert.Throws<OptionsValidationException>(() => harness.Services.GetRequiredService<IStartupValidator>().Validate());
+
+        Assert.Contains(nameof(ReportingOptions.CurrencyCode), Assert.Single(failure.Failures), StringComparison.Ordinal);
     }
 
     // Bug: the properties dialog offers pages for form submissions, or hides the choice for the type it belongs to.

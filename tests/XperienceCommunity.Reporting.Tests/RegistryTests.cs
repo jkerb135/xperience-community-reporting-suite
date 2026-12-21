@@ -143,7 +143,7 @@ public class RegistryTests
 
         var source = registry.FindComponent("Acme.Source");
         Assert.NotNull(source);
-        Assert.Equal(["Day", "Country", "Channel", "Count", "Unique"], source.Schema!.Fields.Select(field => field.Identifier));
+        Assert.Equal(["Day", "Country", "Channel", "Count", "Unique", "Amount"], source.Schema!.Fields.Select(field => field.Identifier));
     }
 }
 

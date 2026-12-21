@@ -145,6 +145,7 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
         .Dimension("Channel", "Channel")
         .Measure("Count", "Contacts", ReportFormat.Number)
         .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
+        .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
         .Rows();
 
     /// <inheritdoc />

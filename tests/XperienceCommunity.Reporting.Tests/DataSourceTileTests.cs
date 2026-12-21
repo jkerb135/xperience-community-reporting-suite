@@ -137,6 +137,28 @@ public class DataSourceTileTests
         Assert.Equal(ReportViews.NoDataMessage, Assert.IsType<EmptyReportResult>(outcome.Result).Message);
     }
 
+    // Bug: a month without orders shows an average order value of $0.00, and as the previous period it makes this month look like growth.
+    [Fact]
+    public async Task An_average_of_nothing_is_no_data_not_zero()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Unique"],"compare":true}""");
+        harness.Tiles.AddSource(2, """{"kind":"Bar","measures":["Unique"],"groupBy":["Country"]}""");
+        harness.Tiles.AddSource(3, """{"kind":"Table","measures":["Count","Unique"],"groupBy":["Country"]}""");
+
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, [query.ResultColumns.Select(column => column == "Country" ? "Malta" : (object?)null).ToArray()]);
+        var number = await harness.Load(1);
+        var bar = await harness.Load(2);
+        var table = await harness.Load(3);
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, [[query.Context.To == new DateOnly(2026, 6, 14) ? 5 : null]]);
+        var compared = await harness.Load(1, from: new DateOnly(2026, 6, 8), to: new DateOnly(2026, 6, 14));
+
+        Assert.IsType<EmptyReportResult>(number.Result);
+        Assert.IsType<EmptyReportResult>(bar.Result);
+        Assert.Equal(["Malta", 0m, null], Assert.Single(Assert.IsType<TableResult>(table.Result).Rows));
+        Assert.Equal((5m, null), (Assert.IsType<KpiResult>(compared.Result).Value, ((KpiResult)compared.Result!).PreviousValue));
+    }
+
     [Fact]
     public async Task Customer_Data_Platform_is_read_on_every_load_and_reaches_the_query()
     {

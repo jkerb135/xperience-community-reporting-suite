@@ -59,7 +59,7 @@ internal sealed class ReportingAssistantFunctions(
             component.DisplayNameFor(withCustomerDataPlatform),
             component.Description,
             component.Schema is { } schema ? [.. ReportViews.Offered(schema).Select(Name)] : null,
-            component.Schema?.Fields.Where(field => field.Kind == ReportFieldKind.Measure)
+            component.Schema?.InCurrency(options.Value.CurrencyCode).Fields.Where(field => field.Kind == ReportFieldKind.Measure)
                 .Select(field => new AssistantMeasure(field.Identifier, field.DisplayName, $"{Name(field.Format!.Kind)} {field.Format.CurrencyCode}".TrimEnd(), field.Additive))
                 .ToList(),
             component.Schema?.Fields.Where(field => field.Kind != ReportFieldKind.Measure)

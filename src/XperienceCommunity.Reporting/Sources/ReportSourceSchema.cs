@@ -29,6 +29,12 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets the time dimension, or null when the source ignores the date range.</summary>
     public ReportField? TimeDimension => Fields.FirstOrDefault(candidate => candidate.Kind == ReportFieldKind.Time);
 
+    /// <summary>Fills in the site's currency in measures that show amounts of it.</summary>
+    /// <param name="currencyCode">The site's ISO 4217 code.</param>
+    /// <returns>The description with formats ready to show.</returns>
+    public ReportSourceSchema InCurrency(string currencyCode) =>
+        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, SqlFrom);
+
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>
     /// <returns>The field, or null when the source has none by that identifier.</returns>

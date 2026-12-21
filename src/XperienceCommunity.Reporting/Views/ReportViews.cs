@@ -143,8 +143,12 @@ internal static class ReportViews
         switch (view.Kind)
         {
             case ReportViewKind.Number:
-                var value = Single(await Ask(Aggregate(context, [], measures, null, 1)));
-                decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1))) : null;
+                if (Single(await Ask(Aggregate(context, [], measures, null, 1)), measures[0]) is not { } value)
+                {
+                    return NoData();
+                }
+
+                var previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
                 return new KpiResult(value, previous, measures[0].Format!);
 
             case ReportViewKind.Line when view.SplitBy is not null:
@@ -163,7 +167,8 @@ internal static class ReportViews
                 // Folding needs every group; without it the source cuts at top N itself.
                 var fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
-                return bars.Rows.Count == 0 ? NoData() : new BreakdownResult(Breakdown(bars, groups[0], view, fold), measures[0].Format!,
+                var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
+                return breakdown.Count == 0 ? NoData() : new BreakdownResult(breakdown, measures[0].Format!,
                     view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
 
             case ReportViewKind.Table:
@@ -173,7 +178,7 @@ internal static class ReportViews
                     [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
                         .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
                     [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
-                        .. measures.Select((_, index) => (object?)Number(row[groups.Count + index]))])]);
+                        .. measures.Select((measure, index) => (object?)Measured(row[groups.Count + index], measure))])]);
 
             default:
                 return await Rows(source, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
@@ -204,7 +209,7 @@ internal static class ReportViews
                 row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? Text(row[index]) : (object?)Number(row[index]))])]);
     }
 
-    /// <summary>The result of a view whose source found no rows in the range and filters; a Number view shows 0 instead.</summary>
+    /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <returns>An empty result with the no-data message.</returns>
     private static ReportResult NoData() => ReportResult.Empty(NoDataMessage);
 
@@ -230,8 +235,9 @@ internal static class ReportViews
 
     /// <summary>Reads the one value of an ungrouped, single-measure answer.</summary>
     /// <param name="answer">The answer.</param>
-    /// <returns>The value; 0 when the source found nothing.</returns>
-    private static decimal Single(ReportRows answer) => answer.Rows.Count == 0 ? 0 : Number(answer.Rows[0][0]);
+    /// <param name="measure">The measure.</param>
+    /// <returns>The value; 0 when the source found nothing, null for an average of nothing.</returns>
+    private static decimal? Single(ReportRows answer, ReportField measure) => answer.Rows.Count == 0 ? 0 : Measured(answer.Rows[0][0], measure);
 
     /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest totals over the range get a series each, the rest one "Other" series.</summary>
     /// <param name="answer">Rows of time bucket, group value and measure value.</param>
@@ -264,18 +270,20 @@ internal static class ReportViews
     /// <summary>Keeps the top N groups by value, largest first, and folds the rest into "Other" when asked and something was cut.</summary>
     /// <param name="answer">Rows of group value and measure value.</param>
     /// <param name="group">The field grouped by.</param>
+    /// <param name="measure">The measure; a group without a value of it is left out.</param>
     /// <param name="view">The view, for top N and the grain.</param>
     /// <param name="fold">Whether groups past top N become "Other".</param>
     /// <returns>The breakdown rows.</returns>
     /// <exception cref="InvalidOperationException">When a folding answer has more rows than can be folded.</exception>
-    private static List<ReportBreakdownRow> Breakdown(ReportRows answer, ReportField group, TileView view, bool fold)
+    private static List<ReportBreakdownRow> Breakdown(ReportRows answer, ReportField group, ReportField measure, TileView view, bool fold)
     {
         if (fold)
         {
             RefuseOverFoldLimit(answer);
         }
 
-        var ranked = answer.Rows.Select(row => new ReportBreakdownRow(Label(group, row[0], view.Grain), Number(row[1]))).OrderByDescending(row => row.Value).ToList();
+        var ranked = answer.Rows.Where(row => Measured(row[1], measure) is not null)
+            .Select(row => new ReportBreakdownRow(Label(group, row[0], view.Grain), Number(row[1]))).OrderByDescending(row => row.Value).ToList();
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)
         {
@@ -307,7 +315,8 @@ internal static class ReportViews
     /// <returns>The points in day order.</returns>
     private static List<ReportPoint> Points(IEnumerable<(object? Day, object? Value)> values, ReportField measure, ReportGrain grain, ReportContext context)
     {
-        var found = values.Select(value => (Day: Day(value.Day), Value: Number(value.Value)));
+        var found = values.Where(value => Measured(value.Value, measure) is not null)
+            .Select(value => (Day: Day(value.Day), Value: Number(value.Value)));
         var empty = Enumerable.Range(0, measure.Additive ? context.To.DayNumber - context.From.DayNumber + 1 : 0)
             .Select(offset => (Day: context.From.AddDays(offset), Value: 0m));
         return [.. found.Concat(empty).GroupBy(value => ReportGrains.BucketStart(value.Day, grain))
@@ -341,6 +350,13 @@ internal static class ReportViews
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString(),
     };
+
+    /// <summary>Reads a measure value that can be missing: an average or a rate of nothing isn't 0.</summary>
+    /// <param name="value">The raw value: any number type, or null.</param>
+    /// <param name="measure">The measure.</param>
+    /// <returns>The number; for null, 0 when the measure is additive and null otherwise.</returns>
+    /// <exception cref="InvalidOperationException">When the value isn't a finite number.</exception>
+    private static decimal? Measured(object? value, ReportField measure) => value is null && !measure.Additive ? null : Number(value);
 
     /// <summary>Reads a measure value.</summary>
     /// <param name="value">The raw value: any number type, or null.</param>

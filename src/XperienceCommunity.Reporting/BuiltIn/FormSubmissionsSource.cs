@@ -119,45 +119,13 @@ public sealed class FormSubmissionsSettings : IReportSettings
 /// <param name="users">Gives the signed-in user.</param>
 /// <param name="permissions">Evaluates the user's access to the forms' workspaces.</param>
 internal sealed class FormSubmissionsFormOptions(IInfoProvider<BizFormInfo> forms, IAuthenticatedUserAccessor users, IWorkspacePermissionEvaluator permissions)
-    : IGeneralSelectorDataProvider
+    : CodeNameOptions<BizFormInfo>(forms)
 {
-    /// <summary>Gives the forms whose name contains the search term, by display name, all on the first page. Reads the database.</summary>
-    /// <param name="searchTerm">The text to find; empty for every form.</param>
-    /// <param name="pageIndex">The page, from 0.</param>
-    /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>The forms; each value is the form's code name.</returns>
-    public async Task<PagedSelectListItems<string>> GetItemsAsync(string searchTerm, int pageIndex, CancellationToken cancellationToken) => new()
-    {
-        Items = pageIndex > 0 ? [] : (await Viewable(cancellationToken))
-            .Where(form => string.IsNullOrEmpty(searchTerm) || form.FormDisplayName.Contains(searchTerm, StringComparison.CurrentCultureIgnoreCase))
-            .Select(form => new ObjectSelectorListItem<string> { Value = form.FormName, Text = form.FormDisplayName, IsValid = true }),
-        NextPageAvailable = false,
-    };
-
-    /// <summary>
-    /// Gives the chosen forms, also those the user can't view, because a tile with an invalid choice shows an error. One that was deleted is
-    /// invalid and shows its code name. Reads the database.
-    /// </summary>
-    /// <param name="selectedValues">The code names.</param>
-    /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>An item per code name.</returns>
-    public async Task<IEnumerable<ObjectSelectorListItem<string>>> GetSelectedItemsAsync(IEnumerable<string> selectedValues, CancellationToken cancellationToken)
-    {
-        var selected = (selectedValues ?? []).ToList();
-        var found = selected.Count == 0 ? [] : (await forms.Get().WhereIn(nameof(BizFormInfo.FormName), selected).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).ToList();
-
-        // The value goes back exactly as stored: Kentico refuses a tile whose code name, written in code, differs only in its letter case.
-        return selected.Select(value => found.FirstOrDefault(form => string.Equals(form.FormName, value, StringComparison.OrdinalIgnoreCase)) is { } form
-            ? new ObjectSelectorListItem<string> { Value = value, Text = form.FormDisplayName, IsValid = true }
-            : new ObjectSelectorListItem<string> { Value = value, Text = value, IsValid = false });
-    }
-
-    /// <summary>Reads the forms the user can view, by display name. Reads the database.</summary>
-    /// <param name="cancellationToken">Cancels reading.</param>
+    /// <summary>Picks the forms the user can view.</summary>
+    /// <param name="all">Every form.</param>
     /// <returns>The forms; every form when nobody is signed in.</returns>
-    private async Task<List<BizFormInfo>> Viewable(CancellationToken cancellationToken)
+    protected override async Task<List<BizFormInfo>> Offered(List<BizFormInfo> all)
     {
-        var all = (await forms.Get().OrderBy(nameof(BizFormInfo.FormDisplayName)).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).ToList();
         if (await users.Get() is null)
         {
             return all;

@@ -21,6 +21,9 @@ public sealed record ReportFormat
     /// <summary>Gets numbers of seconds shown as durations.</summary>
     public static ReportFormat Duration { get; } = new(ReportFormatKind.Duration, null);
 
+    /// <summary>Gets amounts in <see cref="ReportingOptions.CurrencyCode"/>, for measures described before the options are known; <see cref="InCurrency"/> gives the format to show.</summary>
+    internal static ReportFormat SiteCurrency { get; } = new(ReportFormatKind.Currency, null);
+
     /// <summary>Gets plain text, for table columns only.</summary>
     public static ReportFormat Text { get; } = new(ReportFormatKind.Text, null);
 
@@ -43,4 +46,9 @@ public sealed record ReportFormat
 
         return new(ReportFormatKind.Currency, currencyCode.ToUpperInvariant());
     }
+
+    /// <summary>Fills in the site's currency.</summary>
+    /// <param name="currencyCode">The site's ISO 4217 code.</param>
+    /// <returns>Amounts of that currency for <see cref="SiteCurrency"/>; any other format as it is.</returns>
+    internal ReportFormat InCurrency(string currencyCode) => this == SiteCurrency ? Currency(currencyCode) : this;
 }

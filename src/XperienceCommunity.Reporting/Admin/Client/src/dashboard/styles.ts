@@ -34,7 +34,7 @@ export const STYLES = `
 .rp-stack{display:flex;flex-direction:column;gap:16px}
 /* tile */
 .rp-tile{background:var(--color-paper-background);border-radius:16px;box-shadow:0 8px 14px rgba(38,38,38,.08),0 0 8px rgba(38,38,38,.03);display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;box-sizing:border-box;position:relative;overflow:hidden;container-type:inline-size}
-.rp-thead{display:flex;align-items:flex-start;gap:8px;padding:14px 12px 0 16px;min-height:32px}
+.rp-thead{flex:none;display:flex;align-items:flex-start;gap:8px;padding:14px 12px 0 16px;min-height:32px}
 .rp-thead h2{margin:0;font-size:15px;line-height:20px;font-weight:700;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:4px}
 .rp-tact{display:flex;gap:2px;opacity:0}
 .rp-tile:hover .rp-tact,.rp-tile:focus-within .rp-tact{opacity:1}

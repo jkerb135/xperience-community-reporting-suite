@@ -161,7 +161,7 @@ internal sealed partial class TileLoader(
             var load = services.GetRequiredService(component.ComponentType) switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
-                var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token, exportRows + 1),
+                var source => ReportViews.Run((ReportDataSource)source, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings, context, timeout.Token, exportRows + 1),
             };
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.

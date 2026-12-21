@@ -14,6 +14,9 @@ internal static class BuiltInTiles
     /// <summary>The heading of the tiles about submitted forms.</summary>
     private const string Forms = "Forms";
 
+    /// <summary>The heading of the tiles about orders.</summary>
+    private const string Store = "Store";
+
     /// <summary>The number of new people, compared with the period before.</summary>
     public static readonly ReadyMadeTile NewContacts = new("XperienceReporting.NewContacts", Audience, "New contacts", ContactsSource.Identifier)
     {
@@ -110,5 +113,55 @@ internal static class BuiltInTiles
             Height = 4,
         },
         SubmissionsByForm,
+        new("XperienceReporting.Orders", Store, "Orders", OrdersSource.Identifier)
+        {
+            Description = "Orders placed in this period. All statuses.",
+            View = ReportView.Number("Orders", compare: true),
+        },
+        new("XperienceReporting.OrderValue", Store, "Order value", OrdersSource.Identifier)
+        {
+            Description = "What orders add up to, with tax and shipping. All statuses.",
+            View = ReportView.Number("OrderValue", compare: true),
+        },
+        new("XperienceReporting.AverageOrderValue", Store, "Average order value", OrdersSource.Identifier)
+        {
+            Description = "The average order, with tax and shipping. All statuses.",
+            View = ReportView.Number("AverageOrderValue", compare: true),
+        },
+        new("XperienceReporting.OrderValueOverTime", Store, "Order value over time", OrdersSource.Identifier)
+        {
+            Description = "What orders add up to, by day. All statuses.",
+            View = ReportView.Line(["OrderValue"]),
+            Width = 8,
+            Height = 4,
+        },
+        new("XperienceReporting.OrdersByStatus", Store, "Orders by status", OrdersSource.Identifier)
+        {
+            Description = "How far the orders of this period are.",
+            View = ReportView.Bar("Status", "Orders"),
+            Width = 6,
+            Height = 5,
+        },
+        new("XperienceReporting.OrdersByCountry", Store, "Orders by country", OrdersSource.Identifier)
+        {
+            Description = "Orders by the country of the billing address. All statuses.",
+            View = ReportView.Bar("Country", "Orders"),
+            Width = 6,
+            Height = 5,
+        },
+        new("XperienceReporting.TopProducts", Store, "Top products", ProductsSoldSource.Identifier)
+        {
+            Description = "The products ordered most. Sales without tax and shipping. All statuses.",
+            View = ReportView.Table(["Product"], ["Units", "Sales"], topN: 50),
+            Width = 6,
+            Height = 5,
+        },
+        new("XperienceReporting.TopCustomers", Store, "Top customers", OrdersSource.Identifier)
+        {
+            Description = "The customers who ordered for the most money. All statuses.",
+            View = ReportView.Table(["Customer"], ["OrderValue", "Orders"], topN: 50),
+            Width = 6,
+            Height = 5,
+        },
     ];
 }

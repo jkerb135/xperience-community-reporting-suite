@@ -28,10 +28,11 @@ public class EmailReportTests
     /// <summary>Dashboard 1, shared, and dashboard 2, in workspace 5, without tiles and subscribers.</summary>
     /// <param name="now">The time and time zone of the server; early afternoon of 15 June 2026 when null.</param>
     /// <param name="on">Whether the site sends dashboards by email.</param>
+    /// <param name="currencyCode">The currency of the site.</param>
     /// <returns>The harness.</returns>
-    private static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true)
+    private static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true, string currencyCode = "USD")
     {
-        var harness = new LoaderHarness(options => options.EmailReports = on, now);
+        var harness = new LoaderHarness(options => (options.EmailReports, options.CurrencyCode) = (on, currencyCode), now);
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared dashboard", 30));
         harness.Tiles.Dashboards.Add(new StoredDashboard(2, "Team", "Team dashboard", 30, 5));
         return harness;
@@ -106,6 +107,24 @@ public class EmailReportTests
         Assert.DoesNotContain("731", bodies[Address(2)]);
         Assert.DoesNotContain("Form totals", bodies[Address(2)]);
         Assert.DoesNotContain(Address(4), bodies.Keys);
+    }
+
+    // Bug: a store in euros sees its amounts in dollars, on the dashboard, in the exported file or in the email.
+    [Fact]
+    public async Task Amounts_show_the_currency_of_the_site_everywhere()
+    {
+        using var harness = WithDashboards(currencyCode: "eur");
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Amount"]}""");
+        harness.Source.AnswerWith([731.5m]);
+        Subscribe(harness, 1);
+
+        var tile = await harness.Load();
+        var export = await harness.Export("Tests.Secret", ReportingPermissions.Export);
+        await harness.SendDue();
+
+        Assert.Equal("EUR", Assert.IsType<KpiResult>(tile.Result).Format.CurrencyCode);
+        Assert.Contains("(EUR)", export.Content);
+        Assert.Contains("731.50 EUR", Assert.Single(harness.Emails.Queue).PlainTextBody);
     }
 
     // Bug: a report is sent although nobody could tell whether its reader may see it.
