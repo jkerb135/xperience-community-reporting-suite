@@ -94,6 +94,13 @@ export const STYLES = `
 .rp-access li{border-left:3px solid var(--color-warning-background-high-emphasis);padding-left:12px;overflow-wrap:anywhere}
 .rp-access b{display:block;font-weight:500}
 .rp-access li span{font-size:13px;color:var(--color-text-low-emphasis)}
+/* subscriptions */
+.rp-subs{overflow-x:auto;background:var(--color-paper-background);border-radius:16px;padding:8px 16px}
+.rp-subs .rp-dt{width:100%}
+.rp-subs .rp-dt td{height:52px}
+.rp-subs-problem{display:block;font-size:13px;color:var(--color-text-low-emphasis)}
+.rp-people{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
+.rp-people legend{padding:0;margin-bottom:8px;font-weight:700}
 /* picker */
 .rp-pick{display:flex;flex-direction:column;gap:20px}
 .rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}

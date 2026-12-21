@@ -29,18 +29,19 @@ The site also needs an email client, such as an SMTP server or SendGrid, and Ken
 | `SendingDomain` | The sender, `no-reply@<SendingDomain>` | Kentico's default domain, `localhost.local`, which mail servers are likely to refuse |
 | `ServiceDomain` | The link to the dashboard, always with `https` | The email has no link, and the log has a warning |
 
-To try it, start the site, open a dashboard, select **Email me** and then **Send one now**. The email appears in the **Email queue** application until it's sent, usually within a minute.
+To try it, start the site, open a dashboard, select **Subscriptions**, **Add subscription** and then **Send me one now**. The email appears in the **Email queue** application until it's sent, usually within a minute.
 
-The **Email me** button appears for everyone who can open a dashboard, when the option is on and the site has an email client. There is no permission of its own for it. A user needs an email address to subscribe.
+Dashboards have a **Subscriptions** page when the option is on and the site has an email client. Everyone who can open a dashboard can subscribe themselves there; a user needs an email address for it. To let someone subscribe others and see all subscriptions of a dashboard, give their role **Manage subscriptions** ([Permissions](permissions.md#give-a-role-access-to-dashboards)).
 
 ## Who gets what
 
-- People subscribe only themselves. Nobody can sign up someone else or an outside address.
+- Only users of the administration get dashboards by email. Outside addresses can't be subscribed.
+- Without **Manage subscriptions**, people see, change and end only their own subscription.
 - Access is checked again for every email, with the subscriber's permissions at that moment: the user is enabled and may use the administration, has **View** for **Dashboards**, and can open the dashboard's workspace. Otherwise nothing is sent.
 - Every tile is loaded with the subscriber's own permissions. A tile they may not see holds a message instead of figures.
 - Deleting a user or a dashboard deletes the subscriptions too.
 
-The administration has no list of subscriptions. To end someone's emails, remove their access to the dashboard; to stop all of them, disable the task below or turn the option off.
+To end someone's emails, open **Subscriptions** on the dashboard, select **Change** beside their name and then **End subscription**; to stop all of them, disable the task below or turn the option off.
 
 ## Privacy
 
@@ -54,7 +55,7 @@ Keep in mind where the figures are stored:
 - **The email queue.** Everyone with access to the **Email queue** application can read a report while it's in the queue. Kentico deletes sent emails, unless archiving is on (`EmailQueueOptions.ArchiveDuration`), and keeps those that failed until someone deletes them.
 - **The mail server and the inbox**, under your organization's own rules.
 
-The library stores one record per subscription: the user, the dashboard, the schedule, the chosen filters and when the last report was due. It doesn't store the reports or the email address. The log names subscriptions, dashboards and users by ID only.
+The library stores one record per subscription: the user, who added it, the dashboard, the schedule, the chosen filters and when the last report was due. It doesn't store the reports or the email address. The log names subscriptions, dashboards and users by ID only.
 
 ## The scheduled task
 
@@ -69,10 +70,11 @@ The task **Report dashboards by email** sends the reports that are due. The libr
 
 Work down this list:
 
-1. **No Email me button:** the option is off, or the site has no email client.
-2. **The task's last result.** It says why nothing was sent, or how many of the due reports were: "3 of 4 due reports sent." The rest belong to people without access or an address, or are in the log. An empty result means nothing was due.
-3. **The Email queue application.** An email that is still there with an error couldn't be delivered to the mail server.
-4. **The log**, under the category `XperienceCommunity.Reporting.EmailReports.EmailReportSender`:
+1. **No Subscriptions in the menu of a dashboard:** the option is off, or the site has no email client.
+2. **The Subscriptions page.** "Gets no email" under a name gives the reason.
+3. **The task's last result.** It says why nothing was sent, or how many of the due reports were: "3 of 4 due reports sent." The rest belong to people without access or an address, or are in the log. An empty result means nothing was due.
+4. **The Email queue application.** An email that is still there with an error couldn't be delivered to the mail server.
+5. **The log**, under the category `XperienceCommunity.Reporting.EmailReports.EmailReportSender`:
 
 | Event | Level | Meaning |
 |---|---|---|
@@ -80,7 +82,7 @@ Work down this list:
 | `EMAIL_REPORT_EMPTY` (31) | Error | No tile could be loaded, so nothing was sent. The errors of the tiles are in the log too ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)). |
 | `EMAIL_REPORT_NO_LINK` (32) | Warning | `ServiceDomain` isn't set, so the emails have no link. |
 
-A report that fails while it's being written isn't sent again; the next one comes as usual. The subscriber can select **Send one now** instead.
+A report that fails while it's being written isn't sent again; the next one comes as usual. The subscriber can select **Send me one now** instead.
 
 ### Related pages
 

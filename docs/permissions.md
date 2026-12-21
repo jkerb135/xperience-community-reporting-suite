@@ -25,8 +25,9 @@ Control who can read dashboards, who can build them, and who can export their da
 | **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
+| **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
 
-There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** also lets people get those dashboards by email, where that is turned on ([Setting up email reports](email-reports-setup.md)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
+There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
 
 Typical roles:
 

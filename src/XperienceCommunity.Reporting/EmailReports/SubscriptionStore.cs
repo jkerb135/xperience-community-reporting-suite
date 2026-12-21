@@ -32,6 +32,7 @@ internal sealed class SubscriptionStore(IInfoProvider<SubscriptionInfo> subscrip
         row.SubscriptionHour = subscription.Schedule.Hour;
         row.SubscriptionFilters = subscription.Filters.Count == 0 ? string.Empty : JsonSerializer.Serialize(subscription.Filters);
         row.SubscriptionLastDue = subscription.LastDue;
+        row.SubscriptionAddedByUserID = subscription.AddedBy ?? 0;
         await subscriptions.SetAsync(row, cancellationToken);
     }
 
@@ -80,5 +81,6 @@ internal sealed class SubscriptionStore(IInfoProvider<SubscriptionInfo> subscrip
         row.SubscriptionUserID,
         new ReportSchedule((ReportFrequency)row.SubscriptionFrequency, (DayOfWeek)row.SubscriptionWeekday, row.SubscriptionHour),
         row.SubscriptionFilters.Length == 0 ? new Dictionary<string, string?>() : JsonSerializer.Deserialize<Dictionary<string, string?>>(row.SubscriptionFilters)!,
-        row.SubscriptionLastDue);
+        row.SubscriptionLastDue,
+        row.SubscriptionAddedByUserID > 0 ? row.SubscriptionAddedByUserID : null);
 }

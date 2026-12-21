@@ -53,8 +53,6 @@ export interface DashboardProperties {
   readonly canUpdate: boolean;
   /** Whether the user can export the tiles they see. */
   readonly canExport: boolean;
-  /** Whether the user can get the dashboard by email. */
-  readonly canEmail: boolean;
   readonly tiles: readonly DashboardTile[];
   readonly filters: readonly DashboardFilter[];
 }
@@ -112,8 +110,8 @@ export interface PickerItem {
   readonly minHeight: number;
 }
 
-/** When a user gets a dashboard by email, and filtered by what. */
-export interface SubscriptionChoice {
+/** When a dashboard is sent by email, and filtered by what. */
+interface SubscriptionChoice {
   /** Daily, Weekly or Monthly. */
   readonly frequency: string;
   /** The day of a weekly email, 0 for Sunday. */
@@ -124,14 +122,42 @@ export interface SubscriptionChoice {
   readonly filters: Readonly<Record<string, string>>;
 }
 
-/** The signed-in user's email settings for this dashboard. */
-export interface SubscriptionResult {
+/** What the panel sends to add subscriptions or change one. */
+export interface SubscriptionRequest extends SubscriptionChoice {
+  /** The IDs of the users who get it. */
+  readonly recipients: readonly number[];
+  /** Whether subscriptions are added; false changes the one there is. */
+  readonly isNew: boolean;
+}
+
+/** A subscription of the list. */
+export interface SubscriptionRow extends SubscriptionChoice {
+  readonly userId: number;
+  readonly name: string;
+  readonly isMe: boolean;
+  /** Who added it; null when they subscribed themselves. */
+  readonly addedBy: string | null;
+  /** Why they get no email at the moment; null when they do. */
+  readonly problem: string | null;
+}
+
+/** What the Subscriptions page shows. */
+export interface SubscriptionList {
+  /** Whether this site sends dashboards by email. */
+  readonly isOn: boolean;
+  /** Whether the user may manage the subscriptions of others. */
+  readonly canManage: boolean;
+  /** The signed-in user. */
+  readonly userId: number;
   /** Their address; null or empty for none. */
   readonly email: string | null;
   /** The time on the server, as text. */
   readonly serverTime: string;
-  /** Their subscription; null when there is none. */
-  readonly saved: SubscriptionChoice | null;
+  /** The subscriptions the user may see, their own first. */
+  readonly rows: readonly SubscriptionRow[];
+  /** The others who can get this dashboard; none without the permission to manage. */
+  readonly people: readonly { readonly userId: number; readonly name: string }[];
+  readonly filters: readonly DashboardFilter[];
 }
 
 /** The answer of a command that changes the dashboard. */

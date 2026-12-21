@@ -55,11 +55,11 @@ public class EmailReportTests
     /// <returns>The address.</returns>
     private static string Address(int id) => $"user{id}@example.com";
 
-    /// <summary>What the panel sends for an email on Mondays at 8.</summary>
-    /// <param name="channel">The chosen channel; all when null.</param>
-    /// <returns>The choice.</returns>
-    private static SubscriptionChoice Weekly(string? channel = null) =>
-        new() { Frequency = "Weekly", Weekday = 1, Hour = 8, Filters = { ["Tests.Channel"] = channel } };
+    /// <summary>What the panel sends to change to an email on Mondays at 8.</summary>
+    /// <param name="recipients">The users who get it.</param>
+    /// <returns>The request.</returns>
+    private static SubscriptionRequest Weekly(params int[] recipients) =>
+        new() { Recipients = [.. recipients], Frequency = "Weekly", Weekday = 1, Hour = 8 };
 
     // Bug: a report goes to someone who lost access to the dashboard.
     [Fact]
@@ -290,27 +290,82 @@ public class EmailReportTests
         Assert.Contains("Not filtered by Channel.", text);
     }
 
-    // Bug: someone changes, stops or receives another person's emails.
+    // Bug: someone without the permission sees, adds, changes or ends another person's subscription, also with a forged request.
     [Fact]
-    public async Task A_user_changes_stops_and_receives_only_their_own_report()
+    public async Task Without_the_permission_a_user_reaches_only_their_own_subscription()
     {
         using var harness = WithDashboards();
         harness.Tiles.Add(1);
         Subscribe(harness, 1);
         Subscribe(harness, 2);
+        harness.Audience.Add(3, "User 3", [SystemPermissions.VIEW], email: Address(3));
         var other = harness.Subscriptions.Items.Single(item => item.UserId == 2);
 
-        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, Weekly(), CancellationToken.None)));
-        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(), CancellationToken.None)));
-        Assert.Equal(ReportFrequency.Weekly, harness.Subscriptions.Items.Single(item => item.UserId == 1).Schedule.Frequency);
-        Assert.Equal(Address(1), Assert.Single(harness.Emails.Queue).Recipients);
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, Weekly(2), CancellationToken.None)));
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, Weekly(1, 2), CancellationToken.None)));
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, Weekly(3).New(), CancellationToken.None)));
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Stop(1, 1, false, 2, CancellationToken.None)));
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(2), CancellationToken.None)));
 
+        Assert.Same(other, harness.Subscriptions.Items.Single(item => item.UserId == 2));
+        Assert.Equal(ReportFrequency.Daily, harness.Subscriptions.Items.Single(item => item.UserId == 1).Schedule.Frequency);
+        Assert.Equal(Address(1), Assert.Single(harness.Emails.Queue).Recipients);
         await harness.OnSubscriptions(async subscriptions =>
         {
-            await subscriptions.Stop(1, 1, CancellationToken.None);
+            var list = await subscriptions.List(1, 1, false, CancellationToken.None);
+            Assert.Equal(1, Assert.Single(list.Rows).UserId);
+            Assert.Empty(list.People);
             return null;
         });
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, Weekly(1), CancellationToken.None)));
+        Assert.Equal(ReportFrequency.Weekly, harness.Subscriptions.Items.Single(item => item.UserId == 1).Schedule.Frequency);
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Stop(1, 1, false, 1, CancellationToken.None)));
         Assert.Same(other, Assert.Single(harness.Subscriptions.Items));
+    }
+
+    // Bug: a colleague is emailed figures that only the person who added them may see, or isn't told who added them.
+    [Fact]
+    public async Task An_added_colleague_gets_their_own_figures_and_is_told_who_added_them()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1, properties: """{"form":"contact-us"}""", widget: "Tests.SignedIn");
+        harness.Tiles.Add(2);
+        harness.Audience.Add(1, "Manager", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
+        harness.Audience.Add(2, "Colleague", [SystemPermissions.VIEW], email: Address(2));
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, true, Weekly(1, 2).New(), CancellationToken.None)));
+        harness.Subscriptions.Items.ForEach(item => Assert.Equal(item.UserId == 2 ? 1 : null, item.AddedBy));
+        var due = harness.Subscriptions.Items.ConvertAll(item => item with { LastDue = LongAgo });
+        harness.Subscriptions.Items.Clear();
+        harness.Subscriptions.Items.AddRange(due);
+        await harness.SendDue();
+
+        var manager = harness.Emails.Queue.Single(email => email.Recipients == Address(1)).PlainTextBody;
+        var colleague = harness.Emails.Queue.Single(email => email.Recipients == Address(2)).PlainTextBody;
+        Assert.Contains("731", manager);
+        Assert.DoesNotContain("subscribed you", manager);
+        Assert.DoesNotContain("731", colleague);
+        Assert.Contains("Manager subscribed you", colleague);
+    }
+
+    // Bug: adding several people overwrites the schedule and filters one of them chose, or reaches someone who can't open the dashboard.
+    [Fact]
+    public async Task Adding_people_saves_nothing_when_one_is_subscribed_or_cannot_get_the_dashboard()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1);
+        var existing = harness.Subscriptions.Items[0];
+        harness.Audience.Add(2, "Newcomer", [SystemPermissions.VIEW], email: Address(2));
+        harness.Audience.Add(3, "Outsider", [], email: Address(3));
+        harness.Audience.Add(4, "Unreachable", [SystemPermissions.VIEW]);
+
+        Assert.Contains("User 1", await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 9, true, Weekly(2, 1).New(), CancellationToken.None)));
+        Assert.Contains("Outsider", await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 9, true, Weekly(2, 3).New(), CancellationToken.None)));
+        Assert.Contains("Unreachable", await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 9, true, Weekly(2, 4).New(), CancellationToken.None)));
+
+        Assert.Same(existing, Assert.Single(harness.Subscriptions.Items));
     }
 
     // Bug: subscribing sends a report about a period before it, or changing a filter swallows the report that is due.
@@ -321,9 +376,11 @@ public class EmailReportTests
         harness.Tiles.Add(1);
         Subscribe(harness, 1, schedule: new ReportSchedule(ReportFrequency.Weekly, DayOfWeek.Monday, 8));
         harness.Audience.Add(2, "User 2", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(2));
+        var filtered = Weekly(1);
+        filtered.Filters["Tests.Channel"] = "web";
 
-        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, Weekly("web"), CancellationToken.None)));
-        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 2, Weekly(), CancellationToken.None)));
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, filtered, CancellationToken.None)));
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 2, false, Weekly(2).New(), CancellationToken.None)));
         await harness.SendDue();
 
         Assert.Equal(Address(1), Assert.Single(harness.Emails.Queue).Recipients);
@@ -342,9 +399,9 @@ public class EmailReportTests
         using var harness = WithDashboards();
         harness.Tiles.Add(1);
         harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
-        var choice = new SubscriptionChoice { Frequency = frequency, Weekday = weekday, Hour = hour, Filters = { [filter] = value } };
+        var choice = new SubscriptionRequest { Recipients = [1], IsNew = true, Frequency = frequency, Weekday = weekday, Hour = hour, Filters = { [filter] = value } };
 
-        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, choice, CancellationToken.None)));
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, choice, CancellationToken.None)));
         Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, choice, CancellationToken.None)));
 
         Assert.Empty(harness.Subscriptions.Items);
@@ -364,6 +421,19 @@ public class EmailReportTests
         Assert.Empty(harness.Emails.Queue);
         Assert.Equal(LongAgo, harness.Subscriptions.Items[0].LastDue);
         Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(), CancellationToken.None)));
+    }
+}
+
+/// <summary>Shortens what the panel sends.</summary>
+internal static class SubscriptionRequestExtensions
+{
+    /// <summary>Makes a request add subscriptions instead of changing one.</summary>
+    /// <param name="request">The request.</param>
+    /// <returns>The same request.</returns>
+    public static SubscriptionRequest New(this SubscriptionRequest request)
+    {
+        request.IsNew = true;
+        return request;
     }
 }
 

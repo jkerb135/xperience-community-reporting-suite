@@ -58,7 +58,8 @@ Common setup, unless a row says otherwise:
 | `assets/images/built-in-data-sources/visits-by-page.png` | Data sources that come with the library › Compare specific pages | The same tile, range **90 days** |
 | `assets/images/built-in-data-sources/filters.png` | Data sources that come with the library › Filter by country or channel | **Marketing overview**; **Filter** selected, **Country** Germany and **Channel** Dancing Goat Pages chosen, not applied |
 | `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked |
-| `assets/images/email-reports/email-me.png` | Dashboards by email › Get a dashboard by email | **Email me** open on **Store performance** |
+| `assets/images/email-reports/add-subscription.png` | Dashboards by email › Get a dashboard by email | **Store performance**, **Subscriptions**; **Add subscription** open as an administrator, two people chosen |
+| `assets/images/email-reports/subscriptions.png` | Dashboards by email › Subscribe your colleagues | The same page with three subscriptions |
 | `assets/images/aira-agent/answer.png` | Asking AIRA about dashboards | AIRA open beside **Marketing overview**, after asking how many new contacts came last week, compared with the week before |
 | `assets/images/aira-agent/approve.png` | Asking AIRA about dashboards › Create a dashboard | After asking for a dashboard with two tiles; before **Allow** |
 
@@ -74,4 +75,4 @@ The pages read well without these.
 | `assets/images/permissions/export-audit.png` | Permissions › Audit of exports | After an export; **Event log** (with the export category let through) |
 | `assets/images/deployment/ci-repository.png` | Deployment › Move dashboards between environments | Continuous integration on; after `--kxp-ci-store`, the repository folder in a file explorer or editor |
 | `assets/images/troubleshooting/startup-error.png` | Troubleshooting › Startup errors | Example site started with `dotnet run` and a broken registration (for example a filter identifier in `Filters` that isn't registered). The exception is thrown in `Program.cs` before the web server starts, so there's no error page: capture the terminal |
-| `assets/images/email-reports/email.png` | Dashboards by email › What the email shows | The email of **Store performance** after **Send one now**, open in **Virtual Inbox** |
+| `assets/images/email-reports/email.png` | Dashboards by email › What the email shows | The email of **Store performance** after **Send me one now**, open in **Virtual Inbox** |

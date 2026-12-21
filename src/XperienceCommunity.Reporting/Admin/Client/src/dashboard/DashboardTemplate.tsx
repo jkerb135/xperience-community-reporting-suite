@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
-import { EmailPanel } from "./EmailPanel.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { MissingAccess } from "./MissingAccess.tsx";
@@ -465,7 +464,6 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       <style>{STYLES}</style>
       <div className="rp-head">
         <h1>{props.name}</h1>
-        {props.canEmail && <EmailPanel filters={props.filters} chosen={view.filters} />}
         {props.canUpdate && (editing ? (
           <>
             <Button label="Done" color={ButtonColor.Secondary} onClick={() => setEditing(false)} />

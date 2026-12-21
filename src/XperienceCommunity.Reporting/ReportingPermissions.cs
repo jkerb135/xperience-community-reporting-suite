@@ -11,4 +11,7 @@ public static class ReportingPermissions
 
     /// <summary>Lets a user export the tiles they can see as CSV files.</summary>
     public const string Export = "XperienceReporting.Export";
+
+    /// <summary>Lets a user see, add, change and end other people's subscriptions to the dashboards they can open.</summary>
+    public const string ManageSubscriptions = "XperienceReporting.ManageSubscriptions";
 }

@@ -134,6 +134,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(SubscriptionInfo.SubscriptionGUID), FieldDataType.Guid);
         Add(form, nameof(SubscriptionInfo.SubscriptionDashboardID), FieldDataType.Integer);
         Add(form, nameof(SubscriptionInfo.SubscriptionUserID), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionAddedByUserID), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(SubscriptionInfo.SubscriptionFrequency), FieldDataType.Integer);
         Add(form, nameof(SubscriptionInfo.SubscriptionWeekday), FieldDataType.Integer);
         Add(form, nameof(SubscriptionInfo.SubscriptionHour), FieldDataType.Integer);

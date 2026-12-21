@@ -8,18 +8,19 @@ nav_order: 45
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Get a dashboard's figures in your inbox every day, week or month. You subscribe only yourself, to any dashboard you can open.
+Get a dashboard's figures in your inbox every day, week or month. You can subscribe yourself to any dashboard you can open, and, with one more permission, your colleagues too.
 
-The button **Email me** is on every dashboard when your administrator has turned email reports on. If you don't see it, ask them ([Setting up email reports](email-reports-setup.md)).
+Every dashboard has a **Subscriptions** page in the menu on the right when your administrator has turned email reports on. If you don't see it, ask them ([Setting up email reports](email-reports-setup.md)).
 
 ## Get a dashboard by email
 
-1. Open the dashboard and select **Email me**. The panel **Email me this dashboard** opens and shows the address the emails go to.
-2. Choose **How often**, the **Day** for a weekly email, and the **Time**.
-3. Choose filters, if the dashboard has any. The panel starts with the filters you're using on the dashboard at that moment.
-4. Select **Save**.
+1. Open the dashboard and select **Subscriptions** in the menu on the right, then **Add subscription**.
+2. If you see **Who gets it**, select **Me**. The list appears only for people who can subscribe others.
+3. Choose **How often**, the **Day** for a weekly email, and the **Time**.
+4. Choose filters, if the dashboard has any.
+5. Select **Save**.
 
-![The Email me this dashboard panel with frequency, day, time and a filter](assets/images/email-reports/email-me.png)
+![The Add subscription panel with two people chosen, frequency, day, time and a filter](assets/images/email-reports/add-subscription.png)
 
 | How often | Each email covers |
 |---|---|
@@ -31,18 +32,32 @@ The day the email is sent is never included, because it isn't over yet. The date
 
 The time is the server's, which can differ from yours; the panel shows what time it is there now. Expect the email within about a quarter of an hour after the time you chose. The first one comes at the next time you chose, not right away.
 
-To see what you'll get, select **Send one now**. It sends you one email with the choices in the panel and doesn't save them.
+To see what you'll get, select **Send me one now**. It sends one email, always to you, with the choices in the panel, and doesn't save them.
 
 If the panel says "Your user has no email address", ask an administrator to add one to your user.
 
 ## Change or stop the emails
 
-Select **Email me** on the same dashboard again.
+Open **Subscriptions** on the same dashboard and select **Change** beside your subscription.
 
-- To change them, choose something else and select **Save**.
-- To end them, select **Stop emails**.
+- To change it, choose something else and select **Save**.
+- To stop the emails, select **End subscription**. You can do that also when someone else added you.
 
 You have at most one subscription for each dashboard. When the dashboard is deleted, your subscription goes with it.
+
+## Subscribe your colleagues
+
+This needs the **Manage subscriptions** permission ([Permissions](permissions.md#give-a-role-access-to-dashboards)). With it, **Subscriptions** lists everyone who gets the dashboard, and you can change or end each subscription.
+
+![The Subscriptions page with three people, how often they get the dashboard and who added them](assets/images/email-reports/subscriptions.png)
+
+1. Select **Add subscription** and choose one or more people under **Who gets it**. They all get the same schedule and filters.
+2. Set the rest as for yourself and select **Save**.
+
+- The list offers people who can open the dashboard, have an email address and don't get it yet. You can't add an address outside the administration.
+- Each person gets the figures **they** are allowed to see, which can be fewer than yours.
+- Their emails say that you subscribed them, and they can change or end the subscription themselves.
+- "Gets no email" under a name says why nothing is sent, such as "Can't open this dashboard" or "No email address".
 
 ## What the email shows
 
