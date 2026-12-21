@@ -41,7 +41,7 @@ export const STYLES = `
 .rp-ib[aria-pressed=true]{background:var(--color-background-selected, #e0dcff);color:var(--color-product)}
 .rp-ib:focus-visible,.rp-scroll:focus-visible,.rp-card:focus-visible{outline:none;box-shadow:0 0 0 1px #fff,0 0 0 3px var(--color-focus)}
 .rp-kpi{font-size:32px;line-height:40px;font-weight:700}
-.rp-delta{font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
+.rp-delta{margin-top:auto;font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
 .rp-up{color:var(--color-success-text)}.rp-down{color:var(--color-alert-text)}.rp-mut{color:var(--color-text-low-emphasis);font-weight:400}
 .rp-chart{flex:1 1 auto;min-height:60px;position:relative}
 .rp-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--color-text-low-emphasis)}
