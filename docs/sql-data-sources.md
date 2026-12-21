@@ -64,7 +64,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. |
-| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Personal data](personal-data.md)). |
+| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL. Name columns with `nameof` and Kentico's generated classes, as above, so a rename breaks the build instead of a dashboard.
 
@@ -204,4 +204,4 @@ The rest of the SQL, `From` and the expressions, is your compiled code.
 - [Writing a data source](writing-a-data-source.md)
 - [Data source settings](data-source-settings.md)
 - [Filters](filters.md)
-- [Personal data](personal-data.md)
+- [Detail rows](detail-rows.md)

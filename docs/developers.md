@@ -27,7 +27,7 @@ Install the package, register data sources, filters and custom widgets with asse
 | Fill a drop-down from the database | [Data source settings › Options providers](data-source-settings.md#options-providers) |
 | Validate settings and show fields conditionally | [Data source settings › Validation rules](data-source-settings.md#validation-rules) and [Visibility conditions](data-source-settings.md#visibility-conditions) |
 | Know when settings are checked | [Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) |
-| Offer detail rows and mark personal data | [Personal data › Offer detail rows](personal-data.md#offer-detail-rows) |
+| Offer detail rows | [Detail rows › Offer detail rows](detail-rows.md#offer-detail-rows) |
 | Add a filter to the dashboard's Filters panel | [Filters › Register a filter](filters.md#register-a-filter) |
 | Read a filter's value in a data source or widget | [Filters › Read the selected value](filters.md#read-the-selected-value) |
 | Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |

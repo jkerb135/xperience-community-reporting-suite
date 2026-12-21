@@ -38,8 +38,7 @@ The permissions the application declares, as constants of `ReportingPermissions`
 |---|---|---|
 | View, Create, Update, Delete | `SystemPermissions.VIEW`, `CREATE`, `UPDATE`, `DELETE` | View, Create, Update, Delete |
 | Marketing data | `ReportingPermissions.MarketingData` (`"XperienceReporting.MarketingData"`) | Marketing data |
-| View personal data | `ReportingPermissions.ViewPersonalData` | View personal data |
-| Export personal data | `ReportingPermissions.ExportPersonalData` | Export personal data |
+| Export | `ReportingPermissions.Export` (`"XperienceReporting.Export"`) | Export |
 
 An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles show "You don't have permission" to everyone. Use the constants.
 
@@ -50,7 +49,7 @@ An empty `Permission` stops the site at startup with "the permission is empty" (
 | **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
 | Every tile load, for data in a workspace | The user can view every workspace the tile reads from ([Workspaces](#workspaces)). Checked before the cache too. |
-| Rows and export | The personal data permissions, when the rows contain personal data ([Personal data](personal-data.md)). <!-- verify in WP-6b --> |
+| Export | The **Export** permission, then everything a tile load checks. The query always runs again; the cache is neither read nor written. |
 
 Users with the **Administrator** privilege level have every permission.
 
@@ -145,5 +144,5 @@ Without the `PageExtender` registration the permission doesn't appear in Role ma
 ### Related pages
 
 - [Permissions](permissions.md)
-- [Personal data](personal-data.md)
+- [Detail rows](detail-rows.md)
 - [Caching and limits](caching-and-limits.md)

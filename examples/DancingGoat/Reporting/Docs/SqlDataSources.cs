@@ -84,16 +84,16 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
     // docs:end orders-where
 
     // docs:start orders-row-columns
-    /// <summary>Gives the detail columns of the Rows view. Only the customer's email identifies a person.</summary>
+    /// <summary>Gives the detail columns of the Rows view.</summary>
     /// <param name="settings">The tile's settings; the columns don't depend on them.</param>
     /// <param name="cancellationToken">Not used: the columns are fixed.</param>
     /// <returns>The columns, each a column name of the tables in <c>From</c>.</returns>
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(OrdersSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
-            new(nameof(OrderInfo.OrderNumber), "Order number", ReportFormat.Text) { IsPersonalData = false },
-            new(nameof(OrderInfo.OrderCreatedWhen), "Order date", ReportFormat.Text) { IsPersonalData = false },
-            new(nameof(OrderInfo.OrderGrandTotal), "Grand total", ReportFormat.Currency("USD")) { IsPersonalData = false },
+            new(nameof(OrderInfo.OrderNumber), "Order number", ReportFormat.Text),
+            new(nameof(OrderInfo.OrderCreatedWhen), "Order date", ReportFormat.Text),
+            new(nameof(OrderInfo.OrderGrandTotal), "Grand total", ReportFormat.Currency("USD")),
             new(nameof(CustomerInfo.CustomerEmail), "Customer email", ReportFormat.Text),
         ]);
     // docs:end orders-row-columns
@@ -139,7 +139,7 @@ public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoPro
     /// <returns>The columns; only the submission date when no form is chosen.</returns>
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(FormEntriesSettings settings, CancellationToken cancellationToken)
     {
-        // A table tile holds at most 10 columns: the date, then the form's first 9 fields. Every field a visitor fills in is personal data.
+        // A table tile holds at most 10 columns: the date, then the form's first 9 fields.
         var fields = FindFormClass(settings) is { } formClass
             ? FormHelper.GetFormInfo(formClass.ClassName, false).GetFields(true, true)
                 .Where(field => !field.PrimaryKey && !field.System)
@@ -148,7 +148,7 @@ public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoPro
             : [];
 
         return Task.FromResult<IReadOnlyList<ReportColumn>>(
-            [new("FormInserted", "Submitted", ReportFormat.Text) { IsPersonalData = false }, .. fields]);
+            [new("FormInserted", "Submitted", ReportFormat.Text), .. fields]);
     }
     // docs:end form-entries-row-columns
 

@@ -50,10 +50,15 @@ internal sealed partial class TileLoader(
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
     /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
     /// <param name="withSettingsRules">Whether to check the settings against their class's validation rules. Pass false when nobody is signed in: a rule may ask who is, as a drop-down's does.</param>
+    /// <param name="exportRows">
+    /// For an export, the most rows its file holds: a Table or Rows view then gives up to one row more, to tell that there are too many, and the cache is
+    /// neither read nor written. Null for what the tile shows.
+    /// </param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true)
+        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
+        int? exportRows = null)
     {
         ArgumentNullException.ThrowIfNull(filterValues);
         ArgumentNullException.ThrowIfNull(hasPermission);
@@ -141,7 +146,8 @@ internal sealed partial class TileLoader(
                 to,
                 JsonSerializer.Serialize(component.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
                 withCustomerDataPlatform);
-            if (component.CacheMinutes > 0 && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
+            var cacheable = component.CacheMinutes > 0 && exportRows is null;
+            if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
                 return TileOutcome.Loaded(cached);
             }
@@ -150,19 +156,24 @@ internal sealed partial class TileLoader(
             var load = instance switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
-                var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token),
+                var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token, exportRows + 1),
             };
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.
             var result = await load.WaitAsync(timeout.Token);
-            var problem = result is null ? "No result was returned." : result.FindLimitProblem(to.DayNumber - from.DayNumber + 1);
+            var problem = result switch
+            {
+                null => "No result was returned.",
+                TableResult table when exportRows is { } most && component.Kind == ReportComponentKind.DataSource => table.FindProblem(most + 1),
+                _ => result.FindLimitProblem(to.DayNumber - from.DayNumber + 1),
+            };
             if (problem is not null)
             {
                 ResultRefused(logger, component.Identifier, tileId, problem);
                 return TileOutcome.Error;
             }
 
-            if (component.CacheMinutes > 0)
+            if (cacheable)
             {
                 cache.Set(key, result, TimeSpan.FromMinutes(component.CacheMinutes));
             }

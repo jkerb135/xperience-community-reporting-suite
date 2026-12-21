@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.EmailReports;
+using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -338,6 +339,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
+        services.AddSingleton<ILogger<TileExporter>>(ExportLogger);
         services.AddSingleton<ILogger<EmailReportSender>>(SenderLogger);
         services.AddSingleton<ISubscriptionStore>(Subscriptions);
         services.AddSingleton<IEmailService>(Emails);
@@ -388,6 +390,9 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Gets the log of the email reports.</summary>
     public ListLogger<EmailReportSender> SenderLogger { get; } = new();
 
+    /// <summary>Gets the log of the exports.</summary>
+    public ListLogger<TileExporter> ExportLogger { get; } = new();
+
     /// <summary>Gets the loader's log.</summary>
     public ListLogger<TileLoader> Logger { get; } = new();
 
@@ -415,6 +420,16 @@ internal sealed class LoaderHarness : IDisposable
             workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None);
+    }
+
+    /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>
+    /// <param name="permissions">The user's permissions.</param>
+    /// <returns>The file, or why there is none.</returns>
+    public async Task<ExportResult> Export(params string[] permissions)
+    {
+        using var scope = provider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, string?>(), 42,
+            permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false), CancellationToken.None);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

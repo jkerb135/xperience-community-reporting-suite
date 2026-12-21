@@ -34,49 +34,31 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             null => new(tile.Title, outcome.Message),
             EmptyReportResult empty => new(tile.Title, empty.Message),
             KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
-            SeriesResult lines => Lines(tile.Title, lines, view?.Grain ?? ReportGrain.Day),
-            BreakdownResult groups => FirstRows(tile.Title,
-                [new(component?.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? "Group", false), new("Value", true)],
-                [.. groups.Rows.Select(row => (IReadOnlyList<string>)[row.Label, Format(row.Value, groups.Format)])]),
+            SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: outcome.Result is SeriesResult),
 
             // The email stays in the site's email queue, where people without access to the dashboard can read it. So it never holds detail
             // rows, nor the table of a widget, which doesn't say whether it lists totals or people.
-            TableResult table when view?.Kind == ReportViewKind.Table => FirstRows(tile.Title,
-                [.. table.Columns.Select(column => new EmailReportColumn(column.Header, column.Format.Kind != ReportFormatKind.Text))],
-                [.. table.Rows.Select(row => (IReadOnlyList<string>)[.. row.Select((cell, index) => Format(cell, table.Columns[index].Format))])]),
+            TableResult table when view?.Kind == ReportViewKind.Table => Part(tile.Title, table),
             _ => new(tile.Title, "Open the dashboard to see this."),
         };
     }
 
-    /// <summary>Shows the last points of a line chart as a table, one row per day, week or month.</summary>
+    /// <summary>Shows the first or last rows of a table, and says when it has more.</summary>
     /// <param name="title">The tile's title.</param>
-    /// <param name="lines">The lines.</param>
-    /// <param name="grain">What a point stands for.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="last">Whether to show the last points in time instead of the first rows.</param>
     /// <returns>The block.</returns>
-    private static EmailReportBlock Lines(string title, SeriesResult lines, ReportGrain grain)
+    private static EmailReportBlock Part(string title, TableResult table, bool last = false)
     {
-        var days = lines.Series.SelectMany(line => line.Points).Select(point => point.Day).Distinct().Order().ToList();
-        var values = lines.Series.Select(line => line.Points.GroupBy(point => point.Day).ToDictionary(points => points.Key, points => points.Last().Value)).ToList();
-        var header = grain switch { ReportGrain.Week => "Week of", ReportGrain.Month => "Month of", _ => "Day" };
+        var (most, side) = last ? (MaxPoints, "last") : (MaxRows, "first");
         return new(title, null, new EmailReportTable(
-            [new(header, false), .. lines.Series.Select(line => new EmailReportColumn(line.Name, true))],
-            [.. days.TakeLast(MaxPoints).Select(day => (IReadOnlyList<string>)
-                [day.ToString("d", CultureInfo.CurrentCulture), .. values.Select(line => line.TryGetValue(day, out var value) ? Format(value, lines.Format) : "–")])]))
+            [.. table.Columns.Select(column => new EmailReportColumn(column.Header, column.Format.Kind != ReportFormatKind.Text))],
+            [.. (last ? table.Rows.TakeLast(most) : table.Rows.Take(most)).Select(row => (IReadOnlyList<string>)
+                [.. row.Select((cell, index) => last && cell is null ? "–" : Format(cell, table.Columns[index].Format))])]))
         {
-            Notes = days.Count > MaxPoints ? [$"The last {MaxPoints} of {days.Count}. The dashboard shows them all."] : [],
+            Notes = table.Rows.Count > most ? [$"The {side} {most} of {table.Rows.Count}. The dashboard shows them all."] : [],
         };
     }
-
-    /// <summary>Shows the first rows of a table.</summary>
-    /// <param name="title">The tile's title.</param>
-    /// <param name="columns">The columns.</param>
-    /// <param name="rows">Every row.</param>
-    /// <returns>The block.</returns>
-    private static EmailReportBlock FirstRows(string title, IReadOnlyList<EmailReportColumn> columns, IReadOnlyList<IReadOnlyList<string>> rows) =>
-        new(title, null, new EmailReportTable(columns, [.. rows.Take(MaxRows)]))
-        {
-            Notes = rows.Count > MaxRows ? [$"The first {MaxRows} of {rows.Count}. The dashboard shows them all."] : [],
-        };
 
     /// <summary>Compares a figure with the previous period's, as the dashboard does.</summary>
     /// <param name="number">The figure.</param>
@@ -96,7 +78,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     }
 
     /// <summary>Shows a value in its format and the current culture.</summary>
-    /// <param name="value">Text, or a number of any type; null shows as empty.</param>
+    /// <param name="value">Text, a day, or a number of any type; null shows as empty.</param>
     /// <param name="format">The format.</param>
     /// <returns>The text.</returns>
     private static string Format(object? value, ReportFormat format)
@@ -107,6 +89,11 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
         }
 
         var culture = CultureInfo.CurrentCulture;
+        if (value is DateOnly day)
+        {
+            return day.ToString("d", culture);
+        }
+
         switch (format.Kind)
         {
             case ReportFormatKind.Percent:

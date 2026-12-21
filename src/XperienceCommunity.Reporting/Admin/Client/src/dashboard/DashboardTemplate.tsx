@@ -11,7 +11,7 @@ import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
 import { STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
-import type { ChangeResult, DashboardProperties, DashboardTile, LoadTileResult, PickerItem, ReportResult } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, ExportTileResult, LoadTileResult, PickerItem, ReportResult } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -27,6 +27,33 @@ const FREE_BOX = { w: 4, h: 3, minW: 1, minH: 1 };
  * @returns The place.
  */
 const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: tile.y, w: tile.width, h: tile.height, minW: tile.minWidth, minH: tile.minHeight });
+
+/**
+ * What the LoadTile and ExportTile commands read: the tile, the range, and only the filters the tile reads. The server checks each value again.
+ * @param tile The tile.
+ * @param state The chosen range and filters.
+ * @returns The command's arguments.
+ */
+const requestOf = (tile: DashboardTile, state: ViewState) => ({
+  tileId: tile.id,
+  from: state.from,
+  to: state.to,
+  filters: Object.fromEntries(tile.filters.filter((id) => state.filters[id]).map((id) => [id, state.filters[id]])),
+});
+
+/**
+ * Has the browser save text as a file.
+ * @param name The file's name.
+ * @param content The file's text.
+ */
+const download = (name: string, content: string) => {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+};
 
 /** The places of a layout as the SaveLayout command reads them. */
 const placesOf = (layout: readonly Place[]) => layout.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h }));
@@ -141,11 +168,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const controller = new AbortController();
     requests.current[tile.id] = controller;
     setLoads((current) => ({ ...current, [tile.id]: { status: "loading" } }));
-    // A tile gets only the filters it reads; the server checks each value again.
-    const filters = Object.fromEntries(tile.filters.filter((id) => state.filters[id]).map((id) => [id, state.filters[id]]));
     let load: TileLoad;
     try {
-      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { tileId: tile.id, from: state.from, to: state.to, filters }, undefined, controller);
+      const answer = await executeCommand<LoadTileResult, object>("LoadTile", requestOf(tile, state), undefined, controller);
       load = answer ? { status: "done", answer, result: answer.result ? (JSON.parse(answer.result) as ReportResult) : null } : { status: "failed" };
     } catch {
       load = { status: "failed" };
@@ -368,6 +393,17 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     focusInPlace(() => (neighbor ? tileBox(neighbor.id) : addButton.current?.querySelector("button") ?? null));
   };
 
+  /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
+  const exportTile = async (tile: DashboardTile) => {
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", requestOf(tile, viewRef.current)).catch(() => undefined);
+    if (!answer) {
+      setProblem("The tile couldn't be exported. Try again.");
+    } else if (answer.fileName !== null && answer.content !== null) {
+      setProblem(null);
+      download(answer.fileName, answer.content);
+    }
+  };
+
   const openProperties = (tile: DashboardTile) => {
     propertiesOpen.current = true;
     sessionStorage.setItem(openerKey, `${tile.id}:${scroller()?.scrollTop ?? 0}`);
@@ -381,6 +417,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       editing={editing}
       movable={movable}
       canUpdate={props.canUpdate}
+      canExport={props.canExport}
       hints={[
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
@@ -394,6 +431,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       sizeTip={active?.id === tile.id ? active.size : null}
       hintId={HINT_ID}
       onRetry={() => void loadTile(tile, viewRef.current)}
+      onExport={() => exportTile(tile)}
       onProperties={() => openProperties(tile)}
       onRemove={() => setRemoving({ tile, busy: false, error: null })}
     />

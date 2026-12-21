@@ -122,15 +122,15 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
 | `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. A source without one ignores the range, and its tiles say "Not filtered by date". |
 | `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. Booleans show as "Yes" and "No". |
 | `Measure(identifier, displayName, format, additive)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. | At least one. Not `ReportFormat.Text`. |
-| `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Personal data](personal-data.md)). |
+| `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 Identifiers are unique within the data source, ignoring case. They're stored in tiles' views, so renaming one turns the tiles that use it into "Configure this tile".
 
 `labels` maps a raw dimension value to the text marketers see, for example a country ID to the country's name. It runs after the query, for every non-null value; null values show as "(none)".
 
-### Describe runs once, at startup
+### Describe runs at startup
 
-The library calls `Describe` once, while `AddXperienceReporting` runs, on an instance created **without its constructor**: no service is injected yet and no field is set. Use only the builder and static data in it, and make `labels` delegates static. A `Describe` that touches an injected service fails startup with `Describe threw NullReferenceException` ([Troubleshooting](troubleshooting.md#startup-errors)). The fields marketers can pick therefore can't depend on the database; settings that vary per tile, such as the chosen form, belong in [settings](data-source-settings.md).
+The library calls `Describe` while `AddXperienceReporting` runs, on an instance created **without its constructor**: no service is injected yet and no field is set. Use only the builder and static data in it, and make `labels` delegates static. A `Describe` that touches an injected service fails startup with `Describe threw NullReferenceException` ([Troubleshooting](troubleshooting.md#startup-errors)). The fields marketers can pick therefore can't depend on the database; settings that vary per tile, such as the chosen form, belong in [settings](data-source-settings.md).
 
 ### Measures that can't be added up
 

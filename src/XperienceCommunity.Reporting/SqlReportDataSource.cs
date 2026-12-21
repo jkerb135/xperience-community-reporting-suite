@@ -15,8 +15,8 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     where TSettings : class, IReportSettings, new()
 {
     /// <summary>
-    /// Describes the table and the fields marketers can pick, each with its SQL expression. Called once at startup on an instance created
-    /// without its constructor, so it must use only the builder and static data.
+    /// Describes the table and the fields marketers can pick, each with its SQL expression. Called at startup on an instance created without
+    /// its constructor, and again for each query, so it must use only the builder and static data.
     /// </summary>
     /// <param name="source">Collects the table and the fields.</param>
     public abstract void Describe(SqlReportDataSourceBuilder source);
@@ -71,7 +71,9 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     internal DataQuery BuildQuery(ReportQuery query, TSettings settings)
     {
-        var schema = query.Schema;
+        var description = new ReportDataSourceBuilder();
+        Describe(description);
+        var schema = description.Build([]);
         var columns = new List<IQueryColumn>();
         var groupBy = new List<string>();
 

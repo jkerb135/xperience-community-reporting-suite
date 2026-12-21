@@ -1,5 +1,3 @@
-using XperienceCommunity.Reporting.Sources;
-
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
@@ -8,7 +6,7 @@ namespace XperienceCommunity.Reporting;
 /// </summary>
 public sealed class ReportQuery
 {
-    /// <summary>Creates a query.</summary>
+    /// <summary>Creates a query. The library creates the queries of tiles; create one yourself to test a data source.</summary>
     /// <param name="context">The range, previous range, filter values and contact model.</param>
     /// <param name="kind">Aggregate or rows.</param>
     /// <param name="groupBy">The fields to group by; empty for rows.</param>
@@ -16,10 +14,15 @@ public sealed class ReportQuery
     /// <param name="columns">The row columns; empty for aggregates.</param>
     /// <param name="sort">The order, or null for any.</param>
     /// <param name="limit">The most rows to return.</param>
-    /// <param name="schema">The source's description.</param>
-    internal ReportQuery(ReportContext context, ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
-        IReadOnlyList<string> columns, ReportSort? sort, int limit, ReportSourceSchema schema)
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="limit"/> is less than 1.</exception>
+    public ReportQuery(ReportContext context, ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
+        IReadOnlyList<string> columns, ReportSort? sort, int limit)
     {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(groupBy);
+        ArgumentNullException.ThrowIfNull(measures);
+        ArgumentNullException.ThrowIfNull(columns);
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
         Context = context;
         Kind = kind;
         GroupBy = groupBy;
@@ -27,7 +30,6 @@ public sealed class ReportQuery
         Columns = columns;
         Sort = sort;
         Limit = limit;
-        Schema = schema;
     }
 
     /// <summary>
@@ -56,7 +58,4 @@ public sealed class ReportQuery
 
     /// <summary>Gets the columns the answer must have, in order: the groupings, then the measures; or the row columns.</summary>
     public IReadOnlyList<string> ResultColumns => Kind == ReportQueryKind.Rows ? Columns : [.. GroupBy.Select(group => group.Identifier), .. Measures];
-
-    /// <summary>Gets the source's description the query was built from.</summary>
-    internal ReportSourceSchema Schema { get; }
 }

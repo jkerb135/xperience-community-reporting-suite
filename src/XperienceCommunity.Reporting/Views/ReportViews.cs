@@ -125,10 +125,11 @@ internal static class ReportViews
     /// <param name="settings">The tile's settings, or null for the defaults.</param>
     /// <param name="context">The range, filters and contact model.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <param name="maxRows">The most rows of a Table or Rows view; null for as many as the view shows.</param>
     /// <returns>The result, not yet checked against its shape's limits.</returns>
     /// <exception cref="InvalidOperationException">When the source answers other than asked, or with too many groups to fold.</exception>
     public static async Task<ReportResult> Run(ReportDataSource source, ReportSourceSchema schema, TileView view, object? settings, ReportContext context,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int? maxRows = null)
     {
         var measures = view.Measures.Select(measure => schema.Find(measure)!).ToList();
         var groups = view.GroupBy.Select(group => schema.Find(group)!).ToList();
@@ -137,7 +138,7 @@ internal static class ReportViews
         Task<ReportRows> Ask(ReportQuery query) => AskChecked(source, settings, query, cancellationToken);
         ReportQuery Aggregate(ReportContext at, IEnumerable<ReportField> by, IEnumerable<ReportField> values, ReportSort? sort, int limit) => new(
             at, ReportQueryKind.Aggregate, [.. by.Select(field => new ReportGrouping(field.Identifier, field.Kind == ReportFieldKind.Time ? view.Grain : null))],
-            [.. values.Select(field => field.Identifier)], [], sort, limit, schema);
+            [.. values.Select(field => field.Identifier)], [], sort, limit);
 
         switch (view.Kind)
         {
@@ -167,7 +168,7 @@ internal static class ReportViews
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
-                var table = await Ask(Aggregate(context, groups, measures, new ReportSort(sortBy.Identifier, view.SortDescending), view.TopN));
+                var table = await Ask(Aggregate(context, groups, measures, new ReportSort(sortBy.Identifier, view.SortDescending), maxRows ?? view.TopN));
                 return table.Rows.Count == 0 ? NoData() : new TableResult(
                     [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
                         .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
@@ -175,20 +176,20 @@ internal static class ReportViews
                         .. measures.Select((_, index) => (object?)Number(row[groups.Count + index]))])]);
 
             default:
-                return await Rows(source, schema, view, settings, context, Ask, cancellationToken);
+                return await Rows(source, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
         }
     }
 
     /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
     /// <param name="source">The data source.</param>
-    /// <param name="schema">Its description.</param>
     /// <param name="view">The view.</param>
+    /// <param name="maxRows">The most rows.</param>
     /// <param name="settings">The tile's settings.</param>
     /// <param name="context">The range, filters and contact model.</param>
     /// <param name="ask">Runs and checks a query.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>The rows as a table.</returns>
-    private static async Task<ReportResult> Rows(ReportDataSource source, ReportSourceSchema schema, TileView view, object? settings, ReportContext context,
+    private static async Task<ReportResult> Rows(ReportDataSource source, TileView view, int maxRows, object? settings, ReportContext context,
         Func<ReportQuery, Task<ReportRows>> ask, CancellationToken cancellationToken)
     {
         var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
@@ -196,7 +197,7 @@ internal static class ReportViews
         // Row columns can change with the settings (a form's fields); a sort column that no longer exists leaves the rows unsorted.
         var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
         var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
-            sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), view.TopN, schema));
+            sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), maxRows));
         return rows.Rows.Count == 0 ? NoData() : new TableResult(
             [.. columns.Select(column => new ReportTableColumn(column.DisplayName, column.Format))],
             [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
