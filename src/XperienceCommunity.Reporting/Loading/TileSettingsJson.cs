@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Schema;
+using System.Text.Json.Serialization.Metadata;
 
 namespace XperienceCommunity.Reporting.Loading;
 
@@ -6,7 +9,7 @@ namespace XperienceCommunity.Reporting.Loading;
 internal static class TileSettingsJson
 {
     /// <summary>Field names in any case on read, camel case on write; unknown fields ignored, missing fields left at their defaults.</summary>
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
 
     /// <summary>Reads settings JSON into the settings or properties type.</summary>
     /// <param name="json">The stored JSON; null or blank for a tile never configured.</param>
@@ -37,4 +40,21 @@ internal static class TileSettingsJson
     /// <param name="settingsType">Their registered type.</param>
     /// <returns>The JSON.</returns>
     public static string Write(object settings, Type settingsType) => JsonSerializer.Serialize(settings, settingsType, Json);
+
+    /// <summary>Lists the settings a tile stores.</summary>
+    /// <param name="settingsType">The settings or properties type.</param>
+    /// <returns>The writable properties, by the names their JSON uses.</returns>
+    public static IReadOnlyList<JsonPropertyInfo> Fields(Type settingsType) =>
+        [.. Json.GetTypeInfo(settingsType).Properties.Where(field => field.Get is not null && field.Set is not null)];
+
+    /// <summary>Gives one setting's value as the JSON a tile stores.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="type">The setting's type.</param>
+    /// <returns>The JSON.</returns>
+    public static JsonElement ToElement(object? value, Type type) => JsonSerializer.SerializeToElement(value, type, Json);
+
+    /// <summary>Describes the JSON of a setting's type.</summary>
+    /// <param name="type">The setting's type.</param>
+    /// <returns>The JSON schema.</returns>
+    public static JsonNode Schema(Type type) => Json.GetJsonSchemaAsNode(type);
 }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Preview. This is a prerelease and may incorporate breaking changes upon release based on feedback received. A local, development-only MCP server for XperienceCommunity.Reporting: a coding agent builds and checks report dashboards on the developer's own Xperience by Kentico site.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XperienceCommunity.Reporting\XperienceCommunity.Reporting.csproj" />
+  </ItemGroup>
+
+  <!-- This package uses internals of the reporting package, so it depends on exactly the version it was built with. -->
+  <Target Name="PinProjectReferenceVersions" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Update="@(_ProjectReferencesWithVersions)" ProjectVersion="[%(_ProjectReferencesWithVersions.ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+</Project>

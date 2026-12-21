@@ -164,7 +164,7 @@ internal sealed class TilePropertiesPage(
         if (current.Component.Kind == ReportComponentKind.DataSource)
         {
             var view = Model.ToView();
-            if (view is null || !OfferedViews(current.Component.Schema!).Contains(view.Kind!.Value))
+            if (view is null || !ReportViews.Offered(current.Component.Schema!).Contains(view.Kind!.Value))
             {
                 return await Refuse(items, "Pick a view this data source offers.");
             }
@@ -197,17 +197,6 @@ internal sealed class TilePropertiesPage(
         return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Tile properties saved.");
     }
 
-    /// <summary>The views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Rows when it has detail rows.</summary>
-    /// <param name="schema">The data source's description.</param>
-    /// <returns>The views in the dialog's order.</returns>
-    private static IReadOnlyList<ReportViewKind> OfferedViews(ReportSourceSchema schema) =>
-        [.. Enum.GetValues<ReportViewKind>().Where(kind => kind switch
-        {
-            ReportViewKind.Line => schema.TimeDimension is not null,
-            ReportViewKind.Rows => schema.HasRows,
-            _ => true,
-        })];
-
     /// <summary>Gives a drop-down's options in Kentico's "value;text" lines.</summary>
     /// <param name="fields">The fields offered.</param>
     /// <returns>The options text.</returns>
@@ -230,7 +219,7 @@ internal sealed class TilePropertiesPage(
     private async Task ConfigureViewFields(IReadOnlyDictionary<string, IFormComponent> fields, ReportComponentRegistration component, object? settings)
     {
         var schema = component.Schema!;
-        var views = OfferedViews(schema);
+        var views = ReportViews.Offered(schema);
         var measures = schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
         var groupings = schema.Fields.Where(field => field.Kind != ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
         var time = schema.TimeDimension;

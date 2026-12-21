@@ -58,6 +58,17 @@ internal static class ReportViews
     /// <returns>The JSON.</returns>
     public static string Write(TileView view) => JsonSerializer.Serialize(view, Json);
 
+    /// <summary>Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Rows when it has detail rows.</summary>
+    /// <param name="schema">The data source's description.</param>
+    /// <returns>The views in the order they are declared.</returns>
+    public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
+        [.. Enum.GetValues<ReportViewKind>().Where(kind => kind switch
+        {
+            ReportViewKind.Line => schema.TimeDimension is not null,
+            ReportViewKind.Rows => schema.HasRows,
+            _ => true,
+        })];
+
     /// <summary>Checks a view against the description of its source.</summary>
     /// <param name="view">The view.</param>
     /// <param name="schema">The source's description.</param>

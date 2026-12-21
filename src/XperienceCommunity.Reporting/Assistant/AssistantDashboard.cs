@@ -1,0 +1,97 @@
+using System.ComponentModel;
+using System.Text.Json;
+
+namespace XperienceCommunity.Reporting.Assistant;
+
+/// <summary>A dashboard as an assistant reads and saves it.</summary>
+/// <param name="CodeName">The code name.</param>
+/// <param name="DisplayName">The name shown to admin users.</param>
+/// <param name="DefaultRangeDays">The date range, in days, the dashboard opens with.</param>
+/// <param name="Tiles">The tiles.</param>
+internal sealed record AssistantDashboard(string CodeName, string DisplayName, int DefaultRangeDays, IReadOnlyList<AssistantTile> Tiles);
+
+/// <summary>One tile as an assistant reads and saves it.</summary>
+internal sealed record AssistantTile
+{
+    /// <summary>Gets the identifier of the data source or widget.</summary>
+    [Description("Required. Identifier of the data source or widget, exactly as list_components gives it.")]
+    public string? Component { get; init; }
+
+    /// <summary>Gets the title.</summary>
+    [Description("Required. The title shown on the tile.")]
+    public string? Title { get; init; }
+
+    /// <summary>Gets the text shown under the title.</summary>
+    [Description("Plain text shown under the title, at most 200 characters, such as what the numbers count. Leave out for none.")]
+    public string? Description { get; init; }
+
+    /// <summary>Gets the column of the left edge.</summary>
+    [Description("Column of the left edge, 0 to 11. Give both x and y, or neither to have the tile placed at the first free spot.")]
+    public int? X { get; init; }
+
+    /// <summary>Gets the row of the top edge.</summary>
+    [Description("Row of the top edge, from 0. Give both x and y, or neither.")]
+    public int? Y { get; init; }
+
+    /// <summary>Gets the width in columns.</summary>
+    [Description("Width in columns of the 12-column grid. Left out: the component's default width.")]
+    public int? Width { get; init; }
+
+    /// <summary>Gets the height in rows.</summary>
+    [Description("Height in rows, at most 24. Left out: the component's default height.")]
+    public int? Height { get; init; }
+
+    /// <summary>Gets how a data source tile shows its data.</summary>
+    [Description("How a data source tile shows its data; a data source tile without it only says \"Configure this tile\". Leave out for a widget.")]
+    public AssistantView? View { get; init; }
+
+    /// <summary>Gets the settings as a JSON object.</summary>
+    [Description("Settings as a JSON object keyed by the names get_component_settings gives. Settings left out keep their defaults. Leave out when the component has none.")]
+    public JsonElement? Settings { get; init; }
+}
+
+/// <summary>A data source tile's view as an assistant reads and saves it.</summary>
+internal sealed record AssistantView
+{
+    /// <summary>Gets the name of the view.</summary>
+    [Description("Required. One of the views list_components gives for the data source. number: 1 measure as a big number. "
+        + "line: 1 to 6 measures over time, or 1 measure with splitBy. bar, donut: 1 measure by 1 groupBy field. "
+        + "table: 1 to 6 measures by 0 to 2 groupBy fields. rows: detail rows, without measures or groupBy.")]
+    public string? Kind { get; init; }
+
+    /// <summary>Gets the identifiers of the measures.</summary>
+    [Description("Measure identifiers from list_components.")]
+    public IReadOnlyList<string>? Measures { get; init; }
+
+    /// <summary>Gets the identifiers of the fields grouped by.</summary>
+    [Description("Field identifiers from list_components to group by, for bar, donut and table.")]
+    public IReadOnlyList<string>? GroupBy { get; init; }
+
+    /// <summary>Gets the dimension a line view is split by.</summary>
+    [Description("For line with exactly 1 measure: a field other than the time field. Draws one line for each of its 5 largest values and one for the rest.")]
+    public string? SplitBy { get; init; }
+
+    /// <summary>Gets the name of the time buckets.</summary>
+    [Description("Time buckets when the view shows the time field: day (default), week or month.")]
+    public string? Grain { get; init; }
+
+    /// <summary>Gets the most groups or rows shown.</summary>
+    [Description("Most groups or rows shown. bar and donut: 5 to 50, default 10. table: 1 to 500, default 10. rows: 1 to 500, default 50.")]
+    public int? TopN { get; init; }
+
+    /// <summary>Gets whether the remaining groups are added up.</summary>
+    [Description("For bar and donut: whether to add up the remaining groups as \"Other\", which counts as one of the 50 groups.")]
+    public bool? Other { get; init; }
+
+    /// <summary>Gets the identifier of the column sorted by.</summary>
+    [Description("For table: one of its groupBy fields or measures, default the first measure. For rows: a column of the detail rows; an unknown one is ignored.")]
+    public string? SortBy { get; init; }
+
+    /// <summary>Gets whether the largest comes first.</summary>
+    [Description("For table and rows: whether the largest comes first. Default true.")]
+    public bool? SortDescending { get; init; }
+
+    /// <summary>Gets whether the previous period is also shown.</summary>
+    [Description("For number: whether to also show the change from the previous period. Default false.")]
+    public bool? Compare { get; init; }
+}

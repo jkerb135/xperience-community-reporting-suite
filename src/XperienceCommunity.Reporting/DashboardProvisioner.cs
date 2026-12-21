@@ -45,62 +45,109 @@ public sealed class DashboardProvisioner
     public async Task<DashboardProvisionResult> Ensure(DashboardDefinition definition, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (string.IsNullOrEmpty(definition.CodeName) || definition.CodeName.Length > DashboardInfo.NameMaxLength
-            || !ValidationHelper.IsCodeName(definition.CodeName, false))
+        if (FindCodeNameProblem(definition.CodeName) is { } codeNameProblem)
         {
-            throw new ArgumentException(
-                $"The dashboard code name '{definition.CodeName}' is not a valid code name of at most {DashboardInfo.NameMaxLength} characters.", nameof(definition));
+            throw new ArgumentException(codeNameProblem, nameof(definition));
         }
 
         if (await store.FindDashboard(definition.CodeName, cancellationToken) is { } existing)
         {
-            return new DashboardProvisionResult(existing, false);
+            return new DashboardProvisionResult(existing.Id, false);
         }
 
-        if (FindProblem(definition) is { } problem)
-        {
-            throw new ArgumentException($"Dashboard '{definition.CodeName}': {problem}", nameof(definition));
-        }
-
+        ThrowOnProblem(definition);
         var id = await store.AddDashboard(definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
             [.. definition.Tiles.Select(ToStored)], cancellationToken);
         return new DashboardProvisionResult(id, true);
     }
 
-    /// <summary>Checks everything but the code name by the rules of the dashboard's own forms and canvas.</summary>
+    /// <summary>
+    /// Creates the dashboard, or replaces the display name, default range and all tiles of the one that has its code name, in one
+    /// transaction. Whatever a user changed on that dashboard is lost.
+    /// </summary>
     /// <param name="definition">The dashboard.</param>
-    /// <returns>A description of the first problem; null when the dashboard can be stored.</returns>
-    private string? FindProblem(DashboardDefinition definition)
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>The dashboard's ID and whether it was created rather than replaced.</returns>
+    /// <exception cref="ArgumentException">When the definition can't be stored, by the rules of <see cref="Ensure"/>. Nothing is written.</exception>
+    internal async Task<DashboardProvisionResult> Replace(DashboardDefinition definition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (FindCodeNameProblem(definition.CodeName) is { } codeNameProblem)
+        {
+            throw new ArgumentException(codeNameProblem, nameof(definition));
+        }
+
+        ThrowOnProblem(definition);
+        if (await store.FindDashboard(definition.CodeName, cancellationToken) is not { } existing)
+        {
+            return await Ensure(definition, cancellationToken);
+        }
+
+        await store.ReplaceDashboard(existing.Id, definition.DisplayName.Trim(), definition.DefaultRangeDays, [.. definition.Tiles.Select(ToStored)], cancellationToken);
+        return new DashboardProvisionResult(existing.Id, false);
+    }
+
+    /// <summary>Checks a dashboard's code name.</summary>
+    /// <param name="codeName">The code name.</param>
+    /// <returns>A description of the problem; null when the code name is valid.</returns>
+    internal static string? FindCodeNameProblem(string? codeName) =>
+        string.IsNullOrEmpty(codeName) || codeName.Length > DashboardInfo.NameMaxLength || !ValidationHelper.IsCodeName(codeName, false)
+            ? $"The dashboard code name '{codeName}' is not a valid code name of at most {DashboardInfo.NameMaxLength} characters."
+            : null;
+
+    /// <summary>Refuses a definition that can't be stored.</summary>
+    /// <param name="definition">The dashboard.</param>
+    /// <exception cref="ArgumentException">When the definition has a problem; the message describes the first.</exception>
+    private void ThrowOnProblem(DashboardDefinition definition)
+    {
+        if (FindProblems(definition, index => $"'{definition.Tiles[index].Title}'").FirstOrDefault() is { } problem)
+        {
+            throw new ArgumentException($"Dashboard '{definition.CodeName}': {problem}", nameof(definition));
+        }
+    }
+
+    /// <summary>
+    /// Checks everything but the code name by the rules of the dashboard's own forms and canvas, one problem at a time as the result is read.
+    /// </summary>
+    /// <param name="definition">The dashboard.</param>
+    /// <param name="nameTile">Gives the name of a tile in a description, by its position in the definition.</param>
+    /// <returns>A description of each problem; none when the dashboard can be stored.</returns>
+    internal IEnumerable<string> FindProblems(DashboardDefinition definition, Func<int, string> nameTile)
     {
         if (string.IsNullOrWhiteSpace(definition.DisplayName) || definition.DisplayName.Trim().Length > DashboardInfo.DisplayNameMaxLength)
         {
-            return $"The display name must have 1 to {DashboardInfo.DisplayNameMaxLength} characters.";
+            yield return $"The display name must have 1 to {DashboardInfo.DisplayNameMaxLength} characters.";
         }
 
         // The choices of the dashboard's settings form.
         if (definition.DefaultRangeDays is not (7 or 30 or 90))
         {
-            return "The default range must be 7, 30 or 90 days.";
+            yield return "The default range must be 7, 30 or 90 days.";
         }
 
         if (definition.Tiles is null || definition.Tiles.Any(tile => tile is null))
         {
-            return "The list of tiles is null or holds a null.";
+            yield return "The list of tiles is null or holds a null.";
+            yield break;
         }
 
-        foreach (var tile in definition.Tiles)
+        foreach (var (index, tile) in definition.Tiles.Index())
         {
             if (FindProblem(tile) is { } problem)
             {
-                return $"Tile '{tile.Title}': {problem}";
+                yield return $"Tile {nameTile(index)}: {problem}";
             }
         }
 
         // The tiles have no IDs yet; their position in the definition stands in for them.
-        return layoutRules.FindProblem(
+        var layoutProblems = layoutRules.FindProblems(
             [.. definition.Tiles.Select((tile, index) => new TilePlacement(index, tile.X, tile.Y, tile.Width, tile.Height))],
             definition.Tiles.Index().ToDictionary(tile => tile.Index, tile => tile.Item.ComponentIdentifier),
-            index => $"'{definition.Tiles[index].Title}'");
+            nameTile);
+        foreach (var problem in layoutProblems)
+        {
+            yield return problem;
+        }
     }
 
     /// <summary>Checks a tile's title, description, component, view and properties, not its place.</summary>

@@ -1,0 +1,391 @@
+using System.Text.Json;
+
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Views;
+
+namespace XperienceCommunity.Reporting.Assistant;
+
+/// <summary>
+/// What an AI assistant can do with dashboards: list data sources and widgets, and read, save and check dashboards. Checks no user's
+/// permissions, which is the caller's job, and never returns report data.
+/// </summary>
+/// <param name="registry">The registered data sources and widgets.</param>
+/// <param name="store">Reads dashboards and tiles.</param>
+/// <param name="provisioner">Checks and writes dashboards.</param>
+/// <param name="loader">Loads tiles to check them.</param>
+/// <param name="rules">Checks settings against the validation rules on their class.</param>
+/// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+/// <param name="options">The longest range.</param>
+/// <param name="timeProvider">Gives today's date in the server's time zone.</param>
+/// <param name="services">Creates the options providers of settings.</param>
+internal sealed class ReportingAssistantFunctions(
+    ReportRegistry registry,
+    ITileStore store,
+    DashboardProvisioner provisioner,
+    TileLoader loader,
+    TileSettingsRules rules,
+    CustomerDataPlatformDetector customerDataPlatform,
+    IOptions<ReportingOptions> options,
+    TimeProvider timeProvider,
+    IServiceProvider services)
+{
+    /// <summary>The width given to a tile whose component, and so its default size, is unknown, to find its other problems.</summary>
+    private const int UnknownWidth = 4;
+
+    /// <summary>The height given to a tile whose component is unknown.</summary>
+    private const int UnknownHeight = 3;
+
+    /// <summary>Describes and reads settings.</summary>
+    private readonly AssistantSettings settings = new(services, rules);
+
+    /// <summary>Gets the most days <see cref="Check"/> loads.</summary>
+    public int MaxRangeDays => options.Value.MaxRangeDays;
+
+    /// <summary>Lists the registered data sources and widgets, including those that don't work with this site's contact model.</summary>
+    /// <returns>The components by identifier.</returns>
+    public IReadOnlyList<AssistantComponent> ListComponents()
+    {
+        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        return [.. registry.Components.OrderBy(component => component.Identifier, StringComparer.OrdinalIgnoreCase).Select(component => new AssistantComponent(
+            component.Identifier,
+            component.Kind == ReportComponentKind.DataSource ? "dataSource" : "widget",
+            component.DisplayNameFor(withCustomerDataPlatform),
+            component.Description,
+            component.Schema is { } schema ? [.. ReportViews.Offered(schema).Select(Name)] : null,
+            component.Schema?.Fields.Where(field => field.Kind == ReportFieldKind.Measure)
+                .Select(field => new AssistantMeasure(field.Identifier, field.DisplayName, $"{Name(field.Format!.Kind)} {field.Format.CurrencyCode}".TrimEnd(), field.Additive))
+                .ToList(),
+            component.Schema?.Fields.Where(field => field.Kind != ReportFieldKind.Measure)
+                .Select(field => new AssistantField(field.Identifier, field.DisplayName, field.Kind == ReportFieldKind.Time ? "time" : Name(field.DimensionType)))
+                .ToList(),
+            component.SettingsType is not null,
+            [.. component.Filters.Select(filter => new AssistantFilter(filter.Identifier, filter.DisplayName))],
+            component.DefaultWidth,
+            component.DefaultHeight,
+            component.MinWidth,
+            component.MinHeight,
+            component.Availability switch
+            {
+                ReportAvailability.WithCustomerDataPlatform => "only with Customer Data Platform",
+                ReportAvailability.WithoutCustomerDataPlatform => "only without Customer Data Platform",
+                _ => "with and without Customer Data Platform",
+            },
+            component.IsAvailable(withCustomerDataPlatform)))];
+    }
+
+    /// <summary>Describes the settings of a data source or widget. May read the database, to list choices.</summary>
+    /// <param name="identifier">The data source's or widget's identifier.</param>
+    /// <param name="cancellationToken">Cancels listing choices.</param>
+    /// <returns>The settings, empty when it has none; null when nothing is registered under the identifier.</returns>
+    public async Task<IReadOnlyList<AssistantSetting>?> GetSettings(string identifier, CancellationToken cancellationToken) =>
+        registry.FindComponent(identifier) is not { } component ? null
+        : component.SettingsType is null ? []
+        : await settings.Describe(component.SettingsType, cancellationToken);
+
+    /// <summary>Lists the dashboards.</summary>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The dashboards by display name.</returns>
+    public async Task<IReadOnlyList<AssistantDashboardSummary>> ListDashboards(CancellationToken cancellationToken) =>
+        [.. (await store.ListDashboards(cancellationToken))
+            .Select(item => new AssistantDashboardSummary(item.Dashboard.CodeName, item.Dashboard.DisplayName, item.TileCount))];
+
+    /// <summary>Reads a dashboard in the shape <see cref="Save"/> takes.</summary>
+    /// <param name="codeName">The dashboard's code name.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The dashboard, or null when none has the code name.</returns>
+    public async Task<AssistantDashboard?> GetDashboard(string codeName, CancellationToken cancellationToken) =>
+        await store.FindDashboard(codeName, cancellationToken) is { } dashboard
+            ? new AssistantDashboard(dashboard.CodeName, dashboard.DisplayName, dashboard.DefaultRangeDays,
+                [.. (await store.List(dashboard.Id, cancellationToken)).Select(ToAssistant)])
+            : null;
+
+    /// <summary>
+    /// Creates a dashboard, or replaces an existing one when asked, in one transaction. Tiles without a position go to the first free spots.
+    /// Nothing is written when anything is wrong.
+    /// </summary>
+    /// <param name="dashboard">The dashboard.</param>
+    /// <param name="replace">Whether to replace the dashboard that already has the code name; without it, that is a problem.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <returns>What was done, or every problem found.</returns>
+    public async Task<AssistantSaveResult> Save(AssistantDashboard dashboard, bool replace, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dashboard);
+        IReadOnlyList<AssistantTile> tiles = [.. (dashboard.Tiles ?? []).Select(tile => tile ?? new AssistantTile())];
+        string NameTile(int index) => $"{index + 1} '{tiles[index].Title}'";
+
+        var problems = new List<string>();
+        if (dashboard.Tiles is null)
+        {
+            // Read as no tiles, a missing list would delete every tile of a replaced dashboard.
+            problems.Add("The list of tiles is missing. Send an empty list for a dashboard without tiles.");
+        }
+
+        if (DashboardProvisioner.FindCodeNameProblem(dashboard.CodeName) is { } codeNameProblem)
+        {
+            problems.Add(codeNameProblem);
+        }
+        else if (!replace && await store.FindDashboard(dashboard.CodeName, cancellationToken) is not null)
+        {
+            problems.Add(AlreadyExists(dashboard.CodeName));
+        }
+
+        var places = Place(tiles);
+        var definitions = new List<TileDefinition>();
+        foreach (var (index, tile) in tiles.Index())
+        {
+            var (tileDefinition, tileProblems) = await ToDefinition(tile, places[index], cancellationToken);
+            definitions.Add(tileDefinition);
+            problems.AddRange(tileProblems.Select(problem => $"Tile {NameTile(index)}: {problem}"));
+        }
+
+        var definition = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, definitions) { DefaultRangeDays = dashboard.DefaultRangeDays };
+        problems.AddRange(provisioner.FindProblems(definition, NameTile));
+        if (definitions.Any(tile => registry.FindComponent(tile.ComponentIdentifier) is null))
+        {
+            problems.Add($"The registered data sources and widgets are: {string.Join(", ", registry.Components.Select(component => component.Identifier))}.");
+        }
+
+        if (problems.Count > 0)
+        {
+            return new AssistantSaveResult("refused", dashboard.CodeName, problems);
+        }
+
+        var result = replace
+            ? await provisioner.Replace(definition, cancellationToken)
+            : await provisioner.Ensure(definition, cancellationToken);
+        return result.Created ? new AssistantSaveResult("created", dashboard.CodeName, null)
+            : replace ? new AssistantSaveResult("replaced", dashboard.CodeName, null)
+
+            // Someone else created it since the check above.
+            : new AssistantSaveResult("refused", dashboard.CodeName, [AlreadyExists(dashboard.CodeName)]);
+    }
+
+    /// <summary>Loads every tile of a dashboard, one after the other, with no filter selected, and tells how each went without giving any of its data.</summary>
+    /// <param name="codeName">The dashboard's code name.</param>
+    /// <param name="days">The days loaded, ending today; null for the dashboard's default range.</param>
+    /// <param name="cancellationToken">Cancels the loads.</param>
+    /// <returns>The tiles' states, or null when no dashboard has the code name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="days"/> is below 1 or above <see cref="MaxRangeDays"/>.</exception>
+    public async Task<AssistantCheckResult?> Check(string codeName, int? days, CancellationToken cancellationToken)
+    {
+        if (days < 1 || days > MaxRangeDays)
+        {
+            throw new ArgumentOutOfRangeException(nameof(days));
+        }
+
+        if (await store.FindDashboard(codeName, cancellationToken) is not { } dashboard)
+        {
+            return null;
+        }
+
+        var to = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        var from = to.AddDays(1 - (days ?? dashboard.DefaultRangeDays));
+        var states = new List<AssistantTileState>();
+        foreach (var tile in await store.List(dashboard.Id, cancellationToken))
+        {
+            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, from, to, new Dictionary<string, string?>(),
+                _ => Task.FromResult(true), canUpdate: true, cancellationToken);
+            var (shape, count) = Measure(outcome.Result);
+
+            // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.
+            states.Add(new AssistantTileState(tile.Title, tile.ComponentIdentifier, Name(outcome.State),
+                outcome.Result is EmptyReportResult ? ReportViews.NoDataMessage : outcome.Message, shape, count));
+        }
+
+        return new AssistantCheckResult(from, to, states);
+    }
+
+    /// <summary>Gives the shape of a result and the number of its points or rows.</summary>
+    /// <param name="result">The result, or null when nothing loaded.</param>
+    /// <returns>The shape and count; nulls when nothing loaded.</returns>
+    private static (string? Shape, int? Count) Measure(ReportResult? result) => result switch
+    {
+        KpiResult => ("number", 1),
+        SeriesResult series => ("series", series.Series.Sum(line => line.Points.Count)),
+        BreakdownResult breakdown => ("breakdown", breakdown.Rows.Count),
+        TableResult table => ("table", table.Rows.Count),
+        EmptyReportResult => ("empty", 0),
+        _ => (null, null),
+    };
+
+    /// <summary>Describes the refusal to overwrite a dashboard.</summary>
+    /// <param name="codeName">The code name.</param>
+    /// <returns>The problem.</returns>
+    private static string AlreadyExists(string codeName) => $"A dashboard with the code name '{codeName}' already exists, and replacing it wasn't asked for.";
+
+    /// <summary>
+    /// Decides where each tile goes: tiles with a position stay there, then the others take the first free spots in order. A tile whose size
+    /// the grid can't hold goes below the rest; the layout check refuses it.
+    /// </summary>
+    /// <param name="tiles">The tiles.</param>
+    /// <returns>A place for each tile, in the same order.</returns>
+    private TilePlacement[] Place(IReadOnlyList<AssistantTile> tiles)
+    {
+        static bool Fits(TilePlacement place) => place.Width is >= 1 and <= TileLayoutRules.Columns && place.Height is >= 1 and <= TileLayoutRules.MaxHeight;
+        bool IsPositioned(TilePlacement place) => tiles[place.TileId].X is not null || tiles[place.TileId].Y is not null;
+
+        var places = tiles.Select((tile, index) =>
+        {
+            var component = registry.FindComponent(tile.Component ?? string.Empty);
+            return new TilePlacement(index, tile.X ?? 0, tile.Y ?? 0, tile.Width ?? component?.DefaultWidth ?? UnknownWidth, tile.Height ?? component?.DefaultHeight ?? UnknownHeight);
+        }).ToArray();
+        var taken = places.Where(place => IsPositioned(place) && Fits(place)).ToList();
+        foreach (var place in places.Where(place => !IsPositioned(place)).ToList())
+        {
+            if (Fits(place))
+            {
+                var (x, y) = TileLayoutRules.Place(taken, place.Width, place.Height);
+                places[place.TileId] = place with { X = x, Y = y };
+                taken.Add(places[place.TileId]);
+            }
+            else
+            {
+                places[place.TileId] = place with { Y = places.Length * TileLayoutRules.MaxHeight };
+            }
+        }
+
+        return places;
+    }
+
+    /// <summary>Turns a tile into its definition, leaving out a view or settings that can't be read.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="place">Where it goes.</param>
+    /// <param name="cancellationToken">Cancels checking the settings.</param>
+    /// <returns>The definition, and the problems the check of a definition can't find, with the valid choices of a view it refuses.</returns>
+    private async Task<(TileDefinition Definition, IReadOnlyList<string> Problems)> ToDefinition(AssistantTile tile, TilePlacement place, CancellationToken cancellationToken)
+    {
+        var problems = new List<string>();
+        if (tile.X is null != tile.Y is null)
+        {
+            problems.Add("Give both x and y, or neither.");
+        }
+
+        var component = registry.FindComponent(tile.Component ?? string.Empty);
+        TileView? view = null;
+        if (tile.View is { } given)
+        {
+            view = ReadView(given, problems);
+            if (component?.Schema is { } schema && (view is null || ReportViews.FindProblem(view, schema) is not null))
+            {
+                string List(bool measures) => string.Join(", ", schema.Fields.Where(field => (field.Kind == ReportFieldKind.Measure) == measures).Select(field => field.Identifier));
+                problems.Add($"'{component.Identifier}' offers the views: {string.Join(", ", ReportViews.Offered(schema).Select(Name))}; "
+                    + $"measures: {List(measures: true)}; fields: {List(measures: false)}.");
+            }
+        }
+
+        object? properties = null;
+        if (tile.Settings is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } json && component is not null)
+        {
+            if (component.SettingsType is null)
+            {
+                problems.Add($"'{component.Identifier}' takes no settings.");
+            }
+            else
+            {
+                (properties, var settingsProblems) = await settings.Read(json, component.SettingsType, cancellationToken);
+                problems.AddRange(settingsProblems);
+            }
+        }
+
+        return (new TileDefinition(tile.Component ?? string.Empty, tile.Title ?? string.Empty, place.X, place.Y, place.Width, place.Height)
+        {
+            Description = tile.Description,
+            View = view is null ? null : new ReportView(view),
+            Properties = properties,
+        }, problems);
+    }
+
+    /// <summary>Reads a view an assistant gives; whether it fits its data source isn't checked.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="problems">Receives an unknown view or time bucket.</param>
+    /// <returns>The view, or null when it had a problem.</returns>
+    private static TileView? ReadView(AssistantView view, List<string> problems)
+    {
+        var kind = Parse<ReportViewKind>(view.Kind);
+        var grain = view.Grain is null ? ReportGrain.Day : Parse<ReportGrain>(view.Grain);
+        if (kind is null)
+        {
+            problems.Add($"There is no view '{view.Kind}'.");
+        }
+
+        if (grain is null)
+        {
+            problems.Add($"There is no grain '{view.Grain}'. The grains are: {string.Join(", ", Enum.GetValues<ReportGrain>().Select(Name))}.");
+        }
+
+        return kind is null || grain is null ? null : new TileView
+        {
+            Kind = kind,
+            Measures = [.. view.Measures ?? []],
+            GroupBy = [.. view.GroupBy ?? []],
+            SplitBy = view.SplitBy,
+            Grain = grain.Value,
+            TopN = view.TopN ?? (kind == ReportViewKind.Rows ? 50 : 10),
+            Other = view.Other ?? false,
+            SortBy = view.SortBy,
+            SortDescending = view.SortDescending ?? true,
+            Compare = view.Compare ?? false,
+        };
+    }
+
+    /// <summary>Gives a stored tile as an assistant reads it. A view or settings that can't be read are left out.</summary>
+    /// <param name="tile">The stored tile.</param>
+    /// <returns>The tile.</returns>
+    private AssistantTile ToAssistant(StoredTile tile)
+    {
+        // Read through the settings class, so settings it no longer has are gone, as they are when the tile loads.
+        JsonElement? json = null;
+        if (registry.FindComponent(tile.ComponentIdentifier)?.SettingsType is { } settingsType
+            && TileSettingsJson.TryRead(tile.Properties, settingsType, out var properties) && properties is not null)
+        {
+            json = TileSettingsJson.ToElement(properties, settingsType);
+        }
+
+        return new AssistantTile
+        {
+            Component = tile.ComponentIdentifier,
+            Title = tile.Title,
+            Description = tile.Description,
+            X = tile.Placement.X,
+            Y = tile.Placement.Y,
+            Width = tile.Placement.Width,
+            Height = tile.Placement.Height,
+            View = ReportViews.TryRead(tile.View, out var view) && view!.Kind is { } kind
+                ? new AssistantView
+                {
+                    Kind = Name(kind),
+                    Measures = view.Measures ?? [],
+                    GroupBy = view.GroupBy ?? [],
+                    SplitBy = view.SplitBy,
+                    Grain = Name(view.Grain),
+                    TopN = view.TopN,
+                    Other = view.Other,
+                    SortBy = view.SortBy,
+                    SortDescending = view.SortDescending,
+                    Compare = view.Compare,
+                }
+                : null,
+            Settings = json,
+        };
+    }
+
+    /// <summary>Gives the name an assistant knows an enum value by.</summary>
+    /// <typeparam name="T">The enum.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <returns>Its name in camel case.</returns>
+    private static string Name<T>(T value)
+        where T : struct, Enum => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
+
+    /// <summary>Finds an enum value by its name, ignoring case; a number is no name.</summary>
+    /// <typeparam name="T">The enum.</typeparam>
+    /// <param name="name">The name.</param>
+    /// <returns>The value, or null when there is none.</returns>
+    private static T? Parse<T>(string? name)
+        where T : struct, Enum =>
+        Enum.GetValues<T>().Where(value => string.Equals(value.ToString(), name, StringComparison.OrdinalIgnoreCase)).Cast<T?>().FirstOrDefault();
+}
