@@ -74,5 +74,6 @@ public static class TestsEveryViewDashboard
         ])
         {
             DefaultRangeDays = 90,
+            Workspace = "Tests.Team",
         };
 }

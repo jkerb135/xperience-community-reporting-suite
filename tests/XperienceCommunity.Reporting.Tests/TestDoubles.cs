@@ -2,6 +2,7 @@
 using CMS.DataEngine;
 using CMS.Core;
 
+using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
 using Microsoft.AspNetCore.Http;
@@ -21,54 +22,51 @@ internal sealed class FakeTiles : ITileStore
 {
     private readonly Dictionary<int, StoredTile> tiles = [];
 
-    /// <summary>Gets the dashboards created, in order; a dashboard's ID is its position, from 1.</summary>
-    public List<(string CodeName, string DisplayName, int DefaultRangeDays)> Dashboards { get; } = [];
+    /// <summary>Gets the stored dashboards; one the test adds needs an ID of its own.</summary>
+    public List<StoredDashboard> Dashboards { get; } = [];
+
+    /// <summary>Gets the site's workspaces.</summary>
+    public List<StoredWorkspace> Workspaces { get; } = [new(5, "Tests.Team", "Team"), new(6, "Tests.Other", "Other team")];
 
     /// <summary>Gets how many tiles are stored on all dashboards.</summary>
     public int Count => tiles.Count;
 
     /// <inheritdoc />
-    public Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken)
-    {
-        var index = Dashboards.FindIndex(dashboard => string.Equals(dashboard.CodeName, codeName, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult(index < 0 ? null : ToStored(index));
-    }
+    public Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
+        Task.FromResult(Dashboards.Find(dashboard => string.Equals(dashboard.CodeName, codeName, StringComparison.OrdinalIgnoreCase)));
+
+    /// <inheritdoc />
+    public Task<StoredDashboard?> FindDashboard(int dashboardId, CancellationToken cancellationToken) =>
+        Task.FromResult(Dashboards.Find(dashboard => dashboard.Id == dashboardId));
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<StoredWorkspace>> ListWorkspaces(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StoredWorkspace>>(Workspaces);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>>(
-            [.. Dashboards.Select((_, index) => (ToStored(index), tiles.Values.Count(tile => tile.DashboardId == index + 1)))]);
+            [.. Dashboards.Select(dashboard => (dashboard, tiles.Values.Count(tile => tile.DashboardId == dashboard.Id)))]);
 
     /// <inheritdoc />
-    public async Task ReplaceDashboard(int dashboardId, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
-        CancellationToken cancellationToken)
+    public async Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
-        Dashboards[dashboardId - 1] = (Dashboards[dashboardId - 1].CodeName, displayName, defaultRangeDays);
-        foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
+        var index = Dashboards.FindIndex(stored => stored.Id == dashboard.Id);
+        Dashboards[index] = dashboard with { CodeName = Dashboards[index].CodeName };
+        foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboard.Id).ToList())
         {
             tiles.Remove(tileId);
         }
 
         foreach (var tile in newTiles)
         {
-            await Add(tile with { DashboardId = dashboardId }, cancellationToken);
+            await Add(tile with { DashboardId = dashboard.Id }, cancellationToken);
         }
     }
 
-    /// <summary>Gives a created dashboard as the store reads it.</summary>
-    /// <param name="index">Its position in <see cref="Dashboards"/>.</param>
-    /// <returns>The dashboard.</returns>
-    private StoredDashboard ToStored(int index)
-    {
-        var (codeName, displayName, defaultRangeDays) = Dashboards[index];
-        return new StoredDashboard(index + 1, codeName, displayName, defaultRangeDays);
-    }
-
     /// <inheritdoc />
-    public async Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
-        CancellationToken cancellationToken)
+    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
-        Dashboards.Add((codeName, displayName, defaultRangeDays));
+        Dashboards.Add(dashboard with { Id = Dashboards.Count + 1 });
         foreach (var tile in newTiles)
         {
             await Add(tile with { DashboardId = Dashboards.Count }, cancellationToken);
@@ -146,6 +144,20 @@ internal static class KenticoForms
 
     /// <summary>Gets Kentico's form item provider.</summary>
     public static IFormItemCollectionProvider Provider => Instance.Value;
+}
+
+/// <summary>The signed-in user's access: every permission of the Dashboards application, and the workspaces the test gives.</summary>
+internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator
+{
+    /// <summary>Gets the applications and workspace IDs the user has the View permission for.</summary>
+    public HashSet<(Type Application, int WorkspaceId)> Viewable { get; } = [];
+
+    /// <inheritdoc />
+    public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(true));
+
+    /// <inheritdoc />
+    public Task<WorkspacePermissionEvaluationResult> Evaluate(string permission, Type applicationType, int workspaceId) =>
+        Task.FromResult(new WorkspacePermissionEvaluationResult(permission == "View" && Viewable.Contains((applicationType, workspaceId))));
 }
 
 /// <summary>Users with the access the test gives them.</summary>
@@ -241,6 +253,8 @@ internal sealed class LoaderHarness : IDisposable
         var services = new ServiceCollection().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
         services.AddSingleton<IDashboardAudience>(Audience);
+        services.AddSingleton<IUIPermissionEvaluator>(Permissions);
+        services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton(Probe);
@@ -270,6 +284,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the administration's users.</summary>
     public FakeAudience Audience { get; } = new();
+
+    /// <summary>Gets the signed-in user's access.</summary>
+    public FakePermissions Permissions { get; } = new();
 
     /// <summary>Gets the stored tiles.</summary>
     public FakeTiles Tiles { get; } = new();

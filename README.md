@@ -12,7 +12,7 @@
 
 Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application.
 
-- **Dashboards**: shared dashboards of tiles on a 12-column grid, arranged by drag and drop or with the keyboard.
+- **Dashboards**: dashboards of tiles, shared or kept to one workspace, on a 12-column grid, arranged by drag and drop or with the keyboard.
 - **Views**: a number with a comparison to the previous period, lines by day, week or month, bars, donuts, tables and detail rows.
 - **Data sources**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
 - **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.

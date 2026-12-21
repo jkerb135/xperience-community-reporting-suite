@@ -78,6 +78,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
     [Description("""
         Reads one dashboard with all its tiles, in exactly the shape save_dashboard takes. Call it right before changing a dashboard, every time: people also edit dashboards in the admin.
         To change it, edit the result and pass all of it, including the tiles you didn't touch, to save_dashboard with replace set to true. Tiles you leave out are deleted.
+        "workspace" is the code name of the workspace whose people can open the dashboard; without it, everyone who can open Dashboards can.
         A data source tile without a "view" isn't configured yet. It returns no report data.
         """)]
     public async Task<AssistantDashboard> GetDashboard(
@@ -94,13 +95,14 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
     /// <param name="tiles">All tiles.</param>
     /// <param name="defaultRangeDays">The date range, in days, the dashboard opens with.</param>
     /// <param name="replace">Whether an existing dashboard is replaced.</param>
+    /// <param name="workspace">The code name of the workspace the dashboard belongs to.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>What was done, or every problem.</returns>
     [McpServerTool(Name = "save_dashboard", ReadOnly = false, Destructive = true, OpenWorld = false)]
     [Description("""
         Creates a report dashboard on the developer's local site, or replaces one. Call list_components, and get_component_settings where needed, first.
         "status" tells what happened. "created" or "replaced": saved. "refused": nothing was written; "problems" lists everything wrong, each naming its tile by number and title. Fix all of them and call this again.
-        An existing code name is refused unless replace is true. Replacing overwrites the display name, range and every tile, including changes made in the admin, so read the dashboard with get_dashboard first and send all its tiles back. Only replace a dashboard the developer asked you to change.
+        An existing code name is refused unless replace is true. Replacing overwrites the display name, range, every tile and, when given, the workspace, including changes made in the admin, so read the dashboard with get_dashboard first and send all its tiles back. Only replace a dashboard the developer asked you to change.
         A tile sent without "settings" is saved even when its component has required settings; check_dashboard then reports it as "needsConfiguration".
         Tiles are on a 12-column grid and can't overlap. Leave out x and y to have a tile placed at the first free spot, and width and height for the component's default size.
         Next: call check_dashboard to see whether every tile loads.
@@ -111,9 +113,10 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         [Description("All tiles of the dashboard.")] IReadOnlyList<AssistantTile> tiles,
         [Description("The date range, in days, the dashboard opens with: 7, 30 or 90.")] int defaultRangeDays = DashboardInfo.DefaultRangeDays,
         [Description("True to replace the dashboard that already has this code name.")] bool replace = false,
+        [Description("Code name of a workspace, to let only people who can view it in Content hub or Forms open the dashboard. Left out: a replaced dashboard keeps its workspace, and a new one is shared with everyone who can open Dashboards. An empty text makes a dashboard shared; do that only when the developer asks, because it opens the dashboard to more people.")] string? workspace = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await functions.Save(new AssistantDashboard(codeName, displayName, defaultRangeDays, tiles), replace, cancellationToken);
+        var result = await functions.Save(new AssistantDashboard(codeName, displayName, defaultRangeDays, workspace, tiles), replace, cancellationToken);
         Called(logger, "save_dashboard", codeName, result.Problems is null ? result.Status : $"{result.Status}, {result.Problems.Count} problems");
         return result;
     }

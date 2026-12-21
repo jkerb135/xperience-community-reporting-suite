@@ -59,6 +59,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `DisplayName` | | The name in the **Dashboards** application, at most 200 characters. |
 | `Tiles` | | The tiles, in any order. May be empty. |
 | `DefaultRangeDays` | 30 | The date range the dashboard opens with: 7, 30 or 90 days. |
+| `Workspace` | null | The code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
 
 `TileDefinition`:
 
@@ -110,6 +111,7 @@ When two application instances call `Ensure` for the same new dashboard at the s
 
 - a code name that isn't valid, or an empty or too long display name or title;
 - a default range other than 7, 30 or 90 days;
+- a workspace that doesn't exist on the site;
 - a data source or custom widget that isn't registered;
 - a view the data source can't show, such as an unknown measure, a Line without a time dimension or Rows without detail rows, and any view on a custom widget;
 - `Properties` of a type other than the component's own class;

@@ -18,12 +18,12 @@ Control who can read dashboards, who can build them, and who can see and export 
 
 | Permission | Lets the role |
 |---|---|
-| **View** | Open the Dashboards application and read every dashboard. Without it, the application isn't in the menu. |
+| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**). |
-| **Update** | Rename a dashboard and change its default range; edit its tiles: add, set properties, move, resize and remove. |
+| **Update** | Change a dashboard's name, default range and workspace; edit its tiles: add, set properties, move, resize and remove. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 
-Dashboards are shared by everyone in the application: there are no personal dashboards, and a role with **Update** can change any dashboard. **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
+There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
 
 Typical roles:
 
@@ -32,6 +32,23 @@ Typical roles:
 | Reads reports | View, Marketing data |
 | Builds dashboards | View, Create, Update, Delete, Marketing data |
 | Works with leads | The above, plus View personal data and Export personal data |
+
+## Keep a dashboard to one workspace
+
+A dashboard is **Shared** or belongs to a [workspace](https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/workspaces). Set it under **General** on the dashboard ([Dashboards](dashboards.md#change-a-dashboards-name-default-range-or-workspace)). All dashboards are shared until somebody puts them in a workspace.
+
+To open a dashboard of a workspace, a role needs both:
+
+- the **View** permission of the **Dashboards** application;
+- the **View** permission in that workspace for **Content hub** or for **Forms**. Either one is enough.
+
+Dashboards has no workspace permissions of its own, and Role management doesn't mention dashboards beside the permissions of Content hub and Forms. Keep in mind that granting **View** there also opens the workspace's dashboards. Administrators can open every dashboard.
+
+For anyone else the dashboard isn't in the list, and a link to it answers "This dashboard no longer exists", as if it had been deleted.
+
+A workspace hides the dashboard, not its data. Someone who can't open it can still build a tile on the same data source elsewhere. To protect the data, use the [data source permissions](#data-source-permissions).
+
+Xperience doesn't let you delete a workspace that has dashboards. Delete the dashboards first, or change their workspace.
 
 ## Personal data
 
@@ -74,7 +91,7 @@ A permission a developer adds for their own data source appears in **Role manage
 When people can open a dashboard but not see all of its tiles, everyone who can edit it sees a warning with their number, such as "3 users don't have permission to see all tiles on this dashboard." Select **View users** to list each user, the tiles they can't see, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
 
 - The **View users** button appears only for people who can open the **Users** application. Other editors see the number without names.
-- Administrators see every tile, and people without the application's **View** permission can't open the dashboard, so neither is counted.
+- Administrators see every tile, and people without the application's **View** permission can't open the dashboard, so neither is counted. People who can't view the dashboard's workspace aren't counted either.
 - The warning is updated when a tile is added, removed or saved. After changing a role, reload the dashboard.
 
 ## Audit of exports

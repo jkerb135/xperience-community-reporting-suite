@@ -24,7 +24,7 @@ public class DashboardProvisionerTests
         });
 
         Assert.True(result.Created);
-        Assert.Equal(("Tests.Sales", "Sales", 90), Assert.Single(harness.Tiles.Dashboards));
+        Assert.Equal(new StoredDashboard(result.DashboardId, "Tests.Sales", "Sales", 90), Assert.Single(harness.Tiles.Dashboards));
 
         var tiles = await harness.Tiles.List(result.DashboardId, CancellationToken.None);
         Assert.Equal(["Contacts by country", "Probe"], tiles.Select(tile => tile.Title));

@@ -30,6 +30,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// </summary>
 /// <param name="formItems">Builds form items from the model and from the settings class.</param>
 /// <param name="formData">Binds submitted values.</param>
+/// <param name="access">Tells whether the user can open the dashboard.</param>
 /// <param name="commands">Finds the tile and stores it after checking the user, the dashboard and the data source's or widget's permission.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on, for the data source's name.</param>
 /// <param name="permissions">Evaluates the Update permission and the data source's or widget's permission.</param>
@@ -43,6 +44,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 internal sealed class TilePropertiesPage(
     IFormItemCollectionProvider formItems,
     IFormDataBinder formData,
+    DashboardAccess access,
     DashboardCommands commands,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
@@ -89,7 +91,7 @@ internal sealed class TilePropertiesPage(
     /// <inheritdoc />
     protected override TilePropertiesModel Model => model ??= new TilePropertiesModel();
 
-    /// <summary>The tile must be on the dashboard of the URL, with a registered data source or widget.</summary>
+    /// <summary>The tile must be on the dashboard of the URL, which the user can open, with a registered data source or widget.</summary>
     /// <returns>Invalid otherwise.</returns>
     public override async Task<PageValidationResult> ValidatePage() =>
         await Load() is null
@@ -300,8 +302,8 @@ internal sealed class TilePropertiesPage(
     }
 
     /// <summary>
-    /// Reads the tile once per request: it must be on the dashboard of the URL, with a registered data source or widget that works with
-    /// the site's contact model and whose permission the user has.
+    /// Reads the tile once per request: it must be on the dashboard of the URL, which the user can open, with a registered data source or
+    /// widget that works with the site's contact model and whose permission the user has.
     /// </summary>
     /// <returns>The tile, its data source or widget and its stored settings; null when it can't be edited.</returns>
     private async Task<Editing?> Load()
@@ -312,6 +314,11 @@ internal sealed class TilePropertiesPage(
         }
 
         loaded = true;
+        if (await access.Find(DashboardId, CancellationToken.None) is null)
+        {
+            return null;
+        }
+
         var (tile, component, _) = await commands.FindEditable(DashboardId, await Has(SystemPermissions.UPDATE), TileId, Has, CancellationToken.None);
         if (tile is null || component is null)
         {

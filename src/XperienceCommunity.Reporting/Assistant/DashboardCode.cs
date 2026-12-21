@@ -60,9 +60,20 @@ internal sealed class DashboardCode
         }
 
         body.Append("        ])");
+        var members = new List<string>();
         if (dashboard.DefaultRangeDays != DashboardInfo.DefaultRangeDays)
         {
-            body.Append(CultureInfo.InvariantCulture, $"\n        {{\n            DefaultRangeDays = {dashboard.DefaultRangeDays},\n        }}");
+            members.Add($"DefaultRangeDays = {dashboard.DefaultRangeDays}");
+        }
+
+        if (!string.IsNullOrEmpty(dashboard.Workspace))
+        {
+            members.Add($"Workspace = {Text(dashboard.Workspace)}");
+        }
+
+        if (members.Count > 0)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"\n        {{\n{string.Concat(members.Select(member => $"            {member},\n"))}        }}");
         }
 
         body.Append(";\n}\n");

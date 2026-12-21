@@ -10,4 +10,10 @@ public sealed record DashboardDefinition(string CodeName, string DisplayName, IR
 {
     /// <summary>Gets the date range, in days, the dashboard opens with: 7, 30 or 90.</summary>
     public int DefaultRangeDays { get; init; } = DashboardInfo.DefaultRangeDays;
+
+    /// <summary>
+    /// Gets the code name of the workspace the dashboard belongs to: only users who can view that workspace in Content hub or in Forms can open
+    /// it. Null or empty shares it with everyone who can open the Dashboards application.
+    /// </summary>
+    public string? Workspace { get; init; }
 }

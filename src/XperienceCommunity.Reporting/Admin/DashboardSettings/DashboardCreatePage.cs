@@ -5,6 +5,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
+using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
@@ -23,10 +24,15 @@ namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Saves the dashboard.</param>
+/// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the new dashboard's path.</param>
 [UIEvaluatePermission(SystemPermissions.CREATE)]
-internal sealed class DashboardCreatePage(IFormItemCollectionProvider formItems, IFormDataBinder formData, IInfoProvider<DashboardInfo> dashboards, IPageLinkGenerator links)
-    : DashboardSettingsPageBase(formItems, formData, dashboards, links)
+internal sealed class DashboardCreatePage(
+    IFormItemCollectionProvider formItems,
+    IFormDataBinder formData,
+    IInfoProvider<DashboardInfo> dashboards,
+    DashboardAccess access,
+    IPageLinkGenerator links) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links)
 {
     /// <inheritdoc />
     protected override int? DashboardId => null;
