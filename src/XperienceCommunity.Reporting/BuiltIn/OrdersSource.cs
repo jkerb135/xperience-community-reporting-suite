@@ -78,7 +78,7 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
             new(CustomerColumn, "Customer", ReportFormat.Text),
             new(nameof(OrderStatusInfo.OrderStatusDisplayName), "Status", ReportFormat.Text),
             new(nameof(CountryInfo.CountryDisplayName), "Country", ReportFormat.Text),
-            new(nameof(OrderInfo.OrderGrandTotal), "Order value", ReportFormat.Currency(options.Value.CurrencyCode)),
+            new(nameof(OrderInfo.OrderGrandTotal), "Order value", ReportFormat.SiteCurrency.InCurrency(options.Value.CurrencyCode)),
         ]);
 
     /// <summary>Keeps the orders with the chosen statuses and of the selected country.</summary>

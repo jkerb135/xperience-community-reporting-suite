@@ -22,7 +22,7 @@ namespace XperienceCommunity.Reporting.Assistant;
 /// <param name="loader">Loads tiles to check them.</param>
 /// <param name="rules">Checks settings against the validation rules on their class.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
-/// <param name="options">The longest range.</param>
+/// <param name="options">The longest range, the currency, and which data sources are included.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="services">Creates the options providers of settings.</param>
 internal sealed class ReportingAssistantFunctions(
@@ -48,12 +48,12 @@ internal sealed class ReportingAssistantFunctions(
     /// <summary>Gets the most days <see cref="Check"/> loads.</summary>
     public int MaxRangeDays => options.Value.MaxRangeDays;
 
-    /// <summary>Lists the registered data sources and widgets, including those that don't work with this site's contact model.</summary>
+    /// <summary>Lists the registered data sources and widgets, including those that don't work with this site's contact model. Those not included on the site are left out.</summary>
     /// <returns>The components by identifier.</returns>
     public IReadOnlyList<AssistantComponent> ListComponents()
     {
         var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
-        return [.. registry.Components.OrderBy(component => component.Identifier, StringComparer.OrdinalIgnoreCase).Select(component => new AssistantComponent(
+        return [.. Included().OrderBy(component => component.Identifier, StringComparer.OrdinalIgnoreCase).Select(component => new AssistantComponent(
             component.Identifier,
             component.Kind == ReportComponentKind.DataSource ? "dataSource" : "widget",
             component.DisplayNameFor(withCustomerDataPlatform),
@@ -153,8 +153,11 @@ internal sealed class ReportingAssistantFunctions(
         problems.AddRange(provisioner.FindProblems(definition, await store.ListWorkspaces(cancellationToken), NameTile));
         if (definitions.Any(tile => registry.FindComponent(tile.ComponentIdentifier) is null))
         {
-            problems.Add($"The registered data sources and widgets are: {string.Join(", ", registry.Components.Select(component => component.Identifier))}.");
+            problems.Add($"The registered data sources and widgets are: {string.Join(", ", Included().Select(component => component.Identifier))}.");
         }
+
+        problems.AddRange((await FindNotIncluded(dashboard.CodeName, definitions, replace, cancellationToken))
+            .Select(identifier => $"New tiles can't use '{identifier}': it isn't included on this site. A developer includes it in AddXperienceReporting."));
 
         if (problems.Count > 0)
         {
@@ -169,6 +172,28 @@ internal sealed class ReportingAssistantFunctions(
 
             // Someone else created it since the check above.
             : new AssistantSaveResult("refused", dashboard.CodeName, [AlreadyExists(dashboard.CodeName)]);
+    }
+
+    /// <summary>Lists the data sources and widgets new tiles may use on this site.</summary>
+    /// <returns>The registrations.</returns>
+    private IEnumerable<ReportComponentRegistration> Included() => registry.Components.Where(component => options.Value.IsIncluded(component.Identifier));
+
+    /// <summary>Finds the data sources of a dashboard that aren't included on this site. Reads the database.</summary>
+    /// <param name="codeName">The dashboard's code name.</param>
+    /// <param name="tiles">Its new tiles.</param>
+    /// <param name="replace">Whether a dashboard is replaced: one that already has tiles of such a data source keeps them.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The identifiers, each once.</returns>
+    private async Task<IReadOnlyList<string>> FindNotIncluded(string codeName, IReadOnlyList<TileDefinition> tiles, bool replace, CancellationToken cancellationToken)
+    {
+        var notIncluded = tiles.Select(tile => tile.ComponentIdentifier).Where(identifier => !options.Value.IsIncluded(identifier)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (notIncluded.Count == 0 || !replace || await store.FindDashboard(codeName, cancellationToken) is not { } existing)
+        {
+            return notIncluded;
+        }
+
+        var kept = (await store.List(existing.Id, cancellationToken)).Select(tile => tile.ComponentIdentifier);
+        return [.. notIncluded.Except(kept, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Loads every tile of a dashboard, one after the other, with no filter selected, and tells how each went without giving any of its data.</summary>

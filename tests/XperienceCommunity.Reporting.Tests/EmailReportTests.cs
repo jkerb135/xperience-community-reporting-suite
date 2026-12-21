@@ -32,7 +32,7 @@ public class EmailReportTests
     /// <returns>The harness.</returns>
     private static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true, string currencyCode = "USD")
     {
-        var harness = new LoaderHarness(options => (options.EmailReports, options.CurrencyCode) = (on, currencyCode), now);
+        var harness = new LoaderHarness(options => options.IncludeDigitalCommerce(currencyCode).EmailReports = on, now);
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared dashboard", 30));
         harness.Tiles.Dashboards.Add(new StoredDashboard(2, "Team", "Team dashboard", 30, 5));
         return harness;

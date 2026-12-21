@@ -146,11 +146,11 @@ public class BuiltInTests
     [InlineData("")]
     public void The_site_does_not_start_with_a_wrong_currency(string currencyCode)
     {
-        using var harness = new LoaderHarness(options => options.CurrencyCode = currencyCode);
+        using var harness = new LoaderHarness(options => options.IncludeDigitalCommerce(currencyCode));
 
-        var failure = Assert.Throws<OptionsValidationException>(() => harness.Services.GetRequiredService<IStartupValidator>().Validate());
+        var failure = Assert.Throws<ArgumentException>(() => harness.Services.GetRequiredService<IStartupValidator>().Validate());
 
-        Assert.Contains(nameof(ReportingOptions.CurrencyCode), Assert.Single(failure.Failures), StringComparison.Ordinal);
+        Assert.Contains("three letters", failure.Message, StringComparison.Ordinal);
     }
 
     // Bug: the properties dialog offers pages for form submissions, or hides the choice for the type it belongs to.

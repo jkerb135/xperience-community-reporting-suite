@@ -4,9 +4,15 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting;
 
-/// <summary>Limits of report tile loading and exporting, the switch for emailed reports, the store's currency and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
+/// <summary>Limits of report tile loading and exporting, the switch for emailed reports, the optional data sources and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
 public sealed class ReportingOptions
 {
+    /// <summary>The data sources over optional features of Kentico that no <c>Include</c> method turned on yet.</summary>
+    private readonly HashSet<string> notIncluded = new(StringComparer.OrdinalIgnoreCase)
+    {
+        OrdersSource.Identifier, ProductsSoldSource.Identifier, EmailsSource.Identifier, MembersSource.Identifier,
+    };
+
     /// <summary>Gets or sets how long one tile's load may run before the tile shows an error: 1 second to 5 minutes, 30 seconds by default.</summary>
     [Range(typeof(TimeSpan), "00:00:01", "00:05:00", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
     public TimeSpan TileTimeout { get; set; } = TimeSpan.FromSeconds(30);
@@ -26,16 +32,55 @@ public sealed class ReportingOptions
     public bool EmailReports { get; set; }
 
     /// <summary>
-    /// Gets or sets the currency the <b>Orders</b> and <b>Products sold</b> data sources show amounts in: an ISO 4217 code, <c>USD</c> by default.
-    /// Xperience stores amounts without a currency, so nothing is converted.
-    /// </summary>
-    [Required(ErrorMessage = "CurrencyCode is missing. Set three letters, for example USD.")]
-    [RegularExpression("[A-Za-z]{3}", ErrorMessage = "CurrencyCode is three letters, for example USD.")]
-    public string CurrencyCode { get; set; } = "USD";
-
-    /// <summary>
     /// Gets the tiles the <b>Add tile</b> dialog offers ready-made, in its order; starts with those of the library. Add your own, or remove any.
+    /// Those of a data source that isn't included, such as <b>Orders</b> without <see cref="IncludeDigitalCommerce"/>, are in the list but not offered.
     /// The host doesn't start when one can't be added to a dashboard; the message lists every problem.
     /// </summary>
     public IList<ReadyMadeTile> ReadyMadeTiles { get; } = [.. BuiltInTiles.All];
+
+    /// <summary>Gets the currency of the store as an ISO 4217 code; null, which shows amounts as plain numbers, until <see cref="IncludeDigitalCommerce"/> sets it.</summary>
+    internal string? CurrencyCode { get; private set; }
+
+    /// <summary>
+    /// Offers the <b>Orders</b> and <b>Products sold</b> data sources and their ready-made tiles, for a site with a store. Without it nobody can add
+    /// such a tile; tiles already on a dashboard still work.
+    /// </summary>
+    /// <param name="currencyCode">
+    /// The currency amounts show in: an ISO 4217 code, for example <c>USD</c>. Xperience stores amounts without a currency, so nothing is converted.
+    /// </param>
+    /// <returns>The same options, for chaining.</returns>
+    /// <exception cref="ArgumentException">When the code isn't three letters; the host doesn't start.</exception>
+    public ReportingOptions IncludeDigitalCommerce(string currencyCode)
+    {
+        CurrencyCode = ReportFormat.Currency(currencyCode).CurrencyCode;
+        return Include(OrdersSource.Identifier, ProductsSoldSource.Identifier);
+    }
+
+    /// <summary>
+    /// Offers the <b>Emails</b> data source and its ready-made tiles, for a site that sends marketing emails. Without it nobody can add such a tile;
+    /// tiles already on a dashboard still work.
+    /// </summary>
+    /// <returns>The same options, for chaining.</returns>
+    public ReportingOptions IncludeEmailMarketing() => Include(EmailsSource.Identifier);
+
+    /// <summary>
+    /// Offers the <b>Members</b> data source and its ready-made tiles, for a site where people can register. Without it nobody can add such a tile;
+    /// tiles already on a dashboard still work.
+    /// </summary>
+    /// <returns>The same options, for chaining.</returns>
+    public ReportingOptions IncludeMembers() => Include(MembersSource.Identifier);
+
+    /// <summary>Tells whether new tiles may use a data source or widget on this site.</summary>
+    /// <param name="componentIdentifier">Its identifier.</param>
+    /// <returns>False only for a data source of the library whose <c>Include</c> method wasn't called.</returns>
+    internal bool IsIncluded(string componentIdentifier) => !notIncluded.Contains(componentIdentifier);
+
+    /// <summary>Turns data sources on.</summary>
+    /// <param name="identifiers">Their identifiers.</param>
+    /// <returns>The same options.</returns>
+    private ReportingOptions Include(params string[] identifiers)
+    {
+        notIncluded.ExceptWith(identifiers);
+        return this;
+    }
 }

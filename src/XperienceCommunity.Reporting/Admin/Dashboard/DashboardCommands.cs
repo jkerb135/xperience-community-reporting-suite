@@ -176,7 +176,7 @@ internal sealed class DashboardCommands(
     }
 
     /// <summary>
-    /// Lists what a user may add: the data sources and widgets that work with the site's contact model and whose permission the user has, and
+    /// Lists what a user may add: the data sources and widgets that are included on the site, work with the site's contact model and whose permission the user has, and
     /// the ready-made tiles of them.
     /// </summary>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
@@ -184,7 +184,7 @@ internal sealed class DashboardCommands(
     public async Task<IReadOnlyList<PickerItem>> ListAddable(Func<string, Task<bool>> hasPermission)
     {
         var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
-        var usable = await registry.ListUsable(withCustomerDataPlatform, hasPermission);
+        var usable = (await registry.ListUsable(withCustomerDataPlatform, hasPermission)).Where(component => options.Value.IsIncluded(component.Identifier)).ToList();
         return
         [
             .. options.Value.ReadyMadeTiles
@@ -223,13 +223,14 @@ internal sealed class DashboardCommands(
             return (null, NoUpdateMessage);
         }
 
-        // Only what the picker would offer this user: registered, working with the site's contact model, and permitted.
+        // Only what the picker would offer this user: registered, included, working with the site's contact model, and permitted.
         var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         var template = readyMade
             ? options.Value.ReadyMadeTiles.FirstOrDefault(tile => string.Equals(tile.Identifier, identifier, StringComparison.OrdinalIgnoreCase))
             : null;
         var componentIdentifier = readyMade ? template?.ComponentIdentifier : identifier;
         if (string.IsNullOrEmpty(componentIdentifier) || registry.FindComponent(componentIdentifier) is not { } component
+            || !options.Value.IsIncluded(component.Identifier)
             || !await component.IsUsable(withCustomerDataPlatform, hasPermission))
         {
             return (null, NotUsableMessage);

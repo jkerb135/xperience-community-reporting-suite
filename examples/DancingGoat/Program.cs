@@ -81,6 +81,9 @@ builder.Services.AddVirtualInboxClient(builder.Configuration);
 builder.Services.AddXperienceReporting(options =>
 {
     options.EmailReports = builder.Environment.IsDevelopment();
+    options.IncludeDigitalCommerce("USD")
+        .IncludeEmailMarketing()
+        .IncludeMembers();
     options.AddStoreTiles();
 });
 

@@ -23,6 +23,18 @@ public static class GettingStartedSamples
         // docs:end add-reporting
     }
 
+    /// <summary>Turns the Dashboards application on with the data sources of a site that has a store, marketing emails and members.</summary>
+    /// <param name="builder">The site's application builder.</param>
+    public static void AddWithOptionalDataSources(WebApplicationBuilder builder)
+    {
+        // docs:start add-reporting-include
+        builder.Services.AddXperienceReporting(options => options
+            .IncludeDigitalCommerce("USD")
+            .IncludeEmailMarketing()
+            .IncludeMembers());
+        // docs:end add-reporting-include
+    }
+
     /// <summary>Turns the Dashboards application on with its two limits changed.</summary>
     /// <param name="builder">The site's application builder.</param>
     public static void AddWithOptions(WebApplicationBuilder builder)
