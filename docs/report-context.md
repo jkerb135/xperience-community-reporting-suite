@@ -27,8 +27,8 @@ public sealed class ActivePeopleWidget : ReportWidget
     /// <returns>The count for the range, compared with the previous period.</returns>
     public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
     {
-        var current = await CountPeople(context.CustomerDataPlatform, context.From, context.To, cancellationToken);
-        var previous = await CountPeople(context.CustomerDataPlatform, context.PreviousFrom, context.PreviousTo, cancellationToken);
+        int current = await CountPeople(context.CustomerDataPlatform, context.From, context.To, cancellationToken);
+        int previous = await CountPeople(context.CustomerDataPlatform, context.PreviousFrom, context.PreviousTo, cancellationToken);
         return new KpiResult(current, previous, ReportFormat.Number);
     }
 
@@ -42,7 +42,7 @@ public sealed class ActivePeopleWidget : ReportWidget
     {
         // Activities still point at contacts. With Customer Data Platform, each contact belongs to a profile through a profile reference,
         // and contacts from before it was turned on have none, so they don't count.
-        var people = customerDataPlatform
+        string people = customerDataPlatform
             ? $"SELECT COUNT(DISTINCT r.{nameof(ProfileReferenceInfo.ProfileReferenceProfileID)}) FROM OM_Activity a"
                 + $" INNER JOIN OM_ProfileReference r ON r.{nameof(ProfileReferenceInfo.ProfileReferenceContactID)} = a.{nameof(ActivityInfo.ActivityContactID)}"
             : $"SELECT COUNT(DISTINCT a.{nameof(ActivityInfo.ActivityContactID)}) FROM OM_Activity a";
@@ -53,7 +53,7 @@ public sealed class ActivePeopleWidget : ReportWidget
             { "@From", from.ToDateTime(TimeOnly.MinValue) },
             { "@To", to.AddDays(1).ToDateTime(TimeOnly.MinValue) },
         };
-        var count = await ConnectionHelper.ExecuteScalarAsync(
+        object count = await ConnectionHelper.ExecuteScalarAsync(
             $"{people} WHERE a.{nameof(ActivityInfo.ActivityCreated)} >= @From AND a.{nameof(ActivityInfo.ActivityCreated)} < @To",
             parameters,
             QueryTypeEnum.SQLQuery,

@@ -57,7 +57,7 @@ internal sealed partial class DashboardAnalystAgent(TimeProvider timeProvider, I
     {
         try
         {
-            var today = timeProvider.GetLocalNow().ToString("dddd, yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string today = timeProvider.GetLocalNow().ToString("dddd, yyyy-MM-dd", CultureInfo.InvariantCulture);
             var agent = new ChatClientAgent(chatClient, new ChatClientAgentOptions
             {
                 // AIRA finds the agent again by its ID when a conversation goes on, such as after an approval.

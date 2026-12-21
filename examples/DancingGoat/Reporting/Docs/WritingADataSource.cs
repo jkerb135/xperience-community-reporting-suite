@@ -64,7 +64,7 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
         // Sort by the requested column, then keep at most the requested number of rows.
         if (query.Sort is { } sort)
         {
-            var column = query.ResultColumns.ToList().IndexOf(sort.Identifier);
+            int column = query.ResultColumns.ToList().IndexOf(sort.Identifier);
             rows = sort.Descending ? [.. rows.OrderByDescending(row => row[column])] : [.. rows.OrderBy(row => row[column])];
         }
 
@@ -93,7 +93,7 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
         // DayOfWeek counts from Sunday; report weeks start on Monday.
         ReportGrain.Week => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)),
         ReportGrain.Month => new DateOnly(day.Year, day.Month, 1),
-        _ => day,
+        ReportGrain.Day or _ => day,
     };
 }
 // docs:end new-customers-source

@@ -1,6 +1,5 @@
 using System.Reflection;
 
-using CMS;
 using CMS.Core;
 using CMS.DataEngine;
 using CMS.Membership;
@@ -68,7 +67,7 @@ internal sealed class DashboardAudience(
             .Select(extender => extender.ExtenderType)
             .Where(typeof(PageExtender<DashboardsApplication>).IsAssignableFrom)
             .Prepend(typeof(DashboardsApplication));
-        var name = declaring.SelectMany(type => type.GetCustomAttributes<UIPermissionAttribute>())
+        string? name = declaring.SelectMany(type => type.GetCustomAttributes<UIPermissionAttribute>())
             .FirstOrDefault(declared => declared.Name == permission)?.DisplayName;
         return $"“{(string.IsNullOrEmpty(name) ? permission : localization.LocalizeString(name))}” for Dashboards";
     }

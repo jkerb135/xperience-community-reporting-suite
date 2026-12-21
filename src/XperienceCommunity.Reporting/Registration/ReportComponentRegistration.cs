@@ -48,7 +48,7 @@ internal sealed record ReportComponentRegistration(
     {
         ReportAvailability.WithoutCustomerDataPlatform => !customerDataPlatform,
         ReportAvailability.WithCustomerDataPlatform => customerDataPlatform,
-        _ => true,
+        ReportAvailability.Always or _ => true,
     };
 
     /// <summary>Tells whether a user may use it: it works with the site's contact model and the user has its permission.</summary>

@@ -52,7 +52,7 @@ internal sealed partial class TileExporter(
             return Refuse("You don't have permission to export.");
         }
 
-        var maxRows = options.Value.MaxExportRows;
+        int maxRows = options.Value.MaxExportRows;
         var outcome = await loader.Load(dashboardId, tileId, userId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft);
         if (outcome.Result is null)
         {

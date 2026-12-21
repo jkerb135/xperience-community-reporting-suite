@@ -66,7 +66,7 @@ public class DashboardCommandsTests
         using var harness = WithTiles();
         var before = await Edited(harness);
 
-        var refused = await Run(harness, change, canUpdate: false);
+        string? refused = await Run(harness, change, canUpdate: false);
 
         Assert.Equal(DashboardCommands.NoUpdateMessage, refused);
         Assert.Equal(before, await Edited(harness));
@@ -82,7 +82,7 @@ public class DashboardCommandsTests
         using var harness = WithTiles();
         var before = await harness.Tiles.Find(3, CancellationToken.None);
 
-        var refused = await Run(harness, change, canUpdate: true, tileId: 3);
+        string? refused = await Run(harness, change, canUpdate: true, tileId: 3);
 
         Assert.Equal(DashboardCommands.NotOnDashboardMessage, refused);
         Assert.Equal(before, await harness.Tiles.Find(3, CancellationToken.None));
@@ -126,7 +126,7 @@ public class DashboardCommandsTests
         });
         var changed = await Edited(harness);
 
-        var refused = await commands.SaveLayout(1, true, opened, [new TilePlacement(1, 0, 12, 4, 3), new TilePlacement(2, 4, 12, 4, 3)], CancellationToken.None);
+        string? refused = await commands.SaveLayout(1, true, opened, [new TilePlacement(1, 0, 12, 4, 3), new TilePlacement(2, 4, 12, 4, 3)], CancellationToken.None);
 
         Assert.Equal(DashboardCommands.StaleLayoutMessage, refused);
         Assert.Equal(changed, await Edited(harness));
@@ -141,7 +141,7 @@ public class DashboardCommandsTests
         var before = await Edited(harness);
         var other = await harness.Tiles.Find(3, CancellationToken.None);
 
-        var refused = await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveLayout(1, true, await Stored(harness),
+        string? refused = await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveLayout(1, true, await Stored(harness),
             [new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3), new TilePlacement(3, 8, 0, 4, 3)], CancellationToken.None);
 
         Assert.NotNull(refused);
@@ -167,7 +167,7 @@ public class DashboardCommandsTests
         var before = await harness.Tiles.Find(5, CancellationToken.None);
 
         var (tile, _, problem) = await commands.FindEditable(1, true, 5, Has, CancellationToken.None);
-        var refused = await commands.SaveProperties(1, true, 5, Has, "Renamed", null, null, null, CancellationToken.None);
+        string? refused = await commands.SaveProperties(1, true, 5, Has, "Renamed", null, null, null, CancellationToken.None);
 
         Assert.Equal(editable, tile is not null);
         Assert.Equal(editable ? null : DashboardCommands.NotEditableMessage, problem);
@@ -200,7 +200,7 @@ public class DashboardCommandsTests
     public async Task A_new_tile_goes_exactly_where_it_was_asked_or_nowhere(int x, int y, int width, int height, bool added)
     {
         using var harness = WithTiles();
-        await harness.Tiles.SaveLayout(1, [new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3)], CancellationToken.None);
+        await harness.Tiles.SaveLayout([new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3)]);
         using var scope = harness.Services.CreateScope();
         var before = await Stored(harness);
 

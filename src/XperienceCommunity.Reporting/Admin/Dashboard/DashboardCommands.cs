@@ -183,7 +183,7 @@ internal sealed class DashboardCommands(
     /// <returns>The ready-made tiles in their own order, then the widgets and the data sources, each by name.</returns>
     public async Task<IReadOnlyList<PickerItem>> ListAddable(Func<string, Task<bool>> hasPermission)
     {
-        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        bool withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         var usable = (await registry.ListUsable(withCustomerDataPlatform, hasPermission)).Where(component => options.Value.IsIncluded(component.Identifier)).ToList();
         return
         [
@@ -224,11 +224,11 @@ internal sealed class DashboardCommands(
         }
 
         // Only what the picker would offer this user: registered, included, working with the site's contact model, and permitted.
-        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        bool withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         var template = readyMade
             ? options.Value.ReadyMadeTiles.FirstOrDefault(tile => string.Equals(tile.Identifier, identifier, StringComparison.OrdinalIgnoreCase))
             : null;
-        var componentIdentifier = readyMade ? template?.ComponentIdentifier : identifier;
+        string? componentIdentifier = readyMade ? template?.ComponentIdentifier : identifier;
         if (string.IsNullOrEmpty(componentIdentifier) || registry.FindComponent(componentIdentifier) is not { } component
             || !options.Value.IsIncluded(component.Identifier)
             || !await component.IsUsable(withCustomerDataPlatform, hasPermission))
@@ -254,7 +254,7 @@ internal sealed class DashboardCommands(
             placement = new TilePlacement(0, x, y, width, height);
         }
 
-        var title = template?.TitleFor(withCustomerDataPlatform) ?? component.DisplayNameFor(withCustomerDataPlatform);
+        string title = template?.TitleFor(withCustomerDataPlatform) ?? component.DisplayNameFor(withCustomerDataPlatform);
         var definition = new TileDefinition(component.Identifier, title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
             placement.X, placement.Y, placement.Width, placement.Height)
         {

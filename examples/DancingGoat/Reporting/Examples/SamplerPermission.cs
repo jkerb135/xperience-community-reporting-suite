@@ -1,8 +1,8 @@
 #nullable enable
 
-using Kentico.Xperience.Admin.Base;
-
 using DancingGoat.Reporting.Examples;
+
+using Kentico.Xperience.Admin.Base;
 
 using XperienceCommunity.Reporting.Admin;
 
@@ -15,7 +15,7 @@ namespace DancingGoat.Reporting.Examples;
 
 // docs:start sampler-permission
 /// <summary>Declares a permission of this site's own on the Dashboards application; the Coffee sampler funnel widget needs it.</summary>
-[UIPermission(SamplerPermission.Name, "Coffee sampler data")]
+[UIPermission(Name, "Coffee sampler data")]
 public sealed class SamplerPermission : PageExtender<DashboardsApplication>
 {
     /// <summary>The permission's name.</summary>

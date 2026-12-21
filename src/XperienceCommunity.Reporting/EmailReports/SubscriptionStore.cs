@@ -49,7 +49,7 @@ internal sealed class SubscriptionStore(IInfoProvider<SubscriptionInfo> subscrip
     public async Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken)
     {
         // One statement, so two servers can't both find the report unsent.
-        var written = await ConnectionHelper.ExecuteNonQueryAsync(
+        int written = await ConnectionHelper.ExecuteNonQueryAsync(
             $"""
             UPDATE [{ReportingModuleInstaller.TableName(SubscriptionInfo.CLASS_NAME)}]
             SET [{nameof(SubscriptionInfo.SubscriptionLastDue)}] = @Due
@@ -80,7 +80,7 @@ internal sealed class SubscriptionStore(IInfoProvider<SubscriptionInfo> subscrip
         row.SubscriptionDashboardID,
         row.SubscriptionUserID,
         new ReportSchedule((ReportFrequency)row.SubscriptionFrequency, (DayOfWeek)row.SubscriptionWeekday, row.SubscriptionHour),
-        row.SubscriptionFilters.Length == 0 ? new Dictionary<string, string?>() : JsonSerializer.Deserialize<Dictionary<string, string?>>(row.SubscriptionFilters)!,
+        row.SubscriptionFilters.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, string?>>(row.SubscriptionFilters)!,
         row.SubscriptionLastDue,
         row.SubscriptionAddedByUserID > 0 ? row.SubscriptionAddedByUserID : null);
 }

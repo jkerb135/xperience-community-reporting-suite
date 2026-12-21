@@ -205,7 +205,7 @@ internal sealed partial class DashboardAnalystFunctions(
         }
 
         // Ends in random characters, so a second dashboard with the same name is a new one.
-        var codeName = $"{TextHelper.LimitLength(ValidationHelper.GetCodeName(name), 80, string.Empty)}_{Guid.NewGuid().ToString("N")[..8]}";
+        string codeName = $"{TextHelper.LimitLength(ValidationHelper.GetCodeName(name), 80, string.Empty)}_{Guid.NewGuid().ToString("N")[..8]}";
         var saved = await assistant.Save(new AssistantDashboard(codeName, name, defaultRangeDays, workspace?.CodeName, added), replace: false, cancellationToken);
         if (saved.Problems is not null || await store.FindDashboard(codeName, cancellationToken) is not { } dashboard)
         {
@@ -222,7 +222,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <returns>The tile and the workspace of the copied tile's dashboard; or the problem.</returns>
     private async Task<(AssistantTile? Tile, int? WorkspaceId, string? Problem)> ToTile(AnalystNewTile? tile, CancellationToken cancellationToken)
     {
-        if (tile is null || tile.CopyOfTileId is null == string.IsNullOrWhiteSpace(tile.Component))
+        if (tile is null || (tile.CopyOfTileId is null) == string.IsNullOrWhiteSpace(tile.Component))
         {
             return (null, null, "Give either copyOfTileId or component.");
         }

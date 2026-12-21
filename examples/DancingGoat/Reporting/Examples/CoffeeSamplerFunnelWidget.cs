@@ -55,14 +55,14 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
     public override async Task<ReportResult> Load(ReportContext context, CoffeeSamplerFunnelProperties properties, CancellationToken cancellationToken)
     {
         if (properties.SamplerPage.FirstOrDefault()?.WebPageGuid is not { } pageGuid
-            || !int.TryParse(properties.Form, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var formId))
+            || !int.TryParse(properties.Form, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int formId))
         {
             return ReportResult.Empty("Choose the sampler page and form in the tile's properties.");
         }
 
         var viewers = Contacts(context, PredefinedActivityType.PAGE_VISIT, new WhereCondition().WhereEquals(nameof(ActivityInfo.ActivityWebPageItemGUID), pageGuid));
-        var views = await Count(viewers, cancellationToken);
-        var requests = await Count(Contacts(context, PredefinedActivityType.BIZFORM_SUBMIT, new WhereCondition().WhereEquals(nameof(ActivityInfo.ActivityItemID), formId))
+        int views = await Count(viewers, cancellationToken);
+        int requests = await Count(Contacts(context, PredefinedActivityType.BIZFORM_SUBMIT, new WhereCondition().WhereEquals(nameof(ActivityInfo.ActivityItemID), formId))
             .WhereIn(nameof(ActivityInfo.ActivityContactID), viewers), cancellationToken);
 
         if (!properties.ShowConversionRates)
@@ -94,7 +94,7 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
             .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
         // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        if (context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             query.WhereIn(nameof(ActivityInfo.ActivityContactID), new ObjectQuery<ContactInfo>()
                 .Column(nameof(ContactInfo.ContactID))

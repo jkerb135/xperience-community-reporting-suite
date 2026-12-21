@@ -13,7 +13,7 @@ namespace XperienceCommunity.Reporting.Tests;
 public class ReadyMadeTileTests
 {
     /// <summary>A ready-made tile of the test data source.</summary>
-    private static readonly ReadyMadeTile Sample = new("Tests.Sample", "Samples", "Count by day", "Tests.Source")
+    private static readonly ReadyMadeTile sample = new("Tests.Sample", "Samples", "Count by day", "Tests.Source")
     {
         Description = "One line.",
         View = ReportView.Line(["Count"], ReportGrain.Week),
@@ -66,12 +66,12 @@ public class ReadyMadeTileTests
         var widget = new ReadyMadeTile("Tests.SampleWidget", "Samples", "A widget", "Tests.Probe") { Properties = new ProbeProperties { Name = "Chosen" } };
         using var harness = new LoaderHarness(options =>
         {
-            options.ReadyMadeTiles.Add(Sample);
+            options.ReadyMadeTiles.Add(sample);
             options.ReadyMadeTiles.Add(widget);
         });
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
 
-        var (stored, _) = await Add(harness, Sample.Identifier);
+        var (stored, _) = await Add(harness, sample.Identifier);
         var (addedWidget, _) = await Add(harness, widget.Identifier);
         await Load(harness, addedWidget!);
 
@@ -119,12 +119,12 @@ public class ReadyMadeTileTests
         using var harness = new LoaderHarness(options =>
         {
             options.ReadyMadeTiles.Clear();
-            options.ReadyMadeTiles.Add(Sample with { ComponentIdentifier = component });
+            options.ReadyMadeTiles.Add(sample with { ComponentIdentifier = component });
         })
         { CustomerDataPlatform = customerDataPlatform };
 
         var offered = await Offered(harness, permitted);
-        var (tile, problem) = await Add(harness, Sample.Identifier, permitted);
+        var (tile, problem) = await Add(harness, sample.Identifier, permitted);
 
         Assert.Equal(expected, offered.Count == 1);
         Assert.Equal(expected ? null : DashboardCommands.NotUsableMessage, problem);
@@ -137,19 +137,19 @@ public class ReadyMadeTileTests
     {
         ReadyMadeTile[] wrong =
         [
-            Sample with { Identifier = "not a code name" },
-            Sample with { Identifier = "Tests.NoGroup", Group = " " },
-            Sample with { Identifier = "Tests.NoComponent", ComponentIdentifier = "Tests.Missing" },
-            Sample with { Identifier = "Tests.NoMeasure", View = ReportView.Line(["Missing"]) },
-            Sample with { Identifier = "Tests.NoView", View = null },
-            Sample with { Identifier = "Tests.WrongProperties", ComponentIdentifier = "Tests.Probe", View = null, Properties = new ActivitiesSettings() },
-            Sample with { Identifier = "Tests.TooWide", Width = 13 },
-            Sample with { Identifier = "Tests.TooSmall", ComponentIdentifier = "Tests.Probe", View = null, Width = 1 },
-            Sample with { Identifier = "Tests.Twice" },
+            sample with { Identifier = "not a code name" },
+            sample with { Identifier = "Tests.NoGroup", Group = " " },
+            sample with { Identifier = "Tests.NoComponent", ComponentIdentifier = "Tests.Missing" },
+            sample with { Identifier = "Tests.NoMeasure", View = ReportView.Line(["Missing"]) },
+            sample with { Identifier = "Tests.NoView", View = null },
+            sample with { Identifier = "Tests.WrongProperties", ComponentIdentifier = "Tests.Probe", View = null, Properties = new ActivitiesSettings() },
+            sample with { Identifier = "Tests.TooWide", Width = 13 },
+            sample with { Identifier = "Tests.TooSmall", ComponentIdentifier = "Tests.Probe", View = null, Width = 1 },
+            sample with { Identifier = "Tests.Twice" },
         ];
         using var harness = new LoaderHarness(options =>
         {
-            foreach (var tile in wrong.Append(Sample with { Identifier = "TESTS.twice" }))
+            foreach (var tile in wrong.Append(sample with { Identifier = "TESTS.twice" }))
             {
                 options.ReadyMadeTiles.Add(tile);
             }
@@ -169,7 +169,7 @@ public class ReadyMadeTileTests
         {
             IncludeAll(options);
             options.ReadyMadeTiles.Remove(options.ReadyMadeTiles.Single(tile => tile.Identifier == "XperienceReporting.TopLandingPages"));
-            options.ReadyMadeTiles.Add(Sample);
+            options.ReadyMadeTiles.Add(sample);
         });
 
         var offered = await Offered(harness);
@@ -203,7 +203,7 @@ public class ReadyMadeTileTests
         Assert.Equal(readyMade, offered.Count(item => item.Group is not null));
         Assert.Equal(included.Order(), offered.Where(item => item.Group is null).Select(item => item.Identifier).Intersect(optional).Order());
 
-        foreach (var source in optional)
+        foreach (string source in optional)
         {
             var (tile, _) = await commands.AddTile(1, true, source, null, _ => Task.FromResult(true), CancellationToken.None);
             Assert.Equal((source, included.Contains(source)), (source, tile is not null));

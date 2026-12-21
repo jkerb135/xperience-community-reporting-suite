@@ -45,7 +45,7 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
                 return "A table row doesn't have one cell per column.";
             }
 
-            for (var index = 0; index < row.Count; index++)
+            for (int index = 0; index < row.Count; index++)
             {
                 if (!IsCellOf(Columns[index].Format, row[index]))
                 {

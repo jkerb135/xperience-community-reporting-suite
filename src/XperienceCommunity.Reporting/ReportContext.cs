@@ -22,7 +22,7 @@ public sealed class ReportContext
         CustomerDataPlatform = customerDataPlatform;
 
         // The previous period is as long as the range and ends the day before it starts.
-        var days = to.DayNumber - from.DayNumber + 1;
+        int days = to.DayNumber - from.DayNumber + 1;
         PreviousTo = from.AddDays(-1);
         PreviousFrom = from.AddDays(-days);
     }

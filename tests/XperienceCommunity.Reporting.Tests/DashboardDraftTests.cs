@@ -121,7 +121,7 @@ public class DashboardDraftTests
     {
         using var harness = WithDashboard();
         await ChangeEverything(harness);
-        await harness.Tiles.SaveProperties(10, "Theirs", null, null, null, CancellationToken.None);
+        await harness.Tiles.SaveProperties(10, "Theirs", null, null, null);
         var theirs = await Saved(harness);
 
         var refused = (await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Result;
@@ -138,7 +138,7 @@ public class DashboardDraftTests
     public async Task A_draft_can_be_used_only_by_the_editor_who_made_it()
     {
         using var harness = WithDashboard();
-        var added = await ChangeEverything(harness);
+        int added = await ChangeEverything(harness);
         var before = await Saved(harness);
         LoadTileArguments load = new() { TileId = added, From = "2026-06-01", To = "2026-06-15", Draft = true };
         Assert.NotEqual(nameof(TileState.NotFound), (await OnPage(harness, page => page.LoadTile(load, CancellationToken.None))).Result.State);

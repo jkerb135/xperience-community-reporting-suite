@@ -128,12 +128,12 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
         }
 
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out var channel))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out string? channel))
         {
             where.WhereEquals($"a.{nameof(ActivityInfo.ActivityChannelID)}", int.Parse(channel, CultureInfo.InvariantCulture));
         }
 
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             where.WhereIn($"a.{nameof(ActivityInfo.ActivityContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }.From("OM_Contact")
                 .Column(nameof(ContactInfo.ContactID))
@@ -183,7 +183,7 @@ internal sealed class PageActivitiesVisibilityCondition : VisibilityConditionWit
 {
     /// <inheritdoc />
     public override bool Evaluate(IFormFieldValueProvider formFieldValueProvider) =>
-        formFieldValueProvider.TryGet<string>(Properties.PropertyName, out var activityType) && ActivitiesSettings.HasPages(activityType);
+        formFieldValueProvider.TryGet<string>(Properties.PropertyName, out string? activityType) && ActivitiesSettings.HasPages(activityType);
 }
 
 /// <summary>

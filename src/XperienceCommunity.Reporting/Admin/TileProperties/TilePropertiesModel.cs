@@ -1,7 +1,6 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
 using XperienceCommunity.Reporting.Data;
-using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
@@ -129,6 +128,10 @@ internal sealed class TilePropertiesModel
             case ReportViewKind.Rows:
                 model.TileTopDetailRows = view.TopN;
                 break;
+            case ReportViewKind.Number:
+            case ReportViewKind.Line:
+            default:
+                break;
         }
 
         return model;
@@ -150,13 +153,13 @@ internal sealed class TilePropertiesModel
             {
                 ReportViewKind.Line or ReportViewKind.Table => [.. TileMeasures],
                 ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut when !string.IsNullOrEmpty(TileMeasure) => [TileMeasure],
-                _ => [],
+                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Rows or _ => [],
             },
             GroupBy = kind switch
             {
                 ReportViewKind.Bar or ReportViewKind.Donut when !string.IsNullOrEmpty(TileGroupBy) => [TileGroupBy],
                 ReportViewKind.Table => [.. TileGroupings],
-                _ => [],
+                ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Rows or _ => [],
             },
             SplitBy = kind == ReportViewKind.Line && !string.IsNullOrEmpty(TileSplitBy) ? TileSplitBy : null,
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
@@ -165,14 +168,14 @@ internal sealed class TilePropertiesModel
                 ReportViewKind.Bar or ReportViewKind.Donut => TileTopGroups,
                 ReportViewKind.Table => TileTopRows,
                 ReportViewKind.Rows => TileTopDetailRows,
-                _ => new TileView().TopN,
+                ReportViewKind.Number or ReportViewKind.Line or _ => new TileView().TopN,
             },
             Other = kind is ReportViewKind.Bar or ReportViewKind.Donut && TileOther,
             SortBy = kind switch
             {
                 ReportViewKind.Table when !string.IsNullOrEmpty(TileSortBy) => TileSortBy,
                 ReportViewKind.Rows when !string.IsNullOrEmpty(TileRowsSortBy) => TileRowsSortBy,
-                _ => null,
+                ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or _ => null,
             },
             SortDescending = TileSortDescending,
             Compare = kind == ReportViewKind.Number && TileCompare,

@@ -67,7 +67,7 @@ public static class TestsEveryViewDashboard
                     Shade = Shade.Dark,
                     Thresholds = [new Threshold { Limit = 2, Label = "two" }, new Threshold()],
                     Since = JsonSerializer.Deserialize<DateTime>("\"2026-02-03T04:05:06Z\"", JsonSerializerOptions.Web),
-                    Weights = JsonSerializer.Deserialize<Dictionary<String, Int32>>("{\"a\":1}", JsonSerializerOptions.Web),
+                    Weights = JsonSerializer.Deserialize<Dictionary<string, int>>("{\"a\":1}", JsonSerializerOptions.Web),
                     Fixed = JsonSerializer.Deserialize<Fixed>("{\"name\":\"n\"}", JsonSerializerOptions.Web),
                 },
             },

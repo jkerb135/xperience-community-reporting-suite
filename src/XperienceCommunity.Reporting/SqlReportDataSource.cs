@@ -52,7 +52,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     public sealed override async Task<ReportRows> Query(ReportQuery query, TSettings settings, CancellationToken cancellationToken)
     {
-        var count = query.ResultColumns.Count;
+        int count = query.ResultColumns.Count;
 
         // A dedicated connection, because the tiles of one dashboard load in parallel.
         var containers = await BuildQuery(query, settings).GetDataContainerResultAsync(newConnection: true, cancellationToken: cancellationToken);
@@ -84,7 +84,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             foreach (var (group, index) in query.GroupBy.Select((group, index) => (group, index)))
             {
                 var field = Require(schema, group.Identifier, ReportFieldKind.Time, ReportFieldKind.Dimension);
-                var expression = field.Kind == ReportFieldKind.Time ? ReportGrains.Sql(field.Sql!, group.Grain ?? ReportGrain.Day) : $"({field.Sql})";
+                string expression = field.Kind == ReportFieldKind.Time ? ReportGrains.Sql(field.Sql!, group.Grain ?? ReportGrain.Day) : $"({field.Sql})";
                 columns.Add(QueryColumn.FromExpression(expression).As(Alias(query, index)));
                 groupBy.Add(expression);
                 aliases[field.Identifier] = Alias(query, index);
@@ -93,7 +93,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             foreach (var (measure, index) in query.Measures.Select((measure, index) => (measure, index)))
             {
                 var field = Require(schema, measure, ReportFieldKind.Measure);
-                var alias = Alias(query, query.GroupBy.Count + index);
+                string alias = Alias(query, query.GroupBy.Count + index);
                 columns.Add(QueryColumn.FromExpression(field.Sql!).As(alias));
                 aliases[field.Identifier] = alias;
             }
@@ -133,7 +133,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
 
         if (query.Sort is { } sort)
         {
-            if (!aliases.TryGetValue(sort.Identifier, out var alias))
+            if (!aliases.TryGetValue(sort.Identifier, out string? alias))
             {
                 throw new InvalidOperationException("The query sorts by a column it doesn't return.");
             }

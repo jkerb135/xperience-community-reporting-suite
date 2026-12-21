@@ -74,7 +74,7 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     public async Task<(string? Problem, bool IsConflict)> Save(int dashboardId, bool replaceOthers, Func<StoredDraft, StoredDraft, Task<string?>> findProblem,
         CancellationToken cancellationToken)
     {
-        var userId = await UserId();
+        int userId = await UserId();
         if (await drafts.Find(dashboardId, userId, cancellationToken) is not { } draft)
         {
             return (null, false);
@@ -112,7 +112,7 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
     private async Task Change(int dashboardId, Func<StoredDraft, StoredDraft> change, CancellationToken cancellationToken)
     {
-        var userId = await UserId();
+        int userId = await UserId();
         var draft = await drafts.Find(dashboardId, userId, cancellationToken) ?? await Begin(dashboardId, cancellationToken);
         await drafts.Save(dashboardId, userId, change(draft) with { LastModified = DateTime.Now }, cancellationToken);
     }

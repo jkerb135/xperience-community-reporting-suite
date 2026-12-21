@@ -17,7 +17,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static partial class ReportingAiraExtensions
 {
     /// <summary>The Kentico versions this package was tested with: from the first up to, not including, the second.</summary>
-    private static readonly (Version From, Version Below) TestedVersions = (new(32, 0, 2), new(32, 1, 0));
+    private static readonly (Version From, Version Below) testedVersions = (new(32, 0, 2), new(32, 1, 0));
 
     /// <summary>
     /// Adds an agent to AIRA that answers questions from report dashboards and creates new ones, with the permissions of the signed-in user. Data
@@ -37,7 +37,7 @@ public static partial class ReportingAiraExtensions
         }
 
         var running = typeof(UIPageAttribute).Assembly.GetName().Version!;
-        if (running >= TestedVersions.From && running < TestedVersions.Below)
+        if (running >= testedVersions.From && running < testedVersions.Below)
         {
             AddAgent(services);
         }
@@ -72,7 +72,7 @@ public static partial class ReportingAiraExtensions
         /// <returns>A completed task.</returns>
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            Untested(logger, running, TestedVersions.From, TestedVersions.Below);
+            Untested(logger, running, testedVersions.From, testedVersions.Below);
             return Task.CompletedTask;
         }
 

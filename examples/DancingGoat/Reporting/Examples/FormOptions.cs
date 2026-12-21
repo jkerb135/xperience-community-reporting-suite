@@ -34,5 +34,5 @@ public sealed class FormOptions(IInfoProvider<BizFormInfo> forms, IAuthenticated
     /// <param name="value">The chosen option's value.</param>
     /// <returns>The form, or null when none is chosen or the form was deleted.</returns>
     public static BizFormInfo? Find(IInfoProvider<BizFormInfo> forms, string? value) =>
-        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? forms.Get(id) : null;
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int id) ? forms.Get(id) : null;
 }

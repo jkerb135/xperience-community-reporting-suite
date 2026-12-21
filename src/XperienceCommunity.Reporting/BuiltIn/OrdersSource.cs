@@ -98,7 +98,7 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
             where.WhereIn($"s.{nameof(OrderStatusInfo.OrderStatusName)}", statuses);
         }
 
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             where.WhereEquals($"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }

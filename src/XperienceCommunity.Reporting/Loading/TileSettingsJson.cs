@@ -9,7 +9,7 @@ namespace XperienceCommunity.Reporting.Loading;
 internal static class TileSettingsJson
 {
     /// <summary>Field names in any case on read, camel case on write; unknown fields ignored, missing fields left at their defaults.</summary>
-    private static readonly JsonSerializerOptions Json = JsonSerializerOptions.Web;
+    private static readonly JsonSerializerOptions serializerOptions = JsonSerializerOptions.Web;
 
     /// <summary>Reads settings JSON into the settings or properties type.</summary>
     /// <param name="json">The stored JSON; null or blank for a tile never configured.</param>
@@ -26,7 +26,7 @@ internal static class TileSettingsJson
 
         try
         {
-            settings = JsonSerializer.Deserialize(json, settingsType, Json);
+            settings = JsonSerializer.Deserialize(json, settingsType, serializerOptions);
             return true;
         }
         catch (JsonException)
@@ -39,27 +39,27 @@ internal static class TileSettingsJson
     /// <param name="settings">The settings or properties.</param>
     /// <param name="settingsType">Their registered type.</param>
     /// <returns>The JSON.</returns>
-    public static string Write(object settings, Type settingsType) => JsonSerializer.Serialize(settings, settingsType, Json);
+    public static string Write(object settings, Type settingsType) => JsonSerializer.Serialize(settings, settingsType, serializerOptions);
 
     /// <summary>Lists the settings a tile stores.</summary>
     /// <param name="settingsType">The settings or properties type.</param>
     /// <returns>The writable properties, by the names their JSON uses.</returns>
     public static IReadOnlyList<JsonPropertyInfo> Fields(Type settingsType) =>
-        [.. Json.GetTypeInfo(settingsType).Properties.Where(field => field.Get is not null && field.Set is not null)];
+        [.. serializerOptions.GetTypeInfo(settingsType).Properties.Where(field => field.Get is not null && field.Set is not null)];
 
     /// <summary>Tells whether a type is stored as a JSON object with a property for each of its members.</summary>
     /// <param name="type">The type.</param>
     /// <returns>False for a single value, a collection, or a type with a converter of its own.</returns>
-    public static bool IsObject(Type type) => Json.GetTypeInfo(type).Kind == JsonTypeInfoKind.Object;
+    public static bool IsObject(Type type) => serializerOptions.GetTypeInfo(type).Kind == JsonTypeInfoKind.Object;
 
     /// <summary>Gives one setting's value as the JSON a tile stores.</summary>
     /// <param name="value">The value.</param>
     /// <param name="type">The setting's type.</param>
     /// <returns>The JSON.</returns>
-    public static JsonElement ToElement(object? value, Type type) => JsonSerializer.SerializeToElement(value, type, Json);
+    public static JsonElement ToElement(object? value, Type type) => JsonSerializer.SerializeToElement(value, type, serializerOptions);
 
     /// <summary>Describes the JSON of a setting's type.</summary>
     /// <param name="type">The setting's type.</param>
     /// <returns>The JSON schema.</returns>
-    public static JsonNode Schema(Type type) => Json.GetJsonSchemaAsNode(type);
+    public static JsonNode Schema(Type type) => serializerOptions.GetJsonSchemaAsNode(type);
 }

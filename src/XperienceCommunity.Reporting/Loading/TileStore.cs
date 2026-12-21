@@ -88,7 +88,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         {
             var same = left.Find(old => old.ComponentIdentifier == tile.ComponentIdentifier && old.Title == tile.Title);
             left.Remove(same!);
-            return tile with { Placement = tile.Placement with { TileId = same?.Placement.TileId ?? -1 - index } };
+            return tile with { Placement = tile.Placement with { TileId = same?.Placement.TileId ?? (-1 - index) } };
         })], cancellationToken);
 
         info.DashboardDisplayName = dashboard.DisplayName;

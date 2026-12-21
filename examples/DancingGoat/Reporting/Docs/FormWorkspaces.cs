@@ -41,7 +41,7 @@ public static class FormWorkspaces
         }
 
         var viewable = new HashSet<int>();
-        foreach (var workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
+        foreach (int workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
         {
             if ((await permissions.Evaluate(WorkspaceDataPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
             {

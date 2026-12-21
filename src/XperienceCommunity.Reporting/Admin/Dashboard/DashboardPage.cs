@@ -69,7 +69,7 @@ internal sealed partial class DashboardPage(
     ILogger<DashboardPage> logger) : Page<DashboardClientProperties>
 {
     /// <summary>Writes results for the client: camel case, enums as names, the result's shape as "shape".</summary>
-    private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions resultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
@@ -124,7 +124,7 @@ internal sealed partial class DashboardPage(
         var outcome = await loader.Load(DashboardId, arguments.TileId, await UserId(), from, to, arguments.Filters ?? [], Has, workspacePermissions.CanView,
             await CanUpdate(cancellationToken), cancellationToken, draft: draft);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
-            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, ResultJson)));
+            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson)));
     }
 
     /// <summary>Exports one tile as a CSV file for the range and filter values, and logs who did.</summary>
@@ -284,8 +284,8 @@ internal sealed partial class DashboardPage(
     /// <returns>The tiles, their filters, when the user made changes that aren't saved, and the views.</returns>
     private async Task<TileListResult> Read(bool draft, int? viewId, CancellationToken cancellationToken)
     {
-        var canUpdate = await CanUpdate(cancellationToken);
-        var canManageAccess = canUpdate && await Has(ReportingPermissions.ManageAccess);
+        bool canUpdate = await CanUpdate(cancellationToken);
+        bool canManageAccess = canUpdate && await Has(ReportingPermissions.ManageAccess);
         var (edited, since) = canUpdate ? await drafts.Read(DashboardId, cancellationToken) : ([], null);
         IReadOnlyList<StoredTile> tiles;
         IReadOnlyList<StoredView> views;

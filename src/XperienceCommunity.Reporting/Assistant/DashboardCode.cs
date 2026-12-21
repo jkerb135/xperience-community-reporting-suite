@@ -7,7 +7,6 @@ using System.Text.Json.Serialization.Metadata;
 
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
-using XperienceCommunity.Reporting.Registration;
 using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
@@ -19,8 +18,28 @@ namespace XperienceCommunity.Reporting.Assistant;
 /// </summary>
 internal sealed class DashboardCode
 {
+    /// <summary>The C# keywords of the built-in types, which the code writes in place of their type names.</summary>
+    private static readonly Dictionary<Type, string> keywords = new()
+    {
+        [typeof(bool)] = "bool",
+        [typeof(byte)] = "byte",
+        [typeof(sbyte)] = "sbyte",
+        [typeof(char)] = "char",
+        [typeof(short)] = "short",
+        [typeof(ushort)] = "ushort",
+        [typeof(int)] = "int",
+        [typeof(uint)] = "uint",
+        [typeof(long)] = "long",
+        [typeof(ulong)] = "ulong",
+        [typeof(float)] = "float",
+        [typeof(double)] = "double",
+        [typeof(decimal)] = "decimal",
+        [typeof(string)] = "string",
+        [typeof(object)] = "object",
+    };
+
     /// <summary>The collection types a C# collection expression can create, besides arrays.</summary>
-    private static readonly HashSet<Type> CollectionTypes =
+    private static readonly HashSet<Type> collectionTypes =
         [typeof(IEnumerable<>), typeof(ICollection<>), typeof(IList<>), typeof(IReadOnlyCollection<>), typeof(IReadOnlyList<>), typeof(List<>), typeof(HashSet<>)];
 
     /// <summary>The namespaces the file imports.</summary>
@@ -139,7 +158,7 @@ internal sealed class DashboardCode
         body.Append(CultureInfo.InvariantCulture, $"{indent}Properties = new {Name(type)}\n{indent}{{\n");
         foreach (var (field, member) in members)
         {
-            var value = field.Get!(properties);
+            object? value = field.Get!(properties);
             if (findNote(type, field.Name, value) is { } note)
             {
                 body.Append(CultureInfo.InvariantCulture, $"{indent}    // {note}\n");
@@ -160,13 +179,13 @@ internal sealed class DashboardCode
         static string List(IEnumerable<string> identifiers) => $"[{string.Join(", ", identifiers.Select(Text))}]";
         static string? Optional(bool isDefault, string argument) => isDefault ? null : argument;
 
-        var grain = Optional(view.Grain == ReportGrain.Day, $"grain: {nameof(ReportGrain)}.{view.Grain}");
+        string? grain = Optional(view.Grain == ReportGrain.Day, $"grain: {nameof(ReportGrain)}.{view.Grain}");
 
         // Only a grouping by the date has buckets; a tile can still hold a grain from an earlier view.
-        var groupGrain = view.GroupBy.Contains(schema?.TimeDimension?.Identifier ?? string.Empty, StringComparer.OrdinalIgnoreCase) ? grain : null;
+        string? groupGrain = view.GroupBy.Contains(schema?.TimeDimension?.Identifier ?? string.Empty, StringComparer.OrdinalIgnoreCase) ? grain : null;
         string? TopN(int normal) => Optional(view.TopN == normal, $"topN: {view.TopN.ToString(CultureInfo.InvariantCulture)}");
-        var sortBy = Optional(view.SortBy is null, $"sortBy: {Text(view.SortBy ?? string.Empty)}");
-        var ascending = Optional(view.SortDescending, "sortDescending: false");
+        string? sortBy = Optional(view.SortBy is null, $"sortBy: {Text(view.SortBy ?? string.Empty)}");
+        string? ascending = Optional(view.SortDescending, "sortDescending: false");
         string?[] arguments = view.Kind switch
         {
             ReportViewKind.Number => [Text(view.Measures[0]), Optional(!view.Compare, "compare: true")],
@@ -205,6 +224,8 @@ internal sealed class DashboardCode
                 return $"{Name(typeof(Guid))}.{nameof(Guid.Parse)}(\"{guid}\")";
             case Enum when Enum.IsDefined(value.GetType(), value):
                 return $"{Name(value.GetType())}.{Identifier(value.ToString()!)}";
+            default:
+                break;
         }
 
         var type = value.GetType();
@@ -225,7 +246,7 @@ internal sealed class DashboardCode
     /// <returns>The items' type; null when a collection expression can't create the declared type.</returns>
     private static Type? ItemType(Type declared) =>
         declared.IsSZArray ? declared.GetElementType()
-        : declared.IsGenericType && CollectionTypes.Contains(declared.GetGenericTypeDefinition()) ? declared.GetGenericArguments()[0]
+        : declared.IsGenericType && collectionTypes.Contains(declared.GetGenericTypeDefinition()) ? declared.GetGenericArguments()[0]
         : null;
 
     /// <summary>Lists the members an object initializer must set to repeat an object.</summary>
@@ -239,7 +260,7 @@ internal sealed class DashboardCode
             return null;
         }
 
-        var defaults = Activator.CreateInstance(type)!;
+        object defaults = Activator.CreateInstance(type)!;
         var members = new List<(JsonPropertyInfo Field, string Member)>();
         foreach (var field in TileSettingsJson.Fields(type))
         {
@@ -272,12 +293,17 @@ internal sealed class DashboardCode
     /// <returns>The name.</returns>
     private string Name(Type type)
     {
+        if (keywords.TryGetValue(type, out string? keyword))
+        {
+            return keyword;
+        }
+
         if (type.IsSZArray)
         {
             return $"{Name(type.GetElementType()!)}[]";
         }
 
-        var name = Identifier(type.Name.Split('`')[0]);
+        string name = Identifier(type.Name.Split('`')[0]);
         if (type.DeclaringType is { } outer)
         {
             name = $"{Name(outer)}.{name}";
@@ -308,7 +334,7 @@ internal sealed class DashboardCode
     /// <returns>The code name's letters and digits, starting with a letter and ending in "Dashboard".</returns>
     private static string ClassName(string codeName)
     {
-        var name = string.Concat(codeName.Split('.', '-', '_').Where(part => part.Length > 0).Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+        string name = string.Concat(codeName.Split('.', '-', '_').Where(part => part.Length > 0).Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
         name = string.Concat(name.Where(char.IsLetterOrDigit));
         name = name.Length > 0 && char.IsLetter(name[0]) ? name : $"Dashboard{name}";
         return name.EndsWith("Dashboard", StringComparison.Ordinal) ? name : $"{name}Dashboard";
@@ -320,9 +346,9 @@ internal sealed class DashboardCode
     internal static string Text(string text)
     {
         var literal = new StringBuilder("\"");
-        for (var index = 0; index < text.Length; index++)
+        for (int index = 0; index < text.Length; index++)
         {
-            var character = text[index];
+            char character = text[index];
             if (character is '"' or '\\')
             {
                 literal.Append('\\').Append(character);

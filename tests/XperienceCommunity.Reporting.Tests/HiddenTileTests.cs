@@ -27,8 +27,8 @@ public class HiddenTileTests
         harness.Tiles.Add(10, widget: "Tests.Open");
         harness.Tiles.Add(20);
         harness.Tiles.Add(30, widget: "Tests.Open");
-        await harness.Tiles.SaveLayout(1, [new(10, 0, 0, 4, 3), new(20, 0, 4, 4, 3), new(30, 0, 8, 4, 3)], CancellationToken.None);
-        await harness.Tiles.SaveProperties(20, Secret, null, null, null, CancellationToken.None);
+        await harness.Tiles.SaveLayout([new(10, 0, 0, 4, 3), new(20, 0, 4, 4, 3), new(30, 0, 8, 4, 3)]);
+        await harness.Tiles.SaveProperties(20, Secret, null, null, null);
         harness.Permissions.Denied.UnionWith([SystemPermissions.UPDATE, "Tests.Secret"]);
         return harness;
     }
@@ -133,7 +133,7 @@ public class HiddenTileTests
         harness.Audience.Add(2, "Analyst", [SystemPermissions.VIEW, "Tests.Secret"], email: "analyst@example.com");
         using var scope = harness.Services.CreateScope();
         var subscriptions = scope.ServiceProvider.GetRequiredService<EmailSubscriptions>();
-        SubscriptionRequest Request(int id) => new() { Recipients = [id], IsNew = true, Frequency = "Daily", Hour = 8, Filters = { ["Tests.Channel"] = "web" } };
+        static SubscriptionRequest Request(int id) => new() { Recipients = [id], IsNew = true, Frequency = "Daily", Hour = 8, Filters = { ["Tests.Channel"] = "web" } };
 
         Assert.Empty((await subscriptions.List(1, 1, canManage: false, CancellationToken.None)).Filters);
         Assert.Single((await subscriptions.List(1, 2, canManage: false, CancellationToken.None)).Filters);
@@ -150,7 +150,7 @@ public class HiddenTileTests
         using var scope = harness.Services.CreateScope();
         var page = ActivatorUtilities.CreateInstance<DashboardPage>(scope.ServiceProvider);
         page.DashboardId = 1;
-        var added = (await page.AddTile(new AddTileArguments { Identifier = "Tests.Probe" }, CancellationToken.None)).Result.Tile!.Id;
+        int added = (await page.AddTile(new AddTileArguments { Identifier = "Tests.Probe" }, CancellationToken.None)).Result.Tile!.Id;
         harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
 
         var read = (await page.ListTiles(new DraftArguments { Draft = true }, CancellationToken.None)).Result;

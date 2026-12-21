@@ -16,7 +16,7 @@ public partial class DocsSampleTests
     public static TheoryData<string, string, string, string> Samples()
     {
         var samples = new TheoryData<string, string, string, string>();
-        foreach (var page in Pages())
+        foreach (string page in Pages())
         {
             foreach (Match match in TaggedBlock().Matches(File.ReadAllText(page)))
             {
@@ -31,12 +31,12 @@ public partial class DocsSampleTests
     [MemberData(nameof(Samples))]
     public void A_documented_sample_matches_its_region_of_the_compiled_code(string page, string file, string name, string code)
     {
-        var path = Path.Combine(RepositoryRoot, SamplesFolder, file);
+        string path = Path.Combine(RepositoryRoot, SamplesFolder, file);
         Assert.True(File.Exists(path), $"{page}: the sample file {file} doesn't exist.");
 
-        var lines = Normalize(File.ReadAllText(path)).Split('\n');
-        var start = Array.FindIndex(lines, line => line.Trim() == $"// docs:start {name}");
-        var end = Array.FindIndex(lines, line => line.Trim() == $"// docs:end {name}");
+        string[] lines = Normalize(File.ReadAllText(path)).Split('\n');
+        int start = Array.FindIndex(lines, line => line.Trim() == $"// docs:start {name}");
+        int end = Array.FindIndex(lines, line => line.Trim() == $"// docs:end {name}");
         Assert.True(start >= 0 && end > start, $"{page}: {file} has no region '{name}' between '// docs:start {name}' and '// docs:end {name}'.");
 
         Assert.Equal(Dedent(lines[(start + 1)..end]), code);
@@ -82,13 +82,16 @@ public partial class DocsSampleTests
     /// <returns>The text with <c>\n</c> line endings.</returns>
     private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
 
-    /// <summary>Removes the indentation every non-blank line of a region shares, so a region inside a class reads as the page shows it.</summary>
+    /// <summary>
+    /// Removes the indentation every non-blank line of a region shares, so a region inside a class reads as the page shows it. Preprocessor
+    /// directives, which the formatter keeps at the start of the line, don't count.
+    /// </summary>
     /// <param name="lines">The region's lines, without its markers.</param>
     /// <returns>The lines joined with <c>\n</c>.</returns>
     private static string Dedent(string[] lines)
     {
-        var indent = lines.Where(line => line.Trim().Length > 0).Select(line => line.Length - line.TrimStart().Length).DefaultIfEmpty(0).Min();
-        return string.Join('\n', lines.Select(line => line.Length >= indent ? line[indent..] : line.TrimStart())).TrimEnd();
+        int indent = lines.Where(line => line.Trim().Length > 0 && !line.StartsWith('#')).Select(line => line.Length - line.TrimStart().Length).DefaultIfEmpty(0).Min();
+        return string.Join('\n', lines.Select(line => line.Length - line.TrimStart().Length >= indent ? line[indent..] : line.TrimStart())).TrimEnd();
     }
 
     /// <summary>Matches a sample tag, <c>&lt;!-- sample: File.cs#name --&gt;</c>, and the C# code block right after it.</summary>

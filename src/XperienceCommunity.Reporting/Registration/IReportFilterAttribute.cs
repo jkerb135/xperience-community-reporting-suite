@@ -4,11 +4,11 @@ namespace XperienceCommunity.Reporting.Registration;
 internal interface IReportFilterAttribute
 {
     /// <summary>Gets the filter's identifier.</summary>
-    string Identifier { get; }
+    public string Identifier { get; }
 
     /// <summary>Gets the label of the drop-down.</summary>
-    string DisplayName { get; }
+    public string DisplayName { get; }
 
     /// <summary>Gets the filter type.</summary>
-    Type FilterType { get; }
+    public Type FilterType { get; }
 }

@@ -52,7 +52,7 @@ internal sealed class ReportingAssistantFunctions(
     /// <returns>The components by identifier.</returns>
     public IReadOnlyList<AssistantComponent> ListComponents()
     {
-        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        bool withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         return [.. Included().OrderBy(component => component.Identifier, StringComparer.OrdinalIgnoreCase).Select(component => new AssistantComponent(
             component.Identifier,
             component.Kind == ReportComponentKind.DataSource ? "dataSource" : "widget",
@@ -75,7 +75,7 @@ internal sealed class ReportingAssistantFunctions(
             {
                 ReportAvailability.WithCustomerDataPlatform => "only with Customer Data Platform",
                 ReportAvailability.WithoutCustomerDataPlatform => "only without Customer Data Platform",
-                _ => "with and without Customer Data Platform",
+                ReportAvailability.Always or _ => "with and without Customer Data Platform",
             },
             component.IsAvailable(withCustomerDataPlatform)))];
     }
@@ -274,7 +274,7 @@ internal sealed class ReportingAssistantFunctions(
         }
 
         problems.AddRange(provisioner.FindProblems(result, await store.ListWorkspaces(cancellationToken), index => $"'{tiles[index].Title}'"));
-        var code = DashboardCode.Write(result, identifier => registry.FindComponent(identifier)?.Schema,
+        string code = DashboardCode.Write(result, identifier => registry.FindComponent(identifier)?.Schema,
             (type, name, value) => FindIdNote(described[type].First(setting => setting.Name == name), value));
         return new AssistantCode(code, problems.Count == 0 ? null : problems);
     }
@@ -399,7 +399,7 @@ internal sealed class ReportingAssistantFunctions(
     private async Task<(TileDefinition Definition, IReadOnlyList<string> Problems)> ToDefinition(AssistantTile tile, TilePlacement place, CancellationToken cancellationToken)
     {
         var problems = new List<string>();
-        if (tile.X is null != tile.Y is null)
+        if ((tile.X is null) != (tile.Y is null))
         {
             problems.Add("Give both x and y, or neither.");
         }
@@ -411,7 +411,7 @@ internal sealed class ReportingAssistantFunctions(
             view = ReadView(given, problems);
             if (component?.Schema is { } schema && (view is null || ReportViews.FindProblem(view, schema) is not null))
             {
-                string List(bool measures) => string.Join(", ", schema.Fields.Where(field => (field.Kind == ReportFieldKind.Measure) == measures).Select(field => field.Identifier));
+                string List(bool measures) => string.Join(", ", schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure == measures).Select(field => field.Identifier));
                 problems.Add($"'{component.Identifier}' offers the views: {string.Join(", ", ReportViews.Offered(schema).Select(Name))}; "
                     + $"measures: {List(measures: true)}; fields: {List(measures: false)}.");
             }
@@ -480,7 +480,7 @@ internal sealed class ReportingAssistantFunctions(
         // Read through the settings class, so settings it no longer has are gone, as they are when the tile loads.
         JsonElement? json = null;
         if (registry.FindComponent(tile.ComponentIdentifier)?.SettingsType is { } settingsType
-            && TileSettingsJson.TryRead(tile.Properties, settingsType, out var properties) && properties is not null)
+            && TileSettingsJson.TryRead(tile.Properties, settingsType, out object? properties) && properties is not null)
         {
             json = TileSettingsJson.ToElement(properties, settingsType);
         }

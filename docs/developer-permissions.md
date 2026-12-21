@@ -102,7 +102,7 @@ public static class FormWorkspaces
         }
 
         var viewable = new HashSet<int>();
-        foreach (var workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
+        foreach (int workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
         {
             if ((await permissions.Evaluate(WorkspaceDataPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
             {
@@ -136,7 +136,7 @@ To protect a data source with a permission of its own, such as "Coffee sampler d
 <!-- sample: ../Examples/SamplerPermission.cs#sampler-permission -->
 ```csharp
 /// <summary>Declares a permission of this site's own on the Dashboards application; the Coffee sampler funnel widget needs it.</summary>
-[UIPermission(SamplerPermission.Name, "Coffee sampler data")]
+[UIPermission(Name, "Coffee sampler data")]
 public sealed class SamplerPermission : PageExtender<DashboardsApplication>
 {
     /// <summary>The permission's name.</summary>

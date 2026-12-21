@@ -56,7 +56,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     public override string? From(FormSubmissionsSettings settings)
     {
         // One form offers its own fields as row columns; different forms have only the date in common.
-        var columns = IsOneForm(settings) ? "f.*" : $"f.{Submitted}";
+        string columns = IsOneForm(settings) ? "f.*" : $"f.{Submitted}";
         var tables = Chosen(settings)
             .Select(form => (form.FormID, Table: classes.Get(form.FormClassID)?.ClassTableName))
             .Where(form => !string.IsNullOrEmpty(form.Table))
@@ -132,7 +132,7 @@ internal sealed class FormSubmissionsFormOptions(IInfoProvider<BizFormInfo> form
         }
 
         var viewable = new HashSet<int>();
-        foreach (var workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
+        foreach (int workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
         {
             if ((await permissions.Evaluate(WorkspaceDataPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
             {

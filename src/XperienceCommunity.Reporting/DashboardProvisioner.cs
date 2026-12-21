@@ -55,7 +55,7 @@ public sealed class DashboardProvisioner
             return new DashboardProvisionResult(existing.Id, false);
         }
 
-        var id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
+        int id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
         return new DashboardProvisionResult(id, true);
     }
 
@@ -163,7 +163,7 @@ public sealed class DashboardProvisioner
             [.. definition.Tiles.Select((tile, index) => new TilePlacement(index, tile.X, tile.Y, tile.Width, tile.Height))],
             definition.Tiles.Index().ToDictionary(tile => tile.Index, tile => tile.Item.ComponentIdentifier),
             nameTile);
-        foreach (var problem in layoutProblems)
+        foreach (string problem in layoutProblems)
         {
             yield return problem;
         }

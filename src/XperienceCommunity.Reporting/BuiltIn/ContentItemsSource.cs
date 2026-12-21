@@ -40,7 +40,7 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
     private const string Status = $"m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataLatestVersionStatus)}";
 
     /// <summary>One row per item and language. Folders of a website channel have no content type and are left out.</summary>
-    private static readonly string Items = "CMS_ContentItemLanguageMetadata m"
+    private static readonly string fromTables = "CMS_ContentItemLanguageMetadata m"
         + " INNER JOIN CMS_ContentItem i ON i.ContentItemID = m.ContentItemLanguageMetadataContentItemID"
         + " INNER JOIN CMS_Class t ON t.ClassID = i.ContentItemContentTypeID"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = i.ContentItemChannelID"
@@ -53,7 +53,7 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
     /// <summary>Declares what items can be grouped by, their counts and detail rows.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From(Items)
+        .From(fromTables)
         .Dimension("Status", "Status", $"x.{StatusColumn}")
         .Dimension("WorkflowStep", "Workflow step", $"w.{nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName)}")
         .Dimension("ContentType", "Content type", $"t.{nameof(DataClassInfo.ClassDisplayName)}")

@@ -67,7 +67,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
     /// <param name="settings">The tile's settings.</param>
     public override void Where(WhereCondition where, ReportQuery query, FormLeadsSettings settings)
     {
-        var formId = int.TryParse(settings.Form, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
+        int formId = int.TryParse(settings.Form, NumberStyles.None, CultureInfo.InvariantCulture, out int id) ? id : 0;
         where.WhereEquals($"a.{nameof(ActivityInfo.ActivityType)}", PredefinedActivityType.BIZFORM_SUBMIT)
             .WhereEquals($"a.{nameof(ActivityInfo.ActivityItemID)}", formId)
             .WhereIn($"a.{nameof(ActivityInfo.ActivityChannelID)}", settings.WebsiteChannels.ToList());
@@ -84,7 +84,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
         }
 
         // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }

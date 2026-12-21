@@ -21,9 +21,9 @@ public class EmailReportTests
 {
     private const string Bar = """{"kind":"Bar","measures":["Count"],"groupBy":["Country"]}""";
 
-    private static readonly ReportSchedule EveryMorning = new(ReportFrequency.Daily, DayOfWeek.Sunday, 8);
+    private static readonly ReportSchedule everyMorning = new(ReportFrequency.Daily, DayOfWeek.Sunday, 8);
 
-    private static readonly DateTime LongAgo = new(2026, 1, 1);
+    private static readonly DateTime longAgo = new(2026, 1, 1);
 
     /// <summary>Dashboard 1, shared, and dashboard 2, in workspace 5, without tiles and subscribers.</summary>
     /// <param name="now">The time and time zone of the server; early afternoon of 15 June 2026 when null.</param>
@@ -50,7 +50,7 @@ public class EmailReportTests
         Dictionary<string, string?>? filters = null)
     {
         harness.Audience.Add(id, $"User {id}", permissions ?? [SystemPermissions.VIEW, "Tests.Secret"], workspaces, email: Address(id));
-        harness.Subscriptions.Items.Add(new Subscription(id, dashboardId, id, schedule ?? EveryMorning, filters ?? [], LongAgo));
+        harness.Subscriptions.Items.Add(new Subscription(id, dashboardId, id, schedule ?? everyMorning, filters ?? [], longAgo));
     }
 
     /// <summary>Gives a subscriber's address.</summary>
@@ -77,7 +77,7 @@ public class EmailReportTests
         Subscribe(harness, 4, workspaces: [6], dashboardId: 2);
 
         // Disabled users and those without administration access aren't in the audience.
-        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, EveryMorning, new Dictionary<string, string?>(), LongAgo));
+        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, everyMorning, new Dictionary<string, string?>(), longAgo));
 
         await harness.SendDue();
 
@@ -92,7 +92,7 @@ public class EmailReportTests
         harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
         harness.Tiles.Add(1);
-        await harness.Tiles.SaveProperties(1, "Form totals", null, null, null, CancellationToken.None);
+        await harness.Tiles.SaveProperties(1, "Form totals", null, null, null);
         harness.Tiles.Add(2, widget: "Tests.Open");
         Subscribe(harness, 1, workspaces: [5]);
         Subscribe(harness, 2, permissions: [SystemPermissions.VIEW], workspaces: [5]);
@@ -170,7 +170,7 @@ public class EmailReportTests
 
         // Both runs find the report unsent before either records it.
         var bothRead = new TaskCompletionSource();
-        var runs = 0;
+        int runs = 0;
         harness.Subscriptions.AfterList = () =>
         {
             if (++runs == 2)
@@ -222,7 +222,7 @@ public class EmailReportTests
         using var after = WithDashboards(new DateTimeOffset(2026, 11, 1, 1, 15, 0, TimeSpan.FromHours(-5)));
         before.Tiles.Add(1);
         after.Tiles.Add(1);
-        Subscribe(before, 1, schedule: EveryMorning with { Hour = 1 });
+        Subscribe(before, 1, schedule: everyMorning with { Hour = 1 });
         Subscribe(after, 1);
 
         await before.SendDue();
@@ -308,7 +308,7 @@ public class EmailReportTests
 
         await harness.SendDue();
 
-        var text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
         Assert.Contains(named, text);
         Assert.Equal(loads, text.Contains("731"));
         Assert.Equal(loads ? value : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
@@ -361,13 +361,13 @@ public class EmailReportTests
 
         Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, true, Weekly(1, 2).New(), CancellationToken.None)));
         harness.Subscriptions.Items.ForEach(item => Assert.Equal(item.UserId == 2 ? 1 : null, item.AddedBy));
-        var due = harness.Subscriptions.Items.ConvertAll(item => item with { LastDue = LongAgo });
+        var due = harness.Subscriptions.Items.ConvertAll(item => item with { LastDue = longAgo });
         harness.Subscriptions.Items.Clear();
         harness.Subscriptions.Items.AddRange(due);
         await harness.SendDue();
 
-        var manager = harness.Emails.Queue.Single(email => email.Recipients == Address(1)).PlainTextBody;
-        var colleague = harness.Emails.Queue.Single(email => email.Recipients == Address(2)).PlainTextBody;
+        string manager = harness.Emails.Queue.Single(email => email.Recipients == Address(1)).PlainTextBody;
+        string colleague = harness.Emails.Queue.Single(email => email.Recipients == Address(2)).PlainTextBody;
         Assert.Contains("731", manager);
         Assert.DoesNotContain("subscribed you", manager);
         Assert.DoesNotContain("731", colleague);
@@ -445,7 +445,7 @@ public class EmailReportTests
         await harness.SendDue();
 
         Assert.Empty(harness.Emails.Queue);
-        Assert.Equal(LongAgo, harness.Subscriptions.Items[0].LastDue);
+        Assert.Equal(longAgo, harness.Subscriptions.Items[0].LastDue);
         Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(), CancellationToken.None)));
     }
 }

@@ -57,9 +57,9 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             }
         }
 
-        for (var first = 0; first < layout.Count; first++)
+        for (int first = 0; first < layout.Count; first++)
         {
-            for (var second = first + 1; second < layout.Count; second++)
+            for (int second = first + 1; second < layout.Count; second++)
             {
                 if (Overlaps(layout[first], layout[second]))
                 {
@@ -95,9 +95,9 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
 
         // Ends at the latest on the row below the lowest tile, which is free across the whole grid.
-        for (var y = 0; ; y++)
+        for (int y = 0; ; y++)
         {
-            for (var x = 0; x + width <= Columns; x++)
+            for (int x = 0; x + width <= Columns; x++)
             {
                 var candidate = new TilePlacement(0, x, y, width, height);
                 if (!existing.Any(tile => Overlaps(tile, candidate)))
@@ -116,7 +116,7 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
     {
         static IEnumerable<int> Rows(IEnumerable<TilePlacement> places) => places.SelectMany(place => Enumerable.Range(place.Y, place.Height));
 
-        var empty = Rows(hidden).Except(Rows(shown)).ToArray();
+        int[] empty = Rows(hidden).Except(Rows(shown)).ToArray();
         return [.. shown.Select(place => place with { Y = place.Y - empty.Count(row => row < place.Y) })];
     }
 
@@ -130,17 +130,17 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
     {
         var packed = new List<TilePlacement>();
         var row = new List<TilePlacement>();
-        var top = 0;
+        int top = 0;
         void Close()
         {
-            var used = row.Sum(tile => tile.Width);
-            var height = row.Max(tile => tile.Height);
+            int used = row.Sum(tile => tile.Width);
+            int height = row.Max(tile => tile.Height);
             var (x, before) = (0, 0);
             foreach (var tile in row)
             {
                 // Each edge moves in proportion, so the last one is always the edge of the grid.
                 before += tile.Width;
-                var end = before * Columns / used;
+                int end = before * Columns / used;
                 packed.Add(tile with { X = x, Y = top, Width = end - x, Height = height });
                 x = end;
             }

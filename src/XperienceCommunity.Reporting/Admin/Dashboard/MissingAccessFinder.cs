@@ -56,7 +56,7 @@ internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry regis
             }
         }
 
-        var mayKnowNames = everyone.FirstOrDefault(user => user.Id == viewerId) is { } viewer && (viewer.IsAdministrator || audience.CanOpenUsers(viewer.Id));
+        bool mayKnowNames = everyone.FirstOrDefault(user => user.Id == viewerId) is { } viewer && (viewer.IsAdministrator || audience.CanOpenUsers(viewer.Id));
         return new MissingAccessResult(
             people.Count,
             mayKnowNames ? [.. people.OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)] : null);

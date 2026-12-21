@@ -28,7 +28,7 @@ internal static class EmailReportBody
         html.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>").Append(Encode(name))
             .Append("</title></head><body style=\"margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222;background:#fff;\">")
             .Append("<h1 style=\"margin:0;font-size:22px;\">").Append(Encode(name)).Append("</h1>");
-        foreach (var line in intro)
+        foreach (string line in intro)
         {
             html.Append("<p style=\"margin:0;color:#595959;\">").Append(Encode(line)).Append("</p>");
         }
@@ -53,7 +53,7 @@ internal static class EmailReportBody
                 foreach (var row in table.Rows)
                 {
                     html.Append("<tr>");
-                    for (var index = 0; index < row.Count; index++)
+                    for (int index = 0; index < row.Count; index++)
                     {
                         html.Append("<td style=\"").Append(Cell).Append(Align(table.Columns[index])).Append("\">").Append(Encode(row[index])).Append("</td>");
                     }
@@ -64,7 +64,7 @@ internal static class EmailReportBody
                 html.Append("</tbody></table>");
             }
 
-            foreach (var note in block.Notes)
+            foreach (string note in block.Notes)
             {
                 html.Append("<p style=\"margin:4px 0 0;color:#595959;\">").Append(Encode(note)).Append("</p>");
             }
@@ -88,7 +88,7 @@ internal static class EmailReportBody
     public static string PlainText(string name, IReadOnlyList<string> intro, IReadOnlyList<EmailReportBlock> blocks, string? link, string reason)
     {
         var text = new StringBuilder().AppendLine(name);
-        foreach (var line in intro)
+        foreach (string line in intro)
         {
             text.AppendLine(line);
         }
@@ -110,7 +110,7 @@ internal static class EmailReportBody
                 }
             }
 
-            foreach (var note in block.Notes)
+            foreach (string note in block.Notes)
             {
                 text.AppendLine(note);
             }

@@ -26,10 +26,10 @@ public class ViewTests
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30) { Audience = new SheetAudience(true, [], [Editor]) });
-        foreach (var id in new[] { 10, 20, 30 })
+        foreach (int id in new[] { 10, 20, 30 })
         {
             harness.Tiles.Add(id, widget: "Tests.Open");
-            await harness.Tiles.SaveProperties(id, $"Tile {id}", null, null, null, CancellationToken.None);
+            await harness.Tiles.SaveProperties(id, $"Tile {id}", null, null, null);
         }
 
         harness.Tiles.Add(40);
@@ -102,7 +102,7 @@ public class ViewTests
         var opened = await OnPage(harness, page => page.ConfigureTemplateProperties(new DashboardClientProperties()));
 
         Assert.Equal([(30, 0, 0, 8), (10, 8, 0, 4)], opened.Tiles.Select(tile => (tile.Id, tile.X, tile.Y, tile.Width)));
-        LoadTileArguments Tile(int id) => new() { TileId = id, From = "2026-06-01", To = "2026-06-15", Draft = true };
+        static LoadTileArguments Tile(int id) => new() { TileId = id, From = "2026-06-01", To = "2026-06-15", Draft = true };
         Assert.Equal(nameof(TileState.Loaded), (await OnPage(harness, page => page.LoadTile(Tile(30), CancellationToken.None))).Result.State);
         Assert.NotNull((await OnPage(harness, page => page.ExportTile(Tile(30), CancellationToken.None))).Result.Content);
         var outside = (await OnPage(harness, page => page.LoadTile(Tile(20), CancellationToken.None))).Result;
@@ -181,7 +181,7 @@ public class ViewTests
         await OnPage(harness, page => page.AddTile(new AddTileArguments { Identifier = "Tests.Open" }, CancellationToken.None));
         await OnPage(harness, page => page.RemoveTile(new RemoveTileArguments { TileId = 30 }, CancellationToken.None));
         Assert.True((await SaveDraft(harness)).Saved);
-        var added = (await harness.Tiles.List(1, CancellationToken.None)).Max(tile => tile.Placement.TileId);
+        int added = (await harness.Tiles.List(1, CancellationToken.None)).Max(tile => tile.Placement.TileId);
 
         SignIn(harness, Seller);
         Assert.Equal([10], (await Read(harness)).Tiles.Select(tile => tile.Id));
@@ -224,7 +224,7 @@ public class ViewTests
 
         await harness.SendDue();
 
-        var body = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        string body = Assert.Single(harness.Emails.Queue).PlainTextBody;
         Assert.InRange(body.IndexOf("Tile 30", StringComparison.Ordinal), 0, body.IndexOf("Tile 10", StringComparison.Ordinal));
         Assert.DoesNotContain("Tile 20", body, StringComparison.Ordinal);
     }

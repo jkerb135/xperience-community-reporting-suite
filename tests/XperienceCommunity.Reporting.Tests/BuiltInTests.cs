@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
-using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -40,8 +39,8 @@ public class BuiltInTests
         var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), isEnabled);
         ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
 
-        var contacts = new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(false);
-        var activities = new ActivitiesSource(detector).BuildQuery(Count("Contacts"), new ActivitiesSettings()).ToString(false);
+        string contacts = new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(false);
+        string activities = new ActivitiesSource(detector).BuildQuery(Count("Contacts"), new ActivitiesSettings()).ToString(false);
 
         Assert.Equal(isEnabled, contacts.Contains("OM_ProfileReference", StringComparison.Ordinal));
         Assert.Equal(isEnabled, activities.Contains("OM_ProfileReference", StringComparison.Ordinal));
@@ -60,10 +59,10 @@ public class BuiltInTests
         using var harness = new LoaderHarness();
         const string page = "4c3c5b1e-8a5d-4f61-9e43-1c2b3a4d5e6f";
         var chosen = new ActivitiesSettings { ActivityType = activityType, Pages = [page], Forms = ["ContactUs"] };
-        Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(chosen, typeof(ActivitiesSettings)), typeof(ActivitiesSettings), out var stored));
+        Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(chosen, typeof(ActivitiesSettings)), typeof(ActivitiesSettings), out object? stored));
         var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
 
-        var query = new ActivitiesSource(harness.Services.GetRequiredService<CustomerDataPlatformDetector>())
+        string query = new ActivitiesSource(harness.Services.GetRequiredService<CustomerDataPlatformDetector>())
             .BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Activities"], [], null, 10), (ActivitiesSettings)stored!)
             .ToString(true);
 
@@ -86,7 +85,7 @@ public class BuiltInTests
         var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
         string Query(string? filter)
         {
-            var values = filter is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [filter] = "731" };
+            var values = filter is null ? [] : new Dictionary<string, string> { [filter] = "731" };
             var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), values, false);
             ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
             return source switch

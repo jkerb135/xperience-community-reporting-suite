@@ -118,7 +118,7 @@ internal sealed class EmailSubscriptions(
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
         var changed = new List<Subscription>();
         var subscribed = new List<string>();
-        foreach (var id in recipients)
+        foreach (int id in recipients)
         {
             if (!users.TryGetValue(id, out var user))
             {

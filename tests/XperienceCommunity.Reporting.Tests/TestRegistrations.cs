@@ -110,8 +110,8 @@ public sealed class SourceProbe
     /// <param name="rows">The full answer, one value per result column.</param>
     public void AnswerWith(params object?[][] rows) => Behavior = query =>
     {
-        var index = query.Sort is { } sort ? query.ResultColumns.ToList().FindIndex(column => column == sort.Identifier) : -1;
-        var sorted = index < 0 ? rows : query.Sort!.Descending
+        int index = query.Sort is { } sort ? query.ResultColumns.ToList().FindIndex(column => column == sort.Identifier) : -1;
+        object?[][] sorted = index < 0 ? rows : query.Sort!.Descending
             ? [.. rows.OrderByDescending(row => Convert.ToDecimal(row[index], System.Globalization.CultureInfo.InvariantCulture))]
             : rows.OrderBy(row => row[index]).ToArray();
         return new ReportRows(query.ResultColumns, [.. sorted.Take(query.Limit)]);

@@ -72,7 +72,7 @@ internal sealed partial class EmailReportSender(
 
         // Read once per run. When it fails, nothing is sent and every report stays due.
         var users = (await audience.ListUsers(cancellationToken)).ToDictionary(user => user.Id);
-        var link = LinkBase();
+        string? link = LinkBase();
         if (link is null)
         {
             NoServiceDomain(logger);
@@ -80,13 +80,13 @@ internal sealed partial class EmailReportSender(
 
         // A tile that timed out for one subscriber isn't waited for again in this run.
         var failedTiles = new HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)>();
-        var sent = 0;
+        int sent = 0;
         foreach (var (subscription, dueAt) in due)
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                var reason = EmailReportBody.Reason(subscription.AddedBy is { } addedBy ? users.GetValueOrDefault(addedBy)?.Name ?? "A colleague" : null);
+                string reason = EmailReportBody.Reason(subscription.AddedBy is { } addedBy ? users.GetValueOrDefault(addedBy)?.Name ?? "A colleague" : null);
                 if (users.TryGetValue(subscription.UserId, out var user) && await Send(subscription, dueAt, user, reason, link, failedTiles, cancellationToken))
                 {
                     sent++;
@@ -188,9 +188,9 @@ internal sealed partial class EmailReportSender(
         IReadOnlyList<AppliedFilter> applied, string reason, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
         var (from, to) = period;
-        var filterKey = JsonSerializer.Serialize(filters);
+        string filterKey = JsonSerializer.Serialize(filters);
         var blocks = new List<EmailReportBlock>();
-        var failed = 0;
+        int failed = 0;
         Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(user.Id, permission));
         Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(user.Id, workspace);
         foreach (var tile in (await visibility.Arrange(dashboard.Id, user.Id, Has, CanView, cancellationToken)).Tiles)
@@ -230,15 +230,15 @@ internal sealed partial class EmailReportSender(
         }
 
         // A line break in a subject would start a new email header.
-        var name = dashboard.DisplayName.ReplaceLineEndings(" ");
+        string name = dashboard.DisplayName.ReplaceLineEndings(" ");
         string Range(string format)
         {
-            var first = from.ToString(format, CultureInfo.CurrentCulture);
+            string first = from.ToString(format, CultureInfo.CurrentCulture);
             return from == to ? first : $"{first} – {to.ToString(format, CultureInfo.CurrentCulture)}";
         }
 
         IReadOnlyList<string> intro = [Range("D"), .. applied.Select(filter => $"{filter.Name}: {filter.Value}")];
-        var address = link is null ? null : $"{link}/{dashboard.Id}/dashboard";
+        string? address = link is null ? null : $"{link}/{dashboard.Id}/dashboard";
         await emails.SendEmail(new EmailMessage
         {
             From = $"no-reply@{emailOptions.Value.SendingDomain}",

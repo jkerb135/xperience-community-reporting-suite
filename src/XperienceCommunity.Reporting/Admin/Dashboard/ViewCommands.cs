@@ -50,7 +50,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return (0, MissingMessage);
         }
 
-        var name = (request.Name ?? existing?.Name ?? string.Empty).Trim();
+        string name = (request.Name ?? existing?.Name ?? string.Empty).Trim();
         if (name.Length is 0 or > ViewInfo.NameMaxLength)
         {
             return (0, $"Enter a name of at most {ViewInfo.NameMaxLength} characters.");
@@ -94,7 +94,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
         await drafts.ChangeViews(dashboardId, all =>
         {
             var others = all.ToList();
-            var index = others.FindIndex(view => view.Id == changed.Id);
+            int index = others.FindIndex(view => view.Id == changed.Id);
             others.RemoveAll(view => view.Id == changed.Id);
             others.Insert(Math.Clamp(request.Position ?? (index < 0 ? others.Count : index), 0, others.Count), changed);
             return others;

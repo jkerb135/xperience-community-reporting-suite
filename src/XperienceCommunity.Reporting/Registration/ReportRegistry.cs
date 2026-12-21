@@ -32,7 +32,7 @@ internal sealed class ReportRegistry
         // Filters first, so data sources and widgets can be checked against them.
         foreach (var attribute in discoverable.SelectMany(Read<IReportFilterAttribute>))
         {
-            var problems = errors.Count;
+            int problems = errors.Count;
             CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.FilterType, "filter", errors);
             if (errors.Count == problems && !filters.TryAdd(attribute.Identifier, new(attribute.Identifier, attribute.DisplayName, attribute.FilterType)))
             {
@@ -91,8 +91,8 @@ internal sealed class ReportRegistry
     /// <returns>The registration, or null when it has a problem.</returns>
     private ReportComponentRegistration? Register(RegisterReportComponentAttribute attribute, List<string> errors)
     {
-        var problems = errors.Count;
-        var kind = attribute.Kind == ReportComponentKind.DataSource ? "data source" : "widget";
+        int problems = errors.Count;
+        string kind = attribute.Kind == ReportComponentKind.DataSource ? "data source" : "widget";
         CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.ComponentType, kind, errors);
         if (string.IsNullOrWhiteSpace(attribute.Permission))
         {
@@ -112,7 +112,7 @@ internal sealed class ReportRegistry
         CheckSize(attribute, errors);
 
         var declared = new List<ReportFilterRegistration>();
-        foreach (var identifier in (attribute.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string? identifier in (attribute.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (filters.TryGetValue(identifier ?? string.Empty, out var filter))
             {

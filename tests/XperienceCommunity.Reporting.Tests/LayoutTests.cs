@@ -7,7 +7,7 @@ namespace XperienceCommunity.Reporting.Tests;
 public class LayoutTests
 {
     // Tiles 1 and 2 show the probe widget (at least 3 × 2); tile 3's widget is no longer registered.
-    private static readonly Dictionary<int, string> DashboardTiles = new() { [1] = "Tests.Probe", [2] = "Tests.Probe", [3] = "Gone.Widget" };
+    private static readonly Dictionary<int, string> dashboardTiles = new() { [1] = "Tests.Probe", [2] = "Tests.Probe", [3] = "Gone.Widget" };
 
     [Theory]
     [InlineData("touching edges", true)]
@@ -36,7 +36,7 @@ public class LayoutTests
         };
         var rules = new TileLayoutRules(new ReportRegistry([typeof(ProbeWidget).Assembly]));
 
-        Assert.Equal(stored, rules.FindProblem(placements, DashboardTiles) is null);
+        Assert.Equal(stored, rules.FindProblem(placements, dashboardTiles) is null);
     }
 
     [Theory]

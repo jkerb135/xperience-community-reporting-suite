@@ -94,7 +94,7 @@ internal sealed partial class TileLoader(
         }
 
         // Read on every load. An unavailable source never runs a query, so this comes before the cache.
-        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        bool withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         if (!component.IsAvailable(withCustomerDataPlatform))
         {
             return TileOutcome.NotAvailable;
@@ -119,7 +119,7 @@ internal sealed partial class TileLoader(
             // saved, are refused before any query. Settings never saved are checked at their defaults. The rules see the settings as the
             // signed-in user's form would: a drop-down drops a choice the user may not view. Someone who sees the tile only because the
             // dashboard shows it may lack that access, so the rules don't run for them.
-            var needsConfiguration = (component.SettingsType is { } settingsType
+            bool needsConfiguration = (component.SettingsType is { } settingsType
                     && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
                         || (withSettingsRules && hasOwnAccess && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
@@ -151,7 +151,7 @@ internal sealed partial class TileLoader(
                 to,
                 JsonSerializer.Serialize(component.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
                 withCustomerDataPlatform);
-            var cacheable = component.CacheMinutes > 0 && exportRows is null;
+            bool cacheable = component.CacheMinutes > 0 && exportRows is null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
                 return TileOutcome.Loaded(cached);
@@ -166,7 +166,7 @@ internal sealed partial class TileLoader(
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.
             var result = await load.WaitAsync(timeout.Token);
-            var problem = result switch
+            string? problem = result switch
             {
                 null => "No result was returned.",
                 TableResult table when exportRows is { } most && component.Kind == ReportComponentKind.DataSource => table.FindProblem(most + 1),
@@ -213,7 +213,7 @@ internal sealed partial class TileLoader(
             return "The range ends after today.";
         }
 
-        var days = to.DayNumber - from.DayNumber + 1;
+        int days = to.DayNumber - from.DayNumber + 1;
         if (days > options.Value.MaxRangeDays)
         {
             return $"The range is longer than {options.Value.MaxRangeDays} days.";
@@ -235,7 +235,7 @@ internal sealed partial class TileLoader(
         foreach (var filter in component.Filters)
         {
             // No value, or an empty one, is the filter's "All" choice.
-            if (!filterValues.TryGetValue(filter.Identifier, out var value) || string.IsNullOrEmpty(value))
+            if (!filterValues.TryGetValue(filter.Identifier, out string? value) || string.IsNullOrEmpty(value))
             {
                 continue;
             }

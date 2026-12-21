@@ -33,7 +33,7 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
             return ([], sheets, 0);
         }
 
-        var chosen = viewId is { } wanted && (wanted == 0 ? sheets.Whole : sheets.Views.Any(view => view.Id == wanted)) ? wanted : sheets.StartId;
+        int chosen = viewId is { } wanted && (wanted == 0 ? sheets.Whole : sheets.Views.Any(view => view.Id == wanted)) ? wanted : sheets.StartId;
         return (StoredView.Arrange(await tiles.List(dashboardId, cancellationToken), sheets.Views.FirstOrDefault(view => view.Id == chosen)), sheets, chosen);
     }
 
@@ -89,7 +89,7 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
             return (false, false, null);
         }
 
-        var isShared = (await SharedWith(tile.DashboardId, sheets, cancellationToken))(tile);
+        bool isShared = (await SharedWith(tile.DashboardId, sheets, cancellationToken))(tile);
         if (isShared && !await HasDeveloperPermission(tile, hasPermission))
         {
             return (false, false, null);

@@ -36,7 +36,7 @@ public class SettingsFormTests
         using var harness = new LoaderHarness();
         using var scope = harness.Services.CreateScope();
 
-        var passed = await scope.ServiceProvider.GetRequiredService<TileSettingsRules>().Pass(settings, CancellationToken.None);
+        bool passed = await scope.ServiceProvider.GetRequiredService<TileSettingsRules>().Pass(settings, CancellationToken.None);
 
         Assert.True(passes == passed, rule);
     }
@@ -90,7 +90,7 @@ public class SettingsFormTests
             ChannelIds = [3, 7],
         };
 
-        Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(saved, typeof(SelectorProperties)), typeof(SelectorProperties), out var read));
+        Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(saved, typeof(SelectorProperties)), typeof(SelectorProperties), out object? read));
         var restored = Assert.IsType<SelectorProperties>(read);
 
         Assert.Equal(saved.FormId, restored.FormId);

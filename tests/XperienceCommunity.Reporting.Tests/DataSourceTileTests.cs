@@ -8,7 +8,7 @@ namespace XperienceCommunity.Reporting.Tests;
 /// <summary>Loading data source tiles: views checked on load, answers checked against the request, folding into "Other" and the contact model.</summary>
 public class DataSourceTileTests
 {
-    private static readonly DateOnly Monday = new(2026, 6, 8);
+    private static readonly DateOnly monday = new(2026, 6, 8);
 
     [Theory]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"renamedAway":1}""", true, "Loaded")]
@@ -84,15 +84,15 @@ public class DataSourceTileTests
 
         // F has the largest single day but the sixth largest total, so ranking by a day instead of the total would keep it.
         harness.Source.AnswerWith(
-            [Monday, "A", 100],
-            [Monday, "B", 20], [Monday.AddDays(1), "B", 20], [Monday.AddDays(2), "B", 20],
-            [Monday, "C", 50],
-            [Monday, "D", 40],
-            [Monday, "E", 10], [Monday.AddDays(1), "E", 10], [Monday.AddDays(2), "E", 10],
-            [Monday.AddDays(3), "F", 25],
-            [Monday, "G", 3], [Monday.AddDays(1), "G", 2]);
+            [monday, "A", 100],
+            [monday, "B", 20], [monday.AddDays(1), "B", 20], [monday.AddDays(2), "B", 20],
+            [monday, "C", 50],
+            [monday, "D", 40],
+            [monday, "E", 10], [monday.AddDays(1), "E", 10], [monday.AddDays(2), "E", 10],
+            [monday.AddDays(3), "F", 25],
+            [monday, "G", 3], [monday.AddDays(1), "G", 2]);
 
-        var outcome = await harness.Load(from: Monday);
+        var outcome = await harness.Load(from: monday);
 
         var series = Assert.IsType<SeriesResult>(outcome.Result).Series;
         Assert.Equal(expected, string.Join("|", series.Select(line => line.Name)));
@@ -111,9 +111,9 @@ public class DataSourceTileTests
     {
         using var harness = new LoaderHarness();
         harness.Tiles.AddSource(1, view);
-        harness.Source.AnswerWith([Monday, 5], [Monday.AddDays(2), 7]);
+        harness.Source.AnswerWith([monday, 5], [monday.AddDays(2), 7]);
 
-        var outcome = await harness.Load(from: Monday, to: Monday.AddDays(3));
+        var outcome = await harness.Load(from: monday, to: monday.AddDays(3));
 
         var points = Assert.Single(Assert.IsType<SeriesResult>(outcome.Result).Series).Points;
         Assert.Equal(expected, string.Join("|", points.Select(point => $"{point.Day:MM-dd}={point.Value}")));
@@ -186,7 +186,7 @@ public class DataSourceTileTests
         // Loaded once in the contact model it was made for, so a cached result exists when the model changes.
         harness.CustomerDataPlatform = source == "Tests.WithCdp";
         await harness.Load();
-        var queries = harness.Source.Queries.Count;
+        int queries = harness.Source.Queries.Count;
         harness.CustomerDataPlatform = customerDataPlatform;
 
         var outcome = await harness.Load();

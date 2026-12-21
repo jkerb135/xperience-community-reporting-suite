@@ -24,10 +24,8 @@ public static class ReadyMadeTiles
 
     /// <summary>Takes a tile of the library out of the dialog. The example site doesn't call it.</summary>
     /// <param name="options">The reporting options.</param>
-    public static void RemoveLandingPages(ReportingOptions options)
-    {
+    public static void RemoveLandingPages(ReportingOptions options) =>
         // docs:start remove-tile
         options.ReadyMadeTiles.Remove(options.ReadyMadeTiles.Single(tile => tile.Identifier == "XperienceReporting.TopLandingPages"));
-        // docs:end remove-tile
-    }
+    // docs:end remove-tile
 }

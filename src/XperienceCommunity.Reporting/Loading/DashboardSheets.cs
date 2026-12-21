@@ -46,17 +46,17 @@ internal sealed record DashboardSheets(bool Whole, IReadOnlyList<StoredView> Vie
         }
 
         IReadOnlyCollection<int> roles = [];
-        var isAdministrator = false;
+        bool isAdministrator = false;
         if (dashboard.Audience.IsRestricted || views.Any(view => view.IsRestricted))
         {
             roles = await store.ListRoles(person, cancellationToken);
             isAdministrator = await store.IsAdministrator(person, cancellationToken);
         }
 
-        var isInWorkspace = dashboard.WorkspaceId is not { } workspaceId || await DashboardAccess.CanView(workspaceId, canView);
+        bool isInWorkspace = dashboard.WorkspaceId is not { } workspaceId || await DashboardAccess.CanView(workspaceId, canView);
         bool Sees(SheetAudience audience) => audience.IsRestricted ? isAdministrator || audience.Names(person, roles) : isInWorkspace;
 
-        var whole = Sees(dashboard.Audience);
+        bool whole = Sees(dashboard.Audience);
         if (whole && await hasPermission(SystemPermissions.UPDATE))
         {
             return new DashboardSheets(true, views, 0);

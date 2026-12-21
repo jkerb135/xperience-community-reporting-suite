@@ -1,7 +1,6 @@
 using System.Reflection;
 
 using Kentico.Xperience.Admin.Base;
-using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
@@ -12,7 +11,6 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
-using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -53,7 +51,7 @@ public class DashboardAccessTests
     internal static Task<PageValidationResult> Validate(IServiceProvider services, Type type, int id)
     {
         var constructor = type.GetConstructors().Single();
-        var page = constructor.Invoke([.. constructor.GetParameters().Select(parameter => services.GetService(parameter.ParameterType))]);
+        object page = constructor.Invoke([.. constructor.GetParameters().Select(parameter => services.GetService(parameter.ParameterType))]);
         foreach (var parameter in type.GetProperties().Where(property => property.GetCustomAttribute<PageParameterAttribute>() is not null))
         {
             parameter.SetValue(page, id);

@@ -3,7 +3,6 @@ using CMS.Membership;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.UIPages;
 
-using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 

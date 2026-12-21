@@ -1,6 +1,5 @@
 using CMS.DataEngine;
 
-using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Tests;
@@ -9,23 +8,23 @@ namespace XperienceCommunity.Reporting.Tests;
 public class SqlReportDataSourceTests
 {
     /// <summary>Starts Kentico's services once, which DataQuery needs to write its text; no database connection is opened.</summary>
-    private static readonly Lazy<bool> Kentico = new(() =>
+    private static readonly Lazy<bool> kentico = new(() =>
     {
         CMSApplication.PreInit(true);
         return true;
     });
 
-    private static readonly DateOnly To = new(2026, 6, 14);
+    private static readonly DateOnly to = new(2026, 6, 14);
 
     /// <summary>Starts Kentico's services.</summary>
-    public SqlReportDataSourceTests() => _ = Kentico.Value;
+    public SqlReportDataSourceTests() => _ = kentico.Value;
 
     /// <summary>Builds a query of <see cref="ContactSource"/> with a channel filter value.</summary>
     private static (ContactSource Source, ReportQuery Query) Query(ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
         IReadOnlyList<string>? columns = null, ReportSort? sort = null)
     {
         var source = new ContactSource();
-        var context = new ReportContext(To.AddDays(-6), To, new Dictionary<string, string> { ["Tests.Channel"] = "filter-secret' OR 1=1--" }, false);
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, string> { ["Tests.Channel"] = "filter-secret' OR 1=1--" }, false);
         return (source, new ReportQuery(context, kind, groupBy, measures, columns ?? [], sort, 10));
     }
 
@@ -39,15 +38,15 @@ public class SqlReportDataSourceTests
             : Query(kind, [], [], ["ContactEmail"], new("ContactEmail", false));
 
         var data = source.BuildQuery(query, new ContactSettings { Segment = "setting-secret" });
-        var text = data.ToString(false);
+        string text = data.ToString(false);
 
         Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
         Assert.DoesNotContain("2026", text, StringComparison.Ordinal);
         var values = data.Parameters.Select(parameter => parameter.Value).ToList();
         Assert.Contains("filter-secret' OR 1=1--", values);
         Assert.Contains("setting-secret", values);
-        Assert.Contains(To.AddDays(-6).ToDateTime(TimeOnly.MinValue), values);
-        Assert.Contains(To.AddDays(1).ToDateTime(TimeOnly.MinValue), values);
+        Assert.Contains(to.AddDays(-6).ToDateTime(TimeOnly.MinValue), values);
+        Assert.Contains(to.AddDays(1).ToDateTime(TimeOnly.MinValue), values);
     }
 
     [Fact]
@@ -55,7 +54,7 @@ public class SqlReportDataSourceTests
     {
         var (source, query) = Query(ReportQueryKind.Aggregate, [new("Country", null)], ["Contacts"]);
 
-        var text = source.BuildQuery(query, new ContactSettings()).ToString(false);
+        string text = source.BuildQuery(query, new ContactSettings()).ToString(false);
 
         Assert.Contains("c.ContactCountryID", text, StringComparison.Ordinal);
         Assert.Contains("COUNT(*)", text, StringComparison.Ordinal);
@@ -88,9 +87,9 @@ public class SqlReportDataSourceTests
     public void A_time_grouping_selects_and_groups_by_the_same_bucket_expression(ReportGrain grain)
     {
         var (source, query) = Query(ReportQueryKind.Aggregate, [new("Created", grain)], ["Contacts"]);
-        var bucket = ReportGrains.Sql("c.ContactCreated", grain);
+        string bucket = ReportGrains.Sql("c.ContactCreated", grain);
 
-        var text = source.BuildQuery(query, new ContactSettings()).ToString(false);
+        string text = source.BuildQuery(query, new ContactSettings()).ToString(false);
 
         Assert.Contains($"{bucket}) AS [g0]", text, StringComparison.Ordinal);
         Assert.Contains($"GROUP BY {bucket}", text, StringComparison.Ordinal);
@@ -102,11 +101,8 @@ public class SqlReportDataSourceTests
     [InlineData("2026-06-08", ReportGrain.Week, "2026-06-08")]
     [InlineData("2027-01-01", ReportGrain.Week, "2026-12-28")]
     [InlineData("2026-06-30", ReportGrain.Month, "2026-06-01")]
-    public void A_day_falls_in_the_bucket_starting_on_its_Monday_or_first_of_the_month(string day, ReportGrain grain, string start)
-    {
-        Assert.Equal(DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture),
+    public void A_day_falls_in_the_bucket_starting_on_its_Monday_or_first_of_the_month(string day, ReportGrain grain, string start) => Assert.Equal(DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture),
             ReportGrains.BucketStart(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture), grain));
-    }
 }
 
 /// <summary>Settings of <see cref="ContactSource"/>.</summary>
@@ -131,7 +127,7 @@ public sealed class ContactSource : SqlReportDataSource<ContactSettings>
     public override void Where(WhereCondition where, ReportQuery query, ContactSettings settings)
     {
         where.WhereEquals("c.ContactSegment", settings.Segment);
-        if (query.Context.Filters.TryGetValue("Tests.Channel", out var channel))
+        if (query.Context.Filters.TryGetValue("Tests.Channel", out string? channel))
         {
             where.WhereEquals("c.ContactChannel", channel);
         }

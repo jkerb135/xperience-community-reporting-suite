@@ -1,6 +1,6 @@
 
-using CMS.DataEngine;
 using CMS.Core;
+using CMS.DataEngine;
 using CMS.EmailEngine;
 using CMS.Membership;
 
@@ -14,11 +14,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Export;
+using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -68,9 +68,9 @@ internal sealed class FakeTiles : ITileStore
             [.. Dashboards.Select(dashboard => (dashboard, tiles.Values.Count(tile => tile.DashboardId == dashboard.Id)))]);
 
     /// <inheritdoc />
-    public async Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
-        var index = Dashboards.FindIndex(stored => stored.Id == dashboard.Id);
+        int index = Dashboards.FindIndex(stored => stored.Id == dashboard.Id);
         Dashboards[index] = dashboard with { CodeName = Dashboards[index].CodeName };
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboard.Id).ToList())
         {
@@ -79,20 +79,22 @@ internal sealed class FakeTiles : ITileStore
 
         foreach (var tile in newTiles)
         {
-            await Add(tile with { DashboardId = dashboard.Id }, cancellationToken);
+            Add(tile with { DashboardId = dashboard.Id });
         }
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
         Dashboards.Add(dashboard with { Id = Dashboards.Count + 1 });
         foreach (var tile in newTiles)
         {
-            await Add(tile with { DashboardId = Dashboards.Count }, cancellationToken);
+            Add(tile with { DashboardId = Dashboards.Count });
         }
 
-        return Dashboards.Count;
+        return Task.FromResult(Dashboards.Count);
     }
 
     /// <summary>Stores a tile of <see cref="ProbeWidget"/> unless another widget is given.</summary>
@@ -118,7 +120,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -134,7 +136,7 @@ internal sealed class FakeTiles : ITileStore
         var ids = kept.ToDictionary(tile => tile.Placement.TileId, tile => tile.Placement.TileId);
         foreach (var tile in newTiles.Except(kept))
         {
-            ids[tile.Placement.TileId] = await Add(tile with { DashboardId = dashboardId }, cancellationToken);
+            ids[tile.Placement.TileId] = Add(tile with { DashboardId = dashboardId });
         }
 
         if (Dashboards.FindIndex(stored => stored.Id == dashboardId) is >= 0 and var index)
@@ -142,12 +144,13 @@ internal sealed class FakeTiles : ITileStore
             Dashboards[index] = Dashboards[index] with { Audience = audience };
         }
 
-        var next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
+        int next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
         Views[dashboardId] = [.. newViews.Select(view => view with
         {
             Id = view.Id < 0 ? next++ : view.Id,
             Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })],
         })];
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -163,21 +166,18 @@ internal sealed class FakeTiles : ITileStore
 
     /// <summary>Stores a tile under a new ID.</summary>
     /// <param name="tile">The tile.</param>
-    /// <param name="cancellationToken">Not used.</param>
     /// <returns>The ID.</returns>
-    public Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
+    private int Add(StoredTile tile)
     {
-        var tileId = tiles.Count == 0 ? 1 : tiles.Keys.Max() + 1;
+        int tileId = tiles.Count == 0 ? 1 : tiles.Keys.Max() + 1;
         tiles[tileId] = tile with { Placement = tile.Placement with { TileId = tileId } };
-        return Task.FromResult(tileId);
+        return tileId;
     }
 
     /// <summary>Moves saved tiles.</summary>
-    /// <param name="dashboardId">Not used.</param>
     /// <param name="layout">The new places.</param>
-    /// <param name="cancellationToken">Not used.</param>
     /// <returns>A completed task.</returns>
-    public Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
+    public Task SaveLayout(IReadOnlyList<TilePlacement> layout)
     {
         foreach (var place in layout)
         {
@@ -193,9 +193,8 @@ internal sealed class FakeTiles : ITileStore
     /// <param name="description">The description.</param>
     /// <param name="view">The view JSON.</param>
     /// <param name="properties">The settings JSON.</param>
-    /// <param name="cancellationToken">Not used.</param>
     /// <returns>A completed task.</returns>
-    public Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken)
+    public Task SaveProperties(int tileId, string title, string? description, string? view, string? properties)
     {
         tiles[tileId] = tiles[tileId] with { Title = title, Description = description, View = view, Properties = properties };
         return Task.CompletedTask;
@@ -250,7 +249,7 @@ internal sealed class FakeSignedIn : IAuthenticatedUserAccessor
 /// <summary>Kentico's form engine, started once per test run without a database, as the settings rule check needs it.</summary>
 internal static class KenticoForms
 {
-    private static readonly Lazy<IFormItemCollectionProvider> Instance = new(() =>
+    private static readonly Lazy<IFormItemCollectionProvider> instance = new(() =>
     {
         // Kentico's form components need an HTTP context accessor, which only the web host registers; it must be in place before start-up.
         Service.Use(typeof(IHttpContextAccessor), new HttpContextAccessor());
@@ -259,7 +258,7 @@ internal static class KenticoForms
     });
 
     /// <summary>Gets Kentico's form item provider.</summary>
-    public static IFormItemCollectionProvider Provider => Instance.Value;
+    public static IFormItemCollectionProvider Provider => instance.Value;
 }
 
 /// <summary>The channels a user may see everything in, by the user's and the channel's ID; none by default.</summary>
@@ -369,7 +368,7 @@ internal sealed class FakeSubscriptions : ISubscriptionStore
     /// <inheritdoc />
     public Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken)
     {
-        var index = Items.FindIndex(item => item.Id == subscriptionId && item.LastDue < due);
+        int index = Items.FindIndex(item => item.Id == subscriptionId && item.LastDue < due);
         if (index >= 0)
         {
             Items[index] = Items[index] with { LastDue = due };
@@ -446,13 +445,13 @@ internal sealed class LoaderHarness : IDisposable
     public static readonly DateOnly Today = new(2026, 6, 15);
 
     /// <summary>Kentico's Customer Data Platform options type, read by name so the tests don't reference its experimental API.</summary>
-    private static readonly Type CustomerDataPlatformOptionsType =
+    private static readonly Type customerDataPlatformOptionsType =
         Type.GetType("CMS.ContactManagement.CustomerDataPlatformOptions, CMS.ContactManagement", throwOnError: true)!;
 
     private readonly ServiceProvider provider;
 
     /// <summary>The options instance the loader reads; changing it takes effect on the next load.</summary>
-    private readonly object customerDataPlatformOptions = Activator.CreateInstance(CustomerDataPlatformOptionsType)!;
+    private readonly object customerDataPlatformOptions = Activator.CreateInstance(customerDataPlatformOptionsType)!;
 
     /// <summary>Builds the services.</summary>
     /// <param name="configure">Sets the reporting options; null keeps the defaults.</param>
@@ -478,16 +477,16 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Source);
         services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
-            typeof(IOptions<>).MakeGenericType(CustomerDataPlatformOptionsType),
-            Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(CustomerDataPlatformOptionsType), customerDataPlatformOptions)!);
+            typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
+            Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(customerDataPlatformOptionsType), customerDataPlatformOptions)!);
         provider = services.BuildServiceProvider(validateScopes: true);
     }
 
     /// <summary>Gets or sets whether Customer Data Platform is on, starting from Kentico's default.</summary>
     public bool CustomerDataPlatform
     {
-        get => (bool)CustomerDataPlatformOptionsType.GetProperty("Enabled")!.GetValue(customerDataPlatformOptions)!;
-        set => CustomerDataPlatformOptionsType.GetProperty("Enabled")!.SetValue(customerDataPlatformOptions, value);
+        get => (bool)customerDataPlatformOptionsType.GetProperty("Enabled")!.GetValue(customerDataPlatformOptions)!;
+        set => customerDataPlatformOptionsType.GetProperty("Enabled")!.SetValue(customerDataPlatformOptions, value);
     }
 
     /// <summary>Gets the probe of <see cref="ProbeSource"/>.</summary>

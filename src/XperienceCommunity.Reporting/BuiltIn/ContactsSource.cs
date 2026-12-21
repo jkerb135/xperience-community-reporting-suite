@@ -52,7 +52,7 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
     /// <param name="settings">Not used: there are none.</param>
     public override void Where(WhereCondition where, ReportQuery query, ContactsSettings settings)
     {
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }

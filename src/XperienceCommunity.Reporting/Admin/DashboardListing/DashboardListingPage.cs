@@ -5,7 +5,6 @@ using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
 
-using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;

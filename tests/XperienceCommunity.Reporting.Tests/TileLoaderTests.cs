@@ -332,7 +332,7 @@ public class TileLoaderTests
         Assert.Same(failure, entry.Exception);
         Assert.Contains("Tests.Probe", entry.Message, StringComparison.Ordinal);
         Assert.Contains("41", entry.Message, StringComparison.Ordinal);
-        var logged = string.Join("|", entry.State.Select(pair => $"{pair.Key}={pair.Value}").Append(entry.Message));
+        string logged = string.Join("|", entry.State.Select(pair => $"{pair.Key}={pair.Value}").Append(entry.Message));
         Assert.DoesNotContain("secret", logged, StringComparison.Ordinal);
     }
 

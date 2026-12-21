@@ -66,14 +66,14 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     /// <returns>The text; without a percentage when the previous figure is 0.</returns>
     private static string Change(KpiResult number, decimal previous)
     {
-        var versus = $"vs previous period ({Format(previous, number.Format)})";
+        string versus = $"vs previous period ({Format(previous, number.Format)})";
         if (previous == 0)
         {
             return versus;
         }
 
         // As double, because a tiny previous value can take the quotient past what a decimal holds.
-        var change = ((double)number.Value - (double)previous) / Math.Abs((double)previous);
+        double change = ((double)number.Value - (double)previous) / Math.Abs((double)previous);
         return change == 0 ? $"No change {versus}" : $"{(change > 0 ? "Up" : "Down")} {Format(Math.Abs(change), ReportFormat.Percent)} {versus}";
     }
 
@@ -102,10 +102,12 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
                 return $"{number.ToString("#,0.00", culture)} {format.CurrencyCode}";
             case ReportFormatKind.Duration:
                 // The two largest units that matter: "1h 5m", "3m 20s", "45s".
-                var seconds = Math.Round(Convert.ToDouble(value, CultureInfo.InvariantCulture));
+                double seconds = Math.Round(Convert.ToDouble(value, CultureInfo.InvariantCulture));
                 (double Amount, string Unit)[] parts = [(Math.Floor(seconds / 3600), "h"), (Math.Floor(seconds % 3600 / 60), "m"), (seconds % 60, "s")];
                 var shown = parts.SkipWhile(part => part.Amount <= 0).Take(2).Where(part => part.Amount > 0).Select(part => $"{part.Amount.ToString("0", culture)}{part.Unit}");
                 return string.Join(' ', shown) is { Length: > 0 } text ? text : "0s";
+            case ReportFormatKind.Number:
+            case ReportFormatKind.Text:
             default:
                 return number.ToString("#,0.##", culture);
         }

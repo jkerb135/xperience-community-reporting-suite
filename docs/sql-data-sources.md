@@ -113,7 +113,7 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
     }
 
     // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out var paymentMethod))
+    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
     {
         where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
     }

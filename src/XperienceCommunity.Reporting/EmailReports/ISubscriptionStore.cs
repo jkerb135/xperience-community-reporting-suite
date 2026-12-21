@@ -6,34 +6,34 @@ internal interface ISubscriptionStore
     /// <summary>Lists every subscription.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The subscriptions.</returns>
-    Task<IReadOnlyList<Subscription>> List(CancellationToken cancellationToken);
+    public Task<IReadOnlyList<Subscription>> List(CancellationToken cancellationToken);
 
     /// <summary>Finds a user's subscription to a dashboard.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="userId">The user's ID.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The subscription; null when there is none.</returns>
-    Task<Subscription?> Find(int dashboardId, int userId, CancellationToken cancellationToken);
+    public Task<Subscription?> Find(int dashboardId, int userId, CancellationToken cancellationToken);
 
     /// <summary>Creates the subscription of its user to its dashboard, or replaces the one there is.</summary>
     /// <param name="subscription">The subscription; its ID is ignored.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>A task that completes when it is stored.</returns>
-    Task Save(Subscription subscription, CancellationToken cancellationToken);
+    public Task Save(Subscription subscription, CancellationToken cancellationToken);
 
     /// <summary>Deletes a user's subscription to a dashboard; does nothing when there is none.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="userId">The user's ID.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>A task that completes when it is gone.</returns>
-    Task Remove(int dashboardId, int userId, CancellationToken cancellationToken);
+    public Task Remove(int dashboardId, int userId, CancellationToken cancellationToken);
 
     /// <summary>Records that the report due at a moment is being sent. Of several calls for the same report, on any server, one succeeds.</summary>
     /// <param name="subscriptionId">The subscription's ID.</param>
     /// <param name="due">When the report was due.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>False when this report or a later one was already recorded, or the subscription is gone; then nothing may be sent.</returns>
-    Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken);
+    public Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken);
 }
 
 /// <summary>A stored subscription.</summary>

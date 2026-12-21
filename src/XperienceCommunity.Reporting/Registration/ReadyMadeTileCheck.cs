@@ -57,7 +57,7 @@ internal sealed class ReadyMadeTileCheck(ReportRegistry registry, TileLayoutRule
             View = tile.View,
             Properties = tile.Properties,
         };
-        var problem = DashboardProvisioner.FindProblem(definition, registry)
+        string? problem = DashboardProvisioner.FindProblem(definition, registry)
             ?? DashboardProvisioner.FindProblem(definition with { Title = tile.TitleFor(customerDataPlatform: true) }, registry);
         if (problem is not null)
         {

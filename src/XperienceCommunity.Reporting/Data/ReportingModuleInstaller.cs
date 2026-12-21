@@ -60,7 +60,7 @@ internal sealed class ReportingModuleInstaller(
         AcquireLock(connection, transaction);
 
         var resource = EnsureResource();
-        var isNew = EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
+        bool isNew = EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
         EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
         EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
         EnsureClass(resource, DraftInfo.TYPEINFO, "Report dashboard draft", DraftForm());
@@ -252,7 +252,7 @@ internal sealed class ReportingModuleInstaller(
     {
         var dataClass = DataClassInfoProvider.GetDataClassInfo(typeInfo.ObjectClassName);
         var form = declared;
-        var isNew = dataClass is null;
+        bool isNew = dataClass is null;
         if (dataClass is null)
         {
             dataClass = DataClassInfo.New(typeInfo.ObjectType);

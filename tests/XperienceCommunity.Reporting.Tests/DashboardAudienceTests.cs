@@ -20,7 +20,7 @@ public class DashboardAudienceTests
     private const int SalesRole = 7;
 
     /// <summary>What someone with only View doesn't have.</summary>
-    private static readonly string[] DataAccess =
+    private static readonly string[] dataAccess =
         [SystemPermissions.UPDATE, ReportingPermissions.MarketingData, ReportingPermissions.ManageAccess, ReportingPermissions.Export, "Tests.Secret"];
 
     /// <summary>
@@ -130,7 +130,7 @@ public class DashboardAudienceTests
     public async Task Someone_with_only_View_sees_an_unrestricted_dashboard_and_its_data()
     {
         using var harness = WithAudiences();
-        SignIn(harness, Outsider, DataAccess);
+        SignIn(harness, Outsider, dataAccess);
 
         Assert.True(await CanOpen(harness, 2));
         Assert.Equal([40], await Tiles(harness, 2));
@@ -143,7 +143,7 @@ public class DashboardAudienceTests
     {
         using var harness = WithAudiences();
         harness.Tiles.Add(60, properties: """{"form":"5"}""", widget: "Tests.FormMarketing");
-        SignIn(harness, Seller, DataAccess);
+        SignIn(harness, Seller, dataAccess);
         harness.Tiles.Views[1] = [harness.Tiles.Views[1][0] with { Places = [new TilePlacement(60, 0, 0, 4, 3)] }];
 
         Assert.Equal(nameof(TileState.Loaded), await Load(harness, 60));
@@ -161,7 +161,7 @@ public class DashboardAudienceTests
         Assert.Equal(nameof(TileState.NotFound), await Load(harness, 10));
         Assert.Equal(nameof(TileState.NotFound), await Load(harness, 10, draft: true));
 
-        SignIn(harness, Seller, DataAccess);
+        SignIn(harness, Seller, dataAccess);
         Assert.True(await CanOpen(harness));
 
         SignIn(harness, Editor);
@@ -178,7 +178,7 @@ public class DashboardAudienceTests
     public async Task Someone_with_only_a_view_gets_nothing_that_is_only_on_the_whole_dashboard(bool mayEdit)
     {
         using var harness = WithAudiences();
-        SignIn(harness, Seller, mayEdit ? [] : DataAccess);
+        SignIn(harness, Seller, mayEdit ? [] : dataAccess);
         int[] theirs = mayEdit ? [10, 30] : [10];
 
         Assert.Equal(theirs, await Tiles(harness));
@@ -204,7 +204,7 @@ public class DashboardAudienceTests
         using var harness = WithAudiences();
         harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Audience = new SheetAudience(true, [], []) };
         harness.Tiles.Roles.Clear();
-        foreach (var user in new[] { Editor, Seller, Outsider })
+        foreach (int user in new[] { Editor, Seller, Outsider })
         {
             SignIn(harness, user);
             Assert.False(await CanOpen(harness));
@@ -229,7 +229,7 @@ public class DashboardAudienceTests
         // A view they add is closed until someone who may opens it.
         await SaveView(harness, new SaveViewArguments { Name = "New", TileIds = [20] });
         Assert.True((await Save(harness)).Saved);
-        SignIn(harness, Outsider, DataAccess);
+        SignIn(harness, Outsider, dataAccess);
         Assert.False(await CanOpen(harness));
 
         // Someone who may choose people adds the seller while the editor has a draft.
@@ -251,15 +251,15 @@ public class DashboardAudienceTests
         await OnPage(harness, page => page.SaveAudience(new AudienceArguments { IsRestricted = true, UserIds = [Editor, Outsider, 999] }, CancellationToken.None));
         await SaveView(harness, new SaveViewArguments { ViewId = 2, IsRestricted = false });
 
-        SignIn(harness, Outsider, DataAccess);
+        SignIn(harness, Outsider, dataAccess);
         Assert.False(await CanOpen(harness));
         SignIn(harness, Editor);
         Assert.True((await Save(harness)).Saved);
 
-        SignIn(harness, Outsider, DataAccess);
+        SignIn(harness, Outsider, dataAccess);
         Assert.Equal([10, 20], (await Tiles(harness)).Order());
         Assert.Equal([Editor, Outsider], harness.Tiles.Dashboards[0].Audience.Users);
-        SignIn(harness, Seller, DataAccess);
+        SignIn(harness, Seller, dataAccess);
         Assert.Equal([20], await Tiles(harness, viewId: 2));
     }
 
@@ -275,7 +275,7 @@ public class DashboardAudienceTests
         Assert.Equal(nameof(TileState.Loaded), await Load(harness, 10, draft: true));
 
         // The saved tile stays open; only what changes needs the editor's own access.
-        var tileId = 10;
+        int tileId = 10;
         if (way == "add")
         {
             tileId = (await OnPage(harness, page => page.AddTile(new AddTileArguments { Identifier = "Tests.Marketing" }, CancellationToken.None))).Result.Tile!.Id;
@@ -332,7 +332,7 @@ public class DashboardAudienceTests
     public async Task A_developers_permission_and_Export_are_still_needed(int dashboardId, int user, int open, int secret)
     {
         using var harness = WithAudiences();
-        SignIn(harness, user, DataAccess);
+        SignIn(harness, user, dataAccess);
         async Task<string?> Export() => (await OnPage(harness,
             page => page.ExportTile(new LoadTileArguments { TileId = open, From = "2026-06-01", To = "2026-06-15" }, CancellationToken.None), dashboardId)).Result.Content;
 
@@ -340,7 +340,7 @@ public class DashboardAudienceTests
         Assert.Equal(nameof(TileState.NotFound), await Load(harness, secret, dashboardId));
         Assert.Null(await Export());
 
-        SignIn(harness, user, [.. DataAccess.Except(["Tests.Secret", ReportingPermissions.Export])]);
+        SignIn(harness, user, [.. dataAccess.Except(["Tests.Secret", ReportingPermissions.Export])]);
         Assert.Equal(nameof(TileState.Loaded), await Load(harness, secret, dashboardId));
         Assert.NotNull(await Export());
     }
@@ -350,11 +350,11 @@ public class DashboardAudienceTests
     public async Task Emails_follow_the_same_rule()
     {
         using var harness = WithAudiences();
-        await harness.Tiles.SaveProperties(10, "On the view", null, null, """{"count":5}""", CancellationToken.None);
-        await harness.Tiles.SaveProperties(20, "Only on the whole", null, null, """{"count":5}""", CancellationToken.None);
+        await harness.Tiles.SaveProperties(10, "On the view", null, null, """{"count":5}""");
+        await harness.Tiles.SaveProperties(20, "Only on the whole", null, null, """{"count":5}""");
         harness.Audience.Add(Seller, "Seller", [SystemPermissions.VIEW], email: "seller@example.com");
         harness.Audience.Add(Outsider, "Outsider", [SystemPermissions.VIEW, ReportingPermissions.MarketingData], workspaces: [5], email: "outsider@example.com");
-        foreach (var id in new[] { Seller, Outsider })
+        foreach (int id in new[] { Seller, Outsider })
         {
             harness.Subscriptions.Items.Add(new(id, 1, id, new(ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, string?>(),
                 LoaderHarness.Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), null));

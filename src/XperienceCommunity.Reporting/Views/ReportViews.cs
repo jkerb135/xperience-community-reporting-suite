@@ -28,7 +28,7 @@ internal static class ReportViews
     internal const string NoneLabel = "(none)";
 
     /// <summary>Reads and writes views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions serializerOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>Reads a stored view.</summary>
     /// <param name="json">The view JSON; null or blank for a tile never configured.</param>
@@ -44,7 +44,7 @@ internal static class ReportViews
 
         try
         {
-            view = JsonSerializer.Deserialize<TileView>(json, Json);
+            view = JsonSerializer.Deserialize<TileView>(json, serializerOptions);
             return view is not null;
         }
         catch (JsonException)
@@ -56,7 +56,7 @@ internal static class ReportViews
     /// <summary>Writes a view as the JSON a tile stores, with enums as names.</summary>
     /// <param name="view">The view.</param>
     /// <returns>The JSON.</returns>
-    public static string Write(TileView view) => JsonSerializer.Serialize(view, Json);
+    public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
     /// <summary>Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Rows when it has detail rows.</summary>
     /// <param name="schema">The data source's description.</param>
@@ -66,7 +66,7 @@ internal static class ReportViews
         {
             ReportViewKind.Line => schema.TimeDimension is not null,
             ReportViewKind.Rows => schema.HasRows,
-            _ => true,
+            ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
         })];
 
     /// <summary>Checks a view against the description of its source.</summary>
@@ -148,7 +148,7 @@ internal static class ReportViews
                     return NoData(schema);
                 }
 
-                var previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
+                decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
                 return new KpiResult(value, previous, measures[0].Format!);
 
             case ReportViewKind.Line when view.SplitBy is not null:
@@ -157,7 +157,7 @@ internal static class ReportViews
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
-                var days = context.To.DayNumber - context.From.DayNumber + 1;
+                int days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
                 return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult(
                     [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)))],
@@ -165,7 +165,7 @@ internal static class ReportViews
 
             case ReportViewKind.Bar or ReportViewKind.Donut:
                 // Folding needs every group; without it the source cuts at top N itself.
-                var fold = view.Other && measures[0].Additive;
+                bool fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
                 return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!,
@@ -180,6 +180,7 @@ internal static class ReportViews
                     [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
                         .. measures.Select((measure, index) => (object?)Measured(row[groups.Count + index], measure))])]);
 
+            case ReportViewKind.Rows:
             default:
                 return await Rows(source, schema, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
         }

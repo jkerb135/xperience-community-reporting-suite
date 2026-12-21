@@ -57,7 +57,7 @@ internal sealed class TilePropertiesPage(
     private const string MissingMessage = "This tile isn't on this dashboard, or you can't edit its data source or widget.";
 
     /// <summary>Which views show each view field; the Grain field has its own rule.</summary>
-    private static readonly Dictionary<string, ReportViewKind[]> ShownFor = new()
+    private static readonly Dictionary<string, ReportViewKind[]> shownFor = new()
     {
         [nameof(TilePropertiesModel.TileMeasure)] = [ReportViewKind.Number, ReportViewKind.Bar, ReportViewKind.Donut],
         [nameof(TilePropertiesModel.TileMeasures)] = [ReportViewKind.Line, ReportViewKind.Table],
@@ -190,7 +190,7 @@ internal sealed class TilePropertiesPage(
         if (current.Component.SettingsType is { } settingsType)
         {
             // A new instance, so hidden fields keep their defaults, as Kentico's own forms do.
-            var settings = Activator.CreateInstance(settingsType)!;
+            object settings = Activator.CreateInstance(settingsType)!;
             FormDataBinder.BindSubmittedData(settings, [.. settingsFields]);
             settingsJson = TileSettingsJson.Write(settings, settingsType);
         }
@@ -202,7 +202,7 @@ internal sealed class TilePropertiesPage(
         }
 
         // Back to the dashboard without reloading it; the dashboard reloads the tiles whose last-modified time changed.
-        var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), DashboardId } });
+        string dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), DashboardId } });
         return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Applied. Others see the change once you save the dashboard.");
     }
 
@@ -216,7 +216,7 @@ internal sealed class TilePropertiesPage(
     /// <param name="values">The form's values.</param>
     /// <returns>The kind, or null when none is picked.</returns>
     private static ReportViewKind? ViewIn(IFormFieldValueProvider values) =>
-        values.TryGet<string>(nameof(TilePropertiesModel.TileView), out var view) && Enum.TryParse<ReportViewKind>(view, out var kind) ? kind : null;
+        values.TryGet<string>(nameof(TilePropertiesModel.TileView), out string? view) && Enum.TryParse<ReportViewKind>(view, out var kind) ? kind : null;
 
     /// <summary>
     /// Fills the view fields' choices from the data source's description and shows each field only for the views that use it. Grain
@@ -262,7 +262,7 @@ internal sealed class TilePropertiesPage(
             typeof(GroupingOptions<>).MakeGenericType(component.ComponentType);
 
         string[] byView = [nameof(TilePropertiesModel.TileView)];
-        foreach (var (name, kinds) in ShownFor)
+        foreach (var (name, kinds) in shownFor)
         {
             fields[name].AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && kinds.Contains(kind)));
         }
@@ -273,11 +273,11 @@ internal sealed class TilePropertiesPage(
             {
                 ReportViewKind.Line => true,
                 ReportViewKind.Bar or ReportViewKind.Donut => time is not null
-                    && values.TryGet<string>(nameof(TilePropertiesModel.TileGroupBy), out var group) && string.Equals(group, time.Identifier, StringComparison.OrdinalIgnoreCase),
+                    && values.TryGet<string>(nameof(TilePropertiesModel.TileGroupBy), out string? group) && string.Equals(group, time.Identifier, StringComparison.OrdinalIgnoreCase),
                 ReportViewKind.Table => time is not null
                     && values.TryGet<IEnumerable<string>>(nameof(TilePropertiesModel.TileGroupings), out var groups)
                     && (groups ?? []).Contains(time.Identifier, StringComparer.OrdinalIgnoreCase),
-                _ => false,
+                ReportViewKind.Number or ReportViewKind.Rows or null or _ => false,
             }));
     }
 

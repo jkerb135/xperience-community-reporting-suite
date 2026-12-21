@@ -59,7 +59,7 @@ internal sealed class TileSettingsRules(IServiceProvider services)
         /// <inheritdoc />
         public bool TryGet<TValue>(string fieldName, out TValue value)
         {
-            if (values.TryGetValue(fieldName, out var stored) && stored is TValue typed)
+            if (values.TryGetValue(fieldName, out object? stored) && stored is TValue typed)
             {
                 value = typed;
                 return true;

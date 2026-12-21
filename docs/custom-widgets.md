@@ -62,15 +62,15 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
         var from = context.From.ToDateTime(TimeOnly.MinValue);
         var to = context.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
 
-        var cartCount = await carts.Get()
+        int cartCount = await carts.Get()
             .WhereGreaterOrEquals(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), from)
             .WhereLessThan(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), to)
             .GetCountAsync(cancellationToken);
         var placed = orders.Get()
             .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), from)
             .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), to);
-        var orderCount = await placed.GetCountAsync(cancellationToken);
-        var fulfilledCount = await placed
+        int orderCount = await placed.GetCountAsync(cancellationToken);
+        int fulfilledCount = await placed
             .WhereIn(nameof(OrderInfo.OrderOrderStatusID), statuses.Get()
                 .WhereEquals(nameof(OrderStatusInfo.OrderStatusName), "Fulfilled")
                 .Column(nameof(OrderStatusInfo.OrderStatusID)))

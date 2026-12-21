@@ -23,7 +23,7 @@ internal static partial class CsvFile
         {
             ReportFormatKind.Currency => $"{column.Header} ({column.Format.CurrencyCode})",
             ReportFormatKind.Duration => $"{column.Header} (seconds)",
-            _ => column.Header,
+            ReportFormatKind.Number or ReportFormatKind.Percent or ReportFormatKind.Text or _ => column.Header,
         })));
         foreach (var row in table.Rows)
         {
@@ -43,7 +43,7 @@ internal static partial class CsvFile
     /// <returns>The file name.</returns>
     public static string Name(string dashboard, string tile, DateOnly from, DateOnly to)
     {
-        var name = string.Create(CultureInfo.InvariantCulture, $"{dashboard} {tile} {from:yyyy-MM-dd} {to:yyyy-MM-dd}");
+        string name = string.Create(CultureInfo.InvariantCulture, $"{dashboard} {tile} {from:yyyy-MM-dd} {to:yyyy-MM-dd}");
         return $"{NotInFileName().Replace(name, "-").Trim('-').ToLowerInvariant()}.csv";
     }
 
@@ -65,7 +65,7 @@ internal static partial class CsvFile
     /// <returns>The field, quoted when needed.</returns>
     private static string Text(string value)
     {
-        var safe = value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? $"'{value}" : value;
+        string safe = value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? $"'{value}" : value;
         return safe.AsSpan().ContainsAny(",\"\r\n") ? $"\"{safe.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : safe;
     }
 

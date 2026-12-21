@@ -29,7 +29,7 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
     /// <returns>The settings in declaration order.</returns>
     public async Task<IReadOnlyList<AssistantSetting>> Describe(Type settingsType, CancellationToken cancellationToken)
     {
-        var defaults = Activator.CreateInstance(settingsType)!;
+        object defaults = Activator.CreateInstance(settingsType)!;
         Dictionary<string, IFormComponent>? form = null;
         try
         {
@@ -97,14 +97,14 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
             return (null, problems);
         }
 
-        if (!TileSettingsJson.TryRead(json.GetRawText(), settingsType, out var settings) || settings is null)
+        if (!TileSettingsJson.TryRead(json.GetRawText(), settingsType, out object? settings) || settings is null)
         {
             return (null, ["The settings can't be read."]);
         }
 
         try
         {
-            await foreach (var problem in rules.FindProblems(settings, cancellationToken))
+            await foreach (string problem in rules.FindProblems(settings, cancellationToken))
             {
                 problems.Add(problem);
             }
@@ -165,10 +165,10 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
         {
             var provider = (IGeneralSelectorDataProvider)ActivatorUtilities.CreateInstance(services, providerType);
             var options = new List<(string Value, string? Text)>();
-            for (var page = 0; options.Count <= MaxChoices; page++)
+            for (int page = 0; options.Count <= MaxChoices; page++)
             {
                 var items = await provider.GetItemsAsync(string.Empty, page, cancellationToken);
-                var before = options.Count;
+                int before = options.Count;
                 options.AddRange(items.Items.Select(item => (item.Value, (string?)item.Text)));
                 if (!items.NextPageAvailable || options.Count == before)
                 {
