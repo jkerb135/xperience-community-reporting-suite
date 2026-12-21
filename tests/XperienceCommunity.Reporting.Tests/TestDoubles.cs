@@ -86,15 +86,19 @@ internal sealed class FakeTiles : ITileStore
     }
 
     /// <inheritdoc />
-    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
-        Dashboards.Add(dashboard with { Id = Dashboards.Count + 1 });
+        int dashboardId = Dashboards.Select(stored => stored.Id).Append(0).Max() + 1;
+        Dashboards.Add(dashboard with { Id = dashboardId, CodeName = dashboard.CodeName.Length == 0 ? $"Tests.Copy{dashboardId}" : dashboard.CodeName });
+        var ids = new Dictionary<int, int>();
         foreach (var tile in newTiles)
         {
-            Add(tile with { DashboardId = Dashboards.Count });
+            ids[tile.Placement.TileId] = Add(tile with { DashboardId = dashboardId });
         }
 
-        return Task.FromResult(Dashboards.Count);
+        int next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
+        Views[dashboardId] = [.. newViews.Select(view => view with { Id = next++, Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })] })];
+        return Task.FromResult(dashboardId);
     }
 
     /// <summary>Stores a tile of <see cref="ProbeWidget"/> unless another widget is given.</summary>

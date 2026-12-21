@@ -55,7 +55,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     }
 
     /// <inheritdoc />
-    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         var info = new DashboardInfo
         {
@@ -63,12 +63,29 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
+            DashboardIsRestricted = dashboard.Audience.IsRestricted,
+            DashboardRoles = JsonSerializer.Serialize(dashboard.Audience.Roles),
+            DashboardUsers = JsonSerializer.Serialize(dashboard.Audience.Users),
         };
+        if (info.DashboardName.Length == 0)
+        {
+            // The code name names the dashboard's continuous integration file; Kentico makes it unique.
+            info.Generalized.EnsureCodeName();
+        }
+
         using var scope = new CMSTransactionScope();
         await dashboards.SetAsync(info, cancellationToken);
+        var guids = new Dictionary<int, Guid>();
         foreach (var tile in newTiles)
         {
-            await Insert(tile with { DashboardId = info.DashboardID }, cancellationToken);
+            guids[tile.Placement.TileId] = await Insert(tile with { DashboardId = info.DashboardID }, cancellationToken);
+        }
+
+        foreach (var (order, view) in newViews.Index())
+        {
+            var row = new ViewInfo { ViewDashboardID = info.DashboardID };
+            Fill(row, order, view, guids);
+            await views.SetAsync(row, cancellationToken);
         }
 
         scope.Commit();
@@ -122,12 +139,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         foreach (var (order, view) in newViews.Index())
         {
             var row = old.Remove(view.Id, out var existing) ? existing : new ViewInfo { ViewDashboardID = dashboardId };
-            row.ViewName = view.Name;
-            row.ViewOrder = order;
-            row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
-            row.ViewIsRestricted = view.IsRestricted;
-            row.ViewRoles = JsonSerializer.Serialize(view.Roles);
-            row.ViewUsers = JsonSerializer.Serialize(view.Users);
+            Fill(row, order, view, guids);
             if (row.HasChanged)
             {
                 await views.SetAsync(row, cancellationToken);
@@ -260,6 +272,21 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.TileHeight = tile.Placement.Height;
         row.TileView = tile.View;
         row.TileProperties = tile.Properties;
+    }
+
+    /// <summary>Copies a view to its row, with its tiles by GUID.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="order">The view's place among the dashboard's views, from 0.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="guids">The GUID of each tile by the ID the view has it under.</param>
+    private static void Fill(ViewInfo row, int order, StoredView view, IReadOnlyDictionary<int, Guid> guids)
+    {
+        row.ViewName = view.Name;
+        row.ViewOrder = order;
+        row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
+        row.ViewIsRestricted = view.IsRestricted;
+        row.ViewRoles = JsonSerializer.Serialize(view.Roles);
+        row.ViewUsers = JsonSerializer.Serialize(view.Users);
     }
 
     /// <summary>Maps a dashboard row to what the library reads.</summary>

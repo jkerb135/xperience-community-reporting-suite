@@ -55,7 +55,7 @@ public sealed class DashboardProvisioner
             return new DashboardProvisionResult(existing.Id, false);
         }
 
-        int id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
+        int id = await store.AddDashboard(await ToStored(definition, cancellationToken), [.. definition.Tiles.Select(tile => ToStored(tile, registry))], [], cancellationToken);
         return new DashboardProvisionResult(id, true);
     }
 

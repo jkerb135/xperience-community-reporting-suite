@@ -75,6 +75,16 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
                 return Task.CompletedTask;
             },
         });
+        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Clone), "Clone")
+        {
+            Icon = Icons.Doc,
+            Title = "Clone",
+            ActionStateEvaluator = (action, _, _) =>
+            {
+                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = "Clone dashboard", FormModel = typeof(CloneDashboardModel), Button = "Clone" };
+                return Task.CompletedTask;
+            },
+        });
         PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), "Delete", title: "Delete");
         await base.ConfigurePage();
     }
@@ -107,11 +117,10 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         }
 
         // The value comes from the client, so it is compared with what the drop-down offers this user.
-        var workspace = (await access.ListWorkspaces(CancellationToken.None))
-            .FirstOrDefault(workspace => workspace.Id.ToString(CultureInfo.InvariantCulture) == model.Workspace);
-        if (workspace is null && model.Workspace != WorkspaceOptions.Shared)
+        var (found, workspaceId) = await access.FindWorkspace(model.Workspace, CancellationToken.None);
+        if (!found)
         {
-            return ResponseFrom(new RowActionResult(reload: false)).AddErrorMessage("Pick a workspace from the list.");
+            return ResponseFrom(new RowActionResult(reload: false)).AddErrorMessage(DashboardAccess.PickWorkspaceMessage);
         }
 
         if (dashboards.Get(id) is not { } dashboard)
@@ -119,8 +128,23 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
             return ResponseFrom(new RowActionResult(reload: true)).AddErrorMessage(DashboardAccess.MissingMessage);
         }
 
-        dashboard.DashboardWorkspaceID = workspace?.Id ?? 0;
+        dashboard.DashboardWorkspaceID = workspaceId ?? 0;
         dashboards.Set(dashboard);
         return ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage("Dashboard moved.");
+    }
+
+    /// <summary>Copies a dashboard the user can see the whole of, with its tiles, audience and views, into a workspace they pick. Writes to the database.</summary>
+    /// <param name="id">The dashboard's ID.</param>
+    /// <param name="model">The name and workspace entered in the dialog.</param>
+    /// <returns>The response; the list loads again after a copy, which shows it.</returns>
+    [PageCommand(Permission = SystemPermissions.CREATE)]
+    public async Task<ICommandResponse<RowActionResult>> Clone(int id, CloneDashboardModel model)
+    {
+        var (copyId, problem) = await access.Clone(id, model.Name, model.Workspace, CancellationToken.None);
+
+        // A missing dashboard reloads the list; a wrong workspace leaves it as it is.
+        return copyId is null
+            ? ResponseFrom(new RowActionResult(reload: problem == DashboardAccess.MissingMessage)).AddErrorMessage(problem!)
+            : ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage("Dashboard cloned.");
     }
 }

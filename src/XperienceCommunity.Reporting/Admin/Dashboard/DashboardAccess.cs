@@ -1,9 +1,12 @@
+using System.Globalization;
+
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
+using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
@@ -19,6 +22,9 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
 {
     /// <summary>Answers for a dashboard that is gone and, so that nobody can find out which dashboards exist, for one the user can't open.</summary>
     internal const string MissingMessage = "This dashboard no longer exists.";
+
+    /// <summary>Answers for a workspace value the user can't pick.</summary>
+    internal const string PickWorkspaceMessage = "Pick a workspace from the list.";
 
     /// <summary>Gives the access that opens the unrestricted dashboards and views of a workspace. Having one of these is enough.</summary>
     /// <param name="workspaceId">The workspace.</param>
@@ -124,6 +130,50 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
         }
 
         return viewable;
+    }
+
+    /// <summary>Finds a workspace the user picked in a dialog, among those they can put a dashboard in.</summary>
+    /// <param name="value">The drop-down's value, from the client: a workspace's ID, or "0" to share the dashboard.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>Whether the value is one the user may pick, and the workspace's ID; null for a shared dashboard.</returns>
+    public async Task<(bool Found, int? WorkspaceId)> FindWorkspace(string? value, CancellationToken cancellationToken)
+    {
+        if (value == "0")
+        {
+            return (true, null);
+        }
+
+        var workspace = (await ListWorkspaces(cancellationToken)).FirstOrDefault(workspace => workspace.Id.ToString(CultureInfo.InvariantCulture) == value);
+        return (workspace is not null, workspace?.Id);
+    }
+
+    /// <summary>
+    /// Copies a dashboard the user can see the whole of, with its tiles, default range, audience and views, into a workspace they can pick. Subscriptions
+    /// and drafts stay with the original. Writes to the database in one transaction.
+    /// </summary>
+    /// <param name="dashboardId">The dashboard's ID, from the client.</param>
+    /// <param name="name">The copy's name; empty for the original's name followed by " (copy)".</param>
+    /// <param name="workspace">The drop-down's value for the copy's workspace, from the client.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <returns>The copy's ID, or why there is none: <see cref="MissingMessage"/> for a dashboard the user can't see the whole of.</returns>
+    public async Task<(int? Id, string? Problem)> Clone(int dashboardId, string? name, string? workspace, CancellationToken cancellationToken)
+    {
+        if (await FindWhole(dashboardId, cancellationToken) is not { } original)
+        {
+            return (null, MissingMessage);
+        }
+
+        var (found, workspaceId) = await FindWorkspace(workspace, cancellationToken);
+        if (!found)
+        {
+            return (null, PickWorkspaceMessage);
+        }
+
+        // The copy gets a code name of its own; the tiles keep their IDs only to link them to the copied views.
+        string displayName = string.IsNullOrWhiteSpace(name) ? $"{original.DisplayName} (copy)" : name.Trim();
+        var copy = original with { CodeName = string.Empty, DisplayName = displayName[..Math.Min(displayName.Length, DashboardInfo.DisplayNameMaxLength)], WorkspaceId = workspaceId };
+        int id = await store.AddDashboard(copy, await store.List(dashboardId, cancellationToken), await store.ListViews(dashboardId, cancellationToken), cancellationToken);
+        return (id, null);
     }
 
     /// <summary>Finds what the user can see of a dashboard.</summary>

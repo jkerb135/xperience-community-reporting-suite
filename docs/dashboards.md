@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
+Find, create, rename, move, clone and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -97,11 +97,33 @@ You need the application's **Update** permission.
 
 Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this**. Moving it to **Shared** shows it to everyone who can open Dashboards.
 
+## Clone a dashboard
+
+You need the application's **Create** permission, and must see the whole dashboard: one with tiles hidden from you answers "This dashboard no longer exists."
+
+1. In the list, select the **Clone** action (page) on the dashboard's row.
+2. Enter a **Name**, or leave it empty to use the dashboard's name followed by "(copy)", cut to 200 characters.
+3. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
+4. Select **Clone**.
+
+![The Clone dashboard dialog with an empty name and the workspace Shared](assets/images/dashboards/clone.png)
+
+The list reloads with the message "Dashboard cloned." The copy is made from the saved dashboard and gets:
+
+- every tile, with its data source or widget, title, description, view, settings, place and size;
+- the default range;
+- who can open it: **Everyone with View**, or only the same roles and users;
+- the views, with their names, order, layouts and people.
+
+It doesn't get the email subscriptions, so nobody gets a second email they didn't ask for, or anyone's unsaved changes. Kentico makes it a code name of its own from its name.
+
+Changing who can see the copy needs **Update** and **Manage access** ([Views of a dashboard](dashboard-views.md#who-can-see-this)). If saving the copy fails, no part of it is left.
+
 ## Delete a dashboard
 
 You need the application's **Delete** permission.
 
-1. In the list, select the **Delete** action (bin) on the dashboard's row.
+1. In the list, open **More actions** (three dots) on the dashboard's row and select **Delete** (bin).
 2. Confirm.
 
 The dashboard and all its tiles are deleted, for everyone. The data the tiles showed isn't touched: a tile only reads data, it never stores any.
