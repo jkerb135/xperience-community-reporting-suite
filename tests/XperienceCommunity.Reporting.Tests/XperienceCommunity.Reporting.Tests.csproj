@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Reporting\XperienceCommunity.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Reporting.Mcp\XperienceCommunity.Reporting.Mcp.csproj" />
   </ItemGroup>
 </Project>

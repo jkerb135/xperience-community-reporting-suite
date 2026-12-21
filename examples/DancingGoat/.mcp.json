@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "reporting": {
+      "type": "http",
+      "url": "http://localhost:36955/reporting/mcp",
+      "headers": {
+        "Authorization": "Bearer ${REPORTING_MCP_SECRET}"
+      }
+    }
+  }
+}
