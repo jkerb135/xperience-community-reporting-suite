@@ -15,8 +15,8 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | Settings |
 |---|---|---|---|---|---|
 | [Contacts](#contacts) | Created | Country | New contacts | No | None |
-| [Activities](#activities) | Logged | Activity type, Page, Channel | Activities, Unique contacts | No | Activity type |
-| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Form |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel | Activities, Unique contacts | No | Activity type, then Pages or Forms |
+| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
 
@@ -31,19 +31,43 @@ On a site with Customer Data Platform this data source is called **Profiles** an
 Counts what people do: page visits, form submissions, email clicks, registrations and the site's custom activities.
 
 - **Activity type** in the tile's settings keeps one type. Left at **All activity types**, everything counts.
-- **Page** is the address of the page the activity happened on. Addresses that differ only after a `?`, such as links with campaign codes, are one page. For the pages people visit most, set **Activity type** to **Page visit** and group a [Table](views.md#table) by **Page**.
+- **Pages** appears when the type is **Page visit** or **Landing page**. Choose one or more pages by name; leave it empty for all of them.
+- **Forms** appears when the type is **Form submission**. Choose one or more forms; leave it empty for all of them.
+- Group or split by **Page** to compare pages. A page counts once, whatever its language, domain or former address. It has its name in the channel's main language; pages with the same name also show their channel and path. An activity without a page, or whose page was deleted, shows its address without what follows a `?`.
+- Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
 
 An activity is only there if Xperience logged it: activity tracking must be on, and the visitor must have agreed where the site asks for consent.
+
+### Compare specific pages
+
+1. Add an **Activities** tile and open its **Properties**.
+2. Set **View** to **Line**, **Measures** to **Activities**, **Split by** to **Page** and **Grain** to **Week**.
+3. Under **Activities settings**, set **Activity type** to **Page visit** and choose the pages in **Pages**.
+4. Select **Apply**. Each page has its own line; from the sixth page on, the least visited are added up as **Other**. For more pages, use **Bar** or **Table**.
+
+![The settings of an Activities tile with two pages chosen](assets/images/built-in-data-sources/pages.png)
+
+![Visits of the two pages by week, one line each](assets/images/built-in-data-sources/visits-by-page.png)
+
+To count one kind of activity next to another, such as visits to a page and submissions of a form, add two tiles.
+
+### Which one for forms?
+
+| | Activities, type **Form submission** | [Form submissions](#form-submissions) |
+|---|---|---|
+| Counts | Submissions by visitors who are tracked | Every stored submission |
+| Unique contacts | Yes | No |
+| What people sent | No | Yes, with the **Rows** view |
 
 ## Form submissions
 
 Counts the submissions stored for one form, or for all of them.
 
-- **Form** in the tile's settings picks the form. Left at **All forms**, group or split by **Form** to compare them. To go back to all forms, clear the field with the **×** in it.
-- With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With **All forms** it lists the date and the form's name, because every form has its own fields.
-- The tile shows only for people who can view the forms it reads: **View** for the **Forms** application, in the form's workspace. With **All forms** that means every workspace that has a form; someone who can view only some of them sees "You don't have permission to see this data".
-- Submissions that were deleted no longer count, and a tile whose form was deleted shows no data.
+- **Forms** in the tile's settings picks one or more forms. Leave it empty for all of them. Group or split by **Form** to compare them.
+- With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With several forms, or all of them, it lists the date and the form's name, because every form has its own fields.
+- The tile shows only for people who can view the forms it reads: **View** for the **Forms** application, in the form's workspace. With several forms that means the workspace of each; with none chosen, every workspace that has a form; someone who can view only some of them sees "You don't have permission to see this data".
+- Submissions that were deleted no longer count, and a tile whose settings name a deleted form asks to be configured.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.
 
@@ -55,8 +79,8 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
 | Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `NewContacts` | `ContactsSettings`, which is empty |
-| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Channel`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit` |
-| Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Form`, the form's code name |
+| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit`; `Pages`, the GUIDs of web pages; `Forms`, code names of forms |
+| Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Forms`, the forms' code names |
 
 ### Related pages
 

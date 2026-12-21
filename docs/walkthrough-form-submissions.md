@@ -35,7 +35,7 @@ It also needs **View** for the **Forms** application in the form's workspace.
    | Measures | Submissions |
    | Split by | None |
    | Grain | Week |
-   | Form (under **Form submissions settings**) | Contact Us |
+   | Forms (under **Form submissions settings**) | Contact Us |
 
 4. Select **Apply**. The tile shows one point per week, on each week's Monday.
 5. Select **90 days** in the date range for about thirteen weeks of submissions.
@@ -44,7 +44,7 @@ It also needs **View** for the **Forms** application in the form's workspace.
 
 The first and last weeks are usually partial: the range starts and ends in the middle of a week. The line to the last week is dashed, and the note under the chart says when the first week starts ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
 
-To compare all forms instead, leave **Form** at **All forms** and set **Split by** to **Form**: each of the 5 busiest forms gets a line, the rest are added up as **Other** ([Views › Line split by a dimension](views.md#line-split-by-a-dimension)).
+To compare all forms instead, leave **Forms** empty and set **Split by** to **Form**: each of the 5 busiest forms gets a line, the rest are added up as **Other** ([Views › Line split by a dimension](views.md#line-split-by-a-dimension)).
 
 ## See the submissions as rows
 
@@ -57,7 +57,7 @@ To compare all forms instead, leave **Form** at **All forms** and set **Split by
    | View | Rows |
    | Sort | Submitted, Descending |
    | Top N | 100 |
-   | Form | Contact Us |
+   | Forms | Contact Us |
 
 3. Select **Apply**.
 4. Drag the tile's bottom-right corner to make it wide enough for the form's fields ([Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse)).
@@ -66,7 +66,7 @@ The tile lists the newest 100 submissions: the date each was submitted, then the
 
 ![Contact Us submissions as rows with name, email and message](assets/images/views/rows.png)
 
-With **All forms** the rows show only the date and the form's name, because each form has its own fields.
+With several forms, or all of them, the rows show only the date and the form's name, because each form has its own fields.
 
 ## Export the submissions to Excel
 

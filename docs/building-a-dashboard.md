@@ -73,7 +73,7 @@ Select **Apply**. If everything is valid, the dialog closes, the tile reloads wi
 
 Some data sources have settings of their own, chosen per tile. **Form submissions**, for example, lets you count one form instead of all. The settings are drawn with the administration's usual controls: drop-downs, selectors, check boxes, number boxes. A field can appear only when another one has a value: in the example site's **Orders** data source, **Minimum grand total** appears only while **Only large orders** is checked.
 
-![The Form drop-down of a Form submissions tile listing the site's forms](assets/images/building-a-dashboard/data-source-settings.png)
+![The Forms list of a Form submissions tile with the site's forms](assets/images/building-a-dashboard/data-source-settings.png)
 
 What each setting means is up to the data source. Its label and tooltip are the best guide; ask the developer who wrote it for anything they don't explain.
 

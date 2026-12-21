@@ -32,7 +32,7 @@ Common setup, unless a row says otherwise:
 | `assets/images/building-a-dashboard/edit-mode.png` | Building a dashboard › Edit mode | **Edit dashboard** selected; pointer over **Submissions by form** |
 | `assets/images/building-a-dashboard/add-tile-dialog.png` | Building a dashboard › Add a tile | Edit mode; **Add tile** open |
 | `assets/images/building-a-dashboard/properties-dialog.png` | Building a dashboard › Set a tile's properties | Edit mode; **Properties** of **New contacts** |
-| `assets/images/building-a-dashboard/data-source-settings.png` | Building a dashboard › Set the data source's own settings | **Properties** of a **Form submissions** tile; **Form** drop-down open |
+| `assets/images/building-a-dashboard/data-source-settings.png` | Building a dashboard › Set the data source's own settings | **Properties** of a **Form submissions** tile; **Forms** list open |
 | `assets/images/building-a-dashboard/validation-messages.png` | Building a dashboard › Validation messages | **Properties** of **Revenue** (**Orders**); **Only large orders** checked, a number typed in **Minimum grand total** and deleted again |
 | `assets/images/building-a-dashboard/resize-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging the corner of **Submissions by form**, mouse held down |
 | `assets/images/building-a-dashboard/move-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging **Top pages**, mouse held down |
@@ -54,6 +54,8 @@ Common setup, unless a row says otherwise:
 | `assets/images/tile-messages/no-longer-available.png` | Tile messages › This data source is no longer available | A tile whose data source is no longer registered; signed in as an editor |
 | `assets/images/customer-data-platform/add-tile-profiles.png` | Customer Data Platform › What isn't available | Customer Data Platform on; **Add tile** open |
 | `assets/images/permissions/role-permissions.png` | Permissions › Give a role access to dashboards | **Role management**, a role with **View**, **Export** and **Marketing data**; the permission list open |
+| `assets/images/built-in-data-sources/pages.png` | Data sources that come with the library › Compare specific pages | **Properties** of an **Activities** tile; type **Page visit**, pages **Home** and **Coffee samples** |
+| `assets/images/built-in-data-sources/visits-by-page.png` | Data sources that come with the library › Compare specific pages | The same tile, range **90 days** |
 | `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked |
 | `assets/images/email-reports/email-me.png` | Dashboards by email › Get a dashboard by email | **Email me** open on **Store performance** |
 | `assets/images/aira-agent/answer.png` | Asking AIRA about dashboards | AIRA open beside **Marketing overview**, after asking how many new contacts came last week, compared with the week before |

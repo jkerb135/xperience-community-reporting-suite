@@ -1,6 +1,9 @@
+using Kentico.Xperience.Admin.Base.Forms;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.BuiltIn;
+using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 using XperienceCommunity.Reporting.Sources;
 
@@ -41,5 +44,43 @@ public class BuiltInTests
 
         Assert.Equal(isEnabled, contacts.Contains("OM_ProfileReference", StringComparison.Ordinal));
         Assert.Equal(isEnabled, activities.Contains("OM_ProfileReference", StringComparison.Ordinal));
+    }
+
+    // Bug: chosen pages or forms are lost when the tile is stored, don't narrow the count, or empty a tile of another activity type.
+    [Theory]
+    [InlineData("pagevisit", true, false)]
+    [InlineData("landingpage", true, false)]
+    [InlineData("bizformsubmit", false, true)]
+    [InlineData("emailclick", false, false)]
+    [InlineData(null, false, false)]
+    public void Chosen_pages_and_forms_narrow_only_the_activity_type_they_belong_to(string? activityType, bool byPage, bool byForm)
+    {
+        _ = KenticoForms.Provider;
+        using var harness = new LoaderHarness();
+        const string page = "4c3c5b1e-8a5d-4f61-9e43-1c2b3a4d5e6f";
+        var chosen = new ActivitiesSettings { ActivityType = activityType, Pages = [page], Forms = ["ContactUs"] };
+        Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(chosen, typeof(ActivitiesSettings)), typeof(ActivitiesSettings), out var stored));
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+
+        var query = new ActivitiesSource(harness.Services.GetRequiredService<CustomerDataPlatformDetector>())
+            .BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Activities"], [], null, 10), (ActivitiesSettings)stored!)
+            .ToString(true);
+
+        Assert.Equal(byPage, query.Contains(page, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(byForm, query.Contains("ContactUs", StringComparison.Ordinal));
+    }
+
+    // Bug: the properties dialog offers pages for form submissions, or hides the choice for the type it belongs to.
+    [Theory]
+    [InlineData("pagevisit", "ActivityType", "Pages")]
+    [InlineData("landingpage", "ActivityType", "Pages")]
+    [InlineData("bizformsubmit", "ActivityType", "Forms")]
+    [InlineData("emailclick", "ActivityType")]
+    [InlineData(null, "ActivityType")]
+    public async Task The_properties_dialog_offers_only_the_choices_of_the_activity_type(string? activityType, params string[] expected)
+    {
+        var items = await KenticoForms.Provider.GetFormItems(new ActivitiesSettings { ActivityType = activityType }, CancellationToken.None);
+
+        Assert.Equal(expected, items.OnlyVisible().OfType<IFormComponent>().Select(field => field.Name));
     }
 }

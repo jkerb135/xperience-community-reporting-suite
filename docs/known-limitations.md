@@ -64,6 +64,10 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **No filters.** AIRA reads tiles with every filter at **All**.
 - **The data sources that come with the library have a fixed setting.** Contacts and form submissions can be read, activities can't.
 
+## Data source settings
+
+- **Kentico's page selector doesn't work in dashboard emails.** `WebPageSelectorComponent` needs a web request, which a scheduled email doesn't have, so a tile whose settings use it fails there. Use a `GeneralSelectorComponent` with your own list of pages, as the **Activities** data source does.
+
 ## Widgets
 
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.
