@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -28,11 +29,20 @@ public class DashboardCommandsTests
         };
     }
 
+    /// <summary>The tiles of dashboard 1 as the user is editing them, which is what the commands change.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <returns>The tiles.</returns>
+    private static async Task<IReadOnlyList<StoredTile>> Edited(LoaderHarness harness)
+    {
+        using var scope = harness.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<DashboardDrafts>().Read(1, CancellationToken.None)).Tiles;
+    }
+
     /// <summary>The stored layout of dashboard 1, which a client that is up to date sends with its change.</summary>
     /// <param name="harness">The harness.</param>
     /// <returns>Every tile's place.</returns>
     private static async Task<IReadOnlyList<TilePlacement>> Stored(LoaderHarness harness) =>
-        [.. (await harness.Tiles.List(1, CancellationToken.None)).Select(tile => tile.Placement)];
+        [.. (await Edited(harness)).Select(tile => tile.Placement)];
 
     /// <summary>A harness with tiles 1 and 2 on dashboard 1 and tile 3 on dashboard 2.</summary>
     /// <returns>The harness.</returns>
@@ -54,12 +64,12 @@ public class DashboardCommandsTests
     public async Task A_change_without_the_update_permission_is_refused_and_changes_nothing(string change)
     {
         using var harness = WithTiles();
-        var before = await harness.Tiles.List(1, CancellationToken.None);
+        var before = await Edited(harness);
 
         var refused = await Run(harness, change, canUpdate: false);
 
         Assert.Equal(DashboardCommands.NoUpdateMessage, refused);
-        Assert.Equal(before, await harness.Tiles.List(1, CancellationToken.None));
+        Assert.Equal(before, await Edited(harness));
         Assert.Null(await Run(harness, change, canUpdate: true));
     }
 
@@ -93,15 +103,15 @@ public class DashboardCommandsTests
 
         Assert.Null(await Save(typed));
 
-        Assert.Equal(stored, (await harness.Tiles.Find(1, CancellationToken.None))!.Description);
+        Assert.Equal(stored, (await Edited(harness)).Single(tile => tile.Placement.TileId == 1).Description);
     }
 
-    // Bug: a page opened before another editor moved, added or removed a tile saves its old layout and undoes their change.
+    // Bug: a page opened before the user moved, added or removed a tile in another tab saves its old layout and undoes that change.
     [Theory]
     [InlineData("moved")]
     [InlineData("added")]
     [InlineData("removed")]
-    public async Task A_layout_based_on_one_another_editor_has_changed_is_refused(string change)
+    public async Task A_layout_based_on_one_changed_in_another_tab_is_refused(string change)
     {
         using var harness = WithTiles();
         using var scope = harness.Services.CreateScope();
@@ -114,12 +124,12 @@ public class DashboardCommandsTests
             "removed" => await Run(harness, "remove", canUpdate: true, tileId: 2),
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         });
-        var theirs = await harness.Tiles.List(1, CancellationToken.None);
+        var changed = await Edited(harness);
 
         var refused = await commands.SaveLayout(1, true, opened, [new TilePlacement(1, 0, 12, 4, 3), new TilePlacement(2, 4, 12, 4, 3)], CancellationToken.None);
 
         Assert.Equal(DashboardCommands.StaleLayoutMessage, refused);
-        Assert.Equal(theirs, await harness.Tiles.List(1, CancellationToken.None));
+        Assert.Equal(changed, await Edited(harness));
     }
 
     // Bug: a layout save moves a tile of another dashboard.
@@ -128,14 +138,14 @@ public class DashboardCommandsTests
     {
         using var harness = WithTiles();
         using var scope = harness.Services.CreateScope();
-        var before = await harness.Tiles.List(1, CancellationToken.None);
+        var before = await Edited(harness);
         var other = await harness.Tiles.Find(3, CancellationToken.None);
 
         var refused = await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveLayout(1, true, await Stored(harness),
             [new TilePlacement(1, 0, 0, 4, 3), new TilePlacement(2, 4, 0, 4, 3), new TilePlacement(3, 8, 0, 4, 3)], CancellationToken.None);
 
         Assert.NotNull(refused);
-        Assert.Equal(before, await harness.Tiles.List(1, CancellationToken.None));
+        Assert.Equal(before, await Edited(harness));
         Assert.Equal(other, await harness.Tiles.Find(3, CancellationToken.None));
     }
 
@@ -162,7 +172,7 @@ public class DashboardCommandsTests
         Assert.Equal(editable, tile is not null);
         Assert.Equal(editable ? null : DashboardCommands.NotEditableMessage, problem);
         Assert.Equal(editable ? null : DashboardCommands.NotEditableMessage, refused);
-        Assert.Equal(editable ? "Renamed" : before!.Title, (await harness.Tiles.Find(5, CancellationToken.None))!.Title);
+        Assert.Equal(editable ? "Renamed" : before!.Title, Assert.Single(await Edited(harness)).Title);
     }
 
     // Bug: a direct call adds a data source or widget the picker hides from this user.
@@ -177,7 +187,7 @@ public class DashboardCommandsTests
 
         Assert.Null(tile);
         Assert.Equal(DashboardCommands.NotUsableMessage, problem);
-        Assert.Equal(2, (await harness.Tiles.List(1, CancellationToken.None)).Count);
+        Assert.Equal(2, (await Edited(harness)).Count);
     }
 
     // Bug: a tile added from free space goes to the first free spot instead, or is stored outside the grid, over another tile or too small.

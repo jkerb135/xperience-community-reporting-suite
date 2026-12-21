@@ -7,6 +7,7 @@ export const STYLES = `
 .rp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .rp-head h1{margin:0;font-size:24px;line-height:32px;font-weight:700;flex:1 1 auto}
+.rp-actions{display:flex;gap:16px}
 .rp-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .rp-range{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500}
 .rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}
@@ -19,7 +20,9 @@ export const STYLES = `
 .rp-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:80px;gap:16px;pointer-events:none}
 .rp-cell{border:1px dashed var(--color-border-low-emphasis, #dfdfdf);border-radius:8px}
 .rp-free{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:2px dashed var(--color-product);border-radius:16px;box-sizing:border-box;background:var(--color-background-highlighted, #f4f2ff);color:var(--color-product);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.rp-free:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
+.rp-add{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;flex:none;border:2px dashed var(--color-product);border-radius:16px;background:transparent;color:var(--color-product);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rp-add:hover{background:var(--color-background-highlighted, #f4f2ff)}
+.rp-free:focus-visible,.rp-add:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 .react-grid-layout{position:relative;transition:height 200ms ease}
 .react-grid-item{transition:all 200ms ease;transition-property:left,top,width,height}
 .react-grid-item.cssTransforms{transition-property:transform,width,height}
@@ -86,6 +89,7 @@ export const STYLES = `
 .rp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px;text-align:center;background:var(--color-paper-background);border-radius:16px}
 .rp-empty strong{font-size:16px}
 /* missing access */
+.rp-draft{display:flex;gap:8px}
 .rp-access-open{flex:none;white-space:nowrap}
 .rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}

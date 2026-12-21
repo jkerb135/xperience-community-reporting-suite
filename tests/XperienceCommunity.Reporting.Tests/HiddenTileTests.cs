@@ -2,9 +2,6 @@ using System.Text.Json;
 
 using CMS.Membership;
 
-using Kentico.Xperience.Admin.Base.Authentication;
-using Kentico.Membership;
-
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
@@ -44,9 +41,9 @@ public class HiddenTileTests
     private static async Task<(DashboardClientProperties Opened, IReadOnlyList<DashboardTile> Later)> Open(LoaderHarness harness)
     {
         using var scope = harness.Services.CreateScope();
-        var page = ActivatorUtilities.CreateInstance<DashboardPage>(new WithoutUser(scope.ServiceProvider));
+        var page = ActivatorUtilities.CreateInstance<DashboardPage>(scope.ServiceProvider);
         page.DashboardId = 1;
-        return (await page.ConfigureTemplateProperties(new DashboardClientProperties()), (await page.ListTiles(CancellationToken.None)).Result.Tiles);
+        return (await page.ConfigureTemplateProperties(new DashboardClientProperties()), (await page.ListTiles(new DraftArguments(), CancellationToken.None)).Result.Tiles);
     }
 
     // Bug: the tile is hidden only in the browser, or something else on the page gives it away.
@@ -183,16 +180,5 @@ public class HiddenTileTests
         var places = TileLayoutRules.CloseRows(Places(shown), Places(hidden));
 
         Assert.Equal(expected, string.Join(' ', places.Select(place => $"{place.X},{place.Y}")));
-    }
-
-    /// <summary>The services with an accessor for the signed-in user, which only Kentico's host registers.</summary>
-    /// <param name="services">The other services.</param>
-    private sealed class WithoutUser(IServiceProvider services) : IServiceProvider, IAuthenticatedUserAccessor
-    {
-        /// <inheritdoc />
-        public object? GetService(Type serviceType) => serviceType == typeof(IAuthenticatedUserAccessor) ? this : services.GetService(serviceType);
-
-        /// <inheritdoc />
-        public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(null);
     }
 }

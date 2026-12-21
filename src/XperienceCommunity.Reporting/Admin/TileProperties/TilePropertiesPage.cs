@@ -153,7 +153,7 @@ internal sealed class TilePropertiesPage(
 
     /// <summary>
     /// Saves after Kentico's rules passed: binds the view fields to the model and the settings fields to new settings, checks the view
-    /// against the data source, stores the tile, and returns to the dashboard.
+    /// against the data source, stores the tile in the user's draft, and returns to the dashboard.
     /// </summary>
     /// <param name="args">The submitted form.</param>
     /// <param name="items">The form items with their submitted values.</param>
@@ -203,7 +203,7 @@ internal sealed class TilePropertiesPage(
 
         // Back to the dashboard without reloading it; the dashboard reloads the tiles whose last-modified time changed.
         var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), DashboardId } });
-        return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Tile properties saved.");
+        return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Applied. Others see the change once you save the dashboard.");
     }
 
     /// <summary>Gives a drop-down's options in Kentico's "value;text" lines.</summary>

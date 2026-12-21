@@ -22,13 +22,23 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The tiles in reading order.</returns>
     public async Task<IReadOnlyList<(StoredTile Tile, bool IsVisible)>> List(int dashboardId, Func<string, Task<bool>> hasPermission,
+        Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken) =>
+        await List(await tiles.List(dashboardId, cancellationToken), hasPermission, canView, cancellationToken);
+
+    /// <summary>Tells for each of the given tiles whether a person may see it. A tile that can't be checked counts as visible: it shows an error and no data.</summary>
+    /// <param name="given">The tiles, all of one dashboard, which the person can open.</param>
+    /// <param name="hasPermission">Tells whether the person has a permission of the dashboards application.</param>
+    /// <param name="canView">Tells whether the person may view the data of a workspace.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The tiles in the given order.</returns>
+    public async Task<IReadOnlyList<(StoredTile Tile, bool IsVisible)>> List(IReadOnlyList<StoredTile> given, Func<string, Task<bool>> hasPermission,
         Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
         // One limit for all tiles, so slow ones don't add up while the page opens.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(options.Value.TileTimeout);
         var checkedTiles = new List<(StoredTile Tile, bool IsVisible)>();
-        foreach (var tile in await tiles.List(dashboardId, cancellationToken))
+        foreach (var tile in given)
         {
             checkedTiles.Add((tile, (await Check(tile, hasPermission, canView, timeout.Token, cancellationToken)).IsVisible));
         }

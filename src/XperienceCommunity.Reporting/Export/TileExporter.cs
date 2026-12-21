@@ -35,10 +35,11 @@ internal sealed partial class TileExporter(
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <returns>The file, or why there is none.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<ExportResult> Export(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filters, int userId,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken, StoredTile? draft = null)
     {
         ExportResult Refuse(string message)
         {
@@ -52,14 +53,14 @@ internal sealed partial class TileExporter(
         }
 
         var maxRows = options.Value.MaxExportRows;
-        var outcome = await loader.Load(dashboardId, tileId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows);
+        var outcome = await loader.Load(dashboardId, tileId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft);
         if (outcome.Result is null)
         {
             return Refuse(outcome.Message ?? TileOutcome.Error.Message!);
         }
 
         // Loaded, so the tile and its data source or widget exist; the dashboard could have been deleted since.
-        if (await tiles.Find(tileId, cancellationToken) is not { } tile
+        if ((draft ?? await tiles.Find(tileId, cancellationToken)) is not { } tile
             || await tiles.FindDashboard(dashboardId, cancellationToken) is not { } dashboard
             || registry.FindComponent(tile.ComponentIdentifier) is not { } component)
         {

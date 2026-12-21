@@ -107,102 +107,65 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .Select(ToStored)];
 
     /// <inheritdoc />
-    public async Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
+        var wanted = newTiles.ToDictionary(tile => tile.Placement.TileId);
         using var scope = new CMSTransactionScope();
-        var tileId = await Insert(tile, cancellationToken);
-        await Touch(tile.DashboardId, cancellationToken);
-        scope.Commit();
-        return tileId;
-    }
-
-    /// <inheritdoc />
-    public async Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
-    {
-        var places = layout.ToDictionary(place => place.TileId);
-        using var scope = new CMSTransactionScope();
-        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+        foreach (var row in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
         {
-            // Unchanged tiles aren't written, so their last-modified time keeps telling when their settings changed.
-            if (places.TryGetValue(tile.TileID, out var place)
-                && (tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight) != (place.X, place.Y, place.Width, place.Height))
+            if (!wanted.Remove(row.TileID, out var tile))
             {
-                (tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight) = (place.X, place.Y, place.Width, place.Height);
-                await tiles.SetAsync(tile, cancellationToken);
+                await tiles.DeleteAsync(row, cancellationToken);
+                continue;
+            }
+
+            Fill(row, tile);
+            if (row.HasChanged)
+            {
+                await tiles.SetAsync(row, cancellationToken);
             }
         }
 
-        await Touch(dashboardId, cancellationToken);
-        scope.Commit();
-    }
-
-    /// <inheritdoc />
-    public async Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken)
-    {
-        if (await tiles.GetAsync(tileId, cancellationToken) is not { } tile)
+        foreach (var tile in wanted.Values)
         {
-            return;
+            await Insert(tile with { DashboardId = dashboardId }, cancellationToken);
         }
 
-        tile.TileTitle = title;
-        tile.TileDescription = description;
-        tile.TileView = view;
-        tile.TileProperties = properties;
-        using var scope = new CMSTransactionScope();
-        await tiles.SetAsync(tile, cancellationToken);
-        await Touch(tile.TileDashboardID, cancellationToken);
-        scope.Commit();
-    }
-
-    /// <inheritdoc />
-    public async Task Remove(int tileId, CancellationToken cancellationToken)
-    {
-        if (await tiles.GetAsync(tileId, cancellationToken) is not { } tile)
-        {
-            return;
-        }
-
-        using var scope = new CMSTransactionScope();
-        await tiles.DeleteAsync(tile, cancellationToken);
-        await Touch(tile.TileDashboardID, cancellationToken);
-        scope.Commit();
-    }
-
-    /// <summary>Writes a new tile row.</summary>
-    /// <param name="tile">The tile, with the ID of its dashboard.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    /// <returns>The new tile's ID.</returns>
-    private async Task<int> Insert(StoredTile tile, CancellationToken cancellationToken)
-    {
-        var info = new TileInfo
-        {
-            TileDashboardID = tile.DashboardId,
-            TileKind = (int)tile.Kind,
-            TileComponentIdentifier = tile.ComponentIdentifier,
-            TileTitle = tile.Title,
-            TileDescription = tile.Description,
-            TileX = tile.Placement.X,
-            TileY = tile.Placement.Y,
-            TileWidth = tile.Placement.Width,
-            TileHeight = tile.Placement.Height,
-            TileView = tile.View,
-            TileProperties = tile.Properties,
-        };
-        await tiles.SetAsync(info, cancellationToken);
-        return info.TileID;
-    }
-
-    /// <summary>Moves a dashboard's last-modified time to now.</summary>
-    /// <param name="dashboardId">The dashboard's ID.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    private async Task Touch(int dashboardId, CancellationToken cancellationToken)
-    {
         if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
         {
             // Kentico skips saving an object with no changed column; the time stamp itself is the change.
             dashboard.DashboardLastModified = DateTime.Now;
             await dashboards.SetAsync(dashboard, cancellationToken);
         }
+
+        scope.Commit();
+    }
+
+    /// <summary>Writes a new tile row.</summary>
+    /// <param name="tile">The tile, with the ID of its dashboard.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    private async Task Insert(StoredTile tile, CancellationToken cancellationToken)
+    {
+        var row = new TileInfo { TileDashboardID = tile.DashboardId };
+        Fill(row, tile);
+        await tiles.SetAsync(row, cancellationToken);
+    }
+
+    /// <summary>Copies everything but the IDs and the last-modified time from a tile to its row.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="tile">The tile.</param>
+    private static void Fill(TileInfo row, StoredTile tile)
+    {
+        row.TileKind = (int)tile.Kind;
+        row.TileComponentIdentifier = tile.ComponentIdentifier;
+        row.TileTitle = tile.Title;
+        row.TileDescription = tile.Description;
+        row.TileX = tile.Placement.X;
+        row.TileY = tile.Placement.Y;
+        row.TileWidth = tile.Placement.Width;
+        row.TileHeight = tile.Placement.Height;
+        row.TileView = tile.View;
+        row.TileProperties = tile.Properties;
     }
 
     /// <summary>Maps a dashboard row to what the library reads.</summary>

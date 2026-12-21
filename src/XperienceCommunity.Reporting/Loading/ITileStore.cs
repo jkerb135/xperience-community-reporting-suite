@@ -2,7 +2,7 @@ using XperienceCommunity.Reporting.Layout;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes stored tiles for the tile loader and the dashboard page, and reads, creates and replaces whole dashboards.</summary>
+/// <summary>Reads and replaces stored tiles, and reads, creates and replaces whole dashboards.</summary>
 internal interface ITileStore
 {
     /// <summary>Finds a dashboard by its code name, ignoring case.</summary>
@@ -53,29 +53,12 @@ internal interface ITileStore
     /// <returns>The tiles in reading order: by row, then column.</returns>
     Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken);
 
-    /// <summary>Stores a new tile and marks its dashboard modified.</summary>
-    /// <param name="tile">The tile; the ID in its placement is ignored.</param>
+    /// <summary>
+    /// Replaces a dashboard's tiles in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
+    /// written only when something about it changed; any other tile gets a new ID.
+    /// </summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    /// <returns>The new tile's ID.</returns>
-    Task<int> Add(StoredTile tile, CancellationToken cancellationToken);
-
-    /// <summary>Moves and resizes tiles of one dashboard in one transaction, and marks the dashboard modified.</summary>
-    /// <param name="dashboardId">The dashboard the tiles belong to.</param>
-    /// <param name="layout">Every tile's new place, already checked.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken);
-
-    /// <summary>Stores a tile's title, description, view and settings, and marks its dashboard modified.</summary>
-    /// <param name="tileId">The tile's ID.</param>
-    /// <param name="title">The title.</param>
-    /// <param name="description">The text under the title; null for none.</param>
-    /// <param name="view">The view JSON; null for a widget.</param>
-    /// <param name="properties">The settings or properties JSON; null when it has none.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken);
-
-    /// <summary>Deletes a tile and marks its dashboard modified; does nothing when it no longer exists.</summary>
-    /// <param name="tileId">The tile's ID.</param>
-    /// <param name="cancellationToken">Cancels the write.</param>
-    Task Remove(int tileId, CancellationToken cancellationToken);
+    Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken);
 }

@@ -3,7 +3,9 @@ using CMS.DataEngine;
 using CMS.Core;
 using CMS.EmailEngine;
 
+using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
 using Microsoft.AspNetCore.Http;
@@ -101,6 +103,29 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    {
+        var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
+        foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
+        {
+            tiles.Remove(tileId);
+        }
+
+        foreach (var tile in kept)
+        {
+            tiles[tile.Placement.TileId] = tile;
+        }
+
+        foreach (var tile in newTiles.Except(kept))
+        {
+            await Add(tile with { DashboardId = dashboardId }, cancellationToken);
+        }
+    }
+
+    /// <summary>Stores a tile under a new ID.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>The ID.</returns>
     public Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
     {
         var tileId = tiles.Count == 0 ? 1 : tiles.Keys.Max() + 1;
@@ -108,7 +133,11 @@ internal sealed class FakeTiles : ITileStore
         return Task.FromResult(tileId);
     }
 
-    /// <inheritdoc />
+    /// <summary>Moves saved tiles.</summary>
+    /// <param name="dashboardId">Not used.</param>
+    /// <param name="layout">The new places.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>A completed task.</returns>
     public Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken)
     {
         foreach (var place in layout)
@@ -119,18 +148,63 @@ internal sealed class FakeTiles : ITileStore
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc />
+    /// <summary>Changes a saved tile.</summary>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="title">The title.</param>
+    /// <param name="description">The description.</param>
+    /// <param name="view">The view JSON.</param>
+    /// <param name="properties">The settings JSON.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>A completed task.</returns>
     public Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken)
     {
         tiles[tileId] = tiles[tileId] with { Title = title, Description = description, View = view, Properties = properties };
         return Task.CompletedTask;
     }
+}
+
+/// <summary>Unsaved changes held in memory instead of the database.</summary>
+internal sealed class FakeDrafts : IDraftStore
+{
+    private readonly Dictionary<(int DashboardId, int UserId), StoredDraft> drafts = [];
 
     /// <inheritdoc />
-    public Task Remove(int tileId, CancellationToken cancellationToken)
+    public Task<StoredDraft?> Find(int dashboardId, int userId, CancellationToken cancellationToken) => Task.FromResult(drafts.GetValueOrDefault((dashboardId, userId)));
+
+    /// <inheritdoc />
+    public Task Save(int dashboardId, int userId, StoredDraft draft, CancellationToken cancellationToken)
     {
-        tiles.Remove(tileId);
+        drafts[(dashboardId, userId)] = draft;
         return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task Remove(int dashboardId, int userId, CancellationToken cancellationToken)
+    {
+        drafts.Remove((dashboardId, userId));
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The signed-in user of the administration.</summary>
+internal sealed class FakeSignedIn : IAuthenticatedUserAccessor
+{
+    /// <summary>Gets or sets the user's ID.</summary>
+    public int UserId { get; set; } = 42;
+
+    /// <inheritdoc />
+    public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(new User(UserId));
+
+    /// <summary>A user whose ID is set without Kentico's data layer, which needs a database.</summary>
+    /// <param name="id">The ID.</param>
+    private sealed class User(int id) : AdminApplicationUser
+    {
+        /// <inheritdoc />
+        public override int UserID
+        {
+            get => id;
+            set => throw new NotSupportedException();
+        }
     }
 }
 
@@ -337,6 +411,8 @@ internal sealed class LoaderHarness : IDisposable
     {
         var services = new ServiceCollection().AddLogging().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
+        services.AddSingleton<IDraftStore>(new FakeDrafts());
+        services.AddSingleton<IAuthenticatedUserAccessor>(SignedIn);
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
@@ -374,6 +450,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the administration's users.</summary>
     public FakeAudience Audience { get; } = new();
+
+    /// <summary>Gets the signed-in user.</summary>
+    public FakeSignedIn SignedIn { get; } = new();
 
     /// <summary>Gets the signed-in user's access.</summary>
     public FakePermissions Permissions { get; } = new();

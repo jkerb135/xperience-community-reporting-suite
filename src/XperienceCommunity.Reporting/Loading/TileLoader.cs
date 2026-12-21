@@ -57,18 +57,19 @@ internal sealed partial class TileLoader(
     /// For an export, the most rows its file holds: a Table or Rows view then gives up to one row more, to tell that there are too many, and the cache is
     /// neither read nor written. Null for what the tile shows.
     /// </param>
+    /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
         Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
-        int? exportRows = null)
+        int? exportRows = null, StoredTile? draft = null)
     {
         ArgumentNullException.ThrowIfNull(filterValues);
         ArgumentNullException.ThrowIfNull(hasPermission);
         ArgumentNullException.ThrowIfNull(canView);
 
         // A tile of another dashboard is refused like a missing one, so the URL can't be used to probe tile IDs.
-        var tile = await tiles.Find(tileId, cancellationToken);
+        var tile = draft ?? await tiles.Find(tileId, cancellationToken);
         if (tile is null || tile.DashboardId != dashboardId)
         {
             return TileOutcome.NotFound;

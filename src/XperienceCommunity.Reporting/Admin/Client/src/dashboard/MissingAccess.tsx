@@ -6,6 +6,8 @@ import type { DashboardTile, MissingAccessResult } from "./types.ts";
 interface MissingAccessProps {
   /** The dashboard's tiles; the warning is worked out again when one is added, removed or saved. */
   readonly tiles: readonly DashboardTile[];
+  /** Whether the tiles are those of the user's unsaved changes. */
+  readonly draft: boolean;
 }
 
 // Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
@@ -15,7 +17,7 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
  * The editors' warning that some people can't see all tiles, with a side panel that lists who is missing what. Shows nothing while
  * everyone sees everything, and no button when the editor may not know the names.
  */
-export const MissingAccess = ({ tiles }: MissingAccessProps) => {
+export const MissingAccess = ({ tiles, draft }: MissingAccessProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [result, setResult] = useState<MissingAccessResult | null>(null);
   const [open, setOpen] = useState(false);
@@ -23,7 +25,7 @@ export const MissingAccess = ({ tiles }: MissingAccessProps) => {
 
   useEffect(() => {
     let current = true;
-    void executeCommand<MissingAccessResult>("ListMissingAccess").catch(() => undefined).then((answer) => current && setResult(answer ?? null));
+    void executeCommand<MissingAccessResult, object>("ListMissingAccess", { draft }).catch(() => undefined).then((answer) => current && setResult(answer ?? null));
     return () => {
       current = false;
     };

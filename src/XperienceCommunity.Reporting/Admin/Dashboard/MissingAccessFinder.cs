@@ -26,8 +26,10 @@ internal sealed class MissingAccessFinder(
     /// <param name="canUpdate">Whether the current user may edit the dashboard; without it nothing is told.</param>
     /// <param name="viewerId">The current user's ID; the names are given only when they may open the Users application.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <param name="draft">The tiles with the current user's unsaved changes; null for the saved ones.</param>
     /// <returns>How many people, who they are when the current user may know, and the tiles that couldn't be checked.</returns>
-    public async Task<MissingAccessResult> Find(int dashboardId, bool canUpdate, int viewerId, CancellationToken cancellationToken)
+    public async Task<MissingAccessResult> Find(int dashboardId, bool canUpdate, int viewerId, CancellationToken cancellationToken,
+        IReadOnlyList<StoredTile>? draft = null)
     {
         if (!canUpdate)
         {
@@ -36,7 +38,7 @@ internal sealed class MissingAccessFinder(
 
         var needs = new List<(string Title, string Permission, IReadOnlyList<ReportWorkspace> Workspaces)>();
         var uncheckedTiles = new List<string>();
-        foreach (var tile in await tiles.List(dashboardId, cancellationToken))
+        foreach (var tile in draft ?? await tiles.List(dashboardId, cancellationToken))
         {
             if (registry.FindComponent(tile.ComponentIdentifier) is not { } component || component.Kind != tile.Kind
                 || !component.IsAvailable(customerDataPlatform.IsEnabled))

@@ -38,6 +38,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="loader">Loads one tile's data.</param>
 /// <param name="exporter">Exports one tile.</param>
 /// <param name="commands">Changes tiles.</param>
+/// <param name="drafts">Keeps the user's unsaved changes.</param>
 /// <param name="registry">The registered data sources, widgets and filters.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
@@ -55,6 +56,7 @@ internal sealed partial class DashboardPage(
     TileLoader loader,
     TileExporter exporter,
     DashboardCommands commands,
+    DashboardDrafts drafts,
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
@@ -84,7 +86,7 @@ internal sealed partial class DashboardPage(
     public override async Task<DashboardClientProperties> ConfigureTemplateProperties(DashboardClientProperties properties)
     {
         var dashboard = await access.Find(DashboardId, CancellationToken.None) ?? throw new InvalidOperationException(DashboardAccess.MissingMessage);
-        var stored = await visibility.List(DashboardId, Has, workspacePermissions.CanView, CancellationToken.None);
+        var saved = await Read(draft: false, CancellationToken.None);
         properties.DashboardId = DashboardId;
         properties.Name = dashboard.DisplayName;
         properties.DefaultRangeDays = dashboard.DefaultRangeDays;
@@ -92,8 +94,9 @@ internal sealed partial class DashboardPage(
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);
         properties.CanExport = await Has(ReportingPermissions.Export);
-        properties.Tiles = Describe(stored, properties.CanUpdate);
-        properties.Filters = await filters.List(stored.Where(item => item.IsVisible).Select(item => item.Tile), CancellationToken.None);
+        properties.Tiles = saved.Tiles;
+        properties.Filters = saved.Filters;
+        properties.Draft = saved.DraftSince is null ? null : await Read(draft: true, CancellationToken.None);
         return properties;
     }
 
@@ -109,8 +112,13 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), "The range isn't a valid pair of dates.", null, null));
         }
 
+        if (await FindDraft(arguments, cancellationToken) is not (true, var draft))
+        {
+            return ResponseFrom(new LoadTileResult(nameof(TileState.NotFound), TileOutcome.NotFound.Message, null, null));
+        }
+
         var outcome = await loader.Load(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], Has, workspacePermissions.CanView,
-            await Has(SystemPermissions.UPDATE), cancellationToken);
+            await Has(SystemPermissions.UPDATE), cancellationToken, draft: draft);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, ResultJson)));
     }
@@ -127,7 +135,12 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage("The range isn't a valid pair of dates.");
         }
 
-        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken);
+        if (await FindDraft(arguments, cancellationToken) is not (true, var draft))
+        {
+            return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage(TileOutcome.NotFound.Message!);
+        }
+
+        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken, draft);
         var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
         return export.Problem is null
             ? response.AddSuccessMessage(export.Rows == 1 ? "Exported 1 row." : $"Exported {export.Rows.ToString("N0", CultureInfo.CurrentCulture)} rows.")
@@ -135,14 +148,36 @@ internal sealed partial class DashboardPage(
     }
 
     /// <summary>Lists the dashboard's tiles for the user as stored now, so the client can reload the tiles whose settings changed.</summary>
+    /// <param name="arguments">Whether the user's unsaved changes count.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
-    /// <returns>The tiles in reading order.</returns>
+    /// <returns>The tiles in reading order, and their filters.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
-    public async Task<ICommandResponse<TileListResult>> ListTiles(CancellationToken cancellationToken) =>
-        ResponseFrom(new TileListResult(Describe(
-            await visibility.List(DashboardId, Has, workspacePermissions.CanView, cancellationToken), await Has(SystemPermissions.UPDATE))));
+    public async Task<ICommandResponse<TileListResult>> ListTiles(DraftArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(await Read(arguments.Draft, cancellationToken));
 
-    /// <summary>Replaces the layout; a layout with any problem, or based on one that is no longer stored, is refused whole.</summary>
+    /// <summary>Makes the user's unsaved changes the dashboard everyone sees.</summary>
+    /// <param name="arguments">Whether to replace what somebody else saved since.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether they were saved, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<SaveDraftResult>> SaveDraft(SaveDraftArguments arguments, CancellationToken cancellationToken)
+    {
+        var (problem, isConflict) = await commands.SaveDraft(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ReplaceOthers, cancellationToken);
+        var response = ResponseFrom(new SaveDraftResult(problem is null, isConflict, problem));
+        return problem is null ? response.AddSuccessMessage("Dashboard saved.") : response;
+    }
+
+    /// <summary>Drops the user's unsaved changes; the saved dashboard stays as it is.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>That they are gone.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<ChangeResult>> DiscardDraft(CancellationToken cancellationToken)
+    {
+        await drafts.Discard(DashboardId, cancellationToken);
+        return Changed(null);
+    }
+
+    /// <summary>Replaces the layout in the user's draft; a layout with any problem, or based on one that is no longer stored, is refused whole.</summary>
     /// <param name="arguments">Every tile's place, before and after the change.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>Whether it was saved, or why not.</returns>
@@ -151,7 +186,7 @@ internal sealed partial class DashboardPage(
         Changed(await commands.SaveLayout(DashboardId, await Has(SystemPermissions.UPDATE),
             Placements(arguments.Previous), Placements(arguments.Tiles), cancellationToken));
 
-    /// <summary>Adds a tile of a data source or widget at the given place, or at the first free spot.</summary>
+    /// <summary>Adds to the user's draft a tile of a data source or widget at the given place, or at the first free spot.</summary>
     /// <param name="arguments">The data source or widget, and the place.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The new tile, or why it wasn't added.</returns>
@@ -163,7 +198,7 @@ internal sealed partial class DashboardPage(
         return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile, tile.Placement, isHidden: false), problem));
     }
 
-    /// <summary>Removes a tile of the dashboard.</summary>
+    /// <summary>Removes a tile from the user's draft.</summary>
     /// <param name="arguments">The tile.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>Whether it was removed, or why not.</returns>
@@ -177,22 +212,55 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<PickerResult>> ListComponents() => ResponseFrom(new PickerResult(await commands.ListAddable(Has)));
 
     /// <summary>Finds the people who can open this dashboard but can't see some of its tiles, for the editors' warning.</summary>
+    /// <param name="arguments">Whether the user's unsaved changes count.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>Who is missing what; nobody when it can't be found out, which is logged.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
-    public async Task<ICommandResponse<MissingAccessResult>> ListMissingAccess(CancellationToken cancellationToken)
+    public async Task<ICommandResponse<MissingAccessResult>> ListMissingAccess(DraftArguments arguments, CancellationToken cancellationToken)
     {
         try
         {
             // Created here and not with the page, because it needs Kentico's internal services: without them only the warning is lost.
             var finder = services.GetRequiredService<MissingAccessFinder>();
-            return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), await UserId(), cancellationToken));
+            var draft = arguments.Draft ? (await drafts.Read(DashboardId, cancellationToken)).Tiles : null;
+            return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), await UserId(), cancellationToken, draft));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             MissingAccessFailed(logger, exception, DashboardId);
             return ResponseFrom(MissingAccessResult.None);
         }
+    }
+
+    /// <summary>Reads the dashboard as the user may see it.</summary>
+    /// <param name="draft">Whether the user's unsaved changes count; ignored without the permission to edit.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The tiles, their filters and when the user made changes that aren't saved.</returns>
+    private async Task<TileListResult> Read(bool draft, CancellationToken cancellationToken)
+    {
+        var canUpdate = await Has(SystemPermissions.UPDATE);
+        var (edited, since) = canUpdate ? await drafts.Read(DashboardId, cancellationToken) : ([], null);
+        var stored = draft && canUpdate
+            ? await visibility.List(edited, Has, workspacePermissions.CanView, cancellationToken)
+            : await visibility.List(DashboardId, Has, workspacePermissions.CanView, cancellationToken);
+        return new TileListResult(Describe(stored, canUpdate),
+            await filters.List(stored.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken),
+            since?.ToString("O", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Finds the tile a load or export names among the user's unsaved changes, when it asks for those.</summary>
+    /// <param name="arguments">The tile, and whether the unsaved changes count.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>False when it asks for a tile the user isn't editing; the tile, or null when the saved one is meant.</returns>
+    private async Task<(bool Found, StoredTile? Draft)> FindDraft(LoadTileArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!arguments.Draft || !await Has(SystemPermissions.UPDATE))
+        {
+            return (true, null);
+        }
+
+        var draft = await commands.Find(DashboardId, arguments.TileId, cancellationToken);
+        return (draft is not null, draft);
     }
 
     /// <summary>Gives the signed-in user's ID.</summary>

@@ -67,11 +67,13 @@ public static class ReportingServiceCollectionExtensions
         services.AddSingleton<IValidateOptions<ReportingOptions>, ReadyMadeTileCheck>();
         services.AddSingleton<CustomerDataPlatformDetector>();
         services.AddScoped<ITileStore, TileStore>();
+        services.AddScoped<IDraftStore, DraftStore>();
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileExporter>();
         services.AddScoped<DashboardAccess>();
+        services.AddScoped<DashboardDrafts>();
         services.AddScoped<DashboardCommands>();
         services.AddScoped<DashboardFilters>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
@@ -86,6 +88,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<EmailSubscriptions>();
         DashboardInfo.LinkToWorkspaces();
         SubscriptionInfo.LinkToUsers();
+        DraftInfo.LinkToUsers();
         services.AddSingleton<ReportingModuleInstaller>();
         return services;
     }

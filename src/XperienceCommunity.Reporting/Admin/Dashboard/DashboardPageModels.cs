@@ -31,6 +31,9 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 
     /// <summary>Gets or sets the filters any tile the user sees reads, in the order the bar shows them.</summary>
     public IReadOnlyList<DashboardFilter> Filters { get; set; } = [];
+
+    /// <summary>Gets or sets the dashboard with the user's unsaved changes; null when they have none.</summary>
+    public TileListResult? Draft { get; set; }
 }
 
 /// <summary>A tile as the dashboard template draws it, without its data.</summary>
@@ -83,12 +86,34 @@ internal sealed record PickerItem(string Identifier, string Name, string? Descri
 /// <param name="Items">The ready-made tiles in their own order, then the widgets and the data sources, each by name.</param>
 internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 
-/// <summary>The tiles of the dashboard as stored now.</summary>
+/// <summary>The dashboard as stored now, saved or with the user's unsaved changes.</summary>
 /// <param name="Tiles">The tiles in reading order.</param>
-internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles);
+/// <param name="Filters">The filters any tile the user sees reads.</param>
+/// <param name="DraftSince">When the user last made a change that isn't saved, as a round-trip timestamp; null without unsaved changes.</param>
+internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince);
+
+/// <summary>Asks about the dashboard as saved, or as the user is editing it.</summary>
+internal class DraftArguments
+{
+    /// <summary>Gets or sets whether the user's unsaved changes count.</summary>
+    public bool Draft { get; set; }
+}
+
+/// <summary>Asks to save the user's changes.</summary>
+internal sealed class SaveDraftArguments
+{
+    /// <summary>Gets or sets whether to replace what somebody else saved since the changes began.</summary>
+    public bool ReplaceOthers { get; set; }
+}
+
+/// <summary>Whether the user's changes were saved.</summary>
+/// <param name="Saved">True when saved.</param>
+/// <param name="IsConflict">True when they weren't because somebody else saved the dashboard since; the user can choose to replace that.</param>
+/// <param name="Message">Why they weren't saved; null when saved.</param>
+internal sealed record SaveDraftResult(bool Saved, bool IsConflict, string? Message);
 
 /// <summary>Asks for one tile's data.</summary>
-internal sealed class LoadTileArguments
+internal sealed class LoadTileArguments : DraftArguments
 {
     /// <summary>Gets or sets the tile's ID.</summary>
     public int TileId { get; set; }

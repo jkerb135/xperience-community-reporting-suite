@@ -31,6 +31,17 @@ public class ReadyMadeTileTests
             .AddTile(1, true, identifier, null, _ => Task.FromResult(permitted), CancellationToken.None, readyMade: true);
     }
 
+    /// <summary>Loads a tile the user added and didn't save.</summary>
+    /// <param name="harness">The services and tiles.</param>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The outcome.</returns>
+    private static async Task<TileOutcome> Load(LoaderHarness harness, StoredTile tile)
+    {
+        using var scope = harness.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(1, tile.Placement.TileId, LoaderHarness.Today, LoaderHarness.Today,
+            new Dictionary<string, string?>(), _ => Task.FromResult(true), _ => Task.FromResult(true), true, CancellationToken.None, draft: tile);
+    }
+
     /// <summary>Lists what the dialog offers under the headings of ready-made tiles.</summary>
     /// <param name="harness">The services.</param>
     /// <param name="permitted">Whether the user has every permission.</param>
@@ -53,14 +64,13 @@ public class ReadyMadeTileTests
             options.ReadyMadeTiles.Add(widget);
         });
 
-        var (added, _) = await Add(harness, Sample.Identifier);
-        var stored = await harness.Tiles.Find(added!.Placement.TileId, CancellationToken.None);
+        var (stored, _) = await Add(harness, Sample.Identifier);
         var (addedWidget, _) = await Add(harness, widget.Identifier);
-        await harness.Load(addedWidget!.Placement.TileId);
+        await Load(harness, addedWidget!);
 
         Assert.Equal((1, "Count by day", "One line.", "Tests.Source"), (stored!.DashboardId, stored.Title, stored.Description, stored.ComponentIdentifier));
         Assert.Equal((7, 6), (stored.Placement.Width, stored.Placement.Height));
-        await harness.Load(stored.Placement.TileId);
+        await Load(harness, stored);
         Assert.Equal(ReportGrain.Week, harness.Source.Queries[0].GroupBy[0].Grain);
         Assert.Equal("Chosen", harness.Probe.LastProperties!.Name);
     }
@@ -82,9 +92,7 @@ public class ReadyMadeTileTests
         {
             var (tile, problem) = await Add(harness, item.Identifier);
             Assert.Null(problem);
-            using var scope = harness.Services.CreateScope();
-            var outcome = await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(1, tile!.Placement.TileId, LoaderHarness.Today, LoaderHarness.Today,
-                new Dictionary<string, string?>(), _ => Task.FromResult(true), _ => Task.FromResult(true), true, CancellationToken.None);
+            var outcome = await Load(harness, tile!);
 
             // There is no database here, so a tile that got as far as reading data ends in an error.
             Assert.Equal((item.Identifier, TileState.Error), (item.Identifier, outcome.State));
@@ -108,11 +116,11 @@ public class ReadyMadeTileTests
         { CustomerDataPlatform = customerDataPlatform };
 
         var offered = await Offered(harness, permitted);
-        var (_, problem) = await Add(harness, Sample.Identifier, permitted);
+        var (tile, problem) = await Add(harness, Sample.Identifier, permitted);
 
         Assert.Equal(expected, offered.Count == 1);
         Assert.Equal(expected ? null : DashboardCommands.NotUsableMessage, problem);
-        Assert.Equal(expected ? 1 : 0, harness.Tiles.Count);
+        Assert.Equal(expected, tile is not null);
     }
 
     // Bug: a wrong ready-made tile is found only when a marketer adds it, or the developer has to restart once per mistake.

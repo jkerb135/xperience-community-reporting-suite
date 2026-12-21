@@ -8,16 +8,16 @@ using XperienceCommunity.Reporting.Registration;
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
 /// <summary>
-/// The dashboard page's changes to tiles. Each checks, on the server, that the user may edit the dashboard and that the tile belongs to
+/// The dashboard page's changes to tiles, which go to the signed-in user's draft until it is saved. Each checks, on the server, that the user may edit the dashboard and that the tile belongs to
 /// the dashboard in the page's URL, so a direct call can't change what the page wouldn't let the user change.
 /// </summary>
-/// <param name="tiles">Reads and writes tiles.</param>
+/// <param name="drafts">Keeps the unsaved changes.</param>
 /// <param name="layoutRules">Checks a whole layout.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="options">The ready-made tiles.</param>
 internal sealed class DashboardCommands(
-    ITileStore tiles,
+    DashboardDrafts drafts,
     TileLayoutRules layoutRules,
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
@@ -38,13 +38,16 @@ internal sealed class DashboardCommands(
     /// <summary>Refuses editing a tile whose data source or widget is gone, unavailable in this contact model, or not permitted to the user.</summary>
     internal const string NotEditableMessage = "You can't edit this tile's data source or widget.";
 
-    /// <summary>Refuses a layout based on places or tiles another user or tab has changed since.</summary>
+    /// <summary>Refuses a layout based on places or tiles the user has changed since in another tab.</summary>
     internal const string StaleLayoutMessage =
-        "This dashboard was changed in another tab or by someone else, so your last move wasn't saved. The current layout is shown now.";
+        "You changed this dashboard in another tab, so your last move was dropped. The current layout is shown now.";
+
+    /// <summary>Refuses to save over a dashboard somebody else saved since the user began to change it.</summary>
+    internal const string ConflictMessage = "Someone else saved this dashboard after you started changing it.";
 
     /// <summary>
     /// Replaces the layout of a dashboard after checking all of it. A layout with any problem is refused whole, and so is one based on a
-    /// layout that is no longer the stored one, which would undo another editor's change.
+    /// layout that is no longer the draft's, which would undo a change made in another tab.
     /// </summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
@@ -62,7 +65,7 @@ internal sealed class DashboardCommands(
             return NoUpdateMessage;
         }
 
-        var current = await tiles.List(dashboardId, cancellationToken);
+        var (current, _) = await drafts.Read(dashboardId, cancellationToken);
         if (!current.Select(tile => tile.Placement).ToHashSet().SetEquals(previous))
         {
             return StaleLayoutMessage;
@@ -73,9 +76,21 @@ internal sealed class DashboardCommands(
             return problem;
         }
 
-        await tiles.SaveLayout(dashboardId, layout, cancellationToken);
+        var places = layout.ToDictionary(place => place.TileId);
+        await drafts.Change(dashboardId, all => all.Select(tile => tile with { Placement = places[tile.Placement.TileId] }), cancellationToken);
         return null;
     }
+
+    /// <summary>Saves the user's changes, so everyone sees them.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="replaceOthers">Whether to replace what somebody else saved since the changes began.</param>
+    /// <param name="cancellationToken">Cancels the reads and the writes.</param>
+    /// <returns>Why nothing was saved, null when it was, and whether that is because somebody else saved the dashboard.</returns>
+    public async Task<(string? Problem, bool IsConflict)> SaveDraft(int dashboardId, bool canUpdate, bool replaceOthers, CancellationToken cancellationToken) =>
+        !canUpdate ? (NoUpdateMessage, false)
+        : await drafts.Save(dashboardId, replaceOthers, cancellationToken) ? (null, false)
+        : (ConflictMessage, true);
 
     /// <summary>
     /// Lists what a user may add: the data sources and widgets that work with the site's contact model and whose permission the user has, and
@@ -137,7 +152,7 @@ internal sealed class DashboardCommands(
             return (null, NotUsableMessage);
         }
 
-        TilePlacement[] existing = [.. (await tiles.List(dashboardId, cancellationToken)).Select(tile => tile.Placement)];
+        TilePlacement[] existing = [.. (await drafts.Read(dashboardId, cancellationToken)).Tiles.Select(tile => tile.Placement)];
         TilePlacement placement;
         if (place is { } wanted)
         {
@@ -163,25 +178,33 @@ internal sealed class DashboardCommands(
             View = template?.View,
             Properties = template?.Properties,
         };
-        var tile = DashboardProvisioner.ToStored(definition, registry) with { DashboardId = dashboardId };
-        var tileId = await tiles.Add(tile, cancellationToken);
-        return (tile with { Placement = tile.Placement with { TileId = tileId }, LastModified = DateTime.Now }, null);
+
+        // Below every ID in use: a negative one can't be the ID of a saved tile, and saving gives the tile a real one.
+        placement = placement with { TileId = existing.Select(other => other.TileId).Append(0).Min() - 1 };
+        var tile = DashboardProvisioner.ToStored(definition, registry) with { DashboardId = dashboardId, Placement = placement, LastModified = DateTime.Now };
+        await drafts.Change(dashboardId, all => all.Append(tile), cancellationToken);
+        return (tile, null);
     }
 
-    /// <summary>Deletes a tile of the dashboard.</summary>
+    /// <summary>Removes a tile of the dashboard.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="tileId">The tile's ID, from the client.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
-    /// <returns>Why it was refused; null when it was deleted.</returns>
+    /// <returns>Why it was refused; null when it was removed.</returns>
     public async Task<string?> RemoveTile(int dashboardId, bool canUpdate, int tileId, CancellationToken cancellationToken)
     {
-        if (await FindProblem(dashboardId, canUpdate, tileId, cancellationToken) is { } problem)
+        if (!canUpdate)
         {
-            return problem;
+            return NoUpdateMessage;
         }
 
-        await tiles.Remove(tileId, cancellationToken);
+        if (await Find(dashboardId, tileId, cancellationToken) is null)
+        {
+            return NotOnDashboardMessage;
+        }
+
+        await drafts.Change(dashboardId, all => all.Where(tile => tile.Placement.TileId != tileId), cancellationToken);
         return null;
     }
 
@@ -204,8 +227,8 @@ internal sealed class DashboardCommands(
             return (null, null, NoUpdateMessage);
         }
 
-        var tile = await tiles.Find(tileId, cancellationToken);
-        if (tile is null || tile.DashboardId != dashboardId)
+        var tile = await Find(dashboardId, tileId, cancellationToken);
+        if (tile is null)
         {
             return (null, null, NotOnDashboardMessage);
         }
@@ -237,18 +260,22 @@ internal sealed class DashboardCommands(
             return problem;
         }
 
-        await tiles.SaveProperties(tileId, title.Trim(), string.IsNullOrWhiteSpace(description) ? null : description.Trim(), view, properties, cancellationToken);
+        await drafts.Change(dashboardId, all => all.Select(tile => tile.Placement.TileId != tileId ? tile : tile with
+        {
+            Title = title.Trim(),
+            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            View = view,
+            Properties = properties,
+            LastModified = DateTime.Now,
+        }), cancellationToken);
         return null;
     }
 
-    /// <summary>Checks that the user may edit the dashboard and that the tile is on it.</summary>
+    /// <summary>Finds a tile as the user is editing it.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
-    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
-    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="tileId">The tile's ID, from the client.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The refusal, or null when the change may go ahead.</returns>
-    private async Task<string?> FindProblem(int dashboardId, bool canUpdate, int tileId, CancellationToken cancellationToken) =>
-        !canUpdate ? NoUpdateMessage
-        : (await tiles.Find(tileId, cancellationToken))?.DashboardId != dashboardId ? NotOnDashboardMessage
-        : null;
+    /// <returns>The tile; null when it isn't on the dashboard, or was removed in the user's draft.</returns>
+    public async Task<StoredTile?> Find(int dashboardId, int tileId, CancellationToken cancellationToken) =>
+        (await drafts.Read(dashboardId, cancellationToken)).Tiles.FirstOrDefault(tile => tile.Placement.TileId == tileId);
 }

@@ -57,6 +57,24 @@ export interface DashboardProperties {
   readonly canExport: boolean;
   readonly tiles: readonly DashboardTile[];
   readonly filters: readonly DashboardFilter[];
+  /** The dashboard with the user's unsaved changes; null when they have none. */
+  readonly draft: TileList | null;
+}
+
+/** The dashboard as stored now, saved or with the user's unsaved changes. */
+export interface TileList {
+  readonly tiles: readonly DashboardTile[];
+  readonly filters: readonly DashboardFilter[];
+  /** When the user last made a change that isn't saved, as an ISO date; null without unsaved changes. */
+  readonly draftSince: string | null;
+}
+
+/** The SaveDraft command's answer. */
+export interface SaveDraftResult {
+  readonly saved: boolean;
+  /** Somebody else saved the dashboard since the changes began; the user can choose to replace that. */
+  readonly isConflict: boolean;
+  readonly message: string | null;
 }
 
 /** The result of a loaded tile, by shape. */

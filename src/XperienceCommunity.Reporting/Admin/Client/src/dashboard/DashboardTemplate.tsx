@@ -1,7 +1,8 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert, NotificationBarWarning } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
@@ -10,7 +11,7 @@ import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
 import { STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
-import type { ChangeResult, DashboardProperties, DashboardTile, ExportTileResult, LoadTileResult, PickerItem, ReportResult } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -53,6 +54,9 @@ const download = (name: string, content: string) => {
   link.click();
   URL.revokeObjectURL(url);
 };
+
+/** The month and day of an ISO date. */
+const dayOf = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
 /** The places of a layout as the SaveLayout command reads them. */
 const placesOf = (layout: readonly Place[]) => layout.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h }));
@@ -106,7 +110,8 @@ const ResizeHandle = forwardRef<HTMLSpanElement, { readonly axis: string; readon
 
 /**
  * The Dashboard page: the filter bar and the tile grid. Edit mode adds the Page Builder-style bars, moving and resizing by mouse and
- * keyboard, Add tile and Remove; tile properties open in Kentico's side panel. Range and filters live in sessionStorage per dashboard.
+ * keyboard, Add tile and Remove, with Save and Cancel in Kentico's header; tile properties open in Kentico's side panel. Every change goes to the user's own draft on the server
+ * until Save. Range and filters live in sessionStorage per dashboard.
  */
 export const DashboardTemplate = (props: DashboardProperties) => {
   const { executeCommand } = usePageCommandProvider();
@@ -120,23 +125,28 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.dashboardId]);
 
-  const [tiles, setTiles] = useState<readonly DashboardTile[]>(props.tiles);
-  const [layout, setLayout] = useState<readonly Place[]>(() => props.tiles.map(placeOf));
+  // Kentico mounts the template again when the properties panel closes, so edit mode and the panel's opener are kept per dashboard in sessionStorage.
+  const editKey = `${stateKey(props.dashboardId)}:editing`;
+  const openerKey = `${stateKey(props.dashboardId)}:opener`;
+  const [editing, setEditingState] = useState(() => props.canUpdate && sessionStorage.getItem(editKey) === "1");
+  const editingRef = useRef(editing);
+  const [initial] = useState(() => (editing && props.draft) || props);
+  const [draftSince, setDraftSinceState] = useState<string | null>(props.draft?.draftSince ?? null);
+  const draftRef = useRef(draftSince);
+  const [filters, setFilters] = useState(initial.filters);
+  const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
+  const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
   const saved = useRef<readonly Place[]>(layout);
   const saving = useRef<Promise<void>>(Promise.resolve());
   const refusals = useRef(0);
   const [gridVersion, setGridVersion] = useState(0);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), props.today, props.maxRangeDays,
-      Object.fromEntries(props.filters.map((filter) => [filter.identifier, filter.options.map((option) => option.value)])))
+      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, filter.options.map((option) => option.value)])))
     ?? presetState(props.defaultRangeDays, props.today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
   const requests = useRef<Record<number, AbortController>>({});
-  // Kentico mounts the template again when the properties panel closes, so edit mode and the panel's opener are kept per dashboard in sessionStorage.
-  const editKey = `${stateKey(props.dashboardId)}:editing`;
-  const openerKey = `${stateKey(props.dashboardId)}:opener`;
-  const [editing, setEditingState] = useState(() => props.canUpdate && sessionStorage.getItem(editKey) === "1");
   const [announcement, setAnnouncement] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [active, setActive] = useState<{ id: number; size: string | null } | null>(null);
@@ -145,6 +155,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // The free space under the pointer; it stays while the picker it opened is up.
   const [free, setFree] = useState<Area | null>(null);
   const [removing, setRemoving] = useState<{ tile: DashboardTile; busy: boolean; error: string | null } | null>(null);
+  // What Save or Cancel asks, or is busy with.
+  const [leaving, setLeaving] = useState<{ ask: "discard" | "replace" | null; busy: boolean; error: string | null } | null>(null);
   const propertiesOpen = useRef(false);
 
   /** Turns edit mode on or off and remembers it for this dashboard in the browser tab. */
@@ -154,9 +166,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     } else {
       sessionStorage.removeItem(editKey);
     }
+    editingRef.current = on;
     setEditingState(on);
   };
-  const addButton = useRef<HTMLDivElement>(null);
+  /** Remembers when the user last made a change that isn't saved; null for none. */
+  const setDraftSince = (since: string | null) => {
+    draftRef.current = since;
+    setDraftSinceState(since);
+  };
+  const editButton = useRef<HTMLDivElement>(null);
   const { width, containerRef, mounted } = useContainerWidth();
   const narrow = mounted && width < NARROW;
   const movable = editing && !narrow;
@@ -173,7 +191,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setLoads((current) => ({ ...current, [tile.id]: { status: "loading" } }));
     let load: TileLoad;
     try {
-      const answer = await executeCommand<LoadTileResult, object>("LoadTile", requestOf(tile, state), undefined, controller);
+      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { ...requestOf(tile, state), draft: editingRef.current }, undefined, controller);
       load = answer ? { status: "done", answer, result: answer.result ? (JSON.parse(answer.result) as ReportResult) : null } : { status: "failed" };
     } catch {
       load = { status: "failed" };
@@ -220,7 +238,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   }, [mounted]);
 
   useEffect(() => {
-    props.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
+    initial.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
     if (location.pathname === basePath) {
       focusOpener();
     }
@@ -230,21 +248,94 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   }, []);
 
   /**
-   * Shows the tiles and layout as stored now, and loads the data of tiles that are new or changed.
+   * Shows the tiles and layout as stored now, with the user's changes in edit mode, and loads the data of tiles that are new or changed.
    * @returns False when they couldn't be read; the page then stays as it was.
    */
   const reloadTiles = async () => {
-    const answer = await executeCommand<{ tiles: DashboardTile[] }>("ListTiles").catch(() => undefined);
+    const answer = await executeCommand<TileList, object>("ListTiles", { draft: editingRef.current }).catch(() => undefined);
     if (!answer) {
       return false;
     }
     const before = new Map(tiles.map((tile) => [tile.id, tile.lastModified]));
     setTiles(answer.tiles);
+    setFilters(answer.filters);
+    setDraftSince(answer.draftSince);
     saved.current = answer.tiles.map(placeOf);
     setLayout(saved.current);
     setGridVersion((version) => version + 1);
     answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
     return true;
+  };
+
+  /** Opens edit mode, with the changes the user didn't save before when there are any. */
+  const startEditing = async () => {
+    setEditing(true);
+    if (draftSince && !await reloadTiles()) {
+      setEditing(false);
+      setProblem("Your unsaved changes couldn't be loaded. Try again.");
+    }
+  };
+
+  /** Shows the saved dashboard outside edit mode and returns the focus, whose button is gone. */
+  const stopEditing = async (said: string) => {
+    setLeaving(null);
+    setPicker(null);
+    setFree(null);
+    setProblem(null);
+    setEditing(false);
+    setAnnouncement(said);
+    focusInPlace(() => editButton.current?.querySelector("button") ?? null);
+    if (!await reloadTiles()) {
+      setProblem("The dashboard couldn't be loaded. Reload the page.");
+    }
+  };
+
+  /** Leaves edit mode at once without changes; asks before it drops any. */
+  const cancel = async () => {
+    // A move made just before is still on its way to the server and counts as a change.
+    await saving.current;
+    if (draftRef.current) {
+      setLeaving({ ask: "discard", busy: false, error: null });
+    } else {
+      await stopEditing("Editing ended");
+    }
+  };
+
+  /** Drops the user's changes. */
+  const discard = async () => {
+    setLeaving({ ask: "discard", busy: true, error: null });
+    // A move still on its way to the server would start a new draft.
+    await saving.current;
+    const answer = await executeCommand<ChangeResult>("DiscardDraft").catch(() => undefined);
+    if (!answer?.saved) {
+      setLeaving({ ask: "discard", busy: false, error: "Your changes couldn't be discarded. Try again." });
+      return;
+    }
+    await stopEditing("Changes discarded");
+  };
+
+  /**
+   * Makes the user's changes the dashboard everyone sees.
+   * @param replaceOthers Whether to replace what somebody else saved since; false asks first.
+   */
+  const saveDraft = async (replaceOthers: boolean) => {
+    setLeaving({ ask: replaceOthers ? "replace" : null, busy: true, error: null });
+    const refusalsBefore = refusals.current;
+    await saving.current;
+    if (refusals.current !== refusalsBefore) {
+      // The last move was refused, and the page says why; saving without it would surprise.
+      setLeaving(null);
+      return;
+    }
+    const answer = await executeCommand<SaveDraftResult, object>("SaveDraft", { replaceOthers }).catch(() => undefined);
+    if (answer?.saved) {
+      await stopEditing("Dashboard saved");
+    } else if (answer?.isConflict) {
+      setLeaving({ ask: "replace", busy: false, error: null });
+    } else {
+      setLeaving(null);
+      setProblem(answer?.message ?? "The dashboard couldn't be saved. Your changes are kept; try again.");
+    }
   };
 
   // Back from the properties panel: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
@@ -272,6 +363,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (answer?.saved) {
       saved.current = next;
       setProblem(null);
+      setDraftSince(new Date().toISOString());
       return;
     }
     // Layouts still waiting build on the refused one, so they are dropped.
@@ -346,7 +438,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
    * @param at The free space the tile should go to; null for the first free spot.
    */
   const openPicker = async (at: Area | null = null) => {
-    setEditing(true);
+    if (!editing) {
+      await startEditing();
+    }
     setFree(at);
     setPicker({ items: null, error: null, busy: false });
     const answer = await executeCommand<{ items: PickerItem[] }>("ListComponents").catch(() => undefined);
@@ -368,6 +462,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const tile = answer.tile;
     setPicker(null);
     setFree(null);
+    setDraftSince(new Date().toISOString());
     setTiles((current) => [...current, tile]);
     setLayout((current) => [...current, placeOf(tile)]);
     saved.current = [...saved.current, placeOf(tile)];
@@ -382,12 +477,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
     const tile = removing.tile;
     setRemoving({ ...removing, busy: true, error: null });
+    // The server changes one draft, so a move that is still being saved goes first.
+    await saving.current;
     const answer = await executeCommand<ChangeResult, object>("RemoveTile", { tileId: tile.id }).catch(() => undefined);
     if (!answer?.saved) {
       setRemoving({ tile, busy: false, error: answer?.message ?? "The tile couldn't be removed." });
       return;
     }
     setRemoving(null);
+    setDraftSince(new Date().toISOString());
     setTiles((current) => current.filter((item) => item.id !== tile.id));
     setLayout((current) => current.filter((item) => item.id !== tile.id));
     saved.current = saved.current.filter((item) => item.id !== tile.id);
@@ -396,12 +494,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const order = readingOrder(layout);
     const at = order.findIndex((item) => item.id === tile.id);
     const neighbor = order[at + 1] ?? order[at - 1];
-    focusInPlace(() => (neighbor ? tileBox(neighbor.id) : addButton.current?.querySelector("button") ?? null));
+    focusInPlace(() => (neighbor ? tileBox(neighbor.id) : document.querySelector<HTMLElement>(".rp-add, .rp-empty button")));
   };
 
   /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
   const exportTile = async (tile: DashboardTile) => {
-    const answer = await executeCommand<ExportTileResult, object>("ExportTile", requestOf(tile, viewRef.current)).catch(() => undefined);
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, viewRef.current), draft: editingRef.current }).catch(() => undefined);
     if (!answer) {
       setProblem("The tile couldn't be exported. Try again.");
     } else if (answer.fileName !== null && answer.content !== null) {
@@ -410,7 +508,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
   };
 
-  const openProperties = (tile: DashboardTile) => {
+  const openProperties = async (tile: DashboardTile) => {
+    await saving.current;
     propertiesOpen.current = true;
     sessionStorage.setItem(openerKey, `${tile.id}:${scroller()?.scrollTop ?? 0}`);
     navigate(`${basePath}/${tile.id}`);
@@ -427,7 +526,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       hints={tile.isHidden ? [] : [
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
-        ...props.filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
+        ...filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
           .map((filter) => `Not filtered by ${filter.displayName}`),
       ]}
       from={view.from}
@@ -438,7 +537,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       hintId={HINT_ID}
       onRetry={() => void loadTile(tile, viewRef.current)}
       onExport={() => exportTile(tile)}
-      onProperties={() => openProperties(tile)}
+      onProperties={() => void openProperties(tile)}
       onRemove={() => setRemoving({ tile, busy: false, error: null })}
     />
   );
@@ -465,6 +564,22 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const rows = Math.max(0, ...shown.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
   const gridLayout: Layout = shown.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
 
+  const actions = props.canUpdate && (
+    <div className="rp-actions">
+      {editing ? (
+        <>
+          <Button label="Cancel" color={ButtonColor.Secondary} disabled={leaving?.busy} onClick={() => void cancel()} />
+          <Button label="Save" color={ButtonColor.Primary} inProgress={leaving?.busy} onClick={() => void saveDraft(false)} />
+        </>
+      ) : (
+        <Button label="Edit dashboard" icon="xp-edit" color={ButtonColor.Secondary} onClick={() => void startEditing()} ref={editButton} />
+      )}
+    </div>
+  );
+  // The place in Kentico's header where pages have Save and Publish. It isn't documented, so without it the buttons are beside the title,
+  // as they are in a narrow window, whose header has no room for them.
+  const header = narrow ? null : document.getElementById("applicationHeader");
+
   // Child pages, such as the tile properties panel, render through the placeholder's routes.
   return (
     <RoutingContentPlaceholder>
@@ -472,26 +587,31 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       <style>{STYLES}</style>
       <div className="rp-head">
         <h1>{props.name}</h1>
-        {props.canUpdate && (editing ? (
-          <>
-            <Button label="Done" color={ButtonColor.Secondary} onClick={() => setEditing(false)} />
-            <Button label="Add tile" icon="xp-plus" color={ButtonColor.Primary} onClick={() => void openPicker()} ref={addButton} />
-          </>
-        ) : (
-          <Button label="Edit dashboard" icon="xp-edit" color={ButtonColor.Secondary} onClick={() => setEditing(true)} />
-        ))}
+        {header ? createPortal(actions, header) : actions}
       </div>
-      {props.canUpdate && <MissingAccess tiles={tiles} />}
+      {!editing && draftSince && (
+        <NotificationBarWarning
+          actions={
+            <span className="rp-draft">
+              <Button label="Discard" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setLeaving({ ask: "discard", busy: false, error: null })} />
+              <Button label="Continue editing" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => void startEditing()} />
+            </span>
+          }
+        >
+          You have changes from {dayOf(draftSince)} that aren't saved. Only you can see them.
+        </NotificationBarWarning>
+      )}
+      {props.canUpdate && <MissingAccess tiles={tiles} draft={editing} />}
       <FilterBar
         state={view}
         today={props.today}
         maxRangeDays={props.maxRangeDays}
-        filters={props.filters}
+        filters={filters}
         onRange={(next) => applyView(next, tiles)}
-        onFilters={(filters) => {
+        onFilters={(chosen) => {
           // Only tiles that read a filter whose value changed reload.
-          const changed = new Set([...Object.keys(filters), ...Object.keys(view.filters)].filter((id) => filters[id] !== view.filters[id]));
-          applyView({ ...view, filters: { ...filters } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
+          const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
+          applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
         }}
       />
       {movable && (
@@ -559,7 +679,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
                 </div>
               ))}
             </GridLayout>
-            {/* For the pointer only, so it isn't a tab stop; the keyboard has the Add tile button at the top. */}
+            {/* For the pointer only, so it isn't a tab stop; the keyboard has the Add tile button below the tiles. */}
             {movable && free && (
               <button type="button" tabIndex={-1} className="rp-free" aria-label="Add tile here" onClick={() => void openPicker(free)}
                 style={{
@@ -572,6 +692,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           </div>
         )}
       </div>
+      {editing && shown.length > 0 && (
+        <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void openPicker()}><Icon name="xp-plus" /> Add tile</button>
+      )}
       <PickerDialog
         isOpen={picker !== null}
         items={picker?.items ?? null}
@@ -592,7 +715,34 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         cancelAction={{ label: "Cancel", onClick: () => setRemoving(null), disabled: removing?.busy }}
         confirmAction={{ label: "Remove", destructive: true, inProgress: removing?.busy, onClick: () => void removeTile() }}
       >
-        <p style={{ margin: 0 }}>Remove “{removing?.tile.title}” from this dashboard? Its settings are deleted.</p>
+        <p style={{ margin: 0 }}>Remove “{removing?.tile.title}” from this dashboard? Its settings are deleted when you save.</p>
+      </Dialog>
+      <Dialog
+        isOpen={leaving?.ask === "discard"}
+        headline="Discard your changes?"
+        headerCloseButton={{ tooltipText: "Close" }}
+        isDismissable={!leaving?.busy}
+        actionInProgress={leaving?.busy}
+        onClose={() => setLeaving(null)}
+        notificationBar={leaving?.error ? <NotificationBarAlert>{leaving.error}</NotificationBarAlert> : undefined}
+        cancelAction={{ label: "Keep them", onClick: () => setLeaving(null), disabled: leaving?.busy }}
+        confirmAction={{ label: "Discard", destructive: true, inProgress: leaving?.busy, onClick: () => void discard() }}
+      >
+        <p style={{ margin: 0 }}>The dashboard goes back to how it was last saved. This can't be undone.</p>
+      </Dialog>
+      <Dialog
+        isOpen={leaving?.ask === "replace"}
+        headline="Someone else saved this dashboard"
+        headerCloseButton={{ tooltipText: "Close" }}
+        isDismissable={!leaving?.busy}
+        actionInProgress={leaving?.busy}
+        onClose={() => setLeaving(null)}
+        cancelAction={{ label: "Go back", onClick: () => setLeaving(null), disabled: leaving?.busy }}
+        confirmAction={{ label: "Replace theirs", destructive: true, inProgress: leaving?.busy, onClick: () => void saveDraft(true) }}
+      >
+        <p style={{ margin: 0 }}>
+          It was saved after you started your changes. If you replace it, their changes are lost. To keep theirs, go back and select Cancel, which discards yours.
+        </p>
       </Dialog>
     </div>
     </RoutingContentPlaceholder>

@@ -34,6 +34,9 @@ internal sealed class ReportingModuleInstaller(
     /// <summary>Name of the index that keeps one subscription per user and dashboard.</summary>
     internal const string SubscriptionIndexName = "UX_XperienceReporting_Subscription_UserID_DashboardID";
 
+    /// <summary>Name of the index that keeps one draft per user and dashboard.</summary>
+    internal const string DraftIndexName = "UX_XperienceReporting_Draft_UserID_DashboardID";
+
     private const string LockResource = "XperienceReporting.Install";
     private const int LockTimeoutMs = 120_000;
 
@@ -57,6 +60,7 @@ internal sealed class ReportingModuleInstaller(
         var isNew = EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
         EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
         EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
+        EnsureClass(resource, DraftInfo.TYPEINFO, "Report dashboard draft", DraftForm());
 
         // No-op when the index exists. The bool in each tuple means ascending.
         new TableManager(null).CreateIndex(
@@ -74,6 +78,11 @@ internal sealed class ReportingModuleInstaller(
             TableName(SubscriptionInfo.CLASS_NAME),
             true,
             [(nameof(SubscriptionInfo.SubscriptionUserID), true), (nameof(SubscriptionInfo.SubscriptionDashboardID), true)]);
+        new TableManager(null).CreateIndex(
+            DraftIndexName,
+            TableName(DraftInfo.CLASS_NAME),
+            true,
+            [(nameof(DraftInfo.DraftUserID), true), (nameof(DraftInfo.DraftDashboardID), true)]);
 
         // After everything dashboards need, so a failure here costs only the emails.
         if (options.Value.EmailReports)
@@ -144,6 +153,20 @@ internal sealed class ReportingModuleInstaller(
         return form;
     }
 
+    /// <summary>Declares the draft table.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo DraftForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(DraftInfo.DraftID));
+        Add(form, nameof(DraftInfo.DraftGUID), FieldDataType.Guid);
+        Add(form, nameof(DraftInfo.DraftDashboardID), FieldDataType.Integer);
+        Add(form, nameof(DraftInfo.DraftUserID), FieldDataType.Integer);
+        Add(form, nameof(DraftInfo.DraftOriginal), FieldDataType.LongText);
+        Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
+        Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
     /// <summary>Takes the exclusive install lock for the length of the transaction.</summary>
     /// <param name="connection">The connection that owns the lock.</param>
     /// <param name="transaction">The transaction that owns the lock.</param>
@@ -176,7 +199,7 @@ internal sealed class ReportingModuleInstaller(
         var resource = resources.Get().WhereEquals(nameof(ResourceInfo.ResourceName), ResourceName).FirstOrDefault() ?? new ResourceInfo();
         resource.ResourceName = ResourceName;
         resource.ResourceDisplayName = "Report dashboards";
-        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards, their tiles and subscriptions).";
+        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards, their tiles, drafts and subscriptions).";
         resource.ResourceIsInDevelopment = false;
         if (resource.HasChanged)
         {
