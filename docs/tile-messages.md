@@ -15,6 +15,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [Loading](#loading) | Wait |
 | [This tile couldn't load](#this-tile-couldnt-load) | Try again or shorten the range; then ask an administrator |
 | [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave it |
+| [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take it out |
 | [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
@@ -57,9 +58,24 @@ A tile shows when the person has the permission a developer declared for its dat
 
 When no tile is left for a reader, the dashboard says "There are no tiles for you on this dashboard" ([Reading a dashboard › Hidden tiles](reading-a-dashboard.md#hidden-tiles)).
 
+## You can't see this tile's data
+
+The tile has a lock and the title "You can't see this tile's data". You usually meet it while you edit a dashboard, for one of two reasons:
+
+- You added the tile, or changed what it reads, but you don't have access to everything it reads. This happens with a **Content items** tile, which needs access to every workspace and channel it reads ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)).
+- Someone removed the tile in the meantime.
+
+The text for editors is "You don't have access to everything it reads, or it was removed. Limit what it reads in its properties, or take it out." The tile doesn't tell the two reasons apart. A reader of the dashboard who meets it sees "You don't have access to it, or it was removed."
+
+![A tile in edit mode that says You can't see this tile's data](assets/images/tile-messages/no-access.png)
+
+Open the tile's **Properties** and narrow **Kind** or **Content types** to what you can see, or remove the tile. **Save** is refused while such a tile is in your changes: "You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them:" and the tiles' titles ([Views of a dashboard › What you can share](dashboard-views.md#what-you-can-share)).
+
 ## No data for this range
 
 The data source has nothing for the range and filters you chose: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
+
+A tile that doesn't follow the date range, such as one about **Content items**, says "No data" instead: nothing matches its settings.
 
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 

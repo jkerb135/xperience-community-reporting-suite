@@ -64,12 +64,12 @@ Each data source and custom widget can require a permission of the **Dashboards*
 
 | Data sources | Permission they require |
 |---|---|
-| Contacts (Profiles), Activities and Form submissions, which come with the library | **Marketing data** |
+| The data sources that come with the library: Contacts (Profiles), Activities, Form submissions, Orders, Products sold, Emails, Members and Content items | **Marketing data** |
 | Your developers' data sources and widgets | **View** unless the developer chose another; ask them |
 
 **Marketing data** is needed to add these tiles and to change their data; to see a saved tile it isn't. Whoever can see the dashboard or view sees its saved tiles. A permission a developer declared still applies when viewing ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
-A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing doesn't need it. A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
+A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing doesn't need it. A **Content items** tile needs access to everything it reads too ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 
 **Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
 

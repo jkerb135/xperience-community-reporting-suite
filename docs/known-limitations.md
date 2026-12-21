@@ -27,6 +27,9 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Data sources
 
+- **Content items has no history.** It shows how content is now. How it looked last month isn't stored, so the date range doesn't apply and nothing can be compared with an earlier period.
+- **Content items can't be limited to one workspace or channel.** **Kind** and **Content types** narrow it, but there is no setting for a workspace or a channel. An author who can see only one channel can add a tile only for content types that no other channel uses.
+- **Access to a Content items tile is checked when it is saved.** If a person's access changes afterward, or items are created later in a workspace or channel its author can't open, the saved tile still shows to everyone who can see the dashboard. The author is asked again only when they change the tile.
 - **Bounces and spam reports of emails.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.

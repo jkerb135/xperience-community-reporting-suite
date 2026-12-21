@@ -77,7 +77,7 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
 | `CurrencyCode` | `USD` | Three letters, such as `EUR` | The currency of the amounts the **Orders** and **Products sold** data sources show, in tiles, exports and emails. One currency per site: nothing is converted, because Xperience stores amounts without a currency. A wrong value stops the host at startup. |
-| `ReadyMadeTiles` | The library's 22 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. See [Ready-made tiles](ready-made-tiles.md). |
+| `ReadyMadeTiles` | The library's 26 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. See [Ready-made tiles](ready-made-tiles.md). |
 
 ## What is checked at startup
 

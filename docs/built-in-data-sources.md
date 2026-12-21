@@ -8,7 +8,7 @@ nav_order: 42
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Six data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** and **Emails**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
+Eight data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold**, **Emails**, **Members** and **Content items**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
@@ -20,6 +20,8 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | [Orders](#orders) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
 | [Products sold](#products-sold) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
 | [Emails](#emails) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
+| [Members](#members) | Registered | Status, Sign-in | New members | No | None |
+| [Content items](#content-items) | None: how things are now | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
 
@@ -51,6 +53,10 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Email | Emails sent | Emails sent by day |
 | Email | Open rate | The share of delivered emails that were opened, compared with the previous period |
 | Email | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
+| Members | New members | The number of people who registered, compared with the previous period |
+| Members | New members over time | New members by day |
+| Content | Content by status | The items of each status, as they are now |
+| Content | Recently modified content | The 50 latest changes to items, as they are now |
 
 The Website tiles count tracked visitors only, so their figures can be lower than those of a web analytics tool. With Customer Data Platform the Audience tiles are named after profiles. The Store tiles are offered on a site without a store too; there the numbers show 0 and the rest shows no data.
 
@@ -162,6 +168,54 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 - Bounces show only if Kentico records them one by one ([Known limitations](known-limitations.md#data-sources)). Spam reports aren't available.
 - The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
 
+## Members
+
+Counts the people who registered on your website, by the day they registered. It has no settings and no **Rows** view, so it shows nobody's name or email address. The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
+
+- The measure is **New members**.
+- Group or split by **Status**: **Enabled** or **Not enabled**. Or by **Sign-in**: **Own account** or **Outside account**, an account of another service the member signs in with.
+
+## Content items
+
+Counts the pages, reusable items, emails and headless items of your content as they are **now**, whatever the date range. The tile says "Not filtered by date range". How content looked last month isn't stored, so there is nothing to compare with an earlier period. The dashboard filters don't apply either.
+
+- An item in two languages counts twice, once per language. Folders of a website channel aren't counted.
+- Group or split by **Status**, **Workflow step**, **Content type**, **Channel**, **Language** or **Last modified by**. The status is that of the item's latest version:
+
+  | Status | Means |
+  |---|---|
+  | **Draft** | Never published |
+  | **Changes not published** | Published, with newer changes that aren't. Kentico labels this one Draft too, so it has a name of its own here |
+  | **Published** | Published, with no newer changes |
+  | **Unpublished** | Taken offline |
+
+- **Items** counts the items. **Scheduled to publish** and **Scheduled to unpublish** count those with a date set for it.
+- In the tile's settings, **Kind** keeps pages, reusable items, emails or headless items; leave it at **All kinds** for all. **Content types**, **Statuses** and **Workflow steps** keep those you choose; leave them empty for all.
+- With the **Rows** view a tile lists each item: **Modified**, **Name**, **Content type**, **Channel**, **Language**, **Status**, **Workflow step** and **Modified by**. The last one is the person's name and user name.
+
+![A dashboard with new members, new members over time, content by status and recently modified content](assets/images/built-in-data-sources/content.png)
+
+### Waiting for approval
+
+To list what waits for someone, start from **Recently modified content**:
+
+1. Add the **Recently modified content** tile and open its **Properties**.
+2. Under **Content items settings**, choose the **Workflow steps** that mean waiting for someone, such as a review step.
+3. Change the **Title**, for example to **Waiting for approval**.
+4. Select **Apply**, then **Save**.
+
+### Who can add a Content items tile
+
+Names of unpublished items can give things away, so the person who adds a tile or changes what it reads needs more than **Marketing data** ([Permissions › Data source permissions](permissions.md#data-source-permissions)). They need access to everything the tile reads:
+
+- For reusable items, **View** in **Content hub** in each workspace that has reusable items of the chosen kind and content types.
+- For pages, emails and headless items, **View** for the application of each channel that has such items.
+- For a website channel also **Read** on all of its pages, or the channel's **Manage permissions** permission.
+
+**Kind** and **Content types** narrow what the tile reads, and so what it needs. **Statuses** and **Workflow steps** don't, because items move between them. For example, **Kind** set to **Reusable items** needs only the workspaces. Administrators have all access.
+
+If you lack access, **Save** is refused ([Tile messages › You can't see this tile's data](tile-messages.md#you-cant-see-this-tiles-data)). Whoever can see the dashboard sees the saved tile, as with every tile ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
+
 ### Set the currency
 
 Xperience stores amounts without a currency, so the library can't know it. Tiles, exports and emails of **Orders** and **Products sold** show amounts in one currency for the whole site, **USD** unless a developer changes it. Nothing is converted. A data source of your developers' own states its own currency.
@@ -179,6 +233,8 @@ A dashboard with a **Contacts**, **Activities**, **Orders**, **Products sold** o
 | Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
 | Form submissions | Not filtered | Not filtered |
 | Emails | Not filtered: the records are anonymous | The email channel |
+| Members | Not filtered | Not filtered |
+| Content items | Not filtered | Not filtered |
 | Orders, Products sold | The country of the billing address | Not filtered: an order doesn't belong to a channel |
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
@@ -200,6 +256,8 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 | Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
+| Members | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | `MembersSettings`, which is empty |
+| Content items | `XperienceReporting.ContentItems` | `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
 
 ### Related pages
 

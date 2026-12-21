@@ -21,7 +21,7 @@ Read and build dashboards in the **Dashboards** application.
 3. [Building a dashboard](building-a-dashboard.md): add, configure, move, resize and remove tiles.
 4. [Views of a dashboard](dashboard-views.md): show roles and users only the tiles meant for them.
 5. [Views](views.md): what each view shows and which fields it asks for.
-6. [Data sources that come with the library](built-in-data-sources.md): contacts, activities, form submissions, orders, products sold and emails, without a developer.
+6. [Data sources that come with the library](built-in-data-sources.md): contacts, activities, form submissions, orders, products sold, emails, members and content items, without a developer.
 7. [Dashboards by email](email-reports.md): get a dashboard every day, week or month.
 8. [Exporting](exporting.md): CSV files of a tile's data.
 9. [Walkthrough: form submissions](walkthrough-form-submissions.md): a form's submissions by week, then row by row, then in Excel.
