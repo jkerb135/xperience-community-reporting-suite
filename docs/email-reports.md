@@ -43,6 +43,8 @@ Open **Subscriptions** on the same dashboard and select **Change** beside your s
 - To change it, choose something else and select **Save**.
 - To stop the emails, select **End subscription**. You can do that also when someone else added you.
 
+Editing a subscription keeps the saved value of a filter the dashboard [hides](dashboards.md#hide-filters).
+
 You have at most one subscription for each dashboard. When the dashboard is deleted, your subscription goes with it.
 
 ## Subscribe your colleagues
@@ -72,7 +74,8 @@ The email starts with the dashboard's name, the days it covers and the filters y
 
 - You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."
 - "Not filtered by Country." under a tile means its data can't be filtered that way, so its figures cover everything ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
-- "(no longer available)" next to a filter means the value you chose doesn't exist anymore. Tiles that use the filter show a message instead of figures. Choose another value in the panel.
+- "(no longer available)" next to a filter means the value you chose doesn't exist anymore, or you may no longer choose it, for example a form in a workspace you can't view. Tiles that use the filter show a message instead of figures. Choose another value in the panel.
+- A filter the dashboard [hides](dashboards.md#hide-filters) isn't named and doesn't narrow any figures.
 - If you lose access to the dashboard, the emails stop.
 
 The email can be forwarded like any other. Treat its figures as you would treat the dashboard.

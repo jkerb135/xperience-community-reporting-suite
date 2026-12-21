@@ -24,6 +24,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
+/// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
     ITileStore tiles,
@@ -35,6 +36,7 @@ internal sealed partial class TileLoader(
     CustomerDataPlatformDetector customerDataPlatform,
     TileSettingsRules settingsRules,
     IOptions<ReportingOptions> options,
+    TileFilters tileFilters,
     ILogger<TileLoader> logger)
 {
     /// <summary>
@@ -48,7 +50,7 @@ internal sealed partial class TileLoader(
     /// <param name="userId">The user the tile is loaded for; decides which views are theirs.</param>
     /// <param name="from">First day of the range, from the client.</param>
     /// <param name="to">Last day of the range, from the client.</param>
-    /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile's component didn't declare are ignored.</param>
+    /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile doesn't read, or the dashboard hides, are ignored.</param>
     /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the current user may view the data of a workspace.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
@@ -107,7 +109,14 @@ internal sealed partial class TileLoader(
 
         try
         {
-            if (await SelectFilters(component, filterValues, timeout.Token) is not { } selected)
+            // A filter the dashboard hides reads as "All", whoever sends a value for it: a stale page, an old subscription or a crafted request.
+            if (filterValues.Count > 0 && await tiles.FindDashboard(dashboardId, timeout.Token) is { HiddenFilters.Count: > 0 } dashboard)
+            {
+                filterValues = filterValues.Where(pair => !dashboard.Hides(pair.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase);
+            }
+
+            var read = tileFilters.Of(component, tile.Properties);
+            if (await SelectFilters(read, filterValues, canView, timeout.Token) is not { } selected)
             {
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
@@ -149,7 +158,7 @@ internal sealed partial class TileLoader(
                 component.Kind == ReportComponentKind.DataSource ? tile.View! : string.Empty,
                 from,
                 to,
-                JsonSerializer.Serialize(component.Filters.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
+                JsonSerializer.Serialize(read.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
                 withCustomerDataPlatform);
             bool cacheable = component.CacheMinutes > 0 && exportRows is null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
@@ -223,16 +232,18 @@ internal sealed partial class TileLoader(
         return from.DayNumber < days ? "The range starts too early to compare it with a previous period." : null;
     }
 
-    /// <summary>Picks the values of the filters a data source or widget declared, and checks each against the filter's options.</summary>
-    /// <param name="component">The data source or widget.</param>
+    /// <summary>Picks the values of the filters a tile reads, and checks each against the options the filter offers the user.</summary>
+    /// <param name="read">The filters the tile reads.</param>
     /// <param name="filterValues">The client's values by filter identifier.</param>
+    /// <param name="canView">Tells whether the user may view a workspace, which a filter may use to offer them fewer options.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
-    /// <returns>The selected values by filter identifier, without filters left at "All"; null when a value is not one of its filter's options.</returns>
-    private async Task<Dictionary<string, string>?> SelectFilters(ReportComponentRegistration component, IReadOnlyDictionary<string, string?> filterValues,
-        CancellationToken cancellationToken)
+    /// <returns>The selected values by filter identifier, without filters left at "All"; null when a value is not one of the user's options.</returns>
+    private async Task<Dictionary<string, string>?> SelectFilters(IReadOnlyList<ReportFilterRegistration> read, IReadOnlyDictionary<string, string?> filterValues,
+        Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
         var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var filter in component.Filters)
+        var context = new ReportFilterContext(canView);
+        foreach (var filter in read)
         {
             // No value, or an empty one, is the filter's "All" choice.
             if (!filterValues.TryGetValue(filter.Identifier, out string? value) || string.IsNullOrEmpty(value))
@@ -240,7 +251,7 @@ internal sealed partial class TileLoader(
                 continue;
             }
 
-            var options = await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(cancellationToken);
+            var options = await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken);
             if (!options.Any(option => string.Equals(option.Value, value, StringComparison.Ordinal)))
             {
                 return null;

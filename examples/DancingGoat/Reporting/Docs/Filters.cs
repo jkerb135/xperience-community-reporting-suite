@@ -28,9 +28,10 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
     public const string Identifier = "DancingGoat.PaymentMethod";
 
     /// <summary>Gives one choice per payment method; the library adds "All". Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
     /// <returns>The choices by display name; each value is the payment method's ID.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await paymentMethods.Get()
                 .OrderBy(nameof(PaymentMethodInfo.PaymentMethodDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))

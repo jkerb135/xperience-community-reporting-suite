@@ -22,7 +22,7 @@ Control who can read dashboards, who can build them, and who can export their da
 |---|---|
 | **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**) and copy the ones they see the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
-| **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
+| **Update** | Change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
 | **Manage access** | With **Update**: choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**), and delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). Without it an editor can still make views, rename them, choose their tiles and arrange them. |
@@ -70,6 +70,8 @@ Each data source and custom widget can require a permission of the **Dashboards*
 **Marketing data** is needed to add these tiles and to change their data; to see a saved tile it isn't. Whoever can see the dashboard or view sees its saved tiles. A permission a developer declared still applies when viewing ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
 A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing doesn't need it. A **Content items** tile needs access to everything it reads too ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
+
+The **Form** filter offers each person only the forms of workspaces where they have **View** for the **Forms** application, also when they can see a tile that counts other forms. In a dashboard email, the recipient's access counts.
 
 **Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
 

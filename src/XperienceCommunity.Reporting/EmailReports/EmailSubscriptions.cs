@@ -223,7 +223,7 @@ internal sealed class EmailSubscriptions(
         Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(userId, workspace);
         var shown = (await visibility.Arrange(dashboardId, userId, Has, CanView, cancellationToken)).Tiles;
         var tiles = await visibility.List(shown, userId, Has, CanView, cancellationToken);
-        return await filters.List(tiles.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken);
+        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), CanView, cancellationToken);
     }
 
     /// <summary>Checks the schedule and filters the client sent.</summary>
@@ -249,8 +249,17 @@ internal sealed class EmailSubscriptions(
         }
 
         var offered = await OfferedFilters(dashboardId, userId, cancellationToken);
+        var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
         foreach (var (identifier, value) in (request.Filters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Value)))
         {
+            // A value for a filter the dashboard hides has no drop-down to change it: kept as it was, unused until the filter is shown again,
+            // when the tile loader checks it against the person's choices.
+            if (dashboard?.Hides(identifier) == true)
+            {
+                values[identifier] = value;
+                continue;
+            }
+
             if (offered.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)
             {
                 return (null, values, "This dashboard no longer has one of the chosen filters. Reload the page and try again.");

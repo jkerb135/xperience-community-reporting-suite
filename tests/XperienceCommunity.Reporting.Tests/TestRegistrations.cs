@@ -159,19 +159,23 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
     public override Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken) => probe.Record(query);
 }
 
-/// <summary>A filter with fixed channel options.</summary>
+/// <summary>A filter with fixed channel options, plus "team" for a person who can view workspace <see cref="TeamWorkspace"/>.</summary>
 public sealed class ChannelFilter : ReportFilter
 {
+    /// <summary>The workspace whose viewers get the "team" option.</summary>
+    public const int TeamWorkspace = 9;
+
     /// <inheritdoc />
-    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ReportFilterOption>>([new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret")]);
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
+        [new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret"),
+            .. await context.CanView(new ReportWorkspace(typeof(ChannelFilter), TeamWorkspace)) ? [new ReportFilterOption("team", "Team")] : Array.Empty<ReportFilterOption>()];
 }
 
 /// <summary>A filter with fixed region options.</summary>
 public sealed class RegionFilter : ReportFilter
 {
     /// <inheritdoc />
-    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportFilterOption>>([new("eu", "Europe"), new("us", "United States")]);
 }
 

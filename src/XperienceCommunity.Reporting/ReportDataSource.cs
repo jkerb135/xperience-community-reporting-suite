@@ -49,6 +49,12 @@ public abstract class ReportDataSource
     internal virtual Task<IReadOnlyList<ReportColumn>> GetRowColumnsWithSettings(object? settings, CancellationToken cancellationToken) =>
         GetRowColumns(cancellationToken);
 
+    /// <summary>Tells whether a tile with these settings reads one of the filters the data source declares; a source without settings reads them all.</summary>
+    /// <param name="filterIdentifier">The filter's identifier.</param>
+    /// <param name="settings">The tile's settings object, or null for the defaults.</param>
+    /// <returns>True when the tile reads it.</returns>
+    internal virtual bool ReadsFilterWithSettings(string filterIdentifier, object? settings) => true;
+
     /// <summary>Answers a query with a tile's settings; a source without settings ignores them.</summary>
     /// <param name="query">What to read.</param>
     /// <param name="settings">The tile's settings object, or null for the defaults.</param>

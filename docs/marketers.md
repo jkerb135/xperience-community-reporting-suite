@@ -16,6 +16,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Create a dashboard and set its name and default date range | [Dashboards › Create a dashboard](dashboards.md#create-a-dashboard) |
 | See one workspace's dashboards | [Dashboards › Switch between workspaces](dashboards.md#switch-between-workspaces) |
 | Change a dashboard's name or default range | [Dashboards › Change a dashboard's name or default range](dashboards.md#change-a-dashboards-name-or-default-range) |
+| Take a filter off a dashboard | [Dashboards › Hide filters](dashboards.md#hide-filters) |
 | Move a dashboard to another workspace | [Dashboards › Move a dashboard to another workspace](dashboards.md#move-a-dashboard-to-another-workspace) |
 | Clone a dashboard | [Dashboards › Clone a dashboard](dashboards.md#clone-a-dashboard) |
 | Print a dashboard, or save it as a PDF | [Dashboards › Print a dashboard](dashboards.md#print-a-dashboard) |

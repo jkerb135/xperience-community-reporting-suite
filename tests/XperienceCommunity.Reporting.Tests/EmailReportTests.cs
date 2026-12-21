@@ -315,6 +315,59 @@ public class EmailReportTests
         Assert.Contains("Not filtered by Channel.", text);
     }
 
+    // Bug: an email narrows to a choice its recipient isn't offered on screen, such as a form in a workspace they can't view.
+    [Theory]
+    [InlineData(true, "Channel: Team")]
+    [InlineData(false, "Channel: (no longer available)")]
+    public async Task A_saved_choice_the_recipient_is_not_offered_does_not_narrow_the_email(bool viewsTeam, string named)
+    {
+        using var harness = WithDashboards();
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, workspaces: viewsTeam ? [ChannelFilter.TeamWorkspace] : null, filters: new() { ["Tests.Channel"] = "team" });
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains(named, text);
+        Assert.Equal(viewsTeam, text.Contains("731"));
+    }
+
+    // Bug: after a filter is hidden, an old subscription still narrows the email to its saved value, or names a filter the dashboard doesn't offer.
+    [Fact]
+    public async Task A_hidden_filter_is_neither_applied_nor_named_but_stays_saved()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = "web" });
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains("731", text);
+        Assert.DoesNotContain("Channel", text);
+        Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
+        Assert.Equal("web", harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
+    }
+
+    // Bug: a subscription saved with a value for a filter that is now hidden can't be changed, since the form has no drop-down to clear it.
+    [Fact]
+    public async Task A_subscription_with_a_value_for_a_hidden_filter_can_still_be_changed_and_keeps_it()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        harness.Tiles.Add(1);
+        harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
+        var choice = Weekly(1).New();
+        choice.Filters["Tests.Channel"] = "web";
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, choice, CancellationToken.None)));
+
+        Assert.Equal("web", harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
+    }
+
     // Bug: someone without the permission sees, adds, changes or ends another person's subscription, also with a forged request.
     [Fact]
     public async Task Without_the_permission_a_user_reaches_only_their_own_subscription()

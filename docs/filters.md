@@ -22,16 +22,19 @@ Add a drop-down to the dashboard's **Filters** side panel, such as a website cha
 - `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the drop-down's label in the Filters panel.
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it.
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it and the dashboard doesn't [hide it](dashboards.md#hide-filters).
 
 ### Filters that come with the library
 
 | Filter | Constant | Value | Read by |
 |---|---|---|---|
-| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities |
-| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities |
+| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities, Orders, Products sold |
+| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities, Emails |
+| Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
 
-Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country or channel filter of your own. A dashboard then has one **Country** drop-down for all its tiles; two filters with the same label would be two drop-downs.
+The **Form** filter offers only the forms in workspaces where the person has **View** for the **Forms** application: the signed-in user on a dashboard, the recipient in a scheduled email.
+
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. A dashboard then has one **Country** drop-down for all its tiles; two filters with the same label would be two drop-downs.
 
 ## Give the options
 
@@ -47,9 +50,10 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
     public const string Identifier = "DancingGoat.PaymentMethod";
 
     /// <summary>Gives one choice per payment method; the library adds "All". Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
     /// <returns>The choices by display name; each value is the payment method's ID.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await paymentMethods.Get()
                 .OrderBy(nameof(PaymentMethodInfo.PaymentMethodDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
@@ -57,12 +61,30 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 }
 ```
 
-- `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the dashboard's URL holds; `Label` is what marketers see.
+- `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the browser tab and email subscriptions remember; `Label` is what marketers see.
 - Return the options in display order. The library adds **All** first; don't return an empty value.
 - A filter is a single-choice drop-down.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
 `GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the value. Keep it fast.
+
+## Offer choices by who is asking
+
+`GetOptions` gets a `ReportFilterContext`, which says who the choices are for: the signed-in user on a dashboard, or the recipient of a scheduled email. Don't read the signed-in user yourself; a scheduled email has none.
+
+| Member | Returns |
+|---|---|
+| `Task<bool> CanView(ReportWorkspace workspace)` | `true` when the person may view an application's data in the workspace. |
+
+To offer only what the person may view, ask for each workspace your choices come from and leave out those that answer `false`. A minimal check, for forms (`FormsApplication` is in `Kentico.Xperience.Admin.DigitalMarketing.UIPages`), is `await context.CanView(new ReportWorkspace(typeof(FormsApplication), workspaceId))`. The library's **Form** filter does this once for each workspace that has a form, then offers the forms of the workspaces that answered `true`.
+
+A filter whose choices are the same for everyone ignores the context, as `PaymentMethodFilter` above does.
+
+A value that isn't one of the person's choices is refused when a tile loads. In a scheduled email the filter is named with "(no longer available)", and the tiles that read it show a message instead of figures.
+
+### Upgrade a custom filter
+
+`GetOptions` now takes the context first. A filter written for an earlier prerelease no longer compiles until you add the `ReportFilterContext context` parameter, before `CancellationToken cancellationToken`. A filter that doesn't depend on the person needs no other change.
 
 ## Use it in a data source or widget
 
@@ -84,6 +106,25 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
 A filter named in `Filters` must be registered: a missing one stops the site at startup with "the filter '...' is not registered" ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).
 
 A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
+
+## Let a tile leave a filter out
+
+A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` inherits:
+
+| Member | Returns |
+|---|---|
+| `virtual bool ReadsFilter(string filterIdentifier, TSettings settings)` | Whether a tile with these settings reads the declared filter. `true` by default. |
+
+The **Activities** data source declares **Form**, but only form submissions belong to a form. Its override returns `filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)`.
+
+For a filter a tile doesn't read:
+
+- the value isn't in `ReportContext.Filters`;
+- the value isn't part of the tile's cache key;
+- the tile says "Not filtered by" and the filter's name while the filter is set;
+- the filter isn't offered on a dashboard where no tile reads it.
+
+Custom widgets read every filter their registration names.
 
 ## Read the selected value
 
@@ -125,8 +166,10 @@ What you can rely on:
 | Case | `Filters` |
 |---|---|
 | The filter is at **All** | Has no entry for it. |
-| A value is selected | Has the value, which is always one of `GetOptions`' values. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| A value is selected | Has the value, which is always one of the values `GetOptions` gave for that person. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
+| A filter `ReadsFilter` returns `false` for | Has no entry for it. |
+| A filter the dashboard [hides](dashboards.md#hide-filters) | Has no entry for it, as for **All**, whatever value is sent. |
 
 Still pass the value as a parameter, as `WhereEquals` does above, and parse it with the invariant culture.
 

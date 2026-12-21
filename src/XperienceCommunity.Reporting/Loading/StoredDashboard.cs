@@ -10,4 +10,12 @@ internal sealed record StoredDashboard(int Id, string CodeName, string DisplayNa
 {
     /// <summary>Gets who can see the whole dashboard; each view has its own.</summary>
     public SheetAudience Audience { get; init; } = SheetAudience.Everyone;
+
+    /// <summary>Gets the identifiers of the filters the dashboard doesn't offer; its tiles load as for "All".</summary>
+    public IReadOnlyList<string> HiddenFilters { get; init; } = [];
+
+    /// <summary>Tells whether the dashboard hides a filter.</summary>
+    /// <param name="filterIdentifier">The filter's identifier.</param>
+    /// <returns>True when it isn't offered.</returns>
+    public bool Hides(string filterIdentifier) => HiddenFilters.Contains(filterIdentifier, StringComparer.OrdinalIgnoreCase);
 }

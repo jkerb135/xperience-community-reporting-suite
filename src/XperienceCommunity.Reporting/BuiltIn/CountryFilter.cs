@@ -15,9 +15,10 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 internal sealed class CountryFilter(IInfoProvider<CountryInfo> countries) : ReportFilter
 {
     /// <summary>Gives one choice per country. Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
     /// <returns>The choices by display name; each value is the country's ID.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await countries.Get()
                 .Columns(nameof(CountryInfo.CountryID), nameof(CountryInfo.CountryDisplayName))
                 .OrderBy(nameof(CountryInfo.CountryDisplayName))

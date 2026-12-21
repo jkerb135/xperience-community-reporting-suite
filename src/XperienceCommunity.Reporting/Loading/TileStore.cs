@@ -66,6 +66,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardIsRestricted = dashboard.Audience.IsRestricted,
             DashboardRoles = JsonSerializer.Serialize(dashboard.Audience.Roles),
             DashboardUsers = JsonSerializer.Serialize(dashboard.Audience.Users),
+            DashboardHiddenFilters = dashboard.HiddenFilters.Count == 0 ? string.Empty : JsonSerializer.Serialize(dashboard.HiddenFilters),
         };
         if (info.DashboardName.Length == 0)
         {
@@ -297,6 +298,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null)
         {
             Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
+            HiddenFilters = Read<string>(dashboard.DashboardHiddenFilters),
         };
 
     /// <summary>Maps a tile row to what the library reads.</summary>

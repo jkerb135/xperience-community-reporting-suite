@@ -15,9 +15,10 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 internal sealed class ChannelFilter(IInfoProvider<ChannelInfo> channels) : ReportFilter
 {
     /// <summary>Gives one choice per channel. Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
     /// <returns>The choices by display name; each value is the channel's ID.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await channels.Get()
                 .Columns(nameof(ChannelInfo.ChannelID), nameof(ChannelInfo.ChannelDisplayName))
                 .OrderBy(nameof(ChannelInfo.ChannelDisplayName))

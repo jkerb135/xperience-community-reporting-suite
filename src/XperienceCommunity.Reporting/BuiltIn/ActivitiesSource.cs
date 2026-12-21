@@ -20,7 +20,7 @@ using XperienceCommunity.Reporting.BuiltIn;
     Description = "What people do on your site: page visits, form submissions, clicks and other logged activities.",
     IconName = Icons.LogActivity,
     Permission = ReportingPermissions.MarketingData,
-    Filters = [ReportingFilters.Country, ReportingFilters.Channel])]
+    Filters = [ReportingFilters.Country, ReportingFilters.Channel, ReportingFilters.Form])]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
@@ -99,7 +99,14 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             + $" WHERE r.{CustomerDataPlatformNames.ProfileReferenceContactIdColumn} = a.{nameof(ActivityInfo.ActivityContactID)}) person"
         : null;
 
-    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, for the selected country and channel.</summary>
+    /// <summary>Tells whether a tile reads a filter: the Form filter only when the tile counts form submissions and nothing else.</summary>
+    /// <param name="filterIdentifier">The filter's identifier.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>False for the Form filter on any other tile.</returns>
+    public override bool ReadsFilter(string filterIdentifier, ActivitiesSettings settings) =>
+        filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, for the selected country, channel and form.</summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -126,6 +133,12 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             && settings.Forms?.ToList() is { Count: > 0 } forms)
         {
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
+        }
+
+        // Reaches the query only for a tile of form submissions; a form outside the tile's own forms leaves no rows.
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Form, out string? form))
+        {
+            where.WhereEquals($"f.{nameof(BizFormInfo.FormName)}", form);
         }
 
         if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out string? channel))

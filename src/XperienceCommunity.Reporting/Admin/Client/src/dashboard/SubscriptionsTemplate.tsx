@@ -13,14 +13,13 @@ interface SubscriptionsProperties {
 /**
  * Names the chosen filter values.
  * @param values The chosen values by filter identifier.
- * @param filters The dashboard's filters.
- * @returns "Channel: Web, Country: France", or "None". A filter or value that no longer exists shows as stored.
+ * @param filters The filters the dashboard offers; a value for any other, such as a hidden one, isn't used and isn't named.
+ * @returns "Channel: Web, Country: France", or "None". A value that no longer exists shows as stored.
  */
 const filterText = (values: SubscriptionRow["filters"], filters: readonly DashboardFilter[]) =>
-  Object.entries(values).map(([identifier, value]) => {
-    const filter = filters.find((item) => item.identifier === identifier);
-    return `${filter?.displayName ?? identifier}: ${filter?.options.find((option) => option.value === value)?.label ?? value}`;
-  }).join(", ") || "None";
+  filters.filter((filter) => values[filter.identifier])
+    .map((filter) => `${filter.displayName}: ${filter.options.find((option) => option.value === values[filter.identifier])?.label ?? values[filter.identifier]}`)
+    .join(", ") || "None";
 
 /** The Subscriptions page of a dashboard: who gets it by email, and the panel that adds, changes and ends a subscription. */
 export const SubscriptionsTemplate = (props: SubscriptionsProperties) => {

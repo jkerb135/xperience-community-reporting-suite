@@ -20,6 +20,7 @@ using XperienceCommunity.Reporting.BuiltIn;
     Description = "Submissions of one form, several or all of them, as totals or row by row.",
     IconName = Icons.Form,
     Permission = ReportingPermissions.MarketingData,
+    Filters = [ReportingFilters.Form],
     AllowAssistant = true)]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
@@ -41,10 +42,13 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     /// <summary>The column this source adds for the form's name; no form field is likely to have this name.</summary>
     private const string FormNameColumn = "XperienceReportingForm";
 
+    /// <summary>The column this source adds for the form's code name, which the Form filter matches.</summary>
+    private const string FormCodeNameColumn = "XperienceReportingFormCodeName";
+
     /// <summary>Declares the submission date, the form, a count and detail rows, over an empty table that stands in when there is no form to read.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn} WHERE 1 = 0) s")
+        .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn}, CAST(NULL AS nvarchar(200)) AS {FormCodeNameColumn} WHERE 1 = 0) s")
         .TimeDimension("Submitted", "Submitted", $"s.{Submitted}")
         .Dimension("Form", "Form", $"s.{FormNameColumn}")
         .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
@@ -61,9 +65,21 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
             .Select(form => (form.FormID, Table: classes.Get(form.FormClassID)?.ClassTableName))
             .Where(form => !string.IsNullOrEmpty(form.Table))
             .Select(form => string.Create(CultureInfo.InvariantCulture,
-                $"SELECT {columns}, (SELECT FormDisplayName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormNameColumn} FROM [{form.Table}] f"))
+                $"SELECT {columns}, (SELECT FormDisplayName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormNameColumn}, (SELECT FormName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormCodeNameColumn} FROM [{form.Table}] f"))
             .ToList();
         return tables.Count == 0 ? null : $"({string.Join(" UNION ALL ", tables)}) s";
+    }
+
+    /// <summary>Keeps the submissions of the form the Form filter selects; a form outside the tile's own forms leaves no rows.</summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="settings">The tile's settings; not used.</param>
+    public override void Where(WhereCondition where, ReportQuery query, FormSubmissionsSettings settings)
+    {
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Form, out string? form))
+        {
+            where.WhereEquals($"s.{FormCodeNameColumn}", form);
+        }
     }
 
     /// <summary>Gives the submission date, then the one chosen form's fields, at most 10 columns; for several or all forms, the form's name. Reads the database.</summary>

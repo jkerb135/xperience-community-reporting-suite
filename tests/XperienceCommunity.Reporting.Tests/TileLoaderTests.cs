@@ -300,6 +300,35 @@ public class TileLoaderTests
             Enumerable.Range(0, rows).Select(row => (IReadOnlyList<object?>)Enumerable.Range(0, columns).Select(column => (object?)column).ToList()).ToList());
     }
 
+    // Bug: a filter value the user can't choose, such as a form in a workspace they can't view, still narrows their tile.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_filter_value_the_user_is_not_offered_is_refused(bool viewsTeam)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "team" }, viewable: viewsTeam ? [ChannelFilter.TeamWorkspace] : null);
+
+        Assert.Equal(viewsTeam ? TileState.Loaded : TileState.InvalidRequest, outcome.State);
+        Assert.Equal(viewsTeam ? "team" : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+    }
+
+    // Bug: a filter the dashboard hides still narrows a tile, from a stale page, an old link or a crafted request.
+    [Fact]
+    public async Task A_hidden_filter_value_is_ignored()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = ["tests.channel"] });
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "web" });
+
+        Assert.Equal(TileState.Loaded, outcome.State);
+        Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
+    }
+
     [Fact]
     public async Task A_load_that_outlasts_the_timeout_becomes_an_error_tile()
     {

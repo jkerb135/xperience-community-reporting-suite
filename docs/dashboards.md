@@ -42,7 +42,7 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name and default range. Without the application's **Update** permission there is only the dashboard, and no menu.
+If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range and [hidden filters](#hide-filters). Without the application's **Update** permission there is only the dashboard, and no menu.
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
@@ -87,6 +87,30 @@ You need the application's **Update** permission.
 
 The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change.
 
+## Hide filters
+
+Take a filter off a dashboard when its readers shouldn't narrow the figures by it, for example because it only fits one of the tiles. You need the application's **Update** permission.
+
+1. Open the dashboard and select **General** in the menu on the right.
+2. Under **Hidden filters**, choose the filters to hide. The field is empty (**None**) by default.
+3. Save.
+
+![The dashboard's General settings with Payment method under Hidden filters](assets/images/dashboards/hidden-filters.png)
+
+The field lists the filters that a saved tile of the dashboard reads, and those already hidden. To hide the filter of a tile you just added, save the dashboard first. The **New dashboard** form doesn't have the field, because a new dashboard has no tiles.
+
+The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Cancel** in edit mode doesn't undo it.
+
+For a hidden filter:
+
+- the **Filters** panel doesn't offer it, to anyone or in any view;
+- tiles show every value, as with **All**, also on a page that was already open with a value chosen;
+- dashboard emails ignore the value a subscription saved for it and don't name it. The subscription keeps the value, so it applies again when you show the filter.
+
+Hiding a filter doesn't restrict what people can see: the tiles include all of its values.
+
+[Clone](#clone-a-dashboard) copies the hidden filters. Dashboards saved through the MCP server or AIRA keep theirs, and a [provisioned](provisioning-dashboards.md) dashboard definition doesn't include them.
+
 ## Move a dashboard to another workspace
 
 You need the application's **Update** permission.
@@ -112,6 +136,7 @@ The list reloads with the message "Dashboard cloned." The copy is made from the 
 
 - every tile, with its data source or widget, title, description, view, settings, place and size;
 - the default range;
+- the hidden filters;
 - who can open it: **Everyone with View**, or only the same roles and users;
 - the views, with their names, order, layouts and people.
 

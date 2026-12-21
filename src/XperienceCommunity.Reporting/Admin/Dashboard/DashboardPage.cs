@@ -45,6 +45,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="workspacePermissions">Evaluates the user's access to the workspaces tiles read from.</param>
 /// <param name="users">Gives the signed-in user.</param>
 /// <param name="filters">Reads the dashboard's filters.</param>
+/// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="services">Creates what finds missing access.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="options">The longest range.</param>
@@ -63,6 +64,7 @@ internal sealed partial class DashboardPage(
     WorkspaceAccess workspacePermissions,
     IAuthenticatedUserAccessor users,
     DashboardFilters filters,
+    TileFilters tileFilters,
     IServiceProvider services,
     TimeProvider timeProvider,
     IOptions<ReportingOptions> options,
@@ -311,7 +313,7 @@ internal sealed partial class DashboardPage(
 
         var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
         return new TileListResult(Describe(stored, canUpdate),
-            await filters.List(stored.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken),
+            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), workspacePermissions.CanView, cancellationToken),
             since?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(view => Offer(view.Id, view.Name, view.Places, view.Audience))],
             shown, audience is null ? null : Offer(0, "Whole dashboard", null, audience));
@@ -390,7 +392,7 @@ internal sealed partial class DashboardPage(
         }
 
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
-            [.. component?.Filters.Select(filter => filter.Identifier) ?? []], schema is null || schema.TimeDimension is not null,
+            [.. tileFilters.Of(tile).Select(filter => filter.Identifier)], schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
             tile.LastModified.ToString("O", CultureInfo.InvariantCulture), isHidden);
     }

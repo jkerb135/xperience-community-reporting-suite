@@ -215,6 +215,18 @@ public class DashboardAccessTests
         Assert.Equal(4, harness.Tiles.Dashboards.Count);
     }
 
+    // Bug: a copy offers the filters its original hides.
+    [Fact]
+    public async Task A_copy_hides_the_filters_its_original_hides()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+
+        await Listing(harness).Clone(Shared, new CloneDashboardModel { Workspace = WorkspaceOptions.Shared });
+
+        Assert.Equal(["Tests.Channel"], harness.Tiles.Dashboards[^1].HiddenFilters);
+    }
+
     // Bug: " (copy)" makes the name of a dashboard with the longest name too long for its column, and the copy fails.
     [Fact]
     public async Task The_name_of_a_copy_is_cut_to_the_longest_a_dashboard_can_have()
@@ -278,7 +290,7 @@ public class DashboardAccessTests
 
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
-    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!)
+    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;

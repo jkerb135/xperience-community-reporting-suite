@@ -16,7 +16,7 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 
 | Object type | Holds |
 |---|---|
-| `xperiencereporting.dashboard` | A dashboard: its code name, name, default range and workspace |
+| `xperiencereporting.dashboard` | A dashboard: its code name, name, default range, hidden filters and workspace |
 | `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view and settings |
 | `xperiencereporting.view` | A [view of the dashboard](dashboard-views.md), as a child of it: its name, order, tiles and their arrangement. Not the roles and users it is for |
 

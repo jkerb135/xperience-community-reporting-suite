@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.EmailReports;
@@ -72,6 +73,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
+        services.AddScoped<TileFilters>();
         services.AddScoped<TileExporter>();
         services.AddScoped<IChannelAccess, ChannelAccess>();
         services.AddScoped<WorkspaceAccess>();
@@ -80,6 +82,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<DashboardCommands>();
         services.AddScoped<ViewCommands>();
         services.AddScoped<DashboardFilters>();
+        services.AddScoped<ActiveDashboardContext>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
 

@@ -11,4 +11,7 @@ public static class ReportingFilters
 
     /// <summary>The channel something happened on; the value is a channel's ID.</summary>
     public const string Channel = "XperienceReporting.Channel";
+
+    /// <summary>A Form Builder form; the value is the form's code name. Offers only the forms of workspaces the person may view.</summary>
+    public const string Form = "XperienceReporting.Form";
 }

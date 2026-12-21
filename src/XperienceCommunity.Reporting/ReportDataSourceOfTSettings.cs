@@ -25,6 +25,15 @@ public abstract class ReportDataSource<TSettings> : ReportDataSource
     public virtual Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(TSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportWorkspace>>([]);
 
+    /// <summary>
+    /// Tells whether a tile with these settings reads one of the filters the data source declares, for example a Form filter only for a tile
+    /// that counts form submissions. A filter a tile doesn't read isn't sent to its query, and the tile says it isn't filtered by it.
+    /// </summary>
+    /// <param name="filterIdentifier">The identifier of a filter the data source declares.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>True by default: every tile reads every declared filter.</returns>
+    public virtual bool ReadsFilter(string filterIdentifier, TSettings settings) => true;
+
     /// <summary>Answers a query with a tile's settings.</summary>
     /// <param name="query">What to read. Every identifier in it is one the source described or gave as a row column.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -58,6 +67,10 @@ public abstract class ReportDataSource<TSettings> : ReportDataSource
     /// <inheritdoc />
     internal override Task<IReadOnlyList<ReportWorkspace>> GetWorkspacesWithSettings(object? settings, CancellationToken cancellationToken) =>
         GetWorkspaces(settings as TSettings ?? new TSettings(), cancellationToken);
+
+    /// <inheritdoc />
+    internal override bool ReadsFilterWithSettings(string filterIdentifier, object? settings) =>
+        ReadsFilter(filterIdentifier, settings as TSettings ?? new TSettings());
 
     /// <inheritdoc />
     internal override Task<ReportRows> QueryWithSettings(ReportQuery query, object? settings, CancellationToken cancellationToken) =>
