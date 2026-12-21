@@ -16,8 +16,8 @@ public sealed class ReportDataSourceBuilder
     {
     }
 
-    /// <summary>Gets or sets the <c>FROM</c> clause an SQL source declared.</summary>
-    internal string? SqlFrom { get; set; }
+    /// <summary>Gets or sets what writes the <c>FROM</c> clause an SQL source declared; called for each query, when table names can be read.</summary>
+    internal Func<string>? SqlFrom { get; set; }
 
     /// <summary>Gets or sets whether the source is an SQL source, whose fields all need SQL.</summary>
     internal bool IsSql { get; set; }
@@ -102,7 +102,7 @@ public sealed class ReportDataSourceBuilder
             }
         }
 
-        if (IsSql && string.IsNullOrWhiteSpace(SqlFrom))
+        if (IsSql && SqlFrom is null)
         {
             problems.Add("an SQL data source needs From.");
         }

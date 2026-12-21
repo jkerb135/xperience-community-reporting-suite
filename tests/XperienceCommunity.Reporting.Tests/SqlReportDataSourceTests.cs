@@ -1,4 +1,6 @@
+using CMS.ContactManagement;
 using CMS.DataEngine;
+using CMS.Globalization;
 
 using XperienceCommunity.Reporting.Views;
 
@@ -11,6 +13,10 @@ public class SqlReportDataSourceTests
     private static readonly Lazy<bool> kentico = new(() =>
     {
         CMSApplication.PreInit(true);
+
+        // Typed sources read table names from Kentico's classes, which live in the database.
+        new ContactInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(ContactInfo.OBJECT_TYPE, string.Empty, "OM_Contact");
+        new CountryInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(CountryInfo.OBJECT_TYPE, string.Empty, "CMS_Country");
         return true;
     });
 
@@ -47,6 +53,20 @@ public class SqlReportDataSourceTests
         Assert.Contains("setting-secret", values);
         Assert.Contains(to.AddDays(-6).ToDateTime(TimeOnly.MinValue), values);
         Assert.Contains(to.AddDays(1).ToDateTime(TimeOnly.MinValue), values);
+    }
+
+    // Bug: a typed join or column comes out with the wrong table, alias or ON clause, so tiles count the wrong rows or fail to load.
+    [Theory]
+    [InlineData(ReportGrain.Day)]
+    [InlineData(null)]
+    public void A_typed_description_writes_the_same_query_as_its_SQL_text(ReportGrain? grain)
+    {
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, string>(), false);
+        IReadOnlyList<ReportGrouping> groupBy = grain is { } time ? [new("Created", time)] : [new("Country", null)];
+        var query = new ReportQuery(context, ReportQueryKind.Aggregate, groupBy, ["Contacts", "People", "Score", "AverageScore"], [], null, 10);
+
+        Assert.Equal(new TextCountrySource().BuildQuery(query, new ContactSettings()).ToString(true),
+            new TypedCountrySource().BuildQuery(query, new ContactSettings()).ToString(true));
     }
 
     [Fact]
@@ -132,4 +152,33 @@ public sealed class ContactSource : SqlReportDataSource<ContactSettings>
             where.WhereEquals("c.ContactChannel", channel);
         }
     }
+}
+
+/// <summary>Contacts by country, declared as SQL text.</summary>
+public sealed class TextCountrySource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From("OM_Contact c LEFT JOIN CMS_Country co ON co.CountryID = c.ContactCountryID")
+        .TimeDimension("Created", "Created", "c.ContactCreated")
+        .Dimension("Country", "Country", "co.CountryDisplayName")
+        .Measure("Contacts", "Contacts", "COUNT(*)", ReportFormat.Number)
+        .Measure("People", "People", "COUNT(DISTINCT c.ContactGUID)", ReportFormat.Number, additive: false)
+        .Measure("Score", "Score", "SUM(c.ContactCountryID)", ReportFormat.Number)
+        .Measure("AverageScore", "Average score", "AVG(CAST(c.ContactCountryID AS decimal(38, 6)))", ReportFormat.Number, additive: false);
+}
+
+/// <summary>The same contacts by country, declared through Info classes.</summary>
+public sealed class TypedCountrySource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<ContactInfo>("c")
+        .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
+        .TimeDimension<ContactInfo>("Created", "Created", c => c.ContactCreated)
+        .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .Count("Contacts", "Contacts")
+        .CountDistinct<ContactInfo>("People", "People", c => c.ContactGUID)
+        .Sum<ContactInfo>("Score", "Score", c => c.ContactCountryID, ReportFormat.Number)
+        .Average<ContactInfo>("AverageScore", "Average score", c => c.ContactCountryID, ReportFormat.Number);
 }

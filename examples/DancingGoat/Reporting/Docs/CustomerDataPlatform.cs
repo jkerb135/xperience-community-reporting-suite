@@ -95,10 +95,11 @@ public sealed class CustomActivitiesSource : SqlReportDataSource<NoReportSetting
     /// <summary>Declares the activity date, the activity type and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("OM_Activity a INNER JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType")
-        .TimeDimension("Logged", "Logged", $"a.{nameof(ActivityInfo.ActivityCreated)}")
-        .Dimension("Type", "Activity type", $"t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}")
-        .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number);
+        .From<ActivityInfo>("a")
+        .Join<ActivityInfo, ActivityTypeInfo>("t", a => a.ActivityType, t => t.ActivityTypeName)
+        .TimeDimension<ActivityInfo>("Logged", "Logged", a => a.ActivityCreated)
+        .Dimension<ActivityTypeInfo>("Type", "Activity type", t => t.ActivityTypeDisplayName)
+        .Count("Activities", "Activities");
 
     /// <summary>Keeps only activities of custom types.</summary>
     /// <param name="where">Collects the conditions.</param>

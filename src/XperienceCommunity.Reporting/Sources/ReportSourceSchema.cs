@@ -5,15 +5,18 @@ internal sealed class ReportSourceSchema
 {
     private readonly Dictionary<string, ReportField> byIdentifier;
 
+    /// <summary>Writes the <c>FROM</c> clause of an SQL source; null for other sources.</summary>
+    private readonly Func<string>? sqlFrom;
+
     /// <summary>Creates a description from fields with distinct identifiers.</summary>
     /// <param name="fields">The fields, in declaration order.</param>
     /// <param name="hasRows">Whether the source offers the Rows view.</param>
-    /// <param name="sqlFrom">The <c>FROM</c> clause of an SQL source; null for other sources.</param>
-    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, string? sqlFrom)
+    /// <param name="sqlFrom">Writes the <c>FROM</c> clause of an SQL source; null for other sources.</param>
+    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string>? sqlFrom)
     {
         Fields = fields;
         HasRows = hasRows;
-        SqlFrom = sqlFrom;
+        this.sqlFrom = sqlFrom;
         byIdentifier = fields.ToDictionary(field => field.Identifier, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -23,8 +26,8 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets whether the source offers the Rows view.</summary>
     public bool HasRows { get; }
 
-    /// <summary>Gets the <c>FROM</c> clause of an SQL source; null for other sources.</summary>
-    public string? SqlFrom { get; }
+    /// <summary>Gets the <c>FROM</c> clause of an SQL source; null for other sources. Reads table names from Kentico's classes, so call it only to query.</summary>
+    public string? SqlFrom => sqlFrom?.Invoke();
 
     /// <summary>Gets the time dimension, or null when the source ignores the date range.</summary>
     public ReportField? TimeDimension => Fields.FirstOrDefault(candidate => candidate.Kind == ReportFieldKind.Time);
@@ -33,7 +36,7 @@ internal sealed class ReportSourceSchema
     /// <param name="currencyCode">The site's ISO 4217 code.</param>
     /// <returns>The description with formats ready to show.</returns>
     public ReportSourceSchema InCurrency(string? currencyCode) =>
-        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, SqlFrom);
+        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom);
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

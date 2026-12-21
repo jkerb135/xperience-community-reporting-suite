@@ -8,7 +8,7 @@ nav_order: 30
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-For data in Kentico's database, declare a SQL expression per field and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, your conditions and every value sent as parameters. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
+For data in Kentico's database, declare the tables and the fields, and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, your conditions and every value sent as parameters. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
 
 ## Register it
 
@@ -35,7 +35,7 @@ The registration works as for any data source ([Writing a data source › Regist
 
 ## Declare the expressions
 
-Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`:
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. Name tables and columns through Kentico's Info classes, as here:
 
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
@@ -45,31 +45,80 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
     /// <summary>Declares the tables and every field with its SQL expression.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("Commerce_Order o"
-            + " INNER JOIN Commerce_OrderStatus s ON s.OrderStatusID = o.OrderOrderStatusID"
-            + " LEFT JOIN Commerce_Customer c ON c.CustomerID = o.OrderCustomerID")
-        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
-        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
-        .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
-        .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
-        .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
-        .Measure("Revenue", "Revenue", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"))
-        .Measure("AverageOrder", "Average order", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"), additive: false)
-        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false)
+        .From<OrderInfo>("o")
+        .Join<OrderInfo, OrderStatusInfo>("s", o => o.OrderOrderStatusID, s => s.OrderStatusID)
+        .LeftJoin<OrderInfo, CustomerInfo>("c", o => o.OrderCustomerID, c => c.CustomerID)
+        .TimeDimension<OrderInfo>("Created", "Order date", o => o.OrderCreatedWhen)
+        .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
+        .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
+        .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .Count("Orders", "Orders")
+        .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .CountDistinct<OrderInfo>("Customers", "Customers", o => o.OrderCustomerID)
         .Rows();
 ```
 
-`SqlReportDataSourceBuilder` has the methods of `ReportDataSourceBuilder` with one more argument, the SQL expression:
+### Tables and fields from Kentico's classes
+
+`From<TInfo>` names the first table, and `Join` or `LeftJoin` adds the others. Each table gets an alias. A column is a lambda that reads one property, such as `o => o.OrderCreatedWhen`, and the library writes it as `o.OrderCreatedWhen`. A renamed property breaks the build instead of a dashboard.
+
+| Method | What it declares |
+|---|---|
+| `From<TInfo>(alias)` | The first table. Its name is read from Kentico's class when a query is built, not at startup. |
+| `Join<TFrom, TInfo>(alias, fromColumn, column)` | An `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
+| `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | The same as a `LEFT JOIN`: rows without a match stay, with NULL in the joined columns. |
+| `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on. |
+| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. |
+| `Count(identifier, displayName)` | `COUNT(*)`, shown as a number. |
+| `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
+| `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
+| `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
+| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+
+`Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
+
+An alias is letters, digits and underscores, starting with a letter. Each class and each alias is used once per data source. Conditions in [Where](#add-conditions) are SQL text that uses the same aliases.
+
+### Methods that take SQL text
+
+The same builder takes SQL text where Info classes aren't enough:
 
 | Method | SQL |
 |---|---|
-| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. Required. |
+| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. |
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
-| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. |
-| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
 
-Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL. Name columns with `nameof` and Kentico's generated classes, as above, so a rename breaks the build instead of a dashboard.
+A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`. Declare its tables one way or the other: mixing them stops the site at startup. Column lambdas work only with tables declared by `From<TInfo>`, `Join` and `LeftJoin`. With those tables, you can still pass SQL text to a field, using the aliases.
+
+Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL.
+
+### When to write SQL text instead
+
+Use `From(from)` for the tables when you need:
+
+- `CROSS APPLY` or `OUTER APPLY`;
+- a derived table (a subquery);
+- an `ON` condition with more than one comparison;
+- to read the same table twice.
+
+Use a text expression for a field that needs `CASE` or a function. This works with typed tables too.
+
+### Mistakes in typed declarations
+
+These stop the site at startup. The message begins `{identifier}: Describe threw ArgumentException:`, where `{identifier}` is the data source's ([Troubleshooting](troubleshooting.md#description-problems)):
+
+| Message | Fix |
+|---|---|
+| `{Class} isn't declared; add it with From or a join before reading its columns.` | Declare the class with `From<TInfo>`, `Join` or `LeftJoin` before the line that reads it. |
+| `The column '{lambda}' of {Class} must be one of its properties, such as x => x.Name.` | Read one property. For anything else, use a text expression. |
+| `The alias '{alias}' of {Class} must be letters, digits and underscores, starting with a letter.` | Change the alias. |
+| `{Class} or the alias '{alias}' is declared twice; a typed source reads each class once. Use From(string) to read a table twice.` | Use another alias, or write the tables as text. |
+| `From<{Class}> comes after another table; declare one table with From, then add others with Join or LeftJoin.` | Keep one `From<TInfo>`. |
+| `Join a table to {Class} only after From<{Class}>.` | Call `From<TInfo>` before the first join. |
+| `From(string) can't follow typed tables; write the whole FROM clause as text, or declare every table typed.` | Use one way for all the tables. |
 
 ### What the library writes
 
@@ -126,7 +175,7 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
 
 ## Pick the table from the settings
 
-Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`.
+Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`. The text you return replaces the whole `FROM` clause, joins included, so give it the aliases your expressions use.
 
 <!-- sample: SqlDataSources.cs#form-entries-source -->
 ```csharp
@@ -200,7 +249,7 @@ Marketers choose settings, filter values and ranges, and those reach the databas
 - **Row columns** come from your `GetRowColumns`, never from the request.
 - **Filter values** are checked against the filter's options first.
 
-The rest of the SQL, `From` and the expressions, is your compiled code.
+The rest of the SQL, the tables and the expressions, comes from your compiled code.
 
 ### Related pages
 

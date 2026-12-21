@@ -24,11 +24,11 @@ internal sealed class MembersSource : SqlReportDataSource<MembersSettings>
     /// <summary>Declares the registration date, the status, the way of signing in and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("CMS_Member m")
-        .TimeDimension("Created", "Registered", $"m.{nameof(MemberInfo.MemberCreated)}")
+        .From<MemberInfo>("m")
+        .TimeDimension<MemberInfo>("Created", "Registered", m => m.MemberCreated)
         .Dimension("Status", "Status", $"CASE WHEN m.{nameof(MemberInfo.MemberEnabled)} = 1 THEN 'Enabled' ELSE 'Not enabled' END")
         .Dimension("SignIn", "Sign-in", $"CASE WHEN m.{nameof(MemberInfo.MemberIsExternal)} = 1 THEN 'Outside account' ELSE 'Own account' END")
-        .Measure("NewMembers", "New members", "COUNT(*)", ReportFormat.Number);
+        .Count("NewMembers", "New members");
 }
 
 /// <summary>The settings of the Members data source, which has none.</summary>

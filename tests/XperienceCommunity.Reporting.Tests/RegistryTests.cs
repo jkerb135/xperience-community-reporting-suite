@@ -85,6 +85,8 @@ public class RegistryTests
     [InlineData("wider than the grid", "Acme.One")]
     [InlineData("taller than 24 rows", "Acme.One")]
     [InlineData("negative cache", "Acme.One")]
+    [InlineData("typed column of an undeclared class", "Acme.One")]
+    [InlineData("typed column that isn't a property", "Acme.One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -100,6 +102,8 @@ public class RegistryTests
             "wider than the grid" => [Widget<ProbeWidget>("Acme.One", ("DefaultWidth", 13))],
             "taller than 24 rows" => [Widget<ProbeWidget>("Acme.One", ("DefaultHeight", 25))],
             "negative cache" => [Widget<ProbeWidget>("Acme.One", ("CacheMinutes", -1))],
+            "typed column of an undeclared class" => [Source<UndeclaredClassSource>("Acme.One")],
+            "typed column that isn't a property" => [Source<NotAPropertySource>("Acme.One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 
@@ -201,4 +205,24 @@ public abstract class InvalidSource : ReportDataSource
 /// <summary>Settings with no fields.</summary>
 public sealed class NoSettings : IReportSettings
 {
+}
+
+/// <summary>Reads a column of a class it never declared.</summary>
+public sealed class UndeclaredClassSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<CMS.ContactManagement.ContactInfo>("c")
+        .Dimension<CMS.Globalization.CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .Count("Contacts", "Contacts");
+}
+
+/// <summary>Declares a typed column that is an expression, not a property.</summary>
+public sealed class NotAPropertySource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<CMS.ContactManagement.ContactInfo>("c")
+        .Dimension<CMS.ContactManagement.ContactInfo>("Name", "Name", c => c.ContactFirstName + c.ContactLastName)
+        .Count("Contacts", "Contacts");
 }

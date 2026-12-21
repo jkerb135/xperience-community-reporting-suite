@@ -28,25 +28,19 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Contacts";
 
-    /// <summary>The contacts with their country.</summary>
-    private const string Contacts = "OM_Contact c LEFT JOIN CMS_Country co ON co.CountryID = c.ContactCountryID";
-
     /// <summary>Declares the creation date, the country and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From(Contacts)
-        .TimeDimension("Created", "Created", $"c.{nameof(ContactInfo.ContactCreated)}")
-        .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
-        .Measure("NewContacts", "New contacts", $"COUNT(DISTINCT c.{nameof(ContactInfo.ContactID)})", ReportFormat.Number);
+        .From<ContactInfo>("c")
+        .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
+        .TimeDimension<ContactInfo>("Created", "Created", c => c.ContactCreated)
+        .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .CountDistinct<ContactInfo>("NewContacts", "New contacts", c => c.ContactID);
 
-    /// <summary>Leaves out contacts without a profile while Customer Data Platform is on. A profile has no creation date of its own, so its contact's counts.</summary>
-    /// <param name="settings">Not used: there are none.</param>
-    /// <returns>The contacts of profiles, or null for all contacts.</returns>
-    public override string? From(ContactsSettings settings) => customerDataPlatform.IsEnabled
-        ? $"{Contacts} INNER JOIN {CustomerDataPlatformNames.ProfileReferenceTable} r ON r.{CustomerDataPlatformNames.ProfileReferenceContactIdColumn} = c.{nameof(ContactInfo.ContactID)}"
-        : null;
-
-    /// <summary>Keeps the contacts of the selected country.</summary>
+    /// <summary>
+    /// Keeps the contacts of the selected country and, while Customer Data Platform is on, only contacts with a profile. A profile has no creation
+    /// date of its own, so its contact's counts.
+    /// </summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">Not used: there are none.</param>
@@ -55,6 +49,13 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
         {
             where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
+        }
+
+        if (customerDataPlatform.IsEnabled)
+        {
+            where.WhereIn($"c.{nameof(ContactInfo.ContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }
+                .From(CustomerDataPlatformNames.ProfileReferenceTable)
+                .Column(CustomerDataPlatformNames.ProfileReferenceContactIdColumn));
         }
     }
 }
