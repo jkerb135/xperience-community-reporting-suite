@@ -115,6 +115,7 @@ public static class FormWorkspaces
 - `GetWorkspaces` runs on every load, also when the result is cached. Keep it fast.
 - The library also hides the detail columns in the tile's properties from an editor who can't view the workspace.
 - Data that Kentico doesn't scope to workspaces, such as orders and contacts, can't be protected this way.
+- Editors get a warning about people who are missing `Permission` or a workspace ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)). It asks `GetWorkspaces` too, with the application's name read from the assembly that declares `ApplicationType`.
 - The local MCP server has no signed-in user, so it lists every form and checks tiles without this rule. It never returns a tile's data.
 
 ## Custom permissions

@@ -113,10 +113,7 @@ internal sealed partial class TileLoader(
 
             // Also on every load and before the cache. When the workspaces can't be read, the load fails instead of giving a cached result.
             var instance = services.GetRequiredService(component.ComponentType);
-            var workspaces = await (instance is ReportWidget reportWidget
-                ? reportWidget.GetWorkspacesWithSettings(settings, timeout.Token)
-                : ((ReportDataSource)instance).GetWorkspacesWithSettings(settings, timeout.Token)).WaitAsync(timeout.Token);
-            foreach (var workspace in workspaces)
+            foreach (var workspace in await TileWorkspaces.Get(instance, settings, timeout.Token).WaitAsync(timeout.Token))
             {
                 if (!await canView(workspace))
                 {

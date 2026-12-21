@@ -160,3 +160,23 @@ internal sealed class RemoveTileArguments
 /// <param name="Saved">True when saved.</param>
 /// <param name="Message">Why it was refused; null when saved.</param>
 internal sealed record ChangeResult(bool Saved, string? Message);
+
+/// <summary>The people who can open the dashboard but can't see some of its tiles.</summary>
+/// <param name="UserCount">How many they are.</param>
+/// <param name="Users">Who they are, by name; null when the current user may not know.</param>
+/// <param name="UncheckedTiles">The titles of tiles whose workspaces couldn't be read.</param>
+internal sealed record MissingAccessResult(int UserCount, IReadOnlyList<MissingAccessUser>? Users, IReadOnlyList<string> UncheckedTiles)
+{
+    /// <summary>Gets the answer that shows nothing.</summary>
+    public static MissingAccessResult None { get; } = new(0, null, []);
+}
+
+/// <summary>A user who can't see some tiles.</summary>
+/// <param name="Name">The user's name.</param>
+/// <param name="Tiles">The tiles, in reading order.</param>
+internal sealed record MissingAccessUser(string Name, IReadOnlyList<MissingAccessTile> Tiles);
+
+/// <summary>A tile a user can't see.</summary>
+/// <param name="Title">The tile's title.</param>
+/// <param name="Missing">The access the user is missing.</param>
+internal sealed record MissingAccessTile(string Title, IReadOnlyList<string> Missing);

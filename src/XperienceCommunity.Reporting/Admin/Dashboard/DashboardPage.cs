@@ -6,8 +6,10 @@ using CMS.DataEngine;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Authentication;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
@@ -40,11 +42,13 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
 /// <param name="workspacePermissions">Evaluates the user's access to the workspaces tiles read from.</param>
-/// <param name="services">Creates the filters, to read their options.</param>
+/// <param name="users">Gives the signed-in user.</param>
+/// <param name="services">Creates the filters, to read their options, and what finds missing access.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="options">The longest range.</param>
+/// <param name="logger">Receives a failed look for missing access.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
-internal sealed class DashboardPage(
+internal sealed partial class DashboardPage(
     IInfoProvider<DashboardInfo> dashboards,
     ITileStore tiles,
     TileLoader loader,
@@ -53,9 +57,11 @@ internal sealed class DashboardPage(
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
     IWorkspacePermissionEvaluator workspacePermissions,
+    IAuthenticatedUserAccessor users,
     IServiceProvider services,
     TimeProvider timeProvider,
-    IOptions<ReportingOptions> options) : Page<DashboardClientProperties>
+    IOptions<ReportingOptions> options,
+    ILogger<DashboardPage> logger) : Page<DashboardClientProperties>
 {
     /// <summary>Writes results for the client: camel case, enums as names, the result's shape as "shape".</summary>
     private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -164,6 +170,32 @@ internal sealed class DashboardPage(
             .OrderBy(item => item.IsWidget)
             .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)]));
     }
+
+    /// <summary>Finds the people who can open this dashboard but can't see some of its tiles, for the editors' warning.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Who is missing what; nobody when it can't be found out, which is logged.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<MissingAccessResult>> ListMissingAccess(CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Created here and not with the page, because it needs Kentico's internal services: without them only the warning is lost.
+            var finder = services.GetRequiredService<MissingAccessFinder>();
+            return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), (await users.Get())?.UserID ?? 0, cancellationToken));
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            MissingAccessFailed(logger, exception, DashboardId);
+            return ResponseFrom(MissingAccessResult.None);
+        }
+    }
+
+    /// <summary>Logs that missing access couldn't be found out.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="exception">What was thrown.</param>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    [LoggerMessage(EventId = 20, EventName = "MISSING_ACCESS_FAILED", Level = LogLevel.Warning, Message = "Finding who can't see tiles of dashboard {DashboardId} failed.")]
+    private static partial void MissingAccessFailed(ILogger logger, Exception exception, int dashboardId);
 
     /// <summary>Tells whether the current user has a permission of the Dashboards application.</summary>
     /// <param name="permission">The permission's name.</param>
