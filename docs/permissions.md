@@ -63,7 +63,9 @@ Each data source and custom widget can require a permission of the **Dashboards*
 | Contacts (Profiles), Activities and Form submissions, which come with the library | **Marketing data** |
 | Your developers' data sources and widgets | **View** unless the developer chose another; ask them |
 
-A tile about a form can also require access to the form's workspace: the role needs **View** for the **Forms** application in that workspace. It depends on whether the developer built the data source to check it.
+A tile about a form can also require access to the form's workspace: the role needs **View** for the **Forms** application in that workspace. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to.
+
+**Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
 
 ### Detail rows and personal data
 

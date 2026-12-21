@@ -65,7 +65,7 @@ Select **Apply**. If everything is valid, the dialog closes, the tile reloads wi
 
 ## Set the data source's own settings
 
-Some data sources have settings of their own, chosen per tile. **Form submissions**, for example, asks which form to count. The settings are drawn with the administration's usual controls: drop-downs, selectors, check boxes, number boxes. A field can appear only when another one has a value: in the example site's **Orders** data source, **Minimum grand total** appears only while **Only large orders** is checked.
+Some data sources have settings of their own, chosen per tile. **Form submissions**, for example, lets you count one form instead of all. The settings are drawn with the administration's usual controls: drop-downs, selectors, check boxes, number boxes. A field can appear only when another one has a value: in the example site's **Orders** data source, **Minimum grand total** appears only while **Only large orders** is checked.
 
 What each setting means is up to the data source. Its label and tooltip are the best guide; ask the developer who wrote it for anything they don't explain.
 
@@ -73,7 +73,7 @@ What each setting means is up to the data source. Its label and tooltip are the 
 
 When you select **Apply**, the server checks every field again. A field that fails keeps the dialog open: the message appears in red under the field, the keyboard focus moves to the first field with a problem, and nothing is saved until you fix it. For example:
 
-- "Choose a form." under the **Form** of a **Form submissions** tile left empty; <!-- verify in WP-6b -->
+- "Choose a form." under the **Form** of the example site's **Form leads** tile left empty;
 - "Enter the smallest grand total to count." under an empty **Minimum grand total** of an **Orders** tile;
 - "Enter a grand total of 1 or more." under a **Minimum grand total** of 0.
 

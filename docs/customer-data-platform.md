@@ -14,23 +14,17 @@ Whether a site uses Customer Data Platform is decided by its developers, and onc
 
 ## Profiles instead of contacts
 
-On a site with Customer Data Platform, every "contacts" in the data sources that come with the library reads "profiles": <!-- verify in WP-6b -->
-
-| Without Customer Data Platform | With Customer Data Platform |
-|---|---|
-| The **Contacts** data source | The **Profiles** data source |
-| New contacts | New profiles |
-| Unique contacts (in **Activities**) | Unique profiles |
+On a site with Customer Data Platform, the **Contacts** data source is called **Profiles** in the **Add tile** dialog, and the [data sources that come with the library](built-in-data-sources.md) count profiles. The names of the measures stay the same: **New contacts** and **Unique contacts** both mean profiles there. Give the tile a title that says so.
 
 What they count:
 
-- **New profiles** counts the profiles created in the range. Two profiles that were merged into one count once.
-- **Unique profiles** counts the profiles with at least one activity in the range, again counting a merged profile once.
+- **New contacts** counts the profiles by the day their contact was created. Two profiles that were merged into one count once.
+- **Unique contacts** counts the profiles with at least one activity in the range, again counting a merged profile once.
 - **Activities** and **Form submissions** count the same activities and submissions as without Customer Data Platform.
 
 ### Profiles before Customer Data Platform
 
-Contacts from before Customer Data Platform was turned on don't become profiles. A tile whose range starts before the first profile says so under its title, for example "Profiles exist from Dec 1, 2026. Earlier contacts don't count." Its comparison with the previous period may then say there's no previous period to compare with. Read such figures as "since Customer Data Platform", not as a drop. <!-- verify in WP-6b -->
+Contacts from before Customer Data Platform was turned on don't become profiles. They don't count in **Profiles**, and what they did counts as activities but not as unique contacts. A range that starts before Customer Data Platform was turned on therefore shows few or no people in its early part, and the comparison with the previous period can show a rise that isn't one.
 
 ## What isn't available
 

@@ -184,7 +184,7 @@ The data source also overrides `GetWorkspaces`, so only people who can view the 
 
 `From(TSettings)` runs for every query, so it may read the database. Return only names you looked up yourself, never text from the settings.
 
-The library is to come with a **Form submissions** data source that does this for every form; this sample shows how to build one like it.
+The library comes with a [Form submissions](built-in-data-sources.md#form-submissions) data source that does this; this sample shows how to build one like it.
 {: .developer }
 
 ## Why values are always parameters
