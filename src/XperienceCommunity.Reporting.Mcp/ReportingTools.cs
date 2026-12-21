@@ -101,6 +101,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         Creates a report dashboard on the developer's local site, or replaces one. Call list_components, and get_component_settings where needed, first.
         "status" tells what happened. "created" or "replaced": saved. "refused": nothing was written; "problems" lists everything wrong, each naming its tile by number and title. Fix all of them and call this again.
         An existing code name is refused unless replace is true. Replacing overwrites the display name, range and every tile, including changes made in the admin, so read the dashboard with get_dashboard first and send all its tiles back. Only replace a dashboard the developer asked you to change.
+        A tile sent without "settings" is saved even when its component has required settings; check_dashboard then reports it as "needsConfiguration".
         Tiles are on a 12-column grid and can't overlap. Leave out x and y to have a tile placed at the first free spot, and width and height for the component's default size.
         Next: call check_dashboard to see whether every tile loads.
         """)]
