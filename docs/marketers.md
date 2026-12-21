@@ -14,7 +14,9 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 |---|---|
 | Open the Dashboards application and find a dashboard | [Dashboards › Open the Dashboards application](dashboards.md#open-the-dashboards-application) |
 | Create a dashboard and set its name and default date range | [Dashboards › Create a dashboard](dashboards.md#create-a-dashboard) |
-| Change a dashboard's name, default range or workspace | [Dashboards › Change a dashboard's name, default range or workspace](dashboards.md#change-a-dashboards-name-default-range-or-workspace) |
+| See one workspace's dashboards | [Dashboards › Switch between workspaces](dashboards.md#switch-between-workspaces) |
+| Change a dashboard's name or default range | [Dashboards › Change a dashboard's name or default range](dashboards.md#change-a-dashboards-name-or-default-range) |
+| Move a dashboard to another workspace | [Dashboards › Move a dashboard to another workspace](dashboards.md#move-a-dashboard-to-another-workspace) |
 | Delete a dashboard | [Dashboards › Delete a dashboard](dashboards.md#delete-a-dashboard) |
 | Show the last 7, 30 or 90 days, or a range of your own | [Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range) |
 | Step back or forward by one range | [Reading a dashboard › Step back and forward](reading-a-dashboard.md#step-back-and-forward) |

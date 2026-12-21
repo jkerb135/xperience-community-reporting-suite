@@ -42,6 +42,8 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
 
 - **Dashboards has no workspace permissions of its own.** Kentico has no public way for a library to add an application to a role's workspace permissions, so **View** in Content hub or Forms opens the dashboards of a workspace ([Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Creating, changing and deleting aren't separate per workspace either: a role with **Update** can change every dashboard it can open.
+- **The list doesn't say which dashboards are shared.** Under **All dashboards** nothing tells a shared dashboard from one of a workspace. Switch to a workspace to see which are its own.
+- **Links from before the workspace switcher don't work.** A dashboard's address now holds the workspace (`/dashboards/0/list/5` instead of `/dashboards/list/5`), so an older bookmark shows an error. Open the dashboard from the list and save the bookmark again.
 
 ## Widgets
 
