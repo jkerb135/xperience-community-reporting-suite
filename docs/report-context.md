@@ -1,0 +1,101 @@
+---
+title: Report context
+parent: Developers
+nav_order: 110
+---
+
+# Report context
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Every load gets a `ReportContext` with the range the dashboard shows, the previous period to compare with, the selected filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
+
+## Read the context
+
+This widget counts the people active in the range and in the previous period, in the setup the site uses:
+
+<!-- sample: CustomerDataPlatform.cs#active-people-widget -->
+```csharp
+/// <summary>
+/// Counts the people with at least one activity in the range: distinct contacts, or distinct profiles while Customer Data Platform is on.
+/// </summary>
+public sealed class ActivePeopleWidget : ReportWidget
+{
+    /// <summary>Counts the people active in the range and in the previous period. Reads the database twice.</summary>
+    /// <param name="context">The selected range, its previous period, and whether Customer Data Platform is on.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The count for the range, compared with the previous period.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        var current = await CountPeople(context.CustomerDataPlatform, context.From, context.To, cancellationToken);
+        var previous = await CountPeople(context.CustomerDataPlatform, context.PreviousFrom, context.PreviousTo, cancellationToken);
+        return new KpiResult(current, previous, ReportFormat.Number);
+    }
+
+    /// <summary>Counts the people with an activity between two UTC days, both included. Reads the database.</summary>
+    /// <param name="customerDataPlatform">Whether to count profiles instead of contacts.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The number of distinct contacts or profiles.</returns>
+    private static async Task<int> CountPeople(bool customerDataPlatform, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        // Activities still point at contacts. With Customer Data Platform, each contact belongs to a profile through a profile reference,
+        // and contacts from before it was turned on have none, so they don't count.
+        var people = customerDataPlatform
+            ? $"SELECT COUNT(DISTINCT r.{nameof(ProfileReferenceInfo.ProfileReferenceProfileID)}) FROM OM_Activity a"
+                + $" INNER JOIN OM_ProfileReference r ON r.{nameof(ProfileReferenceInfo.ProfileReferenceContactID)} = a.{nameof(ActivityInfo.ActivityContactID)}"
+            : $"SELECT COUNT(DISTINCT a.{nameof(ActivityInfo.ActivityContactID)}) FROM OM_Activity a";
+
+        // The dates are parameters, never part of the query text.
+        var parameters = new QueryDataParameters
+        {
+            { "@From", from.ToDateTime(TimeOnly.MinValue) },
+            { "@To", to.AddDays(1).ToDateTime(TimeOnly.MinValue) },
+        };
+        var count = await ConnectionHelper.ExecuteScalarAsync(
+            $"{people} WHERE a.{nameof(ActivityInfo.ActivityCreated)} >= @From AND a.{nameof(ActivityInfo.ActivityCreated)} < @To",
+            parameters,
+            QueryTypeEnum.SQLQuery,
+            cancellationToken);
+        return Convert.ToInt32(count, System.Globalization.CultureInfo.InvariantCulture);
+    }
+}
+```
+
+| Member | Type | Holds |
+|---|---|---|
+| `From` | `DateOnly` | The first day of the range, UTC, included. |
+| `To` | `DateOnly` | The last day of the range, UTC, included. Never after today. |
+| `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
+| `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
+| `Filters` | `IReadOnlyDictionary<string, string>` | The selected value of each filter the registration reads, keyed by identifier, ignoring case. A filter at **All** has no entry ([Filters](filters.md#read-the-selected-value)). |
+| `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
+
+For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22 and `PreviousTo` is November 20.
+
+## Query whole days
+
+The range is a list of whole UTC days. To query a `datetime` column, include every moment of the last day: on or after `From` at midnight and before the day after `To` at midnight, as the sample does with `to.AddDays(1)`. [SQL data sources](sql-data-sources.md) do this for you.
+
+## What the library has checked
+
+Before your code runs, the library has refused, with a message on the tile and no query:
+
+- a range that starts after it ends: "The range starts after it ends.";
+- a range that ends after today, UTC: "The range ends after today.";
+- a range longer than `MaxRangeDays`: "The range is longer than 366 days.";
+- a range whose previous period would start before the first day the calendar holds: "The range starts too early to compare it with a previous period.";
+- a filter value that isn't one of the filter's options: "A filter value is not one of the filter's options."
+
+## The comparison query
+
+For a data source, the library runs the comparison itself: a Number view with **Compare** runs your `Query` a second time with a context over the previous period, the same filters and the same mode. A widget that compares, like the one above, reads `PreviousFrom` and `PreviousTo` itself.
+
+The constructor of `ReportContext` is internal. To test code that takes a context, see [Testing](testing.md).
+
+### Related pages
+
+- [Filters](filters.md)
+- [Custom widgets](custom-widgets.md)
+- [Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)

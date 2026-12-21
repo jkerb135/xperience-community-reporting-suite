@@ -1,0 +1,88 @@
+---
+title: Dashboards
+parent: Marketers
+nav_order: 10
+---
+
+# Dashboards
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Find, create, rename and delete dashboards in the **Dashboards** application. Dashboards are shared: everyone with access to the application sees the same dashboards, and a change one editor makes is what everyone sees next.
+
+## Open the Dashboards application
+
+1. In the Xperience administration, open the application menu and choose **Digital marketing › Dashboards**. <!-- verify in WP-6b -->
+2. The application opens on the list of dashboards.
+
+If **Dashboards** isn't in the menu, your role doesn't have the application's **View** permission. Ask an administrator ([Permissions › Give a role access to dashboards](permissions.md#give-a-role-access-to-dashboards)).
+
+The list shows, for each dashboard:
+
+| Column | Shows |
+|---|---|
+| Name | The dashboard's name |
+| Tiles | How many tiles the dashboard has |
+| Default range | The date range the dashboard opens with: 7, 30 or 90 days |
+| Last modified | When the dashboard or one of its tiles was last changed |
+
+<!-- verify in WP-6b -->
+
+## Find a dashboard
+
+1. Type part of the name in the list's search box. The list narrows as you type.
+2. Click a column header to sort by it; click again to reverse the order.
+3. Click a dashboard's row to open it.
+
+The list pages at 25 dashboards; use the paging below the list to see more. <!-- verify in WP-6b -->
+
+### The first dashboard
+
+On a new installation the list holds one dashboard, **Marketing overview**, with four tiles built from the data sources that come with the library: <!-- verify in WP-6b -->
+
+| Tile | View |
+|---|---|
+| New contacts | [Number](views.md#number), compared with the previous period |
+| Activities by type | [Line](views.md#line-split-by-a-dimension) by day, split into the top 5 activity types and Other |
+| Submissions by form | [Bar](views.md#bar) |
+| Top pages | [Table](views.md#table) of page visits by page, top 50 |
+
+It's an ordinary dashboard: change it, or delete it once you have your own.
+
+## Create a dashboard
+
+You need the application's **Create** permission.
+
+1. In the list, select **New dashboard**.
+2. Enter a **Name**, up to 200 characters. <!-- verify in WP-6b -->
+3. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
+4. Save.
+
+The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button. Continue with [Building a dashboard](building-a-dashboard.md).
+
+The default range is only the range the dashboard opens with. Anyone reading it can switch to another range ([Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range)); that choice isn't saved on the dashboard.
+
+## Rename a dashboard or change its default range
+
+You need the application's **Update** permission.
+
+1. In the list, select the **Edit** action (pencil) on the dashboard's row.
+2. Change the **Name** or the **Default range**.
+3. Save.
+
+The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change. <!-- verify in WP-6b -->
+
+## Delete a dashboard
+
+You need the application's **Delete** permission.
+
+1. In the list, select the **Delete** action (bin) on the dashboard's row.
+2. Confirm.
+
+The dashboard and all its tiles are deleted, for everyone. The data the tiles showed isn't touched: a tile only reads data, it never stores any.
+
+### Related pages
+
+- [Reading a dashboard](reading-a-dashboard.md)
+- [Building a dashboard](building-a-dashboard.md)
+- [Permissions](permissions.md)

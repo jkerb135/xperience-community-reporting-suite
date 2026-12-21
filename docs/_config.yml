@@ -1,0 +1,29 @@
+title: Dashboards
+description: Report dashboards for the Xperience by Kentico admin. Developers define data sources in C#; marketers build dashboards from them.
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+plugins:
+  - jekyll-remote-theme
+url: https://jkerb135.github.io
+baseurl: /xperience-community-reporting-suite
+search_enabled: true
+heading_anchors: true
+back_to_top: true
+back_to_top_text: Back to top
+aux_links:
+  GitHub:
+    - https://github.com/jkerb135/xperience-community-reporting-suite
+# Shown in the footer of every page; keep in step with the requirements in getting-started.md.
+built_against: Xperience by Kentico 32.0.2
+repository_url: https://github.com/jkerb135/xperience-community-reporting-suite
+# Callouts: "developer" on Marketers and Administrators pages sends a task to the Developers section.
+callouts:
+  developer:
+    title: For developers
+    color: blue
+  warning:
+    title: Warning
+    color: red
+# Repository pages that are read on GitHub, not on the site.
+exclude:
+  - Contributing-Setup.md
+  - Usage-Guide.md

@@ -1,0 +1,98 @@
+---
+title: Reading a dashboard
+parent: Marketers
+nav_order: 20
+---
+
+# Reading a dashboard
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Choose the period a dashboard shows, compare it with the period before, narrow every tile with a filter, and read the numbers behind a chart. Everything on this page works for anyone who can open the dashboard; none of it changes the dashboard for other people.
+
+## Change the date range
+
+The bar at the top of the dashboard holds the date range. Every tile shows the same range, and changing it reloads every tile.
+
+### Presets
+
+Select **7 days**, **30 days** or **90 days**. Each preset ends today and counts today as one of its days: on December 20, **30 days** shows November 21 to December 20. The text next to the presets shows the exact dates.
+
+The dashboard opens with its default range, set by whoever created it ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)).
+
+### Custom range
+
+1. Select **Custom**.
+2. Pick the first and the last day. Both days are included. <!-- verify in WP-6b -->
+
+A custom range:
+
+- can't end after today;
+- can be at most 366 days long, unless a developer set another limit;
+- can't start so early that the previous period of the same length would start before the year 1.
+
+Days are UTC days: a day starts at midnight UTC, whatever your time zone. An activity logged at 23:30 in New York on March 3 counts on March 4.
+
+### Step back and forward
+
+Select **‹** to move the whole range back by its own length, and **›** to move it forward: with 30 days selected, **‹** shows the 30 days before. **›** is unavailable while the range ends today, because a range can't go past today.
+
+The range you choose stays while you keep working in the same browser tab, also when you open another dashboard and come back. It isn't saved on the dashboard and other people don't see it. <!-- verify in WP-6b -->
+
+## Read the comparison with the previous period
+
+Under the range the bar says which period the dashboard compares with, for example "compared with previous period (Oct 22 – Nov 20, 2026)". The **previous period** has as many days as the range and ends the day before the range starts.
+
+[Number](views.md#number) tiles with comparison turned on show the change under the figure:
+
+- "up 12.4% vs previous period (1,142)": the figure grew by 12.4 % from 1,142 in the previous period. An arrow points up.
+- "down 3.1% vs previous period (10,192)": the figure fell. An arrow points down.
+
+Up is green and down is red. The comparison is always against the same filters as the figure itself.
+
+### Incomplete periods
+
+On a [Line](views.md#line) by week or month, the last point usually covers a week or month that isn't over yet, and the first point may start in the middle of one. Such points are drawn dashed, with **Period not complete** in the legend, and a note under the chart says, for example, "Grain: week (Monday start). First week partial: starts Nov 21." Read a dashed point as "so far", not as a drop. <!-- verify in WP-6b -->
+
+## Filter the whole dashboard
+
+Next to the date range the bar shows a drop-down for each filter that at least one tile on the dashboard reads, for example **Country**. Filters come from developers; a dashboard without such tiles has no filter drop-downs.
+
+1. Open the filter's drop-down.
+2. Choose a value. **All** removes the filter.
+
+Only the tiles that read the filter reload; the others keep their data.
+
+### Not filtered by
+
+A tile whose data source doesn't read a filter ignores it. Such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
+
+**Not filtered by date** means the data source has no date to filter on: the tile shows the same data whatever range you choose.
+
+## See a chart's numbers as a table
+
+Every chart (Line, Bar and Donut) can show its data as a table instead.
+
+1. Point at the tile, or move the keyboard focus into it. Its buttons appear in its top corner.
+2. Select **Show as table**. The chart is replaced by a table of the same numbers.
+3. Select **Show as table** again to go back to the chart.
+
+The table is also what [Export CSV](exporting.md) writes for a chart.
+
+Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A table that shows fewer rows than the data source holds says so under it, for example "Showing 10 of 50 rows. Export CSV for all." <!-- verify in WP-6b -->
+
+## On a small screen
+
+When the dashboard is narrower than 996 pixels, for example on a tablet or in a narrow window:
+
+- tiles are shown in one column, in reading order: left to right, then top to bottom;
+- a note says "Tiles are shown in one column. To move or resize tiles, use a window at least 996 px wide.";
+- tiles can't be moved or resized, but adding, properties, export and remove still work.
+
+Widen the window to get the grid back. Nothing about the layout changes for anyone else.
+
+### Related pages
+
+- [Views](views.md)
+- [Exporting](exporting.md)
+- [Tile messages](tile-messages.md)

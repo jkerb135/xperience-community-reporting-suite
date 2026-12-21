@@ -1,0 +1,45 @@
+---
+title: Developers
+nav_order: 4
+has_children: true
+---
+
+# Developers
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Install the package, register data sources, filters and custom widgets with assembly attributes, and decide who may see what. Marketers build the dashboards; you decide what they can measure. Every sample on these pages is code from the example site, which the build compiles. Start with [Getting started](getting-started.md); to see it all running, use the [Example site](example-site.md).
+
+| To do this | Read this |
+|---|---|
+| Install the package and turn the Dashboards application on | [Getting started › Install the package](getting-started.md#install-the-package) |
+| Change the tile timeout or the longest date range | [Getting started › Options](getting-started.md#options) |
+| Find out what is checked when the site starts | [Getting started › What is checked at startup](getting-started.md#what-is-checked-at-startup) |
+| Register a data source | [Writing a data source › Register it](writing-a-data-source.md#register-it) |
+| Describe the date, dimensions and measures marketers can pick | [Writing a data source › Describe the fields](writing-a-data-source.md#describe-the-fields) |
+| Mark a measure that can't be added up across groups | [Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up) |
+| Answer a `ReportQuery` | [Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query) |
+| Let the library write the SQL | [SQL data sources › Declare the expressions](sql-data-sources.md#declare-the-expressions) |
+| Narrow every query with `Where` and Kentico's `WhereCondition` | [SQL data sources › Add conditions](sql-data-sources.md#add-conditions) |
+| Read a different table per tile, such as one per form | [SQL data sources › Pick the table from the settings](sql-data-sources.md#pick-the-table-from-the-settings) |
+| Find out why marketers' choices can't inject SQL | [SQL data sources › Why values are always parameters](sql-data-sources.md#why-values-are-always-parameters) |
+| Give a data source settings with Kentico's form controls | [Data source settings › Write the settings class](data-source-settings.md#write-the-settings-class) |
+| Fill a drop-down from the database | [Data source settings › Options providers](data-source-settings.md#options-providers) |
+| Validate settings and show fields conditionally | [Data source settings › Validation rules](data-source-settings.md#validation-rules) and [Visibility conditions](data-source-settings.md#visibility-conditions) |
+| Know when settings are checked | [Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) |
+| Offer detail rows and mark personal data | [Personal data › Offer detail rows](personal-data.md#offer-detail-rows) |
+| Add a filter to the dashboard's filter bar | [Filters › Register a filter](filters.md#register-a-filter) |
+| Read a filter's value in a data source or widget | [Filters › Read the selected value](filters.md#read-the-selected-value) |
+| Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |
+| Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |
+| Require a permission for a data source or widget | [Permissions in code › Require a permission](developer-permissions.md#require-a-permission) |
+| Add a permission of your own | [Permissions in code › Custom permissions](developer-permissions.md#custom-permissions) |
+| Support sites with and without Customer Data Platform | [Customer Data Platform in code](developer-customer-data-platform.md) |
+| Set how long results are cached | [Caching and limits › The result cache](caching-and-limits.md#the-result-cache) |
+| Know the size limits of a tile | [Caching and limits › Limits](caching-and-limits.md#limits) |
+| Use the range, previous period and filter values of a load | [Report context](report-context.md) |
+| Check your registrations from a test project | [Testing › Check the registrations](testing.md#check-the-registrations) |
+| Understand a startup error | [Troubleshooting › Startup errors](troubleshooting.md#startup-errors) |
+| Find out why a tile shows an error | [Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails) |
+| Know what the library doesn't do yet | [Known limitations](known-limitations.md) |
+| Run the example site, with or without Customer Data Platform | [Example site](example-site.md) |

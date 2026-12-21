@@ -1,11 +1,82 @@
-# XperienceCommunity.Reporting
+# Xperience Community: Reporting
 
-> **Preview.** This is a prerelease and may incorporate breaking changes upon release based on feedback received.
+[![Community project](https://img.shields.io/badge/Community_project-grey?labelColor=orange)](#support) [![CI: Build and Test](https://github.com/jkerb135/xperience-community-reporting-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/jkerb135/xperience-community-reporting-suite/actions/workflows/ci.yml)
 
-Report dashboards for the Xperience by Kentico admin. Developers register report widgets and filters in C# with assembly attributes; admin users arrange the widgets on dashboards by drag and drop and filter them by date range and the registered filters.
+> [!IMPORTANT]
+> This is a **community project**. It is not built, maintained or supported by Kentico, and it is **not covered by Kentico's bug-fix policy** or any Kentico support agreement. See [Support](#support).
 
-This package is under construction. Installation and usage guides follow when the admin UI ships.
+> [!WARNING]
+> **Preview, not for production.** This package is in preview and should not be used on production sites. Public APIs, settings, database tables and administration screens may change in future releases, including in ways that break existing sites. Pin an exact package version and read the release notes before you upgrade.
+
+## Description
+
+Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application.
+
+- **Dashboards**: shared dashboards of tiles on a 12-column grid, arranged by drag and drop or with the keyboard.
+- **Views**: a number with a comparison to the previous period, lines by day, week or month, bars, donuts, tables and detail rows.
+- **Data sources**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
+- **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.
+- **Filters and date ranges**: dashboard-wide filters you register, preset and custom ranges.
+- **Permissions**: one permission per data source or widget, checked on every load.
+- **Customer Data Platform**: works with and without it.
+
+## Requirements
+
+### Library Version Matrix
+
+| Xperience Version | Library Version |
+| ----------------- | --------------- |
+| >= 32.0.2         | 0.x (preview)   |
+
+### Dependencies
+
+- [ASP.NET Core 10.0](https://dotnet.microsoft.com/en-us/download)
+- [Xperience by Kentico](https://docs.kentico.com)
+
+## Package Installation
+
+Add the package to the project that hosts the Xperience administration, using the .NET CLI:
+
+```powershell
+dotnet add package XperienceCommunity.Reporting --prerelease
+```
+
+## Quick Start
+
+1. Register the library in `Program.cs`:
+
+   ```csharp
+   builder.Services.AddXperienceReporting();
+   ```
+
+2. Mark the project that holds your data sources as discoverable, in its `.csproj`:
+
+   ```xml
+   <ItemGroup>
+     <AssemblyAttribute Include="CMS.AssemblyDiscoverableAttribute" />
+   </ItemGroup>
+   ```
+
+3. Register a data source and start the site. The **Dashboards** application appears under **Digital marketing**.
+
+See [Getting started](https://jkerb135.github.io/xperience-community-reporting-suite/getting-started) and [Writing a data source](https://jkerb135.github.io/xperience-community-reporting-suite/writing-a-data-source).
+
+## Full Instructions
+
+View the [documentation site](https://jkerb135.github.io/xperience-community-reporting-suite/) for marketers, administrators and developers.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to propose a change, and [Contributing Setup](./docs/Contributing-Setup.md) for building, testing and running the example site.
 
 ## License
 
-[MIT](LICENSE)
+Distributed under the MIT License. See [`LICENSE.md`](./LICENSE.md) for more information.
+
+## Support
+
+This is a community project, maintained on a best-effort basis by its contributors. It is **not** an official Kentico product: Kentico's [support policy and bug-fix policy](https://github.com/Kentico/.github/blob/main/SUPPORT.md) do not apply, and Kentico support cannot help with it.
+
+Report bugs and request features through [GitHub issues](https://github.com/jkerb135/xperience-community-reporting-suite/issues). There is no guaranteed response or fix time.
+
+Report security issues privately through [GitHub security advisories](https://github.com/jkerb135/xperience-community-reporting-suite/security/advisories/new), not in a public issue. See [SECURITY.md](./SECURITY.md).

@@ -1,0 +1,43 @@
+---
+title: Deployment
+parent: Administrators
+nav_order: 20
+---
+
+# Deployment
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Build a dashboard once and move it to other environments with Kentico's own continuous integration and continuous deployment, the same way you move content types or forms.
+
+## Move dashboards between environments
+
+Dashboards and their tiles are objects that Xperience's continuous integration serializes, so they travel with the rest of your configuration:
+
+| Object type | Holds |
+|---|---|
+| `xperiencereporting.dashboard` | A dashboard: its code name, name and default range |
+| `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view and settings |
+
+1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
+2. Commit the files under `xperiencereporting.dashboard` and `xperiencereporting.tile` with the rest of your changes.
+3. On the other environment, stop the site and run `dotnet run --kxp-ci-restore` in the project folder.
+
+A tile is a child of its dashboard: it's serialized, restored and deleted together with it. A restore also deletes the dashboards that aren't in the repository, as it does for every object type continuous integration covers. See Kentico's [Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration) for the details of store and restore, and [Configure CI/CD repositories](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/configure-ci-cd-repositories) to include or exclude these object types.
+
+### What to check after the move
+
+- **The code must match.** A tile stores the identifier of its data source or widget, not the code. Deploy the site's code with the dashboards; a tile whose data source isn't on the target shows "This data source or widget is no longer available." ([Tile messages](tile-messages.md#this-data-source-or-widget-is-no-longer-available)).
+- **The same marketing setup.** A data source made only for sites with, or without, Customer Data Platform shows "Not available with this site's marketing setup" on a site with the other setup.
+- **Settings that point at objects by ID.** Some settings store the database ID of an object, such as a payment method chosen in a selector. IDs can differ between environments, so check such tiles on the target and set them again if they point at the wrong object. Settings that store code names, such as the form of a **Form submissions** tile, move safely. <!-- verify in WP-6b -->
+- **Permissions.** Roles and their permissions are separate objects; grant the **Dashboards** permissions on the target as well ([Permissions](permissions.md)).
+
+Developers can avoid ID-based settings by storing code names or GUIDs.
+[Data source settings](data-source-settings.md)
+{: .developer }
+
+### Related pages
+
+- [Permissions](permissions.md)
+- [Tile messages](tile-messages.md)
+- [Data source settings](data-source-settings.md)

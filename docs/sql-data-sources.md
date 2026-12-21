@@ -1,0 +1,202 @@
+---
+title: SQL data sources
+parent: Developers
+nav_order: 30
+---
+
+# SQL data sources
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+For data in Kentico's database, declare a SQL expression per field and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, your conditions and every value sent as parameters. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
+
+## Register it
+
+<!-- sample: SqlDataSources.cs#orders-registration -->
+```csharp
+[assembly: RegisterReportDataSource<OrdersSource>(
+    "DancingGoat.Orders",
+    "Orders",
+    Description = "Orders of the Dancing Goat store: count, revenue and customers.",
+    IconName = Icons.ShoppingCart,
+    Permission = ReportingPermissions.MarketingData,
+    Filters = [PaymentMethodFilter.Identifier],
+    CacheMinutes = 15)]
+```
+
+The registration works as for any data source ([Writing a data source › Register it](writing-a-data-source.md#register-it)). This one also:
+
+- requires the **Marketing data** permission, the one the data sources that come with the library use ([Permissions in code](developer-permissions.md));
+- reads the payment method [filter](filters.md);
+- keeps results for 15 minutes instead of 5 ([Caching and limits](caching-and-limits.md)).
+
+## Declare the expressions
+
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`:
+
+<!-- sample: SqlDataSources.cs#orders-source -->
+```csharp
+/// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
+{
+    /// <summary>Declares the tables and every field with its SQL expression.</summary>
+    /// <param name="source">Collects the table and the fields.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From("Commerce_Order o"
+            + " INNER JOIN Commerce_OrderStatus s ON s.OrderStatusID = o.OrderOrderStatusID"
+            + " LEFT JOIN Commerce_Customer c ON c.CustomerID = o.OrderCustomerID")
+        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
+        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
+        .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
+        .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
+        .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
+        .Measure("Revenue", "Revenue", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"))
+        .Measure("AverageOrder", "Average order", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"), additive: false)
+        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false)
+        .Rows();
+```
+
+`SqlReportDataSourceBuilder` has the methods of `ReportDataSourceBuilder` with one more argument, the SQL expression:
+
+| Method | SQL |
+|---|---|
+| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. Required. |
+| `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
+| `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
+| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. |
+| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Personal data](personal-data.md)). |
+
+Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL. Name columns with `nameof` and Kentico's generated classes, as above, so a rename breaks the build instead of a dashboard.
+
+### What the library writes
+
+For each query the library builds one `SELECT` from your declarations:
+
+- the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL;
+- the time dimension grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
+- `WHERE` the time dimension is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day;
+- `AND` your conditions from [Where](#add-conditions);
+- `GROUP BY` the groupings, `ORDER BY` the sort column, and `TOP` the query's limit.
+
+It runs on its own connection, because the tiles of a dashboard load in parallel, and passes the tile's cancellation token to the database.
+
+Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)).
+
+## Add conditions
+
+Override `Where` to narrow every query of a tile. Add conditions to the `WhereCondition` you're given, with Kentico's usual methods:
+
+<!-- sample: SqlDataSources.cs#orders-where -->
+```csharp
+/// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
+/// <param name="where">Collects the conditions.</param>
+/// <param name="query">The query, with the selected filter values.</param>
+/// <param name="settings">The tile's settings.</param>
+public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings)
+{
+    if (!string.IsNullOrEmpty(settings.OrderStatus))
+    {
+        where.WhereEquals($"s.{nameof(OrderStatusInfo.OrderStatusName)}", settings.OrderStatus);
+    }
+
+    if (settings.PaymentMethods?.ToList() is { Count: > 0 } paymentMethods)
+    {
+        where.WhereIn($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", paymentMethods);
+    }
+
+    if (settings.OnlyLargeOrders && settings.MinimumTotal is int minimumTotal)
+    {
+        where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
+    }
+
+    // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
+    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out var paymentMethod))
+    {
+        where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
+    }
+}
+```
+
+- Settings come typed in `settings` ([Data source settings](data-source-settings.md)).
+- Filter values come from `query.Context.Filters`, keyed by filter identifier. A filter set to **All** has no entry. The library has already refused values that aren't among the filter's options ([Filters › Read the selected value](filters.md#read-the-selected-value)).
+- The conditions are joined to the range with `AND`.
+
+## Pick the table from the settings
+
+Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`.
+
+<!-- sample: SqlDataSources.cs#form-entries-source -->
+```csharp
+/// <summary>
+/// Submissions of one Form Builder form. Every form has its own table, so the table comes from the tile's settings, looked up from Kentico's
+/// form and class records rather than taken from the settings' text.
+/// </summary>
+/// <param name="forms">Reads Form Builder forms.</param>
+/// <param name="classes">Reads the classes that hold each form's table and fields.</param>
+public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoProvider<DataClassInfo> classes) : SqlReportDataSource<FormEntriesSettings>
+{
+    /// <summary>Declares the submission date, a count and detail rows. Until a form is chosen, the source reads an empty table.</summary>
+    /// <param name="source">Collects the table and the fields.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From("(SELECT CAST(NULL AS datetime2) AS FormInserted WHERE 1 = 0) f")
+        .TimeDimension("Submitted", "Submitted", "f.FormInserted")
+        .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
+        .Rows();
+
+    /// <summary>Picks the chosen form's table. Reads the database.</summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The form's table with the alias <c>f</c>, or null for the empty table when no form is chosen or the form was deleted.</returns>
+    public override string? From(FormEntriesSettings settings) =>
+        FindFormClass(settings) is { } formClass ? $"{formClass.ClassTableName} f" : null;
+```
+
+The declared `From` here is an empty derived table with the same alias and columns, so a tile without a form chosen yet reads nothing instead of failing. The table name is looked up from Kentico's form and class records; the setting only names the form, and an unknown form name finds nothing.
+
+The settings class of this data source is a drop-down of the site's forms, required:
+
+<!-- sample: SqlDataSources.cs#form-entries-settings -->
+```csharp
+/// <summary>The settings of a form submissions tile: which form to read.</summary>
+public sealed class FormEntriesSettings : IReportSettings
+{
+    /// <summary>Gets or sets the code name of the form.</summary>
+    [DropDownComponent(Label = "Form", DataProviderType = typeof(FormOptionsProvider), Placeholder = "Choose a form")]
+    [RequiredValidationRule(ErrorMessage = "Choose a form.")]
+    public string? FormName { get; set; }
+}
+
+/// <summary>Lists the site's Form Builder forms for the Form drop-down.</summary>
+/// <param name="forms">Reads Form Builder forms.</param>
+public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms) : IDropDownOptionsProvider
+{
+    /// <summary>Gives one option per form, by display name. Reads the database.</summary>
+    /// <returns>The options; the value is the form's code name.</returns>
+    public async Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
+        (await forms.Get().OrderBy(nameof(BizFormInfo.FormDisplayName)).GetEnumerableTypedResultAsync())
+            .Select(form => new DropDownOptionItem { Value = form.FormName, Text = form.FormDisplayName });
+}
+```
+
+`From(TSettings)` runs for every query, so it may read the database. Return only names you looked up yourself, never text from the settings.
+
+The library is to come with a **Form submissions** data source that does this for every form; this sample shows how to build one like it.
+{: .developer }
+
+## Why values are always parameters
+
+Marketers choose settings, filter values and ranges, and those reach the database only as parameters:
+
+- **The range** is two `DateTime` parameters.
+- **Your conditions** pass values through `WhereEquals`, `WhereIn`, `WhereGreaterOrEquals` and the other `WhereCondition` methods, which send each value as a parameter. Don't build condition text from values with `Where(string)` or string interpolation.
+- **Field identifiers, groupings and sorts** in a query are checked against your description before the SQL is built: a query naming a field you didn't declare throws, and the tile shows an error. Sorting uses the positional alias, never the identifier.
+- **Row columns** come from your `GetRowColumns`, never from the request.
+- **Filter values** are checked against the filter's options first.
+
+The rest of the SQL, `From` and the expressions, is your compiled code.
+
+### Related pages
+
+- [Writing a data source](writing-a-data-source.md)
+- [Data source settings](data-source-settings.md)
+- [Filters](filters.md)
+- [Personal data](personal-data.md)

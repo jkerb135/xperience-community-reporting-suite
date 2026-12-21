@@ -1,0 +1,48 @@
+---
+title: Known limitations
+parent: Developers
+nav_order: 140
+---
+
+# Known limitations
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+What the library deliberately doesn't do yet, what that means for your site, and how to work around it. Each limit may be lifted in a later release.
+
+## Not built yet in this prerelease
+
+| Feature | State | Until then |
+|---|---|---|
+| Personal data permissions | Columns are marked personal by default, but **View personal data** and **Export personal data** aren't checked yet. Any user with the data source's permission can see personal columns in a Rows view. | Require a narrow permission, such as one only lead managers have, on data sources that offer personal rows. |
+| Exporting | **Export CSV** and `MaxExportRows` aren't available yet. | Use **Show as table** to read the numbers. |
+| Data sources that come with the library | **Contacts** (**Profiles**), **Activities** and **Form submissions** aren't included yet. | Write your own; the [SQL data sources](sql-data-sources.md) page shows a form submissions data source. |
+| Custom permission sample | A verified sample of a page extender that adds a permission arrives with these pages' next update. | Use `ReportingPermissions.MarketingData` or the default. |
+
+## Results
+
+- **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
+- **Days are UTC.** The range and the day, week and month buckets use the stored date values with no time zone conversion. Columns stored in local time move events near midnight to the neighboring day. Kentico stores its own dates in UTC.
+- **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the value, even when the result is cached. Keep `GetOptions` fast.
+- **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
+- **A split Line with no data is an error.** A split Line over a range without any data shows "This report couldn't be loaded." instead of the no-data message.
+- **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
+- **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
+
+## Data sources
+
+- **Describe runs once, without services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
+- **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the form submissions sample does.
+- **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
+- **A query can't be built in a test.** `ReportQuery` and `ReportContext` have internal constructors, so unit tests can't call `Query` or `Load` directly ([Testing](testing.md)).
+- **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes.
+
+## Widgets
+
+- **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.
+
+### Related pages
+
+- [Caching and limits](caching-and-limits.md)
+- [Troubleshooting](troubleshooting.md)
+- [Testing](testing.md)

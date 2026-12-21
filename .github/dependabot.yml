@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Kentico packages are released together and must stay on one version.
+      kentico:
+        patterns:
+          - "kentico.xperience.*"
+          - "Kentico.Xperience.*"
+  - package-ecosystem: npm
+    directory: /src/XperienceCommunity.Reporting/Admin/Client
+    schedule:
+      interval: weekly
+    groups:
+      # The admin client packages must match the Kentico NuGet version.
+      kentico:
+        patterns:
+          - "@kentico/*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,5 +1,47 @@
+# Build output
 bin/
 obj/
-*.user
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+TestResults/
+*.trx
+coverage*.xml
+
+# Node: restored packages and build output at any depth (the admin client bundle is built and embedded by Release builds)
+node_modules/
+dist/
+npm-debug.log*
+
+# Editors and tools
 .vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local settings and secrets
+appsettings.Local.json
+*.env
+.env.*
+
+# Kentico runtime folders of the example site
+examples/**/App_Data/AzureCache/
+examples/**/App_Data/AzureTemp/
+examples/**/App_Data/CMSModules/
+examples/**/App_Data/Persistent/
+examples/**/App_Data/CMSTemp/
+examples/**/$Locks/
+
+# Docs site build output
+docs/_site/
+docs/.jekyll-cache/
+docs/.jekyll-metadata
+
+# Local planning and agent folders, at any depth: never published
 project-sidecar/
+.claude/
+.paul/

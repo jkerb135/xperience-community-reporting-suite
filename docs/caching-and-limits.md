@@ -1,0 +1,61 @@
+---
+title: Caching and limits
+parent: Developers
+nav_order: 100
+---
+
+# Caching and limits
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Keep dashboards fast and the database safe: results are cached per tile for a few minutes, every tile has a timeout, ranges have a maximum length, and every result has a size limit. This page lists each one and where to change it.
+
+## The result cache
+
+A loaded result is kept in the application's memory cache for the registration's `CacheMinutes`:
+
+| `CacheMinutes` | Effect |
+|---|---|
+| 5 (default) | A result is reused for 5 minutes. |
+| Any positive number | That many minutes. The **Orders** sample uses 15 ([SQL data sources](sql-data-sources.md#register-it)). |
+| 0 | Every load runs the query. |
+| Negative | Stops the site at startup: "CacheMinutes is negative; use 0 to turn caching off." |
+
+A cached result is reused only for the same:
+
+- data source or widget;
+- tile settings or widget properties;
+- view (data sources);
+- range;
+- values of the filters the registration reads;
+- Customer Data Platform mode.
+
+It isn't kept per user: the [permission](developer-permissions.md) is checked for each user before the cache is read, and every user allowed to see the tile gets the same result. Don't return results that depend on the user.
+
+Each application instance has its own cache. The cache isn't cleared when data changes; a result can be up to `CacheMinutes` old. Exports always run the query. <!-- verify in WP-6b -->
+
+## Limits
+
+| Limit | Value | Set by | When it's exceeded |
+|---|---|---|---|
+| Time a tile may load | 30 seconds | `ReportingOptions.TileTimeout`, 1 second to 5 minutes ([Getting started › Options](getting-started.md#options)) | The tile shows an error; `LOAD_TIMED_OUT` is logged. |
+| Length of a range | 366 days, both ends included | `ReportingOptions.MaxRangeDays`, 1 to 3,650 | Refused before any query: "The range is longer than 366 days." |
+| Range end | Today, UTC | | "The range ends after today." |
+| Measures per Line or Table | 6 | | The view can't be saved. |
+| Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |
+| Groups of a Bar or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
+| Table columns | 10 (`TableResult.MaxColumns`) | | The result is refused. |
+| Table and Rows rows | 1 to 500 (`TableResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Export rows | 50,000 | `MaxExportRows`, when exporting arrives | The export is refused with the row count. <!-- verify in WP-6b --> |
+| Tile size | 12 columns wide, 24 rows high | | The layout is refused. |
+
+The timeout stops waiting even when your code ignores the cancellation token, but your query keeps running until it finishes. Pass the token on.
+
+A result over a limit is never cut short: a tile either shows all of its result or an error, and the error is logged with the reason ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
+
+### Related pages
+
+- [Getting started › Options](getting-started.md#options)
+- [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits)
+- [Troubleshooting](troubleshooting.md)

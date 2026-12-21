@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/jkerb135/xperience-community-reporting-suite/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Documentation
+    url: https://jkerb135.github.io/xperience-community-reporting-suite/
+    about: Guides for marketers, administrators and developers.

@@ -1,0 +1,120 @@
+---
+title: Troubleshooting
+parent: Developers
+nav_order: 130
+---
+
+# Troubleshooting
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Find what a startup error or a failing tile means and how to fix it. The library checks registrations when the site starts, so most mistakes stop the site with one message that lists all of them, instead of surfacing later on a marketer's tile.
+
+## Startup errors
+
+An invalid registration makes `AddXperienceReporting` throw `InvalidOperationException`, and the site doesn't start. The message lists every problem, one per line:
+
+```text
+Report data source, widget and filter registrations are not valid:
+- DancingGoat.Orders: the filter 'DancingGoat.Region' is not registered.
+- DancingGoat.Orders: the measure 'Count' needs a format other than text.
+```
+
+Each line starts with the identifier of the registration it's about. Filters are checked first, then data sources and widgets; a registration with a problem isn't described, so fix the registration problems first and its description problems show up on the next start.
+
+To see these errors in a test run instead, see [Testing](testing.md).
+
+### Registration problems
+
+| Message | Fix |
+|---|---|
+| `'Acme Orders' (Namespace.Type): the data source identifier is not a valid code name.` (or `widget`, `filter`) | Use letters, digits, `.`, `_` and `-` only, as in `Acme.Orders`. |
+| `{identifier}: the data source display name is empty.` (or `widget`, `filter`) | Pass a display name. |
+| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>` or `SqlReportDataSource<TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
+| `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
+| `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. |
+| `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
+| `{identifier}: CacheMinutes is negative; use 0 to turn caching off.` | Use 0 or more. |
+| `{identifier}: Availability is not a defined value.` | Use a `ReportAvailability` member. |
+| `{identifier}: the filter '{filter}' is not registered.` | Register the filter with `RegisterReportFilter`, in a discoverable assembly, or fix the identifier in `Filters`. |
+| `{identifier}: MinWidth and MinHeight must be at least 1.` | Use 1 or more. |
+| `{identifier}: DefaultWidth and DefaultHeight must not be below MinWidth and MinHeight.` | Raise the default size or lower the minimum. |
+| `{identifier}: a tile is at most 12 columns wide and 24 rows high.` | Keep sizes within the grid. |
+
+### Description problems
+
+These come from a data source's `Describe` ([Writing a data source › Describe the fields](writing-a-data-source.md#describe-the-fields)):
+
+| Message | Fix |
+|---|---|
+| `{identifier}: it declares more than one time dimension.` | Keep one `TimeDimension`; declare other dates as dimensions. |
+| `{identifier}: it declares no measure.` | Add at least one `Measure`. |
+| `{identifier}: the field identifier '{field}' is declared more than once.` | Field identifiers are unique within the data source, ignoring case. |
+| `{identifier}: a field has an empty identifier or display name.` | Fill in both. |
+| `{identifier}: the measure '{field}' needs a format other than text.` | Use `Number`, `Percent`, `Duration` or `Currency(...)`. |
+| `{identifier}: the field '{field}' has no SQL expression.` | Pass an expression to every field of an `SqlReportDataSource`. |
+| `{identifier}: an SQL data source needs From.` | Call `From(...)` in `Describe`. |
+| `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
+| `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
+| `{identifier}: Describe threw {Exception}: {message}` | Any other exception from `Describe`. |
+
+### Other startup errors
+
+| Error | Fix |
+|---|---|
+| `InvalidOperationException: AddXperienceReporting was called twice. Call it once.` | Remove the second call. |
+| `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'TileTimeout' with the error: 'The field TileTimeout must be between 00:00:01 and 00:05:00.'.` | Set `TileTimeout` from 1 second to 5 minutes. Thrown when the host starts. |
+| `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.` | Set `MaxRangeDays` from 1 to 3,650. |
+
+### A data source is missing, with no error
+
+If a data source isn't in the **Add tile** dialog:
+
+- **The assembly isn't discoverable.** Registrations are read only from assemblies marked `AssemblyDiscoverable` ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)).
+- **The user lacks its permission.** Check its `Permission` ([Permissions in code](developer-permissions.md)).
+- **It's for the other marketing setup.** Check its `Availability` ([Customer Data Platform in code](developer-customer-data-platform.md)).
+
+## When a tile fails
+
+A tile that fails shows "This report couldn't be loaded." to everyone. The details are in the application's log, under the category `XperienceCommunity.Reporting.Loading.TileLoader`, which Kentico's **Event log** application shows for warnings and errors:
+
+| Event | Level | Message | Cause |
+|---|---|---|---|
+| `LOAD_FAILED` (10) | Error | `Report component {Identifier} failed to load tile {TileId}.` with the exception | Your `Query` or `Load` threw, or the library refused the query's answer. The exception says which. |
+| `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
+| `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
+
+### Exceptions in `LOAD_FAILED`
+
+| Exception message | Fix |
+|---|---|
+| `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
+| `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
+| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension. |
+| `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
+| `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
+| `The query sorts by a column it doesn't return.` | As above. |
+
+### Problems in `RESULT_REFUSED`
+
+| Problem | Fix |
+|---|---|
+| `No result was returned.` | Return a result, or `ReportResult.Empty(...)`. |
+| `The result has no format.` / `Text format is for table columns only.` | Give a number, percent, duration or currency format. |
+| `A series result needs 1 to 6 series.` | Return 1 to 6 series. A split Line over a range with no data currently fails this check. <!-- verify in WP-6b --> |
+| `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |
+| `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | 50 rows or fewer, each labeled. |
+| `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
+| `A table result holds at most 500 rows.` | 500 rows or fewer. |
+| `A table row doesn't have one cell per column.` | One cell per column in every row. |
+| `A cell of column {n} doesn't match the column's format.` | Strings in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
+
+### "Configure this tile" on every tile of a data source
+
+The tiles' saved views or settings no longer fit the data source: a field identifier was renamed or removed, a settings property was renamed, or a validation rule was added that existing values fail. Keep identifiers stable, or ask editors to reconfigure the tiles ([Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load)).
+
+### Related pages
+
+- [Testing](testing.md)
+- [Tile messages](tile-messages.md)
+- [Caching and limits](caching-and-limits.md)

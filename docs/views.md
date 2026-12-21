@@ -1,0 +1,127 @@
+---
+title: Views
+parent: Marketers
+nav_order: 40
+---
+
+# Views
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+A view is how a data source tile shows its data: one number, a line over time, bars, a donut, a table of totals, or the detail rows. Pick it in the tile's properties; each view then asks only for the fields it needs.
+
+## Choose a view
+
+1. Open the tile's properties ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)).
+2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers Number, Line, Bar, Donut and Table."
+3. Fill in the fields that appear for the view, described below.
+4. Select **Apply**.
+
+A data source offers its fields in three kinds, and the fields of each view only list fields of the kind they need:
+
+| Kind | What it is | Examples |
+|---|---|---|
+| Measure | A number that can be added up or counted | New contacts, Submissions, Revenue |
+| Dimension | Something to group by | Country, Activity type, Form |
+| Date | The date the range filters on; at most one per data source | Created, Submitted, Logged |
+
+### Which views a data source offers
+
+| View | Needs |
+|---|---|
+| Number, Table | A measure. Every data source has at least one. |
+| Line | A date |
+| Bar, Donut | A dimension or a date |
+| Rows | Detail rows, if the data source offers them, and the personal data permission when they contain personal data |
+
+## Number
+
+One measure as a big figure for the whole range.
+
+| Field | Meaning |
+|---|---|
+| **Measure** | The measure to show. Required. |
+| **Compare with previous period** | Also shows the change against the previous period, for example "up 12.4% vs previous period (1,142)" ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
+
+A range with no data shows 0.
+
+## Line
+
+Measures over time, one line per measure.
+
+| Field | Meaning |
+|---|---|
+| **Measures** | 1 to 6 measures; each gets a line. Required. |
+| **Split by** | Leave at **None** for one line per measure. To split one measure into groups, see [Line split by a dimension](#line-split-by-a-dimension). |
+| **Grain** | **Day**, **Week** or **Month**: one point per day, per week or per month. |
+
+- Weeks start on Monday, and each point sits on its week's Monday. Months start on the first day of the month.
+- A week or month that the range only partly covers is a partial point, drawn dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
+- Days without data are gaps in the line. <!-- verify in WP-6b -->
+- When the measures have different units, for example a count and an amount of money, the axis uses the unit of the first measure. Put such measures on separate tiles.
+
+## Line split by a dimension
+
+One measure over time, as one line per group of a dimension: activities by type, submissions by form.
+
+| Field | Meaning |
+|---|---|
+| **Measures** | Exactly one measure. |
+| **Split by** | The dimension to split by. |
+| **Grain** | **Day**, **Week** or **Month**, as in [Line](#line). |
+
+- The 5 groups with the largest total over the whole range get a line each. A group that peaks on one day but is small overall doesn't push out a steadier one.
+- Every other group is added up into one line called **Other**.
+- There's no **Other** line for measures that can't be added up across groups, such as counts of unique contacts: adding them would count the same person more than once. Those tiles show the top 5 only.
+- A group without a value, such as contacts with no country, is called **(none)**.
+
+## Bar
+
+One measure by one field, as horizontal bars from largest to smallest.
+
+| Field | Meaning |
+|---|---|
+| **Group by** | The dimension or the date to make bars of. Required. |
+| **Grain** | Appears when you group by the date: a bar per day, week or month. |
+| **Measure** | The measure the bars show. Required. |
+| **Top N** | How many of the largest groups get a bar: 5 to 50. |
+| **Group the rest as "Other"** | Adds one more bar, **Other**, with the total of every group past the top N. |
+
+- **Other** counts toward the limit of 50 bars, so with **Other** on, **Top N** can be at most 49.
+- **Other** appears only when there are more groups than **Top N**, and never for measures that can't be added up across groups.
+
+## Donut
+
+The same fields and rules as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut.
+
+## Table
+
+Measures grouped by up to two fields, as a table you can read and sort.
+
+| Field | Meaning |
+|---|---|
+| **Group by** | 0, 1 or 2 fields. With none, the table has one row of totals. Grouping by the date shows **Grain**. |
+| **Measures** | 1 to 6 measures; each is a column. Required. |
+| **Sort** | The column to sort by, and **Ascending** or **Descending**. Without a choice, the table sorts by the first measure, largest first. |
+| **Top N** | How many rows to show: 1 to 500. |
+
+Grouping columns come first, then the measures in the order you picked them. A date column shows the first day of each day, week or month.
+
+## Rows
+
+The data source's detail rows, one row per record: for **Form submissions**, one row per submission with the form's fields.
+
+| Field | Meaning |
+|---|---|
+| **Sort** | The column to sort by, and the direction. |
+| **Top N** | How many rows to show on screen: 1 to 500. [Export CSV](exporting.md) includes every row, up to the export limit. |
+
+- The columns are set by the data source, sometimes by its settings: the chosen form's fields, for example. You don't pick them.
+- A tile shows at most 10 columns.
+- Detail rows usually hold personal data, such as names and email addresses. The **Rows** view is offered only to roles with the permission to view personal data, and a tile showing such rows tells everyone else "You don't have permission to view personal data" ([Permissions › Personal data](permissions.md#personal-data)). <!-- verify in WP-6b -->
+
+### Related pages
+
+- [Building a dashboard](building-a-dashboard.md)
+- [Reading a dashboard](reading-a-dashboard.md)
+- [Exporting](exporting.md)

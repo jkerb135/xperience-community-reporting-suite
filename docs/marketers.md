@@ -1,0 +1,44 @@
+---
+title: Marketers
+nav_order: 2
+has_children: true
+---
+
+# Marketers
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Read and build report dashboards in the **Dashboards** application of the Xperience administration. A dashboard is a grid of tiles; each tile shows one data source in the view you pick, for the date range and filters at the top of the page. Developers decide which data sources exist; you decide what the dashboards show.
+
+| To do this | Read this |
+|---|---|
+| Open the Dashboards application and find a dashboard | [Dashboards › Open the Dashboards application](dashboards.md#open-the-dashboards-application) |
+| Create a dashboard and set its name and default date range | [Dashboards › Create a dashboard](dashboards.md#create-a-dashboard) |
+| Rename a dashboard or change its default range | [Dashboards › Rename a dashboard or change its default range](dashboards.md#rename-a-dashboard-or-change-its-default-range) |
+| Delete a dashboard | [Dashboards › Delete a dashboard](dashboards.md#delete-a-dashboard) |
+| Show the last 7, 30 or 90 days, or a range of your own | [Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range) |
+| Step back or forward by one range | [Reading a dashboard › Step back and forward](reading-a-dashboard.md#step-back-and-forward) |
+| Read the change against the previous period | [Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period) |
+| Filter every tile at once, for example by country | [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard) |
+| Find out why a tile says "Not filtered by" | [Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by) |
+| See the numbers behind a chart | [Reading a dashboard › See a chart's numbers as a table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) |
+| Read a dashboard on a small screen | [Reading a dashboard › On a small screen](reading-a-dashboard.md#on-a-small-screen) |
+| Add a tile from a data source or a custom widget | [Building a dashboard › Add a tile](building-a-dashboard.md#add-a-tile) |
+| Choose what a tile shows | [Views › Choose a view](views.md#choose-a-view) |
+| Show one number compared with the previous period | [Views › Number](views.md#number) |
+| Show a trend by day, week or month | [Views › Line](views.md#line) |
+| Show a trend split into its top 5 groups and Other | [Views › Line split by a dimension](views.md#line-split-by-a-dimension) |
+| Compare groups as bars or a donut | [Views › Bar](views.md#bar) and [Views › Donut](views.md#donut) |
+| Show measures grouped in a table | [Views › Table](views.md#table) |
+| Show the detail rows behind the numbers | [Views › Rows](views.md#rows) |
+| Set a data source's own settings, such as which form | [Building a dashboard › Set the data source's own settings](building-a-dashboard.md#set-the-data-sources-own-settings) |
+| Understand a red message under a field in the properties dialog | [Building a dashboard › Validation messages](building-a-dashboard.md#validation-messages) |
+| Move or resize a tile with the mouse | [Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse) |
+| Move or resize a tile with the keyboard | [Building a dashboard › Move and resize tiles with the keyboard](building-a-dashboard.md#move-and-resize-tiles-with-the-keyboard) |
+| Remove a tile | [Building a dashboard › Remove a tile](building-a-dashboard.md#remove-a-tile) |
+| Export a tile's totals to CSV | [Exporting › Export a tile](exporting.md#export-a-tile) |
+| Export detail rows that contain personal data | [Exporting › Detail rows with personal data](exporting.md#detail-rows-with-personal-data) |
+| Find out why an export was refused for its size | [Exporting › The row limit](exporting.md#the-row-limit) |
+| Count a form's submissions by week, list them, and open them in Excel | [Walkthrough: form submissions](walkthrough-form-submissions.md) |
+| Find out what a message on a tile means | [Tile messages](tile-messages.md) |
+| Work on a site that uses Customer Data Platform | [Customer Data Platform](customer-data-platform.md) |
