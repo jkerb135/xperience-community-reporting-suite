@@ -102,23 +102,33 @@ internal sealed partial class TileLoader(
             TileView? view = null;
 
             // A view that no longer fits its source (a field the developer removed), or settings that fail a rule added since they were
-            // saved, are refused here, before any query. Settings never saved are checked at their defaults.
-            if ((component.SettingsType is { } settingsType
+            // saved, are refused before any query. Settings never saved are checked at their defaults.
+            var needsConfiguration = (component.SettingsType is { } settingsType
                     && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
                         || !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token)))
-                || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null)))
-            {
-                return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
-            }
+                || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
             // Also on every load and before the cache. When the workspaces can't be read, the load fails instead of giving a cached result.
+            // Comes before the refusal of the settings: a drop-down that hides what this user can't view makes good settings fail for them.
             var instance = services.GetRequiredService(component.ComponentType);
-            foreach (var workspace in await TileWorkspaces.Get(instance, settings, timeout.Token).WaitAsync(timeout.Token))
+            try
             {
-                if (!await canView(workspace))
+                foreach (var workspace in await TileWorkspaces.Get(instance, settings, timeout.Token).WaitAsync(timeout.Token))
                 {
-                    return TileOutcome.NoPermission;
+                    if (!await canView(workspace))
+                    {
+                        return TileOutcome.NoPermission;
+                    }
                 }
+            }
+            catch (Exception) when (needsConfiguration && !timeout.IsCancellationRequested)
+            {
+                // Code that names the workspaces may count on valid settings; the tile is refused below for the settings.
+            }
+
+            if (needsConfiguration)
+            {
+                return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
             }
 
             // Not keyed by user: the permission and workspace checks above already ran for this user.

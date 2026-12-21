@@ -113,6 +113,7 @@ public static class FormWorkspaces
 
 - Without the override, only `Permission` is checked, so everyone with it sees the data of every workspace.
 - `GetWorkspaces` runs on every load, also when the result is cached. Keep it fast.
+- It also runs before the settings are checked, so they can be empty or no longer valid. Return no workspaces for them, as the sample does.
 - The library also hides the detail columns in the tile's properties from an editor who can't view the workspace.
 - Data that Kentico doesn't scope to workspaces, such as orders and contacts, can't be protected this way.
 - Editors get a warning about people who are missing `Permission` or a workspace ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)). It asks `GetWorkspaces` too, with the application's name read from the assembly that declares `ApplicationType`.

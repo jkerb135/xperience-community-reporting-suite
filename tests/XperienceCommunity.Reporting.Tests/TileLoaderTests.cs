@@ -90,6 +90,29 @@ public class TileLoaderTests
         Assert.Null(outcome.Result);
     }
 
+    // Bug: a working tile tells people without access to its workspace to configure it, because their drop-down doesn't offer the stored value.
+    [Fact]
+    public async Task A_missing_workspace_is_reported_before_settings_that_are_refused()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Gone"]}""");
+        harness.Source.Workspaces = [new(typeof(object), 5)];
+
+        Assert.Equal(TileState.NoPermission, (await harness.Load(viewable: [6])).State);
+        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load(viewable: [5])).State);
+    }
+
+    // Bug: a tile nobody configured yet shows an error, because the code that names its workspace can't work with its settings.
+    [Fact]
+    public async Task A_workspace_lookup_that_fails_on_refused_settings_still_asks_for_configuration()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, properties: """{"count":"not a number"}""");
+        harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
+
+        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load()).State);
+    }
+
     [Fact]
     public async Task A_tile_that_names_no_workspace_loads_for_a_user_without_any()
     {
