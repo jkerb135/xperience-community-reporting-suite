@@ -76,7 +76,7 @@ If a data source isn't in the **Add tile** dialog:
 
 ## When a tile fails
 
-A tile that fails shows "This report couldn't be loaded." to everyone. The details are in the application's log, under the category `XperienceCommunity.Reporting.Loading.TileLoader`, which Kentico's **Event log** application shows for warnings and errors:
+A tile that fails shows "This tile couldn't load" to everyone. The details are in the application's log, under the category `XperienceCommunity.Reporting.Loading.TileLoader`, which Kentico's **Event log** application shows for warnings and errors:
 
 | Event | Level | Message | Cause |
 |---|---|---|---|
@@ -103,7 +103,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 |---|---|
 | `No result was returned.` | Return a result, or `ReportResult.Empty(...)`. |
 | `The result has no format.` / `Text format is for table columns only.` | Give a number, percent, duration or currency format. |
-| `A series result needs 1 to 6 series.` | Return 1 to 6 series. A split Line over a range with no data currently fails this check. <!-- verify in WP-6b --> |
+| `A series result needs 1 to 6 series.` | Return 1 to 6 series. |
 | `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |
 | `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | 50 rows or fewer, each labeled. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |

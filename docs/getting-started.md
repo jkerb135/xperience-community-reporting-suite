@@ -40,7 +40,7 @@ builder.Services.AddXperienceReporting();
 
 The method is in the `Microsoft.Extensions.DependencyInjection` namespace, so it needs no extra `using`. Without this call the library does nothing: the application doesn't appear, and no table is created.
 
-When the site starts, the library creates its two database tables (`XperienceReporting_Dashboard` and `XperienceReporting_Tile`) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). <!-- verify in WP-6b -->
+When the site starts, the library creates its three database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile` and `XperienceReporting_Subscription`) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md).
 
 ## Mark the assembly with your data sources
 

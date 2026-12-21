@@ -82,7 +82,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 
 The form submissions data source isn't registered, because the library's own [Form submissions](built-in-data-sources.md#form-submissions) data source does the same.
 
-The example project must be marked `AssemblyDiscoverable` for these registrations to appear in the **Add tile** dialog ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)). <!-- verify in WP-6b -->
+The example project must be marked `AssemblyDiscoverable` for these registrations to appear in the **Add tile** dialog ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)).
 
 ## Sample data
 

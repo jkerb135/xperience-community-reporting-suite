@@ -12,9 +12,11 @@ Control who can read dashboards, who can build them, and who can export their da
 
 ## Give a role access to dashboards
 
-1. Open **Configuration › Role management** and select the role. <!-- verify in WP-6b -->
-2. Open the role's permissions, and in the application list select **Dashboards**.
-3. Select the permissions the role needs, from the table below, and save.
+1. Open **Configuration › Role management**, select the role, and open **Permissions**.
+2. Select **Add permission set**, and under **For** choose **Dashboards**.
+3. Under **allow users to**, choose the permissions the role needs, from the table below, and save.
+
+![A role's permission set for the Dashboards application, with View, Export and Marketing data chosen](assets/images/permissions/role-permissions.png)
 
 | Permission | Lets the role |
 |---|---|
@@ -56,7 +58,7 @@ Xperience doesn't let you delete a workspace that has dashboards. Delete the das
 Each data source and custom widget can require a permission of the **Dashboards** application; without it a role can't use it:
 
 - it isn't offered in the **Add tile** dialog;
-- its tiles show "You don't have permission to see this report." and load nothing, even when another user's result is cached.
+- its tiles show "You don't have permission to see this data" and load nothing, even when another user's result is cached.
 
 | Data sources | Permission they require |
 |---|---|
@@ -71,7 +73,7 @@ A tile about a form can also require access to the form's workspace: the role ne
 
 A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. There is no separate permission for that: as in Kentico's own applications, a role that may see the data source sees all of its data. Decide who sees personal data by granting the data source's permission, and who can take it out of Xperience with **Export**.
 
-A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. <!-- verify in WP-6b -->
+A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. In the example site, **Coffee sampler data** is one.
 
 ## See who can't view a dashboard's tiles
 

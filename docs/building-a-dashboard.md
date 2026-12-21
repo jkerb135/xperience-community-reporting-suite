@@ -16,7 +16,7 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 2. Select **Edit dashboard**. The dashboard switches to edit mode: **Edit dashboard** becomes **Done**, an **Add tile** button appears, and the free cells of the grid are drawn as dashed squares.
 3. When you're finished, select **Done**.
 
-There's nothing to save: every change is stored the moment you make it, and is what everyone sees from then on. <!-- verify in WP-6b -->
+There's nothing to save: every change is stored the moment you make it, and is what everyone sees from then on.
 
 In edit mode a tile at rest looks as it does when reading the dashboard. Point at a tile, or move the keyboard focus into it, and a purple bar appears along its top edge, as on a Page Builder widget:
 
@@ -27,6 +27,8 @@ In edit mode a tile at rest looks as it does when reading the dashboard. Point a
 | **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)) |
 | **Remove** (bin) | Removes the tile |
 
+![Edit mode with the bar of the Submissions by form tile](assets/images/building-a-dashboard/edit-mode.png)
+
 The tile also gets an outline and a resize grip in its bottom-right corner; every edge and corner of the tile can be dragged to resize it.
 
 ## Add a tile
@@ -36,7 +38,9 @@ The tile also gets an outline and a resize grip in its bottom-right corner; ever
    - **Data sources**: data you can show in any view that fits it. Most tiles start here.
    - **Custom widgets**: ready-made tiles a developer built for something data sources can't show, such as a funnel. They have no view to choose.
    Type in **Search** to narrow the cards by name and description.
-3. Select a card.
+3. Select a card, then **Add tile**.
+
+![The Add tile dialog with cards for data sources and custom widgets](assets/images/building-a-dashboard/add-tile-dialog.png)
 
 The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size the developer chose for it (4 columns by 3 rows unless they chose otherwise), and its title is the card's name. It shows **Configure this tile** until you set its properties.
 
@@ -50,6 +54,8 @@ The cards come from developers. To get a data source that isn't there, ask a dev
 ## Set a tile's properties
 
 The properties dialog opens when you select **Properties** on a tile's bar. It's titled with the tile's title, for example "New contacts properties", and ends with **Cancel** and **Apply**.
+
+![The properties dialog of a New contacts tile with title, description, view and measure](assets/images/building-a-dashboard/properties-dialog.png)
 
 For a data source tile the dialog asks, in this order:
 
@@ -67,19 +73,23 @@ Select **Apply**. If everything is valid, the dialog closes, the tile reloads wi
 
 Some data sources have settings of their own, chosen per tile. **Form submissions**, for example, lets you count one form instead of all. The settings are drawn with the administration's usual controls: drop-downs, selectors, check boxes, number boxes. A field can appear only when another one has a value: in the example site's **Orders** data source, **Minimum grand total** appears only while **Only large orders** is checked.
 
+![The Form drop-down of a Form submissions tile listing the site's forms](assets/images/building-a-dashboard/data-source-settings.png)
+
 What each setting means is up to the data source. Its label and tooltip are the best guide; ask the developer who wrote it for anything they don't explain.
 
 ### Validation messages
 
-When you select **Apply**, the server checks every field again. A field that fails keeps the dialog open: the message appears in red under the field, the keyboard focus moves to the first field with a problem, and nothing is saved until you fix it. For example:
+Fields are checked as you fill them in. A field that fails shows a message in red below it, and **Apply** stays unavailable until every field is valid. The server checks all of them again when you select **Apply**; if it finds a problem, the dialog stays open and nothing is saved. For example:
 
 - "Choose a form." under the **Form** of the example site's **Form leads** tile left empty;
 - "Enter the smallest grand total to count." under an empty **Minimum grand total** of an **Orders** tile;
 - "Enter a grand total of 1 or more." under a **Minimum grand total** of 0.
 
+![The message Enter the smallest grand total to count under an empty Minimum grand total field](assets/images/building-a-dashboard/validation-messages.png)
+
 The wording comes from the developer of the data source, so it names what to fix. Required fields are marked with an asterisk (*).
 
-A tile that was valid can become invalid later, for example when a developer adds a rule or removes a field the tile used. It then shows **Configure this tile** instead of its data; open its properties, fix what the messages point at, and apply ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)). <!-- verify in WP-6b -->
+A tile that was valid can become invalid later, for example when a developer adds a rule or removes a field the tile used. It then shows **Configure this tile** instead of its data; open its properties, fill in what is missing, and apply ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)).
 
 ## Move and resize tiles with the mouse
 
@@ -87,6 +97,10 @@ The grid has 12 columns. Tiles snap to whole cells.
 
 - **Move:** drag the tile by its purple bar. A dashed outline shows where it will land. Drop it there.
 - **Resize:** drag any edge or corner of the tile. Dragging the top or left edge also moves the tile's top or left side. A dashed outline and a size readout such as "4 × 6" (columns × rows) show the new size.
+
+![Top pages being dragged, with a dashed outline where it will land](assets/images/building-a-dashboard/move-with-mouse.png)
+
+![Submissions by form being resized, with its new size shown](assets/images/building-a-dashboard/resize-with-mouse.png)
 
 Rules while you move and resize:
 
@@ -107,14 +121,14 @@ Every move and resize can be done without a mouse, under the same rules.
 
 The change is saved when the focus leaves the tile. The arrow keys move the tile only while the tile itself has the focus, so they still work normally in its buttons and tables.
 
-A screen reader announces each change, for example "Moved Form submissions to column 5, row 3" or "Resized New contacts by country to 4 columns, 6 rows". A line above the grid reminds you of the keys: "To move a tile with the keyboard, focus its move handle and press the ← ↑ → ↓ keys. Press Shift + arrow keys to resize it."
+A screen reader announces each change, for example "Moved Form submissions to column 5, row 3" or "Resized New contacts by country to 4 columns, 6 rows". A line above the grid reminds you of the keys: "To move a tile with the keyboard, focus the tile and press the ← ↑ → ↓ keys. Press Shift + arrow keys to resize it. Press Esc to undo the keyboard change."
 
 ## Remove a tile
 
 1. In edit mode, point at the tile or focus it, and select **Remove** (bin) on its bar.
 2. Confirm.
 
-The tile is removed for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. <!-- verify in WP-6b -->
+The tile is removed for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. Its settings are deleted with it.
 
 ### Related pages
 

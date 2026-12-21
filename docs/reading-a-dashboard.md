@@ -23,7 +23,9 @@ The dashboard opens with its default range, set by whoever created it ([Dashboar
 ### Custom range
 
 1. Select **Custom**.
-2. Pick the first and the last day. Both days are included. <!-- verify in WP-6b -->
+2. Pick the first and the last day. Both days are included.
+
+![The calendar of the custom range with a first and a last day](assets/images/reading-a-dashboard/custom-range.png)
 
 A custom range:
 
@@ -37,7 +39,7 @@ Days follow the clock of the server Xperience runs on, not your own time zone: a
 
 Select **‹** to move the whole range back by its own length, and **›** to move it forward: with 30 days selected, **‹** shows the 30 days before. **›** is unavailable while the range ends today, because a range can't go past today.
 
-The range you choose stays while you keep working in the same browser tab, also when you open another dashboard and come back. It isn't saved on the dashboard and other people don't see it. <!-- verify in WP-6b -->
+The range you choose stays while you keep working in the same browser tab, also when you open another dashboard and come back. It isn't saved on the dashboard and other people don't see it.
 
 ## Read the comparison with the previous period
 
@@ -45,14 +47,18 @@ Under the range the bar says which period the dashboard compares with, for examp
 
 [Number](views.md#number) tiles with comparison turned on show the change under the figure:
 
-- "up 12.4% vs previous period (1,142)": the figure grew by 12.4 % from 1,142 in the previous period. An arrow points up.
-- "down 3.1% vs previous period (10,192)": the figure fell. An arrow points down.
+![A New contacts tile that shows 165, up 31% on the previous period](assets/images/views/number.png)
+
+- "↑ 12.4% vs previous period (1,142)": the figure grew by 12.4 % from 1,142 in the previous period.
+- "↓ 3.1% vs previous period (10,192)": the figure fell.
 
 Up is green and down is red. The comparison is always against the same filters as the figure itself.
 
 ### Incomplete periods
 
-On a [Line](views.md#line) by week or month, the last point usually covers a week or month that isn't over yet, and the first point may start in the middle of one. Such points are drawn dashed, with **Period not complete** in the legend, and a note under the chart says, for example, "Grain: week (Monday start). First week partial: starts Nov 21." Read a dashed point as "so far", not as a drop. <!-- verify in WP-6b -->
+On a [Line](views.md#line) by week or month, the last point usually covers a week or month that isn't over yet, and the first point may start in the middle of one. The line to a last point that isn't over yet is dashed, with **Period not complete** in the legend: read it as "so far", not as a drop. A first point that starts late isn't dashed; a note under the chart says so, for example "Grain: week (Monday start). First week partial: starts Nov 21."
+
+![New contacts by week, with a dashed line to the last week and the note under the chart](assets/images/views/line.png)
 
 ## Filter the whole dashboard
 
@@ -61,6 +67,8 @@ When at least one tile on the dashboard reads a filter, the bar shows a **Filter
 1. Select **Filter**. The **Filters** side panel opens with a drop-down for each filter.
 2. Choose values. **All** removes a filter; **Clear all** sets every filter to **All**.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
+
+![The Filters side panel with a Payment method drop-down](assets/images/reading-a-dashboard/filter-bar.png)
 
 The button counts the filters in use, for example **Filter (1)**.
 
@@ -80,6 +88,8 @@ Every chart (Line, Bar and Donut) can show its data as a table instead.
 2. Select **Show as table**. The chart is replaced by a table of the same numbers.
 3. Select **Show as table** again to go back to the chart.
 
+![The weekly figures of a chart shown as a table](assets/images/reading-a-dashboard/show-as-table.png)
+
 The table is also what [Export CSV](exporting.md) writes for a chart.
 
 Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
@@ -91,6 +101,8 @@ When the dashboard is narrower than 900 pixels, the menus beside it not counted,
 - tiles are shown in one column, in reading order: left to right, then top to bottom;
 - a note says "Tiles are shown in one column. To move or resize tiles, use a wider window.";
 - tiles can't be moved or resized, but adding, properties, export and remove still work.
+
+![The dashboard on a phone-sized screen with its tiles in one column](assets/images/reading-a-dashboard/small-screen.png)
 
 Widen the window to get the grid back. Nothing about the layout changes for anyone else.
 

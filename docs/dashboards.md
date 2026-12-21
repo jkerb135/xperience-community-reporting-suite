@@ -12,10 +12,12 @@ Find, create, rename, move and delete dashboards in the **Dashboards** applicati
 
 ## Open the Dashboards application
 
-1. In the Xperience administration, open the application menu and choose **Digital marketing › Dashboards**. <!-- verify in WP-6b -->
+1. In the Xperience administration, open the application menu and choose **Digital marketing › Dashboards**.
 2. The application opens on the list of dashboards.
 
 If **Dashboards** isn't in the menu, your role doesn't have the application's **View** permission. Ask an administrator ([Permissions › Give a role access to dashboards](permissions.md#give-a-role-access-to-dashboards)).
+
+![The list of dashboards with their tiles, default range and last modified date](assets/images/dashboards/dashboard-list.png)
 
 The list shows, for each dashboard:
 
@@ -25,8 +27,6 @@ The list shows, for each dashboard:
 | Tiles | How many tiles the dashboard has |
 | Default range | The date range the dashboard opens with: 7, 30 or 90 days |
 | Last modified | When the dashboard or one of its tiles was last changed |
-
-<!-- verify in WP-6b -->
 
 ### Switch between workspaces
 
@@ -38,13 +38,13 @@ The list leaves out the dashboards of workspaces you can't view. If a dashboard 
 
 ## Find a dashboard
 
-1. Type part of the name in the list's search box. The list narrows as you type.
+1. Type part of the name in the list's search box and press Enter.
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
 If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name and default range. Without the application's **Update** permission there is only the dashboard, and no menu.
 
-The list pages at 25 dashboards; use the paging below the list to see more. <!-- verify in WP-6b -->
+The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
@@ -57,6 +57,8 @@ On a new installation the list holds one dashboard, **Marketing overview**, with
 | Submissions by form | [Bar](views.md#bar) |
 | Top pages | [Table](views.md#table) of page visits by page, top 50 |
 
+![The Marketing overview dashboard with its first four tiles](assets/images/reading-a-dashboard/date-range.png)
+
 It's an ordinary dashboard: change it, or delete it once you have your own. It isn't created again, and a site that already used the library before it had these data sources doesn't get one.
 
 ## Create a dashboard
@@ -65,9 +67,11 @@ You need the application's **Create** permission.
 
 1. Pick the workspace in the switcher. A new dashboard belongs to that workspace, and only people who can view the workspace see it. Under **All dashboards** it is shared with everyone who can open Dashboards.
 2. In the list, select **New dashboard**.
-3. Enter a **Name**, up to 200 characters. <!-- verify in WP-6b -->
+3. Enter a **Name**, up to 200 characters.
 4. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
 5. Save.
+
+![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
 
 The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button. Continue with [Building a dashboard](building-a-dashboard.md).
 
@@ -81,7 +85,7 @@ You need the application's **Update** permission.
 2. Change the **Name** or the **Default range**.
 3. Save.
 
-The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change. <!-- verify in WP-6b -->
+The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change.
 
 ## Move a dashboard to another workspace
 

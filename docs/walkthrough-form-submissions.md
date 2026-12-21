@@ -40,7 +40,9 @@ It also needs **View** for the **Forms** application in the form's workspace.
 4. Select **Apply**. The tile shows one point per week, on each week's Monday.
 5. Select **90 days** in the date range for about thirteen weeks of submissions.
 
-The first and last weeks are usually partial: the range starts and ends in the middle of a week. They're drawn dashed, and the note under the chart says when the first week starts ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)). <!-- verify in WP-6b -->
+![Contact Us submissions by week over 90 days](assets/images/walkthrough-form-submissions/by-week.png)
+
+The first and last weeks are usually partial: the range starts and ends in the middle of a week. The line to the last week is dashed, and the note under the chart says when the first week starts ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
 
 To compare all forms instead, leave **Form** at **All forms** and set **Split by** to **Form**: each of the 5 busiest forms gets a line, the rest are added up as **Other** ([Views › Line split by a dimension](views.md#line-split-by-a-dimension)).
 
@@ -62,12 +64,16 @@ To compare all forms instead, leave **Form** at **All forms** and set **Split by
 
 The tile lists the newest 100 submissions: the date each was submitted, then the form's fields, such as name, email and message. Wider tables scroll sideways inside the tile.
 
+![Contact Us submissions as rows with name, email and message](assets/images/views/rows.png)
+
 With **All forms** the rows show only the date and the form's name, because each form has its own fields.
 
 ## Export the submissions to Excel
 
 1. Point at the rows tile and select **Export CSV**. A file such as `marketing-overview-contact-us-submissions-2026-09-22-2026-12-20.csv` downloads.
-2. Open it in Excel. Names with accents read correctly.
+2. Open it in Excel. The file says it is UTF-8, so names with accents read correctly.
+
+![The message Exported 33 rows after the download](assets/images/walkthrough-form-submissions/export.png)
 
 The file holds every submission in the 90 days, not only the 100 the tile shows, up to the export limit of 50,000 rows ([Exporting › The row limit](exporting.md#the-row-limit)). The export is logged ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
 

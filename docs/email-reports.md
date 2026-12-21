@@ -19,6 +19,8 @@ The button **Email me** is on every dashboard when your administrator has turned
 3. Choose filters, if the dashboard has any. The panel starts with the filters you're using on the dashboard at that moment.
 4. Select **Save**.
 
+![The Email me this dashboard panel with frequency, day, time and a filter](assets/images/email-reports/email-me.png)
+
 | How often | Each email covers |
 |---|---|
 | **Every day** | The day before |

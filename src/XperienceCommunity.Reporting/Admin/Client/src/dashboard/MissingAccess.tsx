@@ -46,7 +46,7 @@ export const MissingAccess = ({ tiles }: MissingAccessProps) => {
         <SidePanel headline="Users without access" size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: "Close" }} onClose={() => setOpen(false)}>
           {open && (
             <div ref={focusOnMount} tabIndex={-1} className="rp-access">
-              <p>These users can open the dashboard, but some tiles show them “You don't have permission to see this report.” An administrator can grant the missing permissions in Role management.</p>
+              <p>These users can open the dashboard, but some tiles show them “You don't have permission to see this data”. An administrator can grant the missing permissions in Role management.</p>
               {users.map((user, index) => (
                 <section key={index} aria-labelledby={`rp-access-${index}`}>
                   <h3 id={`rp-access-${index}`}>{user.name}</h3>

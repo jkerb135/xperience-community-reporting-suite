@@ -67,7 +67,7 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
     Task.FromResult(FindForm(settings).GetWorkspaces());
 ```
 
-Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile shows "You don't have permission to see this report." and loads nothing. If `GetWorkspaces` fails, the tile shows an error.
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile shows "You don't have permission to see this data" and loads nothing. If `GetWorkspaces` fails, the tile shows an error.
 
 The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
 
