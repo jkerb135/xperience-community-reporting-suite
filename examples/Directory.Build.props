@@ -2,5 +2,10 @@
   <!-- Examples are sample sites, not packages: they don't inherit the library's packaging or warnings-as-errors settings. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- The code style rules of .editorconfig fail the build; they cover only the reporting samples, see .editorconfig. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for the unused-using rule in the build; the template's members aren't all documented. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 </Project>
