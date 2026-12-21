@@ -43,7 +43,7 @@ public class DashboardAccessTests
     /// <returns>The page types.</returns>
     public static TheoryData<Type> DashboardPages() =>
         [.. typeof(DashboardAccess).Assembly.GetCustomAttributes<UIPageAttribute>().Select(page => page.Type)
-            .Except([typeof(DashboardsApplication), typeof(DashboardListingPage), typeof(DashboardCreatePage)])];
+            .Except([typeof(DashboardsApplication), typeof(DashboardsWorkspacePage), typeof(DashboardListingPage), typeof(DashboardCreatePage)])];
 
     /// <summary>Creates a page of a dashboard and validates it, as Kentico does before showing it and before each command. Services the tests don't have are null.</summary>
     /// <param name="services">The services.</param>
@@ -109,20 +109,38 @@ public class DashboardAccessTests
         Assert.True((await Validate(scope.ServiceProvider, type, Team)).IsValid);
     }
 
-    // Bug: the server trusts the drop-down, so a user moves a dashboard into a workspace that isn't theirs.
+    // Bug: the server trusts the workspace in the URL, so a user puts a dashboard into a workspace that isn't theirs.
     [Theory]
-    [InlineData("6")]
-    [InlineData("99")]
-    [InlineData("")]
-    public async Task A_workspace_the_drop_down_does_not_offer_is_refused(string workspace)
+    [InlineData(6)]
+    [InlineData(99)]
+    public async Task Creating_in_a_workspace_the_user_cannot_view_is_refused(int workspaceId)
     {
         using var harness = WithDashboards();
         harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
         using var scope = harness.Services.CreateScope();
 
-        var response = await new SettingsPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>()).Save(new DashboardSettingsModel { Name = "New", Workspace = workspace });
+        var response = await new CreatePage(scope.ServiceProvider.GetRequiredService<DashboardAccess>()) { WorkspaceId = workspaceId }.Save(new DashboardSettingsModel { Name = "New" });
 
         Assert.Equal(FormSubmissionStatus.ValidationFailure, Assert.IsAssignableFrom<ICommandResponse<FormSubmissionResult>>(response).Result.Status);
+    }
+
+    // Bugs: the server trusts the row's ID, so a user pulls a hidden dashboard into their own workspace, or it trusts the drop-down's value.
+    [Theory]
+    [InlineData(3, "5")]
+    [InlineData(Team, "6")]
+    [InlineData(Team, "99")]
+    [InlineData(Team, "")]
+    public async Task Moving_a_hidden_dashboard_or_to_a_workspace_the_user_cannot_view_is_refused(int dashboardId, string workspace)
+    {
+        using var harness = WithDashboards();
+        harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
+        using var scope = harness.Services.CreateScope();
+        // Without a store, a move that isn't refused fails the test.
+        var page = new DashboardListingPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!);
+
+        var response = await page.Move(dashboardId, new MoveDashboardModel { Workspace = workspace });
+
+        Assert.Equal(CommandResponseMessageLevel.Error, Assert.Single(response.Messages).Level);
     }
 
     // Bug: an assistant's edit that doesn't mention the workspace opens a private dashboard to everyone, also when the workspace is gone.
@@ -162,9 +180,9 @@ public class DashboardAccessTests
         Assert.NotNull((await Assistant(harness, functions => functions.GetCode("Tests.Gone", CancellationToken.None)))!.Problems);
     }
 
-    /// <summary>The settings form without what writes, so a save that isn't refused fails the test.</summary>
+    /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
-    private sealed class SettingsPage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!)
+    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;

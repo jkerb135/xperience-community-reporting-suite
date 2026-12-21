@@ -7,11 +7,12 @@ using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Creates or edits a dashboard's name, default range and workspace. A new dashboard opens; an edited one stays on its settings.</summary>
+/// <summary>Creates or edits a dashboard's name and default range. A new dashboard belongs to the switcher's workspace. A new dashboard opens; an edited one stays on its settings.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves dashboards.</param>
@@ -26,6 +27,10 @@ internal abstract class DashboardSettingsPageBase(
 {
     private DashboardSettingsModel? model;
 
+    /// <summary>Gets or sets the switcher's workspace ID, from the URL.</summary>
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
+    public int WorkspaceId { get; set; }
+
     /// <summary>Gets the edited dashboard's ID, or null on the create page.</summary>
     protected abstract int? DashboardId { get; }
 
@@ -35,7 +40,6 @@ internal abstract class DashboardSettingsPageBase(
         {
             Name = dashboard.DashboardDisplayName,
             DefaultRange = dashboard.DashboardDefaultRangeDays.ToString(CultureInfo.InvariantCulture),
-            Workspace = dashboard.DashboardWorkspaceID.ToString(CultureInfo.InvariantCulture),
         }
         : new DashboardSettingsModel();
 
@@ -49,6 +53,13 @@ internal abstract class DashboardSettingsPageBase(
     /// <inheritdoc />
     protected override async Task<ICommandResponse> ProcessFormData(DashboardSettingsModel model, ICollection<IFormItem> formItems)
     {
+        // A new dashboard goes into the workspace in the URL, so the user must be able to view it.
+        if (DashboardId is null && WorkspaceId != DashboardsWorkspacePage.All
+            && (await access.ListWorkspaces(CancellationToken.None)).All(workspace => workspace.Id != WorkspaceId))
+        {
+            return await Refuse(formItems, DashboardsWorkspacePage.MissingMessage);
+        }
+
         // Read again, so a dashboard deleted while the form was open isn't created again.
         var dashboard = DashboardId is { } id ? dashboards.Get(id) : new DashboardInfo();
         if (dashboard is null)
@@ -56,25 +67,17 @@ internal abstract class DashboardSettingsPageBase(
             return await Refuse(formItems, DashboardAccess.MissingMessage);
         }
 
-        // The value comes from the client, so it is compared with what the drop-down offers this user.
-        var workspace = (await access.ListWorkspaces(CancellationToken.None))
-            .FirstOrDefault(workspace => workspace.Id.ToString(CultureInfo.InvariantCulture) == model.Workspace);
-        if (workspace is null && model.Workspace != WorkspaceOptions.Shared)
-        {
-            return await Refuse(formItems, "Pick a workspace from the list.");
-        }
-
         dashboard.DashboardDisplayName = model.Name.Trim();
         dashboard.DashboardDefaultRangeDays = int.Parse(model.DefaultRange, CultureInfo.InvariantCulture);
-        dashboard.DashboardWorkspaceID = workspace?.Id ?? 0;
         if (DashboardId is null)
         {
+            dashboard.DashboardWorkspaceID = WorkspaceId;
             // The code name names the dashboard's continuous integration file; Kentico makes it unique.
             dashboard.Generalized.EnsureCodeName();
         }
 
         dashboards.Set(dashboard);
-        var parameters = new PageParameterValues { { typeof(DashboardSectionPage), dashboard.DashboardID } };
+        var parameters = new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), dashboard.DashboardID } };
         // The breadcrumbs belong to the parent page and show the name, so all templates are fetched again after a rename too.
         return DashboardId is null
             ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage("Dashboard created.")

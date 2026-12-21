@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -79,6 +80,10 @@ internal sealed class TilePropertiesPage(
 
     /// <summary>The settings class's fields in the current form, bound to the settings rather than to the model.</summary>
     private IReadOnlyList<IFormComponent> settingsFields = [];
+
+    /// <summary>Gets or sets the switcher's workspace ID, from the URL.</summary>
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
+    public int WorkspaceId { get; set; }
 
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
@@ -197,7 +202,7 @@ internal sealed class TilePropertiesPage(
         }
 
         // Back to the dashboard without reloading it; the dashboard reloads the tiles whose last-modified time changed.
-        var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardSectionPage), DashboardId } });
+        var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), DashboardId } });
         return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Tile properties saved.");
     }
 

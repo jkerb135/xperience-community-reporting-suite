@@ -20,7 +20,7 @@ Control who can read dashboards, who can build them, and who can see and export 
 |---|---|
 | **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**). |
-| **Update** | Change a dashboard's name, default range and workspace; edit its tiles: add, set properties, move, resize and remove. |
+| **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 
 There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
@@ -35,7 +35,7 @@ Typical roles:
 
 ## Keep a dashboard to one workspace
 
-A dashboard is **Shared** or belongs to a [workspace](https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/workspaces). Set it under **General** on the dashboard ([Dashboards](dashboards.md#change-a-dashboards-name-default-range-or-workspace)). All dashboards are shared until somebody puts them in a workspace.
+A dashboard is **Shared** or belongs to a [workspace](https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/workspaces). The switcher above the list decides where a new dashboard goes, and **Move** changes it later ([Dashboards › Move a dashboard to another workspace](dashboards.md#move-a-dashboard-to-another-workspace)). Dashboards made under **All dashboards** are shared.
 
 To open a dashboard of a workspace, a role needs both:
 
@@ -48,7 +48,7 @@ For anyone else the dashboard isn't in the list, and a link to it answers "This 
 
 A workspace hides the dashboard, not its data. Someone who can't open it can still build a tile on the same data source elsewhere. To protect the data, use the [data source permissions](#data-source-permissions).
 
-Xperience doesn't let you delete a workspace that has dashboards. Delete the dashboards first, or change their workspace.
+Xperience doesn't let you delete a workspace that has dashboards. Delete the dashboards first, or move them.
 
 ## Personal data
 

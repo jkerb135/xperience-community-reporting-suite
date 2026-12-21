@@ -2,7 +2,6 @@ using System.Globalization;
 
 using CMS.DataEngine;
 using CMS.Membership;
-using CMS.Workspaces;
 
 using Kentico.Xperience.Admin.Base;
 
@@ -13,7 +12,7 @@ using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
 
 [assembly: UIPage(
-    parentType: typeof(DashboardsApplication),
+    parentType: typeof(DashboardsWorkspacePage),
     slug: "list",
     uiPageType: typeof(DashboardListingPage),
     name: "Dashboards",
@@ -22,16 +21,20 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardListing;
 
-/// <summary>Lists the dashboards the user can open; a row opens the dashboard, and editors create, rename and delete dashboards here.</summary>
+/// <summary>Lists the dashboards the user can open; a row opens the dashboard, and editors create, rename, move and delete dashboards here.</summary>
 /// <param name="access">Reads the dashboards the user can open.</param>
-/// <param name="workspaces">Names the dashboards' workspaces.</param>
+/// <param name="dashboards">Saves a moved dashboard.</param>
 /// <param name="links">Builds the path of a row's settings page.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 [UIBreadcrumbs(false)]
-internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<WorkspaceInfo> workspaces, IPageLinkGenerator links) : ListingPage
+internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<DashboardInfo> dashboards, IPageLinkGenerator links) : ListingPage
 {
     /// <summary>The number of tiles of each dashboard the user can open, by the dashboard's ID.</summary>
     private Dictionary<int, int> tileCounts = [];
+
+    /// <summary>Gets or sets the switcher's workspace ID, from the URL.</summary>
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
+    public int WorkspaceId { get; set; }
 
     /// <inheritdoc />
     protected override string ObjectType => DashboardInfo.OBJECT_TYPE;
@@ -39,21 +42,32 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     /// <inheritdoc />
     public override async Task ConfigurePage()
     {
-        tileCounts = (await access.List(CancellationToken.None)).ToDictionary(item => item.Dashboard.Id, item => item.TileCount);
+        tileCounts = (await access.List(CancellationToken.None))
+            .Where(item => WorkspaceId == DashboardsWorkspacePage.All || item.Dashboard.WorkspaceId == WorkspaceId)
+            .ToDictionary(item => item.Dashboard.Id, item => item.TileCount);
         PageConfiguration.QueryModifiers.AddModifier(query => query.WhereIn(nameof(DashboardInfo.DashboardID), tileCounts.Keys));
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardID), visible: false)
             .AddColumn(nameof(DashboardInfo.DashboardDisplayName), "Name", searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30)
             .AddColumn(nameof(DashboardInfo.DashboardGUID), "Tiles", sortable: false,
                 formatter: (_, row) => tileCounts.GetValueOrDefault((int)row[nameof(DashboardInfo.DashboardID)]).ToString(CultureInfo.CurrentCulture))
-            .AddColumn(nameof(DashboardInfo.DashboardWorkspaceID), "Workspace", sortable: false, formatter: (value, _) => WorkspaceName(value as int? ?? 0))
             .AddColumn(nameof(DashboardInfo.DashboardDefaultRangeDays), "Default range", formatter: (value, _) => $"{value} days")
             .AddColumn(nameof(DashboardInfo.DashboardLastModified), "Last modified");
 
-        PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>("New dashboard", Icons.Plus);
-        PageConfiguration.AddEditRowAction<DashboardSectionPage>();
+        PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>("New dashboard", Icons.Plus, parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
+        PageConfiguration.AddEditRowAction<DashboardSectionPage>(parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
         PageConfiguration.TableActions.AddCommand("Edit", nameof(Edit), Icons.Edit);
+        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Move), "Move")
+        {
+            Icon = Icons.DocMove,
+            Title = "Move to another workspace",
+            ActionStateEvaluator = (action, _, _) =>
+            {
+                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = "Move dashboard", FormModel = typeof(MoveDashboardModel), Button = "Move" };
+                return Task.CompletedTask;
+            },
+        });
         PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), "Delete", title: "Delete");
         await base.ConfigurePage();
     }
@@ -63,7 +77,7 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     /// <returns>A response that navigates to the settings page.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public Task<INavigateResponse> Edit(int id) =>
-        Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardSectionPage), id } })));
+        Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), id } })));
 
     /// <summary>Deletes a dashboard the user can open; Kentico deletes its tiles with it, as they are its child objects.</summary>
     /// <param name="id">The dashboard's ID.</param>
@@ -73,8 +87,33 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         // No object has the ID 0, so a dashboard the user can't open gets the answer of a missing one.
         await base.Delete(await access.Find(id, CancellationToken.None) is null ? 0 : id);
 
-    /// <summary>Names the workspace of a dashboard.</summary>
-    /// <param name="workspaceId">The workspace's ID; 0 for a shared dashboard.</param>
-    /// <returns>The name.</returns>
-    private string WorkspaceName(int workspaceId) => workspaceId == 0 ? "Shared" : workspaces.Get(workspaceId)?.WorkspaceDisplayName ?? "(deleted)";
+    /// <summary>Moves a dashboard to another workspace, or shares it. Writes to the database.</summary>
+    /// <param name="id">The dashboard's ID.</param>
+    /// <param name="model">The workspace picked in the dialog.</param>
+    /// <returns>The response; the list loads again after a move.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<RowActionResult>> Move(int id, MoveDashboardModel model)
+    {
+        if (await access.Find(id, CancellationToken.None) is null)
+        {
+            return ResponseFrom(new RowActionResult(reload: true)).AddErrorMessage(DashboardAccess.MissingMessage);
+        }
+
+        // The value comes from the client, so it is compared with what the drop-down offers this user.
+        var workspace = (await access.ListWorkspaces(CancellationToken.None))
+            .FirstOrDefault(workspace => workspace.Id.ToString(CultureInfo.InvariantCulture) == model.Workspace);
+        if (workspace is null && model.Workspace != WorkspaceOptions.Shared)
+        {
+            return ResponseFrom(new RowActionResult(reload: false)).AddErrorMessage("Pick a workspace from the list.");
+        }
+
+        if (dashboards.Get(id) is not { } dashboard)
+        {
+            return ResponseFrom(new RowActionResult(reload: true)).AddErrorMessage(DashboardAccess.MissingMessage);
+        }
+
+        dashboard.DashboardWorkspaceID = workspace?.Id ?? 0;
+        dashboards.Set(dashboard);
+        return ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage("Dashboard moved.");
+    }
 }

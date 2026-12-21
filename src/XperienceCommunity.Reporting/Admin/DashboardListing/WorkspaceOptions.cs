@@ -4,9 +4,9 @@ using Kentico.Xperience.Admin.Base.FormAnnotations;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
 
-namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
+namespace XperienceCommunity.Reporting.Admin.DashboardListing;
 
-/// <summary>Lists the choices of a dashboard's Workspace drop-down.</summary>
+/// <summary>Lists the choices of the Move dialog's Workspace drop-down.</summary>
 /// <param name="access">Lists the workspaces the user can view.</param>
 internal sealed class WorkspaceOptions(DashboardAccess access) : IDropDownOptionsProvider
 {

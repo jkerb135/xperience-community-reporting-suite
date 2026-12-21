@@ -5,6 +5,7 @@ using Kentico.Xperience.Admin.Base.UIPages;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin;
+using XperienceCommunity.Reporting.Admin.DashboardListing;
 
 [assembly: UIApplication(
     identifier: DashboardsApplication.IDENTIFIER,
@@ -32,4 +33,14 @@ public sealed class DashboardsApplication : ApplicationPage
 {
     /// <summary>The application identifier; role permissions are stored under it.</summary>
     public const string IDENTIFIER = "XperienceCommunity.Reporting.Dashboards";
+
+    /// <summary>Opens the application with all dashboards.</summary>
+    /// <param name="routes">The routes of the pages below the application.</param>
+    /// <returns>The route.</returns>
+    protected override Route GetDefaultRoute(IEnumerable<Route> routes)
+    {
+        var route = routes.First();
+        route.Path = DashboardsWorkspacePage.AllSlug;
+        return route;
+    }
 }
