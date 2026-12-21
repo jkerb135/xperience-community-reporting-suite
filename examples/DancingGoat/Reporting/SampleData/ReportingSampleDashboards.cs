@@ -20,8 +20,8 @@ using XperienceCommunity.Reporting;
 namespace DancingGoat.Reporting.SampleData;
 
 /// <summary>
-/// Creates the sample dashboards over the reporting sample data: a marketing overview, store performance, form submission detail, and a
-/// dashboard of tiles that show no data. A dashboard whose code name already exists is left as it is.
+/// Creates the sample dashboards over the reporting sample data: a marketing overview, store performance, form submission detail, emails and
+/// members, and a dashboard of tiles that show no data. A dashboard whose code name already exists is left as it is.
 /// </summary>
 /// <param name="provisioner">Creates the dashboards.</param>
 /// <param name="forms">Reads Form Builder forms, whose IDs the Form leads tiles store.</param>
@@ -35,6 +35,12 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
 
     /// <summary>The Orders data source.</summary>
     private const string ORDERS = "DancingGoat.Orders";
+
+    /// <summary>The library's Emails data source.</summary>
+    private const string EMAILS = "XperienceReporting.Emails";
+
+    /// <summary>The library's Members data source.</summary>
+    private const string MEMBERS = "XperienceReporting.Members";
 
     /// <summary>Creates each sample dashboard with its tiles unless its code name exists. Writes to the database.</summary>
     /// <param name="websiteChannelId">The channel ID of the Dancing Goat website channel, whose form submissions the Form leads tiles count.</param>
@@ -139,6 +145,21 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
                 {
                     View = ReportView.Line(["Submissions", "Contacts"], ReportGrain.Month),
                     Properties = Leads(subscription),
+                },
+            ])
+            {
+                DefaultRangeDays = 90,
+            },
+            new("DancingGoat.SampleEmailsAndMembers", "Emails and members",
+            [
+                new(EMAILS, "Open rate", 0, 0, 4, 3) { View = ReportView.Number("OpenRate", compare: true) },
+                new(EMAILS, "Click rate", 4, 0, 4, 3) { View = ReportView.Number("ClickRate", compare: true) },
+                new(MEMBERS, "New members", 8, 0, 4, 3) { View = ReportView.Number("NewMembers", compare: true) },
+                new(EMAILS, "Emails sent by purpose", 0, 3, 6, 4) { View = ReportView.Bar("Purpose", "EmailsSent") },
+                new(MEMBERS, "New members by sign-in", 6, 3, 6, 4) { View = ReportView.Line("NewMembers", splitBy: "SignIn", ReportGrain.Week) },
+                new(EMAILS, "Email results", 0, 7, 12, 4)
+                {
+                    View = ReportView.Table(["Email"], ["EmailsSent", "Bounced", "OpenRate", "ClickRate", "Unsubscribed"], sortBy: "EmailsSent"),
                 },
             ])
             {

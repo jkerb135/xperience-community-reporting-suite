@@ -98,9 +98,11 @@ A new database has almost no visitor data, so most tiles show nothing. Fill it f
     - 1 to 3 **Coffee Samples** page visits for 60% of the sample contacts, for the **Coffee sampler funnel**
     - up to 100 records in each form, each with its form submission activity on the Dancing Goat website channel; about one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**), and the Coffee sample list is sent only by Coffee Samples page visitors, after their first visit
     - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers** and **Carts and orders**
-    - four sample dashboards over that data, listed below
+    - email statistics for the site's emails, recorded as Kentico records real sendings: each regular email sent once to 400 recipients, and every other email (autoresponders, confirmations, order status change) sent 0 to 3 times a day, with opens, clicks, bounces and, for regular emails, unsubscriptions, for [Emails](built-in-data-sources.md#emails). Kentico's statistics task also counts them for each email's **Statistics** page. This step is skipped when the site already has any email statistics, for example from real sendings, so sample records are never added to real ones
+    - 150 sample members with `@members.example.com` addresses, more of them registered in recent months; about 1 in 8 signed up with an outside account and about 1 in 20 are disabled, for [Members](built-in-data-sources.md#members). They have no password, so nobody can sign in as them
+    - five sample dashboards over that data, listed below
 
-The second card needs the first card's contacts. Running it again tops up the form records and skips what it already made; it never deletes data. The customers have no member accounts, so **New customers** › **Has an account** shows only "No".
+The second card needs the first card's contacts. Running it again tops up the form records and the sample members and skips what it already made; it never deletes data. The sample members aren't store customers, and the customers have no member accounts, so **New customers** › **Has an account** shows only "No".
 
 ### Sample dashboards
 
@@ -109,9 +111,12 @@ The card creates these dashboards in **Dashboards** through `DashboardProvisione
 - **Marketing overview** (30 days): Coffee sample list submissions and unique submitters as numbers compared with the previous period, **Active contacts**, Contact Us submissions per day as a line and by country as a donut (top 5 and "Other"), the **Coffee sampler funnel**, and repeat submitters of the Coffee sample list by country as a table.
 - **Store performance** (90 days): revenue, average order and order count compared with the previous period; revenue per week; orders per week split by status; orders by payment method as bars and revenue by shipping method as a donut; **New customers** per week split by **Has an account**; **Carts and orders**; and orders, revenue and average order by status as a table.
 - **Form submissions detail** (90 days): the latest Contact Us submissions as detail rows, and Dancing Goat subscription submissions by country as bars and per month (submissions and contacts) as a line.
+- **Emails and members** (90 days): open rate, click rate and new members as numbers compared with the previous period; emails sent by purpose as bars; new members per week split by **Sign-in** (**Own account** or **Outside account**) as a line; and **Email results**, a table of **Sent**, **Bounced**, **Open rate**, **Click rate** and **Unsubscribed** per email, sorted by **Sent**.
 - **Tile states** (30 days): tiles that show no data, or hardly any. **Slow sample** runs into the tile timeout and shows an error with **Try again**; an Orders tile without a view asks to be configured; **Custom activities** has no data, because Dancing Goat logs no custom activity types (with Customer Data Platform on, it isn't available instead); and Coffee sample list submitters with more than 6 submissions make an empty or nearly empty table.
 
 The Form leads tiles count submissions on the Dancing Goat Pages website channel.
+
+![The Emails and members dashboard over 90 days: open rate, click rate and new members compared with the previous period, emails sent by purpose as bars, new members per week by sign-in as lines, and the Email results table](assets/images/example-site/emails-and-members.png)
 
 ## Build dashboards with a coding agent
 

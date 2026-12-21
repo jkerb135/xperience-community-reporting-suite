@@ -12,6 +12,8 @@ using CMS.Commerce;
 using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
+using CMS.DataEngine.Query;
+using CMS.EmailLibrary;
 using CMS.FormEngine;
 using CMS.Globalization;
 using CMS.Membership;
@@ -38,7 +40,7 @@ namespace DancingGoat.Reporting.SampleData;
 /// <summary>
 /// Adds a "Generate reporting sample data" card to Kentico's sample data generator. It fills what the reporting examples read and Kentico's
 /// digital marketing generator leaves out: form records with their activities, contact countries, a Coffee samples funnel over 180 days,
-/// store customers, orders and carts, and sample dashboards over that data.
+/// store customers, orders and carts, email statistics, members, and sample dashboards over that data.
 /// </summary>
 /// <param name="contacts">Reads and updates contacts.</param>
 /// <param name="activities">Writes activities.</param>
@@ -57,6 +59,9 @@ namespace DancingGoat.Reporting.SampleData;
 /// <param name="paymentMethods">Reads payment methods.</param>
 /// <param name="shippingMethods">Reads shipping methods.</param>
 /// <param name="carts">Reads and writes shopping carts.</param>
+/// <param name="emailConfigurations">Reads the site's emails.</param>
+/// <param name="emailHits">Reads and writes email statistics records.</param>
+/// <param name="members">Reads and writes members.</param>
 /// <param name="dashboards">Creates the sample dashboards.</param>
 /// <param name="logger">Logs a failed run.</param>
 public sealed class ReportingSampleDataExtender(
@@ -77,6 +82,9 @@ public sealed class ReportingSampleDataExtender(
     IInfoProvider<PaymentMethodInfo> paymentMethods,
     IInfoProvider<ShippingMethodInfo> shippingMethods,
     IInfoProvider<ShoppingCartInfo> carts,
+    IInfoProvider<EmailConfigurationInfo> emailConfigurations,
+    IInfoProvider<EmailStatisticsHitsInfo> emailHits,
+    IInfoProvider<MemberInfo> members,
     DashboardProvisioner dashboards,
     ILogger<ReportingSampleDataExtender> logger) : PageExtender<SampleDataGeneratorApplication>
 {
@@ -94,6 +102,21 @@ public sealed class ReportingSampleDataExtender(
 
     /// <summary>How many records each form is topped up to.</summary>
     private const int SUBMISSIONS_PER_FORM = 100;
+
+    /// <summary>How many recipients each regular email is sent to.</summary>
+    private const int REGULAR_RECIPIENTS = 400;
+
+    /// <summary>How many sample members there are.</summary>
+    private const int SAMPLE_MEMBERS = 150;
+
+    /// <summary>Ends the email addresses of the sample members, so a second run can find them. The domain is reserved for examples.</summary>
+    private const string MEMBER_EMAIL_DOMAIN = "@members.example.com";
+
+    /// <summary>What happens to a regular email: bounces, opens, and of the opened ones, clicks and unsubscriptions.</summary>
+    private static readonly EmailRates regularRates = new(Bounce: 0.025, Open: 0.38, Click: 0.22, Unsubscribe: 0.02);
+
+    /// <summary>What happens to an email a visitor triggers, such as an autoresponder: opened more often, never unsubscribed from.</summary>
+    private static readonly EmailRates triggeredRates = new(Bounce: 0.01, Open: 0.6, Click: 0.25, Unsubscribe: 0);
 
     /// <summary>The countries contacts and order addresses get, by code name, with their relative weights.</summary>
     private static readonly (string Name, int Weight)[] weightedCountries =
@@ -151,7 +174,8 @@ public sealed class ReportingSampleDataExtender(
                 new StringContentCardComponent
                 {
                     Content = @"Run ""Generate digital marketing sample data"" first. Then this fills what the Dashboards examples read over the last 180 days:
-                        form submissions with their activities, contact countries, Coffee samples page visits, and store customers, orders and carts.
+                        form submissions with their activities, contact countries, Coffee samples page visits, store customers, orders and carts,
+                        email statistics and members.
                         It also creates sample dashboards over that data. Running it again only tops up what is missing; it never deletes or changes data.",
                 },
             ],
@@ -163,7 +187,7 @@ public sealed class ReportingSampleDataExtender(
 
     /// <summary>
     /// Generates the reporting sample data: gives the sample contacts countries, logs Coffee samples page visits, tops up each form's records with
-    /// matching activities, creates store customers, orders and carts, and creates the sample dashboards. Each step skips or tops up what an earlier
+    /// matching activities, creates store customers, orders and carts, email statistics and members, and creates the sample dashboards. Each step skips or tops up what an earlier
     /// run made. Writes to the database.
     /// </summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
@@ -203,6 +227,8 @@ public sealed class ReportingSampleDataExtender(
                 await CreateFormSubmissions(sampleContacts, coffeePageGuid, channelId, cancellationToken),
                 await CreateOrders(sampleContacts, countryList, cancellationToken),
                 await CreateCarts(cancellationToken),
+                await CreateEmailStatistics(cancellationToken),
+                await CreateMembers(cancellationToken),
                 await new ReportingSampleDashboards(dashboards, forms).Create(channelId, cancellationToken),
             };
 
@@ -609,6 +635,147 @@ public sealed class ReportingSampleDataExtender(
     }
 
 
+    /// <summary>
+    /// Records what happened to the site's emails over the past 180 days, as Kentico records real sendings: each regular email sent once to
+    /// 400 recipients, the other emails a few times a day, with opens, clicks, bounces and unsubscriptions. Kentico's statistics task then counts
+    /// them for each email's Statistics page. Skipped when the site has email statistics. Writes to the database.
+    /// </summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>What the step did, as a sentence.</returns>
+    private async Task<string> CreateEmailStatistics(CancellationToken cancellationToken)
+    {
+        if (await emailHits.Get().GetCountAsync(cancellationToken) > 0)
+        {
+            return "Email statistics: already there.";
+        }
+
+        var emails = (await emailConfigurations.Get()
+            .OrderBy(nameof(EmailConfigurationInfo.EmailConfigurationID))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .ToList();
+        var regular = emails.Where(email => email.EmailConfigurationPurpose == EmailPurpose.Regular).ToList();
+        var hits = new List<EmailStatisticsHitsInfo>();
+
+        // A regular email goes out once, so the regular emails are spread over the period; the others go out whenever a visitor triggers them.
+        for (int index = 0; index < regular.Count; index++)
+        {
+            var sent = DateTime.Today.AddDays(-MAX_DAYS_AGO * (index + 1) / (regular.Count + 1)).AddHours(9);
+            for (int recipient = 0; recipient < REGULAR_RECIPIENTS; recipient++)
+            {
+                hits.AddRange(Mailout(regular[index].EmailConfigurationID, sent.AddSeconds(recipient), regularRates));
+            }
+        }
+
+        foreach (var email in emails.Except(regular))
+        {
+            for (int day = MAX_DAYS_AGO; day >= 0; day--)
+            {
+                for (int message = random.Next(4); message > 0; message--)
+                {
+                    var sent = DateTime.Today.AddDays(-day).AddMinutes(random.Next(24 * 60));
+                    if (sent <= DateTime.Now)
+                    {
+                        hits.AddRange(Mailout(email.EmailConfigurationID, sent, triggeredRates));
+                    }
+                }
+            }
+        }
+
+        emailHits.BulkInsert(hits);
+
+        return $"Recorded {hits.Count(hit => hit.EmailStatisticsHitsType == EmailStatisticsHitsType.Sent)} sent emails with their opens and clicks.";
+    }
+
+
+    /// <summary>
+    /// Gives the records of one email to one recipient: sent, then either bounced, or opened (sometimes twice) and perhaps clicked and
+    /// unsubscribed from. Records later than now are left out.
+    /// </summary>
+    /// <param name="emailId">The email's configuration ID.</param>
+    /// <param name="sent">When it was sent.</param>
+    /// <param name="rates">How likely each thing is.</param>
+    /// <returns>The records, not yet saved.</returns>
+    private List<EmailStatisticsHitsInfo> Mailout(int emailId, DateTime sent, EmailRates rates)
+    {
+        byte[] bytes = new byte[16];
+        random.NextBytes(bytes);
+        var mailout = new Guid(bytes);
+        var hits = new List<EmailStatisticsHitsInfo>();
+
+        void Add(EmailStatisticsHitsType type, DateTime time) => hits.Add(new EmailStatisticsHitsInfo
+        {
+            EmailStatisticsHitsEmailConfigurationID = emailId,
+            EmailStatisticsHitsMailoutGUID = mailout,
+            EmailStatisticsHitsType = type,
+            EmailStatisticsHitsTime = time,
+            EmailStatisticsHitsIsProcessed = false,
+        });
+
+        Add(EmailStatisticsHitsType.Sent, sent);
+        if (random.NextDouble() < rates.Bounce)
+        {
+            Add(EmailStatisticsHitsType.HardBounce, sent.AddMinutes(2));
+        }
+        else if (random.NextDouble() < rates.Open)
+        {
+            // Most opens come within hours; a few come days later.
+            var opened = sent + TimeSpan.FromHours(72 * Math.Pow(random.NextDouble(), 3));
+            Add(EmailStatisticsHitsType.Open, opened);
+            if (random.NextDouble() < 0.3)
+            {
+                Add(EmailStatisticsHitsType.Open, opened.AddHours(random.Next(1, 48)));
+            }
+
+            if (random.NextDouble() < rates.Click)
+            {
+                Add(EmailStatisticsHitsType.Click, opened.AddMinutes(random.Next(1, 30)));
+            }
+
+            if (random.NextDouble() < rates.Unsubscribe)
+            {
+                Add(EmailStatisticsHitsType.Unsubscribe, opened.AddMinutes(random.Next(1, 30)));
+            }
+        }
+
+        hits.RemoveAll(hit => hit.EmailStatisticsHitsTime > DateTime.Now);
+
+        return hits;
+    }
+
+
+    /// <summary>
+    /// Tops up the sample members to 150, registered over the past 180 days with more in recent months. One in eight signed up with an outside
+    /// account and one in twenty is disabled. They have no password, so nobody can sign in as them. Writes to the database.
+    /// </summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>What the step did, as a sentence.</returns>
+    private async Task<string> CreateMembers(CancellationToken cancellationToken)
+    {
+        int existing = await members.Get().WhereEndsWith(nameof(MemberInfo.MemberEmail), MEMBER_EMAIL_DOMAIN).GetCountAsync(cancellationToken);
+        if (existing >= SAMPLE_MEMBERS)
+        {
+            return "Sample members: already created.";
+        }
+
+        for (int number = existing + 1; number <= SAMPLE_MEMBERS; number++)
+        {
+            // 1 - sqrt(u) makes recent days more likely than old ones, so registrations grow over the period.
+            double daysAgo = MAX_DAYS_AGO * (1 - Math.Sqrt(random.NextDouble()));
+            members.Set(new MemberInfo
+            {
+                MemberName = $"sample-member-{number:000}",
+                MemberEmail = $"member{number:000}{MEMBER_EMAIL_DOMAIN}",
+                MemberGuid = Guid.NewGuid(),
+                MemberEnabled = random.NextDouble() >= 0.05,
+                MemberIsExternal = random.NextDouble() < 0.125,
+                MemberCreated = DateTime.Now.AddDays(-daysAgo),
+            });
+        }
+
+        return $"Created {SAMPLE_MEMBERS - existing} sample members.";
+    }
+
+
     /// <summary>Gives a plausible value for a form field, chosen by the field's column name.</summary>
     /// <param name="field">The form field.</param>
     /// <param name="contact">The contact who submits the form.</param>
@@ -695,4 +862,12 @@ public sealed class ReportingSampleDataExtender(
 
         return copy;
     }
+
+
+    /// <summary>How likely each thing is to happen to an email sent to one recipient.</summary>
+    /// <param name="Bounce">The share that bounce.</param>
+    /// <param name="Open">The share of delivered emails that are opened.</param>
+    /// <param name="Click">The share of opened emails that are clicked.</param>
+    /// <param name="Unsubscribe">The share of opened emails whose recipient unsubscribes.</param>
+    private readonly record struct EmailRates(double Bounce, double Open, double Click, double Unsubscribe);
 }
