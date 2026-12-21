@@ -73,7 +73,7 @@ You need the application's **Create** permission.
 
 ![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
 
-The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button. Continue with [Building a dashboard](building-a-dashboard.md).
+The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button in the middle of the page. Continue with [Building a dashboard](building-a-dashboard.md).
 
 The default range is only the range the dashboard opens with. Anyone reading it can switch to another range ([Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range)); that choice isn't saved on the dashboard.
 

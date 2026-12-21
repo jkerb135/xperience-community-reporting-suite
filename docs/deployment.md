@@ -19,7 +19,7 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 | `xperiencereporting.dashboard` | A dashboard: its code name, name, default range and workspace |
 | `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view and settings |
 
-1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
+1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved with **Save**. Unsaved changes in edit mode aren't written, and the drafts that hold them aren't part of continuous integration. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
 2. Commit the files under `xperiencereporting.dashboard` and `xperiencereporting.tile` with the rest of your changes.
 3. On the other environment, stop the site and run `dotnet run --kxp-ci-restore` in the project folder.
 

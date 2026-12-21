@@ -8,7 +8,7 @@ nav_order: 50
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Download what a tile shows as a CSV file you can open in Excel or any spreadsheet. Export works while reading a dashboard and in edit mode. Your role needs the **Export** permission of the **Dashboards** application ([Permissions](permissions.md)); without it there's no **Export CSV** button.
+Download what a tile shows as a CSV file you can open in Excel or any spreadsheet. Export works while reading a dashboard and in edit mode. In edit mode it exports the tile as it is in your unsaved changes, with the properties you applied. Your role needs the **Export** permission of the **Dashboards** application ([Permissions](permissions.md)); without it there's no **Export CSV** button.
 
 ## Export a tile
 

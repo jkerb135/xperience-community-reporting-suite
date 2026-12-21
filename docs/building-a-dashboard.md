@@ -8,15 +8,20 @@ nav_order: 30
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add tiles to a dashboard, set what each one shows, and arrange them on the grid, the way you place widgets with Page Builder. You need the application's **Update** permission; without it the dashboard has no **Edit dashboard** button.
+Add tiles to a dashboard, set what each one shows, and arrange them on the grid, the way you place widgets with Page Builder. Your changes stay yours until you select **Save**. You need the application's **Update** permission; without it the dashboard has no **Edit dashboard** button.
 
 ## Edit mode
 
 1. Open the dashboard.
-2. Select **Edit dashboard**. The dashboard switches to edit mode: **Edit dashboard** becomes **Done**, an **Add tile** button appears, and the free cells of the grid are drawn as dashed squares.
-3. When you're finished, select **Done**.
+2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Cancel** and **Save**, an **Add tile** strip appears below the last tile, and the free cells of the grid are drawn as dashed squares.
+3. Make your changes.
+4. Select **Save** to publish them, or **Cancel** to leave without them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 
-There's nothing to save: every change is stored the moment you make it, and is what everyone sees from then on.
+![The top of a dashboard in edit mode, with Cancel and Save level with the breadcrumbs](assets/images/building-a-dashboard/edit-mode-header.png)
+
+**Cancel** and **Save** stay visible while you scroll. In a narrow window they sit beside the dashboard's title.
+
+Nothing you do in edit mode changes the live dashboard. Every change goes to your own unsaved copy: moving, resizing, adding and removing tiles, and **Apply** in the properties panel. Everyone else, including email reports, AIRA and the MCP server, keeps getting the saved dashboard until you save.
 
 In edit mode a tile at rest looks as it does when reading the dashboard. Point at a tile, or move the keyboard focus into it, and a purple bar appears along its top edge, as on a Page Builder widget:
 
@@ -43,7 +48,7 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 
 ## Add a tile
 
-1. In edit mode, select **Add tile**. The **Add tile** dialog opens.
+1. In edit mode, select **Add tile**, the dashed strip below the last tile. On an empty dashboard the button is in the middle of the page. The **Add tile** dialog opens.
 2. Find what you want to show. Finished tiles come first:
    - **Audience**, **Website**, **Forms** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
    - **Custom**: tiles your developers programmed for something special, such as a funnel. They have no view to choose.
@@ -54,9 +59,9 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 
 ![The Add tile dialog with ready-made tiles under Audience, Website and Forms](assets/images/building-a-dashboard/add-tile-dialog.png)
 
-The tile is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties.
+The tile goes to your unsaved copy; it is on the live dashboard once you save. It is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties.
 
-To choose the place yourself, point at free space on the grid in edit mode. A dashed **Add tile** box marks the space; click it and pick a card as above. The tile goes there, in its usual size or as large as the space allows. If the space is smaller than the tile's minimum size, the tile goes to the first free spot instead. Tiles already on the dashboard don't move.
+To choose the place yourself, point at free space on the grid in edit mode. A dashed **Add tile** box marks the space, as the **Add tile** strip does below the tiles; click it and pick a card as above. The tile goes there, in its usual size or as large as the space allows. If the space is smaller than the tile's minimum size, the tile goes to the first free spot instead. Tiles already on the dashboard don't move.
 
 The dialog lists only what you may use: a tile whose permission your role doesn't have isn't offered, and neither is one that doesn't work with your site's marketing setup ([Customer Data Platform](customer-data-platform.md)).
 
@@ -79,7 +84,7 @@ For a data source tile the panel asks, in this order:
 
 For a custom widget the panel asks for the **Title** and **Description** and then the widget's own properties; there's no **View**.
 
-Select **Apply**. If everything is valid, the panel closes, the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. The close cross and Escape close the panel without changing the tile. If you changed a field first, the panel asks "You have unsaved changes"; choose **Discard** to close it anyway, or **Cancel** to go back to the panel.
+Select **Apply**. If everything is valid, the panel closes, a message says "Applied. Others see the change once you save the dashboard.", the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. The close cross and Escape close the panel without changing the tile. If you changed a field first, the panel asks "You have unsaved changes"; choose **Discard** to close it anyway, or **Cancel** to go back to the panel.
 
 ## Set the data source's own settings
 
@@ -120,7 +125,7 @@ Rules while you move and resize:
 - A tile can't be smaller than the minimum its developer set, 2 columns by 2 rows unless they chose otherwise.
 - Dropping a tile onto other tiles pushes them down. Tiles never move up on their own to fill a gap; gaps stay where you leave them.
 
-The new layout is saved when you drop the tile or let go of the edge or corner. If someone else, or you in another browser tab, moved, added or removed a tile since you opened the dashboard, your change isn't saved: the page shows the current layout and a message says so. Make your change again from there.
+The new layout goes to your unsaved copy when you drop the tile or let go of the edge or corner. If you changed the dashboard in another browser tab since, your last move is dropped: the page shows the current layout and says "You changed this dashboard in another tab, so your last move was dropped. The current layout is shown now." Make your change again from there.
 
 ## Move and resize tiles with the keyboard
 
@@ -131,16 +136,41 @@ Every move and resize can be done without a mouse, under the same rules.
 3. Press Shift and the arrow keys to resize it: Shift+→ makes it wider, Shift+↓ taller.
 4. Press Escape to undo the keyboard change.
 
-The change is saved when the focus leaves the tile. The arrow keys move the tile only while the tile itself has the focus, so they still work normally in its buttons and tables.
+The change goes to your unsaved copy when the focus leaves the tile. The arrow keys move the tile only while the tile itself has the focus, so they still work normally in its buttons and tables.
 
 A screen reader announces each change, for example "Moved Form submissions to column 5, row 3" or "Resized New contacts by country to 4 columns, 6 rows". A line above the grid reminds you of the keys: "To move a tile with the keyboard, focus the tile and press the ← ↑ → ↓ keys. Press Shift + arrow keys to resize it. Press Esc to undo the keyboard change."
 
 ## Remove a tile
 
 1. In edit mode, point at the tile or focus it, and select **Remove** (bin) on its bar.
-2. Confirm.
+2. Confirm. The dialog says "Its settings are deleted when you save."
 
-The tile is removed for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. Its settings are deleted with it.
+The tile leaves your unsaved copy at once, and the live dashboard when you save, for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. Its settings are deleted with it. **Cancel** brings the tile back.
+
+## Save or cancel your changes
+
+In edit mode **Cancel** and **Save** are in the header row.
+
+- **Save** publishes everything at once and leaves edit mode. A message says "Dashboard saved." From then on everyone sees the new dashboard, and emails, AIRA and the MCP server use it.
+- **Cancel** without changes leaves edit mode at once. With changes it asks "Discard your changes?" and explains that the dashboard goes back to how it was last saved and that this can't be undone. Choose **Discard**, or **Keep them** to go on editing.
+
+### Leave without saving
+
+You can leave the page, or close the browser, with unsaved changes. They are kept. When you open the dashboard again it shows the saved dashboard, with the bar "You have changes from December 21 that aren't saved. Only you can see them." (the date is that of your last change).
+
+![The bar above the tiles that says there are unsaved changes, with Discard and Continue editing](assets/images/building-a-dashboard/unsaved-changes.png)
+
+- **Continue editing** opens edit mode with your changes.
+- **Discard** asks "Discard your changes?" as **Cancel** does, then deletes them.
+
+There is one unsaved copy for each person and dashboard. It isn't part of continuous integration, and it is deleted with the dashboard or the user.
+
+### When someone else saved first
+
+If somebody else saved the dashboard after you began changing it, **Save** asks "Someone else saved this dashboard". It explains that replacing their version loses their changes. Choose:
+
+- **Go back** to stay in edit mode. To keep their changes and give up yours, select **Cancel**.
+- **Replace theirs** to save yours over theirs.
 
 ### Related pages
 

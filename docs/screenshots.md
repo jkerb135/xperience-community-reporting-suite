@@ -10,6 +10,8 @@ search_exclude: true
 
 The screenshots in the guides, with the state to set up on the example site before taking each one again.
 
+Since the Save and Cancel change, every capture that shows a dashboard's header row has **Edit dashboard**, or **Cancel** and **Save**, top right level with the breadcrumbs, and no **Done** or toolbar **Add tile** button. Leave no unsaved changes behind after a capture.
+
 Common setup, unless a row says otherwise:
 
 - Example site, launch profile `DancingGoat` (`xbyk_reporting`, Customer Data Platform off), signed in as `administrator`.
@@ -29,8 +31,10 @@ Common setup, unless a row says otherwise:
 | `assets/images/reading-a-dashboard/filter-bar.png` | Reading a dashboard › Filter the whole dashboard | **Store performance**; **Filter** selected |
 | `assets/images/reading-a-dashboard/show-as-table.png` | Reading a dashboard › See a chart's numbers as a table | **New contacts by week** switched to **Show as table** |
 | `assets/images/reading-a-dashboard/small-screen.png` | Reading a dashboard › On a small screen | **Marketing overview**, window 390 pixels wide |
+| `assets/images/building-a-dashboard/edit-mode-header.png` | Building a dashboard › Edit mode | **Edit dashboard** selected, page not scrolled. The header row only, cut out: breadcrumbs, **Cancel** and **Save**; no unsaved changes yet |
+| `assets/images/building-a-dashboard/unsaved-changes.png` | Building a dashboard › Leave without saving | A change applied in edit mode (for example a new title in **Properties**), the page left and the dashboard opened again. The dashboard title and the bar "You have changes from … that aren't saved", cut out. Discard the changes afterward |
 | `assets/images/building-a-dashboard/edit-mode.png` | Building a dashboard › Edit mode | **Edit dashboard** selected; pointer over **Submissions by form**, so its bar (white icons on purple) shows. Nobody lacks access to a tile, so no warning bar above the tiles |
-| `assets/images/building-a-dashboard/add-tile-dialog.png` | Building a dashboard › Add a tile | Edit mode; **Add tile** open |
+| `assets/images/building-a-dashboard/add-tile-dialog.png` | Building a dashboard › Add a tile | Edit mode; **Add tile** (the strip below the tiles) selected, dialog open. **Cancel** and **Save** show in the header behind it |
 | `assets/images/building-a-dashboard/properties-panel.png` | Building a dashboard › Set a tile's properties | Edit mode; **Properties** of **New contacts**. The whole window: the side panel on the right, the dashboard beside it. **Description** empty |
 | `assets/images/building-a-dashboard/data-source-settings.png` | Building a dashboard › Set the data source's own settings | **Properties** of a **Form submissions** tile (Line, title **Contact Us submissions by week**); **Forms** list open. The whole window with the panel |
 | `assets/images/building-a-dashboard/validation-messages.png` | Building a dashboard › Validation messages | **Properties** of **Revenue** (**Orders**); **Only large orders** checked, a number typed in **Minimum grand total** and deleted again. The side panel only, cut out at its edges; browser window 1,150 pixels high so the panel fits |

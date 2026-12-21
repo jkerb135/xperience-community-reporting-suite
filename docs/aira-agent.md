@@ -94,7 +94,7 @@ These three can't be changed. To make activities readable, register a data sourc
 
 The analyst has the permissions of the person who asks, checked again on every call:
 
-- It lists and reads only dashboards and tiles this person can see. It says that a tile doesn't exist when the person may not see it.
+- It lists and reads the saved dashboards, never an editor's unsaved changes, and only dashboards and tiles this person can see. It says that a tile doesn't exist when the person may not see it.
 - Creating a dashboard needs the **Create** permission of the **Dashboards** application.
 - It can't change, move or delete anything that exists.
 

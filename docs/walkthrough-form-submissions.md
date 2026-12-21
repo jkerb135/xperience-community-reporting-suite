@@ -25,7 +25,7 @@ It also needs **View** for the **Forms** application in the form's workspace.
 ## Count one form's submissions by week
 
 1. Open a dashboard, or create one ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)), and select **Edit dashboard**.
-2. Select **Add tile**, then the **Form submissions** card under **Build your own**, then **Add tile** in the dialog.
+2. Select **Add tile**, the dashed strip below the last tile, then the **Form submissions** card under **Build your own**, then **Add tile** in the dialog.
 3. Point at the new tile, select **Properties** on its bar, and fill in the panel:
 
    | Field | Value |
@@ -39,6 +39,7 @@ It also needs **View** for the **Forms** application in the form's workspace.
 
 4. Select **Apply**. The tile shows one point per week, on each week's Monday.
 5. Select **90 days** in the date range for about thirteen weeks of submissions.
+6. Select **Save** in the top right when you're happy with the dashboard. Until then only you see the new tile ([Building a dashboard › Save or cancel your changes](building-a-dashboard.md#save-or-cancel-your-changes)).
 
 ![Contact Us submissions by week over 90 days](assets/images/walkthrough-form-submissions/by-week.png)
 
@@ -62,7 +63,7 @@ To compare all forms instead, leave **Forms** empty and set **Split by** to **Fo
 3. Select **Apply**.
 4. Drag the tile's bottom-right corner to make it wide enough for the form's fields ([Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse)).
 
-The tile lists the newest 100 submissions: the date each was submitted, then the form's fields, such as name, email and message. Wider tables scroll sideways inside the tile.
+Select **Save** to publish it. The tile lists the newest 100 submissions: the date each was submitted, then the form's fields, such as name, email and message. Wider tables scroll sideways inside the tile.
 
 ![Contact Us submissions as rows with name, email and message](assets/images/views/rows.png)
 

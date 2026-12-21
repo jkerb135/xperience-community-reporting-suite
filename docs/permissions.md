@@ -22,7 +22,7 @@ Control who can read dashboards, who can build them, and who can export their da
 |---|---|
 | **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**). |
-| **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove. |
+| **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
 | **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |

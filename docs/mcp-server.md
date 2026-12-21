@@ -97,7 +97,7 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 | `get_dashboard_code` | Writes a dashboard as C# |
 
 - The agent can't see any figures, so look at the dashboard in the admin yourself.
-- Replacing a dashboard overwrites everything on it, including changes made in the admin. The agent is told to do it only for a dashboard you asked to change.
+- Replacing a dashboard overwrites everything on it, including changes made in the admin. Changes an editor has not saved in the admin are not touched; the editor's **Save** then asks whether to replace the agent's version. The agent is told to do it only for a dashboard you asked to change.
 - A new dashboard is shared unless you name a workspace, for example "in the Events workspace". Replacing one keeps its workspace unless you ask for another ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)).
 - There is no tool to delete a dashboard. Delete it in the admin.
 

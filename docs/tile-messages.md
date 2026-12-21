@@ -89,7 +89,7 @@ The data source or custom widget the tile was built from no longer exists on the
 
 ![A tile whose data source is gone, with its identifier and Remove tile](assets/images/tile-messages/no-longer-available.png)
 
-- People who can edit the dashboard also see the data source's identifier, for example `DancingGoat.EmailStatistics`. Give it to a developer if the data source should come back; otherwise remove the tile.
+- People who can edit the dashboard also see the data source's identifier, for example `DancingGoat.EmailStatistics`. Give it to a developer if the data source should come back; otherwise remove the tile. Removing it, like any change in edit mode, takes effect for others when you save the dashboard.
 - Everyone else sees only the message. The tile isn't hidden from anyone, because without the data source the library can't tell which permission it needs.
 
 ## This dashboard has no tiles yet
