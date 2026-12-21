@@ -60,7 +60,7 @@ internal sealed partial class DashboardPage(
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
-    IWorkspacePermissionEvaluator workspacePermissions,
+    WorkspaceAccess workspacePermissions,
     IAuthenticatedUserAccessor users,
     DashboardFilters filters,
     IServiceProvider services,

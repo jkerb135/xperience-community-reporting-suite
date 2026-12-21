@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting;
+using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
@@ -72,6 +73,8 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileExporter>();
+        services.AddScoped<IChannelAccess, ChannelAccess>();
+        services.AddScoped<WorkspaceAccess>();
         services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardDrafts>();
         services.AddScoped<DashboardCommands>();

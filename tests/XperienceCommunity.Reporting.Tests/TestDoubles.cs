@@ -2,6 +2,7 @@
 using CMS.DataEngine;
 using CMS.Core;
 using CMS.EmailEngine;
+using CMS.Membership;
 
 using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Export;
@@ -260,6 +262,16 @@ internal static class KenticoForms
     public static IFormItemCollectionProvider Provider => Instance.Value;
 }
 
+/// <summary>The channels a user may see everything in, by the user's and the channel's ID; none by default.</summary>
+internal sealed class FakeChannels : IChannelAccess
+{
+    /// <summary>Gets the pairs of user and channel.</summary>
+    public HashSet<(int UserId, int ChannelId)> Viewable { get; } = [];
+
+    /// <inheritdoc />
+    public Task<bool> CanViewAll(UserInfo user, int channelId) => Task.FromResult(Viewable.Contains((user.UserID, channelId)));
+}
+
 /// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>
 internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator
 {
@@ -309,16 +321,13 @@ internal sealed class FakeAudience : IDashboardAudience
         permission == Broken ? throw new InvalidOperationException("The permission check is broken.") : users[userId].Permissions.Contains(permission);
 
     /// <inheritdoc />
-    public bool CanView(int userId, ReportWorkspace workspace) => users[userId].Workspaces.Contains(workspace.WorkspaceId);
+    public Task<bool> CanView(int userId, ReportWorkspace workspace) => Task.FromResult(users[userId].Workspaces.Contains(workspace.WorkspaceId));
 
     /// <inheritdoc />
     public bool CanOpenUsers(int userId) => users[userId].OpensUsers;
 
     /// <inheritdoc />
     public string Describe(string permission) => permission;
-
-    /// <inheritdoc />
-    public string Describe(ReportWorkspace workspace) => $"workspace {workspace.WorkspaceId}";
 }
 
 /// <summary>Subscriptions held in memory, with the one-winner rule of the real table.</summary>
@@ -457,6 +466,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
+        services.AddSingleton<IChannelAccess>(Channels);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton<ILogger<TileExporter>>(ExportLogger);
@@ -497,6 +507,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the signed-in user's access.</summary>
     public FakePermissions Permissions { get; } = new();
+
+    /// <summary>Gets the access to channels.</summary>
+    public FakeChannels Channels { get; } = new();
 
     /// <summary>Gets the stored tiles.</summary>
     public FakeTiles Tiles { get; } = new();

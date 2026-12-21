@@ -67,7 +67,7 @@ export const Tile = (props: TileProps) => {
     if (!load || load.status === "loading") {
       return <State role="status" title="Loading…"><Spinner /></State>;
     }
-    if (load.status === "failed" || load.answer.state === "Error" || load.answer.state === "InvalidRequest" || load.answer.state === "NotFound") {
+    if (load.status === "failed" || load.answer.state === "Error" || load.answer.state === "InvalidRequest") {
       return (
         <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title="This tile couldn't load"
           action={<Button label="Try again" color={ButtonColor.Tertiary} size={ButtonSize.S} onClick={props.onRetry} />}>
@@ -76,6 +76,13 @@ export const Tile = (props: TileProps) => {
       );
     }
     switch (load.answer.state) {
+      case "NotFound":
+        // The server doesn't tell a removed tile from one the user has no access to, so neither does the text.
+        return (
+          <State icon="xp-lock" title="You can't see this tile's data">
+            {canUpdate ? "You don't have access to everything it reads, or it was removed. Limit what it reads in its properties, or take it out." : "You don't have access to it, or it was removed."}
+          </State>
+        );
       case "NotAvailable":
         return <State icon="xp-ban-sign" title="Not available with this site's marketing setup" />;
       case "Unregistered":

@@ -23,7 +23,7 @@ internal interface IDashboardAudience
     /// <param name="userId">The user's ID.</param>
     /// <param name="workspace">The application and workspace.</param>
     /// <returns>True when granted.</returns>
-    bool CanView(int userId, ReportWorkspace workspace);
+    Task<bool> CanView(int userId, ReportWorkspace workspace);
 
     /// <summary>Tells whether a listed user may open the Users application, and so may see who the other users are.</summary>
     /// <param name="userId">The user's ID.</param>
@@ -34,11 +34,6 @@ internal interface IDashboardAudience
     /// <param name="permission">The permission's name.</param>
     /// <returns>The text to show.</returns>
     string Describe(string permission);
-
-    /// <summary>Names the access a workspace needs. Reads the database.</summary>
-    /// <param name="workspace">The application and workspace.</param>
-    /// <returns>The text to show.</returns>
-    string Describe(ReportWorkspace workspace);
 }
 
 /// <summary>A user of the administration.</summary>

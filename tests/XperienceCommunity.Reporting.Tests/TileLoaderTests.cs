@@ -1,7 +1,9 @@
 using System.Diagnostics;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Tests;
@@ -61,6 +63,30 @@ public class TileLoaderTests
 
         Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [5], unsaved: true)).State);
         Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5, 6], unsaved: true)).State);
+    }
+
+    // Bug: whoever may view a workspace publishes the names of pages in a channel they can't open, because pages belong to no workspace.
+    [Fact]
+    public async Task A_tile_that_reads_a_channel_can_be_published_only_with_access_to_that_channel()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Probe.Workspaces = _ => [new(typeof(object), 5), new ReportChannel(2)];
+        harness.Permissions.Viewable.Add((typeof(object), 5));
+        harness.Channels.Viewable.Add((harness.SignedIn.UserId, 3));
+
+        Assert.Single(await NotPublishable());
+
+        harness.Channels.Viewable.Add((harness.SignedIn.UserId, 2));
+
+        Assert.Empty(await NotPublishable());
+
+        async Task<IReadOnlyList<StoredTile>> NotPublishable()
+        {
+            using var scope = harness.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<TileVisibility>().FindNotPublishable([(await harness.Tiles.Find(1, CancellationToken.None))!],
+                _ => Task.FromResult(true), scope.ServiceProvider.GetRequiredService<WorkspaceAccess>().CanView, CancellationToken.None);
+        }
     }
 
     // Bug: the workspace of the default settings is checked instead of the tile's own.

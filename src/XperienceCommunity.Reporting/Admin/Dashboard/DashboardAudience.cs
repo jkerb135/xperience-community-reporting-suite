@@ -19,16 +19,16 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// </summary>
 /// <param name="users">Reads users.</param>
 /// <param name="roles">Reads roles.</param>
-/// <param name="workspaces">Reads workspace names.</param>
 /// <param name="permissions">Evaluates application permissions of a user.</param>
 /// <param name="workspacePermissions">Evaluates workspace permissions of a user.</param>
+/// <param name="channels">Tells what a user may see in a channel.</param>
 /// <param name="localization">Resolves names given as resource strings.</param>
 internal sealed class DashboardAudience(
     IInfoProvider<UserInfo> users,
     IInfoProvider<RoleInfo> roles,
-    IInfoProvider<WorkspaceInfo> workspaces,
     IApplicationPermissionEvaluator permissions,
     IWorkspaceDataPermissionEvaluator workspacePermissions,
+    IChannelAccess channels,
     ILocalizationService localization) : IDashboardAudience
 {
     private Dictionary<int, UserInfo> listed = [];
@@ -52,8 +52,9 @@ internal sealed class DashboardAudience(
     public bool HasPermission(int userId, string permission) => Evaluate(userId, DashboardsApplication.IDENTIFIER, permission);
 
     /// <inheritdoc />
-    public bool CanView(int userId, ReportWorkspace workspace) =>
-        workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, Application(workspace).Identifier, workspace.WorkspaceId, listed[userId]);
+    public async Task<bool> CanView(int userId, ReportWorkspace workspace) => workspace is ReportChannel channel
+        ? await channels.CanViewAll(listed[userId], channel.ChannelId)
+        : workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, Application(workspace).Identifier, workspace.WorkspaceId, listed[userId]);
 
     /// <inheritdoc />
     public bool CanOpenUsers(int userId) => Evaluate(userId, UsersApplication.IDENTIFIER, SystemPermissions.VIEW);
@@ -71,10 +72,6 @@ internal sealed class DashboardAudience(
             .FirstOrDefault(declared => declared.Name == permission)?.DisplayName;
         return $"“{(string.IsNullOrEmpty(name) ? permission : localization.LocalizeString(name))}” for Dashboards";
     }
-
-    /// <inheritdoc />
-    public string Describe(ReportWorkspace workspace) =>
-        $"“View” for {localization.LocalizeString(Application(workspace).Name)} in the workspace “{workspaces.Get(workspace.WorkspaceId)?.WorkspaceDisplayName ?? "(deleted)"}”";
 
     /// <summary>Finds how an application is registered in the administration.</summary>
     /// <param name="workspace">The application and workspace.</param>

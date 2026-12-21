@@ -5,4 +5,4 @@ namespace XperienceCommunity.Reporting;
 /// </summary>
 /// <param name="ApplicationType">The workspace-scoped application that owns the data, for example Kentico's <c>FormsApplication</c>.</param>
 /// <param name="WorkspaceId">The workspace's ID, for example a form's <c>FormWorkspaceID</c>.</param>
-public sealed record ReportWorkspace(Type ApplicationType, int WorkspaceId);
+public record ReportWorkspace(Type ApplicationType, int WorkspaceId);

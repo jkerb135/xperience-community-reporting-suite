@@ -122,6 +122,23 @@ public class BuiltInTests
         Assert.DoesNotContain("PaymentReceived", orders.BuildQuery(total, new OrdersSettings()).ToString(true), StringComparison.Ordinal);
     }
 
+    // Bug: a "waiting for approval" tile also counts items that wait for nothing, in its totals or in its rows.
+    [Fact]
+    public void Only_content_with_the_chosen_settings_counts()
+    {
+        _ = KenticoForms.Provider;
+        var chosen = new ContentItemsSettings { Kind = "Reusable", ContentTypes = ["Tests.Cafe"], Statuses = ["Draft"], WorkflowSteps = ["Tests.Review"] };
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+        ReportQuery total = new(context, ReportQueryKind.Aggregate, [], ["Items"], [], null, 10);
+        ReportQuery rows = new(context, ReportQueryKind.Rows, [], [], ["ContentItemLanguageMetadataDisplayName"], null, 10);
+        var content = new ContentItemsSource(null!);
+
+        Assert.All(
+            [content.BuildQuery(total, chosen).ToString(true), content.BuildQuery(rows, chosen).ToString(true)],
+            query => Assert.All(["Reusable", "Tests.Cafe", "Tests.Review"], value => Assert.Contains(value, query, StringComparison.Ordinal)));
+        Assert.DoesNotContain("Reusable", content.BuildQuery(total, new ContentItemsSettings()).ToString(true), StringComparison.Ordinal);
+    }
+
     // Bug: a typing mistake in the currency breaks every store tile instead of stopping the site with a message.
     [Theory]
     [InlineData("EURO")]

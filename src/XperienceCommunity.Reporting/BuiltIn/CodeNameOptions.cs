@@ -63,5 +63,5 @@ internal abstract class CodeNameOptions<TInfo>(IInfoProvider<TInfo> objects) : I
     /// <summary>Gives the name of an object that people see.</summary>
     /// <param name="item">The object.</param>
     /// <returns>The display name.</returns>
-    private static string DisplayName(TInfo item) => item.Generalized.ObjectDisplayName;
+    protected virtual string DisplayName(TInfo item) => item.Generalized.ObjectDisplayName;
 }

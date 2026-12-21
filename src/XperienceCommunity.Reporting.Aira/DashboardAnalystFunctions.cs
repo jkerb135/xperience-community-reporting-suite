@@ -2,7 +2,6 @@ using CMS.Helpers;
 using CMS.Membership;
 using CMS.Membership.Internal;
 
-using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 
 using Microsoft.Extensions.Logging;
@@ -41,7 +40,7 @@ internal sealed partial class DashboardAnalystFunctions(
     ReportingAssistantFunctions assistant,
     CustomerDataPlatformDetector customerDataPlatform,
     IApplicationPermissionEvaluator permissions,
-    IWorkspacePermissionEvaluator workspacePermissions,
+    WorkspaceAccess workspacePermissions,
     IAuthenticatedUserAccessor users,
     ILogger<DashboardAnalystFunctions> logger)
 {

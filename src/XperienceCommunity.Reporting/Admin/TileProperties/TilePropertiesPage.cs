@@ -49,7 +49,7 @@ internal sealed class TilePropertiesPage(
     DashboardCommands commands,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
-    IWorkspacePermissionEvaluator workspacePermissions,
+    WorkspaceAccess workspacePermissions,
     IPageLinkGenerator links,
     IServiceProvider services) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {

@@ -192,7 +192,7 @@ internal sealed partial class EmailReportSender(
         var blocks = new List<EmailReportBlock>();
         var failed = 0;
         Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(user.Id, permission));
-        Task<bool> CanView(ReportWorkspace workspace) => Task.FromResult(audience.CanView(user.Id, workspace));
+        Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(user.Id, workspace);
         foreach (var tile in (await visibility.Arrange(dashboard.Id, user.Id, Has, CanView, cancellationToken)).Tiles)
         {
             var key = (tile.Placement.TileId, from, to, filterKey);

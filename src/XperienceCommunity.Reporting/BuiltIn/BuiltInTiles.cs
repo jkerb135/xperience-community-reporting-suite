@@ -1,4 +1,5 @@
 using CMS.Activities;
+using CMS.ContentEngine.Internal;
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
@@ -19,6 +20,12 @@ internal static class BuiltInTiles
 
     /// <summary>The heading of the tiles about emails.</summary>
     private const string Email = "Email";
+
+    /// <summary>The heading of the tiles about registered people.</summary>
+    private const string Members = "Members";
+
+    /// <summary>The heading of the tiles about pages, reusable items and emails as editors see them.</summary>
+    private const string Content = "Content";
 
     /// <summary>The number of new people, compared with the period before.</summary>
     public static readonly ReadyMadeTile NewContacts = new("XperienceReporting.NewContacts", Audience, "New contacts", ContactsSource.Identifier)
@@ -183,6 +190,32 @@ internal static class BuiltInTiles
             Description = "What happened to the emails sent in this period.",
             View = ReportView.Table(["Email"], ["EmailsSent", "OpenRate", "ClickRate", "Unsubscribed"], topN: 50),
             Width = 8,
+            Height = 5,
+        },
+        new("XperienceReporting.NewMembers", Members, "New members", MembersSource.Identifier)
+        {
+            Description = "People who registered in this period.",
+            View = ReportView.Number("NewMembers", compare: true),
+        },
+        new("XperienceReporting.NewMembersOverTime", Members, "New members over time", MembersSource.Identifier)
+        {
+            Description = "People who registered, by day.",
+            View = ReportView.Line(["NewMembers"]),
+            Width = 8,
+            Height = 4,
+        },
+        new("XperienceReporting.ContentByStatus", Content, "Content by status", ContentItemsSource.Identifier)
+        {
+            Description = "Pages, reusable items and emails as they are now, whatever the date range.",
+            View = ReportView.Bar("Status", "Items"),
+            Width = 6,
+            Height = 5,
+        },
+        new("XperienceReporting.RecentlyModifiedContent", Content, "Recently modified content", ContentItemsSource.Identifier)
+        {
+            Description = "The latest changes, whatever the date range.",
+            View = ReportView.Rows(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataModifiedWhen), sortDescending: true, topN: 50),
+            Width = 12,
             Height = 5,
         },
     ];

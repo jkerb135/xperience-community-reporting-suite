@@ -1,6 +1,5 @@
 using CMS.Membership;
 
-using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
@@ -16,7 +15,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="store">Reads dashboards and workspaces.</param>
 /// <param name="permissions">Evaluates the user's access to a workspace; administrators have access to all.</param>
 /// <param name="users">Gives the signed-in user.</param>
-internal sealed class DashboardAccess(ITileStore store, IWorkspacePermissionEvaluator permissions, IAuthenticatedUserAccessor users)
+internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissions, IAuthenticatedUserAccessor users)
 {
     /// <summary>Answers for a dashboard that is gone and, so that nobody can find out which dashboards exist, for one the user can't open.</summary>
     internal const string MissingMessage = "This dashboard no longer exists.";
@@ -66,7 +65,7 @@ internal sealed class DashboardAccess(ITileStore store, IWorkspacePermissionEval
         CancellationToken cancellationToken, IReadOnlyList<StoredView>? views = null) =>
         audience.HasPermission(userId, SystemPermissions.VIEW)
             ? await DashboardSheets.Find(store, dashboard, userId, permission => Task.FromResult(audience.HasPermission(userId, permission)),
-                workspace => Task.FromResult(audience.CanView(userId, workspace)), cancellationToken, views)
+                workspace => audience.CanView(userId, workspace), cancellationToken, views)
             : DashboardSheets.None;
 
     /// <summary>Reads a dashboard the user can see the whole of. Only such a dashboard can be edited, moved or deleted, by a user with the permission for it.</summary>
