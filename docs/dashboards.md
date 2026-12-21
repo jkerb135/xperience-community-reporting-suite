@@ -48,7 +48,7 @@ The list pages at 25 dashboards; use the paging below the list to see more. <!--
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview**, with four tiles built from the data sources that come with the library: <!-- verify in WP-6b -->
+On a new installation the list holds one dashboard, **Marketing overview**, with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
 
 | Tile | View |
 |---|---|
@@ -57,7 +57,7 @@ On a new installation the list holds one dashboard, **Marketing overview**, with
 | Submissions by form | [Bar](views.md#bar) |
 | Top pages | [Table](views.md#table) of page visits by page, top 50 |
 
-It's an ordinary dashboard: change it, or delete it once you have your own.
+It's an ordinary dashboard: change it, or delete it once you have your own. It isn't created again, and a site that already used the library before it had these data sources doesn't get one.
 
 ## Create a dashboard
 

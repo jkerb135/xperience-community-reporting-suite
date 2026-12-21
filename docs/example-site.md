@@ -80,7 +80,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 | `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |
 | `Testing.cs` | | [Testing](testing.md) |
 
-The form submissions data source isn't registered, because the **Form submissions** data source planned for the library does the same.
+The form submissions data source isn't registered, because the library's own [Form submissions](built-in-data-sources.md#form-submissions) data source does the same.
 
 The example project must be marked `AssemblyDiscoverable` for these registrations to appear in the **Add tile** dialog ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)). <!-- verify in WP-6b -->
 

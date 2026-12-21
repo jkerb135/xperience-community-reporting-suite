@@ -15,17 +15,11 @@ internal sealed class CustomerDataPlatformDetector(IOptions<CustomerDataPlatform
     public bool IsEnabled => options.Value.Enabled;
 }
 
-/// <summary>Names of Customer Data Platform object types and columns for SQL that reads profiles, so no other file touches its API.</summary>
+/// <summary>The names of the Customer Data Platform table and columns for SQL that reads profiles, so no other file touches its API.</summary>
 internal static class CustomerDataPlatformNames
 {
-    /// <summary>The object type of a profile.</summary>
-    public const string ProfileObjectType = ProfileInfo.OBJECT_TYPE;
-
-    /// <summary>The primary key column of a profile.</summary>
-    public const string ProfileIdColumn = nameof(ProfileInfo.ProfileID);
-
-    /// <summary>The object type of the link between a profile and its contact.</summary>
-    public const string ProfileReferenceObjectType = ProfileReferenceInfo.OBJECT_TYPE;
+    /// <summary>The table that links each profile to its contact.</summary>
+    public const string ProfileReferenceTable = "OM_ProfileReference";
 
     /// <summary>The column of a profile reference that holds the profile's ID.</summary>
     public const string ProfileReferenceProfileIdColumn = nameof(ProfileReferenceInfo.ProfileReferenceProfileID);

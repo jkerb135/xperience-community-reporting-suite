@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Answer "how many submissions did the contact form get, week by week, and who sent them?" in three steps: a line of one form's submissions by week, then the same submissions as rows, then the rows in Excel. It uses the **Form submissions** data source that comes with the library, on the Dancing Goat example site's **Contact us** form.
+Answer "how many submissions did the contact form get, week by week, and who sent them?" in three steps: a line of one form's submissions by week, then the same submissions as rows, then the rows in Excel. It uses the **Form submissions** data source that comes with the library, on the Dancing Goat example site's **Contact Us** form.
 
 ## Before you start
 
@@ -20,11 +20,13 @@ Your role needs these permissions of the **Dashboards** application ([Permission
 | Marketing data | The Form submissions data source |
 | Export | Downloading the rows |
 
+It also needs **View** for the **Forms** application in the form's workspace.
+
 ## Count one form's submissions by week
 
 1. Open a dashboard, or create one ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)), and select **Edit dashboard**.
-2. Select **Add tile**, then the **Form submissions** card. The tile is added and its properties dialog opens.
-3. Fill in the dialog:
+2. Select **Add tile**, then the **Form submissions** card, then **Add tile** in the dialog.
+3. Point at the new tile, select **Properties** on its bar, and fill in the dialog:
 
    | Field | Value |
    |---|---|
@@ -33,7 +35,7 @@ Your role needs these permissions of the **Dashboards** application ([Permission
    | Measures | Submissions |
    | Split by | None |
    | Grain | Week |
-   | Form (under **Form submissions settings**) | Contact us |
+   | Form (under **Form submissions settings**) | Contact Us |
 
 4. Select **Apply**. The tile shows one point per week, on each week's Monday.
 5. Select **90 days** in the date range for about thirteen weeks of submissions.
@@ -44,7 +46,7 @@ To compare all forms instead, leave **Form** at **All forms** and set **Split by
 
 ## See the submissions as rows
 
-1. Select **Add tile** and the **Form submissions** card again. (To turn the line itself into rows instead, open its **Properties**.)
+1. Add a **Form submissions** tile again and open its **Properties**. (To turn the line itself into rows instead, open its **Properties**.)
 2. Fill in the dialog:
 
    | Field | Value |
@@ -53,14 +55,14 @@ To compare all forms instead, leave **Form** at **All forms** and set **Split by
    | View | Rows |
    | Sort | Submitted, Descending |
    | Top N | 100 |
-   | Form | Contact us |
+   | Form | Contact Us |
 
 3. Select **Apply**.
 4. Drag the tile's bottom-right corner to make it wide enough for the form's fields ([Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse)).
 
 The tile lists the newest 100 submissions: the date each was submitted, then the form's fields, such as name, email and message. Wider tables scroll sideways inside the tile.
 
-**Rows** needs one form: each form has its own fields, so **All forms** isn't allowed with this view, and the dialog says "Rows needs one form." until you choose one. <!-- verify in WP-6b -->
+With **All forms** the rows show only the date and the form's name, because each form has its own fields.
 
 ## Export the submissions to Excel
 
@@ -71,6 +73,7 @@ The file holds every submission in the 90 days, not only the 100 the tile shows,
 
 ### Related pages
 
+- [Data sources that come with the library](built-in-data-sources.md)
 - [Views](views.md)
 - [Exporting](exporting.md)
 - [Permissions](permissions.md)

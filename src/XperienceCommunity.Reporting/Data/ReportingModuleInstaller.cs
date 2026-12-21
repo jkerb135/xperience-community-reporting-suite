@@ -41,9 +41,10 @@ internal sealed class ReportingModuleInstaller(
     /// Installs under a farm-wide SQL application lock. Add-only: creates what is missing, and never drops or retypes a column.
     /// Writes the module and class rows, creates the tables and their indexes, and, when dashboards are sent by email, the task's configuration.
     /// </summary>
+    /// <returns>True for a new installation: this call created the dashboards' class.</returns>
     /// <exception cref="TimeoutException">Another instance held the lock for too long.</exception>
     /// <exception cref="SqlException">The database rejected the index or the lock.</exception>
-    public void Install()
+    public bool Install()
     {
         using var connection = new SqlConnection(ConnectionHelper.ConnectionString);
         connection.Open();
@@ -53,7 +54,7 @@ internal sealed class ReportingModuleInstaller(
         AcquireLock(connection, transaction);
 
         var resource = EnsureResource();
-        EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
+        var isNew = EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
         EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
         EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
 
@@ -82,6 +83,7 @@ internal sealed class ReportingModuleInstaller(
 
         // Last, because CREATE INDEX holds a schema lock on the table until this commit.
         transaction.Commit();
+        return isNew;
     }
 
     /// <summary>Gives the table of a class.</summary>
@@ -188,10 +190,12 @@ internal sealed class ReportingModuleInstaller(
     /// <param name="typeInfo">The class's type information.</param>
     /// <param name="displayName">The class's display name.</param>
     /// <param name="declared">The columns this build expects.</param>
-    private static void EnsureClass(ResourceInfo resource, ObjectTypeInfo typeInfo, string displayName, FormInfo declared)
+    /// <returns>True when the class was missing.</returns>
+    private static bool EnsureClass(ResourceInfo resource, ObjectTypeInfo typeInfo, string displayName, FormInfo declared)
     {
         var dataClass = DataClassInfoProvider.GetDataClassInfo(typeInfo.ObjectClassName);
         var form = declared;
+        var isNew = dataClass is null;
         if (dataClass is null)
         {
             dataClass = DataClassInfo.New(typeInfo.ObjectType);
@@ -213,6 +217,8 @@ internal sealed class ReportingModuleInstaller(
         {
             DataClassInfoProvider.SetDataClassInfo(dataClass);
         }
+
+        return isNew;
     }
 
     /// <summary>Adds one column to a form definition.</summary>

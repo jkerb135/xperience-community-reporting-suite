@@ -14,7 +14,6 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 | Feature | State | Until then |
 |---|---|---|
-| Data sources that come with the library | **Contacts** (**Profiles**), **Activities** and **Form submissions** aren't included yet. | Write your own; the [SQL data sources](sql-data-sources.md) page shows a form submissions data source. |
 | Custom permission sample | A verified sample of a page extender that adds a permission arrives with these pages' next update. | Use `ReportingPermissions.MarketingData` or the default. |
 
 ## Results
@@ -29,10 +28,10 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## Data sources
 
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
-- **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the form submissions sample does.
+- **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
 - **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, so keep it to the builder calls.
-- **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes.
+- **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
 
 ## Permissions
 

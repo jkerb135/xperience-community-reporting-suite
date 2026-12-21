@@ -6,6 +6,7 @@ using CMS.DataEngine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
 
 [assembly: RegisterModule(typeof(ReportingModule))]
@@ -32,7 +33,7 @@ internal sealed partial class ReportingModule : Module
         ApplicationEvents.Initialized.Execute += (_, _) => Install();
     }
 
-    /// <summary>Runs the installer, which writes to the database. Logs a failure instead of throwing, so the host still starts.</summary>
+    /// <summary>Runs the installer, and creates the first dashboard on a new installation; both write to the database. Logs a failure instead of throwing, so the host still starts.</summary>
     private void Install()
     {
         // Registered only by AddXperienceReporting; without it the library is inert.
@@ -43,7 +44,13 @@ internal sealed partial class ReportingModule : Module
 
         try
         {
-            installer.Install();
+            if (installer.Install())
+            {
+                // The start-up event is synchronous, and nothing else runs on this thread yet.
+                using var scope = services.CreateScope();
+                var dashboard = FirstDashboard.Define(scope.ServiceProvider.GetRequiredService<CustomerDataPlatformDetector>().IsEnabled);
+                scope.ServiceProvider.GetRequiredService<DashboardProvisioner>().Ensure(dashboard, CancellationToken.None).GetAwaiter().GetResult();
+            }
         }
         catch (Exception exception)
         {
