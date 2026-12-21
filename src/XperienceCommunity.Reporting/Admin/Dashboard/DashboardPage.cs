@@ -11,7 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
-using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
@@ -19,12 +18,13 @@ using XperienceCommunity.Reporting.Registration;
 using XperienceCommunity.Reporting.Views;
 
 [assembly: UIPage(
-    parentType: typeof(DashboardListingPage),
-    slug: PageParameterConstants.PARAMETERIZED_SLUG,
+    parentType: typeof(DashboardSectionPage),
+    slug: "dashboard",
     uiPageType: typeof(DashboardPage),
     name: "Dashboard",
     templateName: "@xperience-community/reporting/Dashboard",
-    order: UIPageOrder.NoOrder)]
+    order: 100,
+    Icon = Icons.Graph)]
 
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
@@ -59,7 +59,7 @@ internal sealed class DashboardPage(
     private static readonly JsonSerializerOptions ResultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
-    [PageParameter(typeof(IntPageModelBinder))]
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
     public int DashboardId { get; set; }
 
     /// <summary>The dashboard must exist.</summary>
@@ -76,7 +76,6 @@ internal sealed class DashboardPage(
         var stored = await tiles.List(DashboardId, CancellationToken.None);
         properties.DashboardId = DashboardId;
         properties.Name = dashboard.DashboardDisplayName;
-        properties.Breadcrumbs.Label = dashboard.DashboardDisplayName;
         properties.DefaultRangeDays = dashboard.DashboardDefaultRangeDays;
         properties.MaxRangeDays = options.Value.MaxRangeDays;
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

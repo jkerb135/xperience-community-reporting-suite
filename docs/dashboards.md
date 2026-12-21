@@ -34,6 +34,8 @@ The list shows, for each dashboard:
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
+If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name and default range. Without the application's **Update** permission there is only the dashboard, and no menu.
+
 The list pages at 25 dashboards; use the paging below the list to see more. <!-- verify in WP-6b -->
 
 ### The first dashboard
@@ -66,7 +68,7 @@ The default range is only the range the dashboard opens with. Anyone reading it 
 
 You need the application's **Update** permission.
 
-1. In the list, select the **Edit** action (pencil) on the dashboard's row.
+1. Open the dashboard and select **General** in the menu on the right, or select the **Edit** action (pencil) on the dashboard's row in the list.
 2. Change the **Name** or the **Default range**.
 3. Save.
 

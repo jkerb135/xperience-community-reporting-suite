@@ -10,12 +10,13 @@ using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
 
 [assembly: UIPage(
-    parentType: typeof(DashboardPage),
-    slug: "edit",
+    parentType: typeof(DashboardSectionPage),
+    slug: "general",
     uiPageType: typeof(DashboardEditPage),
-    name: "Edit",
+    name: "General",
     templateName: TemplateNames.EDIT,
-    order: UIPageOrder.NoOrder)]
+    order: 200,
+    Icon = Icons.Cogwheel)]
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
@@ -29,7 +30,7 @@ internal sealed class DashboardEditPage(IFormItemCollectionProvider formItems, I
     : DashboardSettingsPageBase(formItems, formData, dashboards, links)
 {
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
-    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardPage))]
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
     public int EditedDashboardId { get; set; }
 
     /// <inheritdoc />

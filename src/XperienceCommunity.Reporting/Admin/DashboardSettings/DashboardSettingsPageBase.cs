@@ -11,7 +11,7 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Creates or edits a dashboard's name and default range, then opens the dashboard.</summary>
+/// <summary>Creates or edits a dashboard's name and default range. A new dashboard opens; an edited one stays on its settings.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves dashboards.</param>
@@ -63,7 +63,10 @@ internal abstract class DashboardSettingsPageBase(
         }
 
         dashboards.Set(dashboard);
-        var path = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardPage), dashboard.DashboardID } });
-        return NavigateTo(path, refetchAllTemplates: true).AddSuccessMessage(DashboardId is null ? "Dashboard created." : "Dashboard saved.");
+        var parameters = new PageParameterValues { { typeof(DashboardSectionPage), dashboard.DashboardID } };
+        // The breadcrumbs belong to the parent page and show the name, so all templates are fetched again after a rename too.
+        return DashboardId is null
+            ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage("Dashboard created.")
+            : NavigateTo(links.GetPath<DashboardEditPage>(parameters), refetchAllTemplates: true).AddSuccessMessage("Dashboard saved.");
     }
 }

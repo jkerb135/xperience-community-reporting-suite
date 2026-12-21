@@ -77,7 +77,7 @@ internal sealed class TilePropertiesPage(
     private IReadOnlyList<IFormComponent> settingsFields = [];
 
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
-    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardPage))]
+    [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
     public int DashboardId { get; set; }
 
     /// <summary>Gets or sets the tile's ID, from the URL.</summary>
@@ -193,7 +193,7 @@ internal sealed class TilePropertiesPage(
         }
 
         // Back to the dashboard without reloading it; the dashboard reloads the tiles whose last-modified time changed.
-        var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardPage), DashboardId } });
+        var dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardSectionPage), DashboardId } });
         return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Tile properties saved.");
     }
 

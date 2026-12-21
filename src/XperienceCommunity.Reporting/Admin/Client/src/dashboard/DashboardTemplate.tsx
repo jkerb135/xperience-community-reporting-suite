@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
+import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
@@ -12,7 +12,7 @@ import { Tile, type TileLoad } from "./Tile.tsx";
 import type { ChangeResult, DashboardProperties, DashboardTile, LoadTileResult, PickerItem, ReportResult } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
-const NARROW = 996;
+const NARROW = 900;
 const ROW_HEIGHT = 80;
 const GAP = 16;
 const HINT_ID = "rp-keyboard-hint";
@@ -28,6 +28,39 @@ const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: ti
 
 /** The places of a layout as the SaveLayout command reads them. */
 const placesOf = (layout: readonly Place[]) => layout.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h }));
+
+/**
+ * The part of the admin that scrolls the dashboard.
+ * @returns The scrolling element around the page; null when nothing scrolls.
+ */
+const scroller = () => {
+  let element = document.querySelector<HTMLElement>(".rp-page")?.parentElement ?? null;
+  while (element && !/auto|scroll/.test(getComputedStyle(element).overflowY)) {
+    element = element.parentElement;
+  }
+  return element;
+};
+
+/**
+ * Focuses a tile, or a button in it, without scrolling. Waits until the page's dialog is closed, which would take the focus back, and
+ * the grid has drawn the tile.
+ * @param find Finds the element.
+ */
+const focusInPlace = (find: () => HTMLElement | null) => {
+  const attempt = (tries: number) => {
+    const target = document.querySelector("[role=dialog]") ? null : find();
+    if (target) {
+      target.focus({ preventScroll: true });
+    } else if (tries > 0) {
+      requestAnimationFrame(() => attempt(tries - 1));
+    }
+  };
+  // One frame later, so a dialog closing now is gone and has put the focus back first. 120 tries are about two seconds.
+  requestAnimationFrame(() => attempt(120));
+};
+
+/** Finds the box of a tile, which is what the keyboard moves. */
+const tileBox = (id: number | string) => document.getElementById(`rp-tile-box-${id}`);
 
 /** The edges and corners a tile can be resized from with the pointer. */
 const RESIZE_HANDLES = ["n", "e", "s", "w", "ne", "se", "sw", "nw"] as const;
@@ -53,7 +86,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const location = useLocation();
   // The dashboard's own path; the properties dialog is a child page at <path>/<tile ID>.
   const basePath = useMemo(() => {
-    const marker = `/list/${props.dashboardId}`;
+    const marker = `/list/${props.dashboardId}/dashboard`;
     const at = location.pathname.indexOf(marker);
     return at < 0 ? location.pathname : location.pathname.slice(0, at + marker.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,7 +117,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // The free space under the pointer; it stays while the picker it opened is up.
   const [free, setFree] = useState<Area | null>(null);
   const [removing, setRemoving] = useState<{ tile: DashboardTile; busy: boolean; error: string | null } | null>(null);
-  const propertiesOf = useRef<number | null>(null);
+  const propertiesOpen = useRef(false);
 
   /** Turns edit mode on or off and remembers it for this dashboard in the browser tab. */
   const setEditing = (on: boolean) => {
@@ -128,22 +161,38 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     reload.forEach((tile) => void loadTile(tile, next));
   };
 
+  /**
+   * Returns focus to the properties button of the tile whose dialog closed. Kentico may mount the page again right after that, so the
+   * tile, and how far the page was scrolled, are remembered until the user's next click, key press or scroll.
+   */
+  const focusOpener = () => {
+    const remembered = sessionStorage.getItem(openerKey);
+    if (remembered === null) {
+      return;
+    }
+    const [opener] = remembered.split(":");
+    const events = ["pointerdown", "keydown", "wheel"];
+    const forget = () => {
+      sessionStorage.removeItem(openerKey);
+      events.forEach((name) => window.removeEventListener(name, forget, true));
+    };
+    events.forEach((name) => window.addEventListener(name, forget, true));
+    focusInPlace(() => document.querySelector<HTMLElement>(`[data-properties="${opener}"]`) ?? tileBox(opener!));
+  };
+
+  // Mounted again after the properties dialog closed: the page goes back to where it was scrolled, in the update that draws the grid.
+  useLayoutEffect(() => {
+    const top = sessionStorage.getItem(openerKey)?.split(":")[1];
+    if (mounted && top && location.pathname === basePath) {
+      scroller()?.scrollTo({ top: Number(top) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
+
   useEffect(() => {
     props.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
-    // Mounted again after the properties dialog closed: focus goes back to the tile's properties button.
-    const opener = sessionStorage.getItem(openerKey);
-    if (opener !== null && location.pathname === basePath) {
-      sessionStorage.removeItem(openerKey);
-      // The grid draws its tiles once it knows its width, so focus is tried again for a few frames.
-      const focusOpener = (tries: number) => {
-        const target = document.querySelector<HTMLElement>(`[data-properties="${opener}"]`) ?? document.getElementById(`rp-tile-box-${opener}`);
-        if (target) {
-          target.focus();
-        } else if (tries > 0) {
-          requestAnimationFrame(() => focusOpener(tries - 1));
-        }
-      };
-      focusOpener(30);
+    if (location.pathname === basePath) {
+      focusOpener();
     }
     const pending = requests.current;
     return () => Object.values(pending).forEach((controller) => controller.abort());
@@ -170,16 +219,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   // Back from the properties dialog: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
   useEffect(() => {
-    const tileId = propertiesOf.current;
-    if (location.pathname !== basePath || tileId === null) {
+    if (location.pathname !== basePath || !propertiesOpen.current) {
       return;
     }
-    propertiesOf.current = null;
-    sessionStorage.removeItem(openerKey);
-    void (async () => {
-      await reloadTiles();
-      (document.querySelector<HTMLElement>(`[data-properties="${tileId}"]`) ?? document.getElementById(`rp-tile-box-${tileId}`))?.focus();
-    })();
+    propertiesOpen.current = false;
+    void reloadTiles().then(focusOpener);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
@@ -270,10 +314,6 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const openPicker = async (at: Area | null = null) => {
     setEditing(true);
     setFree(at);
-    if (at) {
-      // The dialog returns focus to where it was, and the box in the free space goes away, so focus waits on the Add tile button.
-      addButton.current?.querySelector("button")?.focus({ preventScroll: true });
-    }
     setPicker({ items: null, error: null, busy: false });
     const answer = await executeCommand<{ items: PickerItem[] }>("ListComponents").catch(() => undefined);
     setPicker((current) => current && (answer ? { ...current, items: answer.items } : { ...current, error: "The list couldn't be loaded." }));
@@ -300,6 +340,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     saved.current = [...saved.current, placeOf(tile)];
     void loadTile(tile, viewRef.current);
     setAnnouncement(`Added ${tile.title} at column ${tile.x + 1}, row ${tile.y + 1}`);
+    focusInPlace(() => tileBox(tile.id));
   };
 
   const removeTile = async () => {
@@ -318,13 +359,16 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setLayout((current) => current.filter((item) => item.id !== tile.id));
     saved.current = saved.current.filter((item) => item.id !== tile.id);
     setAnnouncement(`Removed ${tile.title}`);
-    // The opener is gone with the tile, so focus moves to Add tile.
-    addButton.current?.querySelector("button")?.focus();
+    // The opener is gone with the tile, so focus moves to the tile after it, or before the last one; without tiles to Add tile.
+    const order = readingOrder(layout);
+    const at = order.findIndex((item) => item.id === tile.id);
+    const neighbor = order[at + 1] ?? order[at - 1];
+    focusInPlace(() => (neighbor ? tileBox(neighbor.id) : addButton.current?.querySelector("button") ?? null));
   };
 
   const openProperties = (tile: DashboardTile) => {
-    propertiesOf.current = tile.id;
-    sessionStorage.setItem(openerKey, String(tile.id));
+    propertiesOpen.current = true;
+    sessionStorage.setItem(openerKey, `${tile.id}:${scroller()?.scrollTop ?? 0}`);
     navigate(`${basePath}/${tile.id}`);
   };
 
@@ -412,7 +456,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       )}
       {narrow && props.canUpdate && (
         <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
-          Tiles are shown in one column. To move or resize tiles, use a window at least 996 px wide.
+          Tiles are shown in one column. To move or resize tiles, use a wider window.
         </Callout>
       )}
       {problem && <NotificationBarAlert onDismiss={() => setProblem(null)}>{problem}</NotificationBarAlert>}
@@ -486,10 +530,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         error={picker?.error ?? null}
         busy={picker?.busy ?? false}
         onAdd={(identifier) => void addTile(identifier)}
-        onClose={() => {
-          setPicker(null);
-          setFree(null);
-        }}
+        // The box in the free space stays until the pointer moves, so the dialog can return focus to it.
+        onClose={() => setPicker(null)}
       />
       <Dialog
         isOpen={removing !== null}

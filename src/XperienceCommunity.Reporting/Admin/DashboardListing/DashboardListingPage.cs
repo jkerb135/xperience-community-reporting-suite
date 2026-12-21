@@ -46,7 +46,7 @@ internal sealed class DashboardListingPage(IInfoProvider<TileInfo> tiles, IPageL
             .AddColumn(nameof(DashboardInfo.DashboardLastModified), "Last modified");
 
         PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>("New dashboard", Icons.Plus);
-        PageConfiguration.AddEditRowAction<DashboardPage>();
+        PageConfiguration.AddEditRowAction<DashboardSectionPage>();
         // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
         PageConfiguration.TableActions.AddCommand("Edit", nameof(Edit), Icons.Edit);
         PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), "Delete", title: "Delete");
@@ -58,7 +58,7 @@ internal sealed class DashboardListingPage(IInfoProvider<TileInfo> tiles, IPageL
     /// <returns>A response that navigates to the settings page.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public Task<INavigateResponse> Edit(int id) =>
-        Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardPage), id } })));
+        Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardSectionPage), id } })));
 
     /// <summary>Deletes a dashboard; Kentico deletes its tiles with it, as they are its child objects.</summary>
     /// <param name="id">The dashboard's ID.</param>

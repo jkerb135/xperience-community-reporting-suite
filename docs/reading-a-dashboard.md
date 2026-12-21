@@ -86,10 +86,10 @@ Wide tables scroll sideways inside their tile, and every table scrolls down; cel
 
 ## On a small screen
 
-When the dashboard is narrower than 996 pixels, for example on a tablet or in a narrow window:
+When the dashboard is narrower than 900 pixels, the menus beside it not counted, for example on a tablet or in a narrow window:
 
 - tiles are shown in one column, in reading order: left to right, then top to bottom;
-- a note says "Tiles are shown in one column. To move or resize tiles, use a window at least 996 px wide.";
+- a note says "Tiles are shown in one column. To move or resize tiles, use a wider window.";
 - tiles can't be moved or resized, but adding, properties, export and remove still work.
 
 Widen the window to get the grid back. Nothing about the layout changes for anyone else.
