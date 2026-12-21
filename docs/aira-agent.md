@@ -75,6 +75,7 @@ The analyst reads a tile only when the developer of its data source or widget al
 | **Contacts** | Yes | Counts by day and country |
 | **Form submissions** | Yes, except **Rows** | Counts by day and form |
 | **Products sold** | Yes | Units and sales by day, product, SKU, status and country |
+| **Emails** | Yes | Results by day, email, purpose and channel; no recipients are in it |
 | **Activities** | No | Page addresses can hold anything a site puts in them |
 | **Orders** | No | It holds customers' names and email addresses |
 

@@ -27,7 +27,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Read a dashboard on a small screen | [Reading a dashboard › On a small screen](reading-a-dashboard.md#on-a-small-screen) |
 | Add a tile from a data source or a custom widget | [Building a dashboard › Add a tile](building-a-dashboard.md#add-a-tile) |
 | Ask AIRA about a dashboard, if your site has the agent | [Asking AIRA about dashboards › Ask it something](aira-agent.md#ask-it-something) |
-| Count contacts, activities, form submissions, orders or products sold | [Data sources that come with the library](built-in-data-sources.md) |
+| Count contacts, activities, form submissions, orders, products sold or emails | [Data sources that come with the library](built-in-data-sources.md) |
 | Choose what a tile shows | [Views › Choose a view](views.md#choose-a-view) |
 | Show one number compared with the previous period | [Views › Number](views.md#number) |
 | Show a trend by day, week or month | [Views › Line](views.md#line) |

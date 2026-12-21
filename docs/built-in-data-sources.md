@@ -8,7 +8,7 @@ nav_order: 42
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Five data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders** and **Products sold**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
+Six data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** and **Emails**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
@@ -19,6 +19,7 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
 | [Orders](#orders) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
 | [Products sold](#products-sold) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
+| [Emails](#emails) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
 
@@ -47,6 +48,9 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Store | Orders by country | The countries with the most orders |
 | Store | Top products | Units and sales of the 50 products ordered most |
 | Store | Top customers | Order value and orders of the 50 customers who ordered for the most |
+| Email | Emails sent | Emails sent by day |
+| Email | Open rate | The share of delivered emails that were opened, compared with the previous period |
+| Email | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
 
 The Website tiles count tracked visitors only, so their figures can be lower than those of a web analytics tool. With Customer Data Platform the Audience tiles are named after profiles. The Store tiles are offered on a site without a store too; there the numbers show 0 and the rest shows no data.
 
@@ -135,6 +139,29 @@ Counts what people ordered: the items of the same orders as **Orders**, by the d
 - It has no **Rows** view.
 - The assistant in the AIRA chat can read it, but not **Orders**, which holds customers' names and email addresses ([Asking AIRA about dashboards](aira-agent.md)).
 
+## Emails
+
+Counts emails sent from your email channels: regular emails, form autoresponders, confirmation emails, automation emails and order status change emails. System emails, such as invitations or the dashboard emails of this library, and drafts aren't counted.
+
+**Emails are counted by the day they were sent. Opens, clicks and unsubscriptions count for that day too, whenever they happen.** So the figures of a recent period still grow, and no rate can be above 100%. If yesterday's open rate is lower than usual, it is probably only because people haven't opened the email yet.
+{: .warning }
+
+![The Email dashboard: emails sent by day, the open rate and the results of each email](assets/images/built-in-data-sources/email.png)
+
+- Group or split by **Email**, **Purpose** or **Channel**. An email shows its name in its channel's main language. Emails that share a name show their code name too.
+- **Sent** is the number of emails to recipients. **Delivered** is the sent emails that didn't bounce. **Opened**, **Clicked**, **Bounced** and **Unsubscribed** count each email to one recipient once, however often it was opened or clicked. A click counts as an open, because blocked images hide opens.
+- **Open rate** and **Click rate** divide opens and clicks by the delivered emails. **Unsubscribe rate** divides unsubscriptions by the sent emails. This is how the Statistics page of an email in Kentico does it. The list of emails in Kentico divides opens and clicks by the sent emails, so it shows slightly lower rates when emails bounced.
+- An email that bounced at first and was opened later counts as delivered. Opens of an email whose sending isn't recorded are left out. Kentico's own totals differ in these two small ways.
+- **Purpose** in the tile's settings keeps one purpose. Leave it at **All purposes** for all of them.
+- The **Channel** filter keeps one email channel. A website channel shows no data. The **Country** filter doesn't apply, because the records are anonymous.
+- It has no **Rows** view.
+- The open rate of a period without emails shows "No data for this range".
+- Kentico's Statistics page covers all time. A tile covers the emails sent in its range, so to compare, choose a range that covers all sendings.
+- New figures can show some seconds late: Kentico saves the records in batches of about 10 seconds, and a tile keeps its result for 5 minutes by default ([Caching and limits](caching-and-limits.md)).
+- Open rates are unreliable in general. Some mail apps, such as Apple Mail, open emails by themselves, and blocked images hide opens. Use clicks to judge an email.
+- Bounces show only if Kentico records them one by one ([Known limitations](known-limitations.md#data-sources)). Spam reports aren't available.
+- The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
+
 ### Set the currency
 
 Xperience stores amounts without a currency, so the library can't know it. Tiles, exports and emails of **Orders** and **Products sold** show amounts in one currency for the whole site, **USD** unless a developer changes it. Nothing is converted. A data source of your developers' own states its own currency.
@@ -144,13 +171,14 @@ A developer sets it with the `CurrencyCode` option: three letters, such as `EUR`
 
 ## Filter by country or channel
 
-A dashboard with a **Contacts**, **Activities**, **Orders** or **Products sold** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
+A dashboard with a **Contacts**, **Activities**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
 
 | | Country | Channel |
 |---|---|---|
 | Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel |
 | Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
 | Form submissions | Not filtered | Not filtered |
+| Emails | Not filtered: the records are anonymous | The email channel |
 | Orders, Products sold | The country of the billing address | Not filtered: an order doesn't belong to a channel |
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
@@ -171,6 +199,7 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Forms`, the forms' code names |
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
+| Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
 
 ### Related pages
 

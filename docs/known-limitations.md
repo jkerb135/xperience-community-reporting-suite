@@ -27,6 +27,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Data sources
 
+- **Bounces and spam reports of emails.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.

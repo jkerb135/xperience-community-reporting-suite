@@ -8,7 +8,7 @@ nav_order: 72
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [19 of them](built-in-data-sources.md#ready-made-tiles); this page shows how to add your own and remove any.
+Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [22 of them](built-in-data-sources.md#ready-made-tiles); this page shows how to add your own and remove any.
 
 ## Which one do I need?
 
