@@ -76,7 +76,9 @@ if (customerDataPlatform)
     builder.Services.AddCustomerDataPlatform();
 }
 
-builder.Services.AddXperienceReporting();
+// Emails to people, such as dashboards sent by email, go to the Virtual Inbox application instead of a mail server.
+builder.Services.AddVirtualInboxClient(builder.Configuration);
+builder.Services.AddXperienceReporting(options => options.EmailReports = builder.Environment.IsDevelopment());
 
 builder.AddReportingMcp();
 

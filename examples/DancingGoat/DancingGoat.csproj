@@ -30,6 +30,8 @@
   <ItemGroup>
     <PackageReference Include="kentico.xperience.admin" Condition="'$(SeparatedAdmin)' == 'false'" />
     <PackageReference Include="kentico.xperience.azurestorage" />
+    <PackageReference Include="Kentico.Xperience.Labs.VirtualInbox" />
+    <PackageReference Include="Kentico.Xperience.Labs.VirtualInbox.Admin" />
     <PackageReference Include="kentico.xperience.managementapi" Condition="'$(SeparatedAdmin)' == 'false'" />
     <PackageReference Include="kentico.xperience.mjml" />
     <PackageReference Include="kentico.xperience.webapp" />
