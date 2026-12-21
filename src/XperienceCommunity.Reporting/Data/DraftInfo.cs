@@ -127,6 +127,22 @@ public class DraftInfo : AbstractInfo<DraftInfo, IInfoProvider<DraftInfo>>, IInf
         set => SetValue(nameof(DraftViews), value, string.Empty);
     }
 
+    /// <summary>Gets or sets whether only the people of its views could open the dashboard when the changes began.</summary>
+    [DatabaseField]
+    public virtual bool DraftOriginalViewsOnly
+    {
+        get => GetBooleanValue(nameof(DraftOriginalViewsOnly), false);
+        set => SetValue(nameof(DraftOriginalViewsOnly), value);
+    }
+
+    /// <summary>Gets or sets whether only the people of its views can open the dashboard, with the changes.</summary>
+    [DatabaseField]
+    public virtual bool DraftViewsOnly
+    {
+        get => GetBooleanValue(nameof(DraftViewsOnly), false);
+        set => SetValue(nameof(DraftViewsOnly), value);
+    }
+
     /// <summary>Gets or sets when the last change was made.</summary>
     [DatabaseField]
     public virtual DateTime DraftLastModified

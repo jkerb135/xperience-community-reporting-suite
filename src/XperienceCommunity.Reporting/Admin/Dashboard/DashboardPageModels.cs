@@ -38,7 +38,10 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the ID of the view shown; 0 for the whole dashboard.</summary>
     public int ViewId { get; set; }
 
-    /// <summary>Gets or sets whether the user can choose who a view is for.</summary>
+    /// <summary>Gets or sets whether only the people of its views can open the dashboard; false for a user who can't edit it.</summary>
+    public bool ViewsOnly { get; set; }
+
+    /// <summary>Gets or sets whether the user can choose who can open the dashboard and who a view is for.</summary>
     public bool CanManageAccess { get; set; }
 
     /// <summary>Gets or sets the dashboard with the user's unsaved changes; null when they have none.</summary>
@@ -101,8 +104,9 @@ internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 /// <param name="DraftSince">When the user last made a change that isn't saved, as a round-trip timestamp; null without unsaved changes.</param>
 /// <param name="Views">The views the user can choose, in their order.</param>
 /// <param name="ViewId">The ID of the view shown; 0 for the whole dashboard.</param>
+/// <param name="ViewsOnly">Whether only the people of its views can open the dashboard; false for a user who can't edit it.</param>
 internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince,
-    IReadOnlyList<DashboardView> Views, int ViewId);
+    IReadOnlyList<DashboardView> Views, int ViewId, bool ViewsOnly);
 
 /// <summary>A view as the page offers it.</summary>
 /// <param name="Id">The view's ID.</param>
@@ -128,6 +132,13 @@ internal class ViewArguments
 {
     /// <summary>Gets or sets the view's ID; 0 for the whole dashboard, or for a new view.</summary>
     public int ViewId { get; set; }
+}
+
+/// <summary>Asks to change who can open the dashboard.</summary>
+internal sealed class ViewsOnlyArguments
+{
+    /// <summary>Gets or sets whether only the people of its views can, besides administrators.</summary>
+    public bool ViewsOnly { get; set; }
 }
 
 /// <summary>Asks to add a view or change one. What is null stays as it is.</summary>

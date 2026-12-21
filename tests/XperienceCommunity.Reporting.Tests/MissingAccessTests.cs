@@ -18,6 +18,7 @@ public class MissingAccessTests
     private static LoaderHarness WithTiles(bool opensUsers = true)
     {
         var harness = new LoaderHarness();
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
         harness.Tiles.Add(1, properties: """{"count":5}""");
         harness.Tiles.Add(2, properties: """{"count":0}""");
         harness.Probe.Workspaces = properties => properties.Count == 0 ? [] : [new(typeof(object), properties.Count)];
@@ -88,7 +89,7 @@ public class MissingAccessTests
     public async Task People_the_dashboard_is_hidden_from_are_not_counted()
     {
         using var harness = WithTiles();
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Team", "Team", 30, 6));
+        harness.Tiles.Dashboards[0] = new StoredDashboard(1, "Tests.Team", "Team", 30, 6);
         harness.Audience.Add(2, "In the workspace", [SystemPermissions.VIEW], [6]);
         harness.Audience.Add(3, "Outside it", [SystemPermissions.VIEW]);
 

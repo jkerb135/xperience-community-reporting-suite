@@ -17,6 +17,8 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
             {
                 OriginalViews = Read<StoredView>(row.DraftOriginalViews),
                 Views = Read<StoredView>(row.DraftViews),
+                OriginalViewsOnly = row.DraftOriginalViewsOnly,
+                ViewsOnly = row.DraftViewsOnly,
             }
             : null;
 
@@ -28,6 +30,8 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
         row.DraftTiles = JsonSerializer.Serialize(draft.Tiles);
         row.DraftOriginalViews = JsonSerializer.Serialize(draft.OriginalViews);
         row.DraftViews = JsonSerializer.Serialize(draft.Views);
+        row.DraftOriginalViewsOnly = draft.OriginalViewsOnly;
+        row.DraftViewsOnly = draft.ViewsOnly;
         row.DraftLastModified = draft.LastModified;
         await drafts.SetAsync(row, cancellationToken);
     }

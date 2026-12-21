@@ -16,8 +16,9 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="workspaces">The workspace provider.</param>
 /// <param name="views">The view provider.</param>
 /// <param name="userRoles">Reads who has which role.</param>
+/// <param name="users">Reads who is an administrator.</param>
 internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards, IInfoProvider<WorkspaceInfo> workspaces,
-    IInfoProvider<ViewInfo> views, IInfoProvider<UserRoleInfo> userRoles) : ITileStore
+    IInfoProvider<ViewInfo> views, IInfoProvider<UserRoleInfo> userRoles, IInfoProvider<UserInfo> users) : ITileStore
 {
     /// <inheritdoc />
     public async Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
@@ -113,7 +114,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .Select(ToStored)];
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, bool viewsOnly, CancellationToken cancellationToken)
     {
         using var scope = new CMSTransactionScope();
         var guids = await Write(dashboardId, newTiles, cancellationToken);
@@ -139,7 +140,9 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
 
         if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
         {
-            // Kentico skips saving an object with no changed column; the time stamp itself is the change.
+            dashboard.DashboardViewsOnly = viewsOnly;
+
+            // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles or views alone.
             dashboard.DashboardLastModified = DateTime.Now;
             await dashboards.SetAsync(dashboard, cancellationToken);
         }
@@ -172,6 +175,10 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .WhereEquals(nameof(UserRoleInfo.UserID), userId)
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
             .Select(row => row.RoleID)];
+
+    /// <inheritdoc />
+    public async Task<bool> IsAdministrator(int userId, CancellationToken cancellationToken) =>
+        (await users.GetAsync(userId, cancellationToken))?.IsAdministrator() == true;
 
     /// <summary>Reads the rows of a dashboard's views.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
@@ -257,7 +264,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <returns>The stored dashboard.</returns>
     private static StoredDashboard ToStored(DashboardInfo dashboard) =>
         new(dashboard.DashboardID, dashboard.DashboardName, dashboard.DashboardDisplayName, dashboard.DashboardDefaultRangeDays,
-            dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null);
+            dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null, dashboard.DashboardViewsOnly);
 
     /// <summary>Maps a tile row to what the library reads.</summary>
     /// <param name="tile">The row.</param>

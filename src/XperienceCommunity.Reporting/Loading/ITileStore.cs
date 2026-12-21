@@ -60,8 +60,9 @@ internal interface ITileStore
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
     /// <param name="newViews">Every view in its order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>.</param>
+    /// <param name="viewsOnly">Whether only the people of the views can open the dashboard.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
+    Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, bool viewsOnly, CancellationToken cancellationToken);
 
     /// <summary>Reads every view of a dashboard.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
@@ -75,4 +76,10 @@ internal interface ITileStore
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The IDs of the roles.</returns>
     Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken);
+
+    /// <summary>Tells whether a user is an administrator, who has every permission.</summary>
+    /// <param name="userId">The user's ID.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>True for an administrator; false when there is no such user.</returns>
+    Task<bool> IsAdministrator(int userId, CancellationToken cancellationToken);
 }

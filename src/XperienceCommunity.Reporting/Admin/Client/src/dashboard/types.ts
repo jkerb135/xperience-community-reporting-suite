@@ -61,7 +61,9 @@ export interface DashboardProperties {
   readonly views: readonly DashboardView[];
   /** The view shown; 0 for the whole dashboard. */
   readonly viewId: number;
-  /** Whether the user can choose who a view is for. */
+  /** Whether only the people of its views can open the dashboard; false for a user who can't edit it. */
+  readonly viewsOnly: boolean;
+  /** Whether the user can choose who can open the dashboard and who a view is for. */
   readonly canManageAccess: boolean;
   /** The dashboard with the user's unsaved changes; null when they have none. */
   readonly draft: TileList | null;
@@ -77,6 +79,8 @@ export interface TileList {
   readonly views: readonly DashboardView[];
   /** The view shown; 0 for the whole dashboard. */
   readonly viewId: number;
+  /** Whether only the people of its views can open the dashboard; false for a user who can't edit it. */
+  readonly viewsOnly: boolean;
 }
 
 /** A selection of the dashboard's tiles for some people, in an arrangement of its own. */

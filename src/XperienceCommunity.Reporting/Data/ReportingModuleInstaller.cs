@@ -120,6 +120,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DashboardInfo.DashboardDefaultRangeDays), FieldDataType.Integer, defaultValue: DashboardInfo.DefaultRangeDays.ToString(CultureInfo.InvariantCulture));
         Add(form, nameof(DashboardInfo.DashboardLastModified), FieldDataType.DateTime);
         Add(form, nameof(DashboardInfo.DashboardWorkspaceID), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardViewsOnly), FieldDataType.Boolean, defaultValue: "false");
         return form;
     }
 
@@ -174,6 +175,8 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
         Add(form, nameof(DraftInfo.DraftOriginalViews), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftViews), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftOriginalViewsOnly), FieldDataType.Boolean, defaultValue: "false");
+        Add(form, nameof(DraftInfo.DraftViewsOnly), FieldDataType.Boolean, defaultValue: "false");
         Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
         return form;
     }

@@ -8,6 +8,8 @@ interface MissingAccessProps {
   readonly tiles: readonly DashboardTile[];
   /** The dashboard's views; someone in a view misses only what is in it. */
   readonly views: readonly DashboardView[];
+  /** Whether only the people of the views can open the dashboard, which opens the tiles of their views to them. */
+  readonly viewsOnly: boolean;
   /** Whether the tiles are those of the user's unsaved changes. */
   readonly draft: boolean;
 }
@@ -19,11 +21,11 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
  * The editors' warning that some people can't see all tiles, with a side panel that lists who is missing what. Shows nothing while
  * everyone sees everything, and no button when the editor may not know the names.
  */
-export const MissingAccess = ({ tiles, views, draft }: MissingAccessProps) => {
+export const MissingAccess = ({ tiles, views, viewsOnly, draft }: MissingAccessProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [result, setResult] = useState<MissingAccessResult | null>(null);
   const [open, setOpen] = useState(false);
-  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join() + JSON.stringify(views);
+  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join() + JSON.stringify([views, viewsOnly]);
 
   useEffect(() => {
     let current = true;

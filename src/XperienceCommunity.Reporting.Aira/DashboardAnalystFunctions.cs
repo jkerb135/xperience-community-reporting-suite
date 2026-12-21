@@ -81,7 +81,7 @@ internal sealed partial class DashboardAnalystFunctions(
         {
             var tiles = new List<AnalystTile>();
             var shown = (await visibility.Arrange(dashboard.Id, await UserId(), Has, cancellationToken)).Tiles;
-            foreach (var (tile, isVisible) in await visibility.List(shown, Has, workspacePermissions.CanView, cancellationToken))
+            foreach (var (tile, isVisible) in await visibility.List(shown, await UserId(), Has, workspacePermissions.CanView, cancellationToken))
             {
                 if (isVisible && FindUsable(tile) is { } component)
                 {
@@ -242,6 +242,12 @@ internal sealed partial class DashboardAnalystFunctions(
             return (null, null, MissingTile);
         }
 
+        // A new dashboard has no views, so more people could open the copy than the original.
+        if (await store.FindDashboard(copied.DashboardId, cancellationToken) is not { ViewsOnly: false } dashboard)
+        {
+            return (null, null, "It can't be copied, because only people in a view can open its dashboard.");
+        }
+
         // Loading is what checks the workspaces the tile reads from. A failed load may have failed before that check, so it is refused too.
         var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
         var outcome = await Load(copied, today, today, cancellationToken);
@@ -250,9 +256,8 @@ internal sealed partial class DashboardAnalystFunctions(
             return (null, null, outcome.State is TileState.NotFound ? MissingTile : $"It can't be copied: {outcome.Message}");
         }
 
-        var dashboard = await store.FindDashboard(copied.DashboardId, cancellationToken);
         var copy = assistant.ToAssistant(copied) with { X = null, Y = null, Title = tile.Title };
-        return (tile.View is null ? copy : copy with { View = tile.View }, dashboard?.WorkspaceId, null);
+        return (tile.View is null ? copy : copy with { View = tile.View }, dashboard.WorkspaceId, null);
     }
 
     /// <summary>Finds a tile the user may see on a dashboard they can open, whose data source or widget works on this site.</summary>

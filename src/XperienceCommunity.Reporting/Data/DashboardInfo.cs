@@ -128,6 +128,14 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         set => SetValue(nameof(DashboardWorkspaceID), value, 0);
     }
 
+    /// <summary>Gets or sets whether only the people of its views can open the dashboard, besides administrators.</summary>
+    [DatabaseField]
+    public virtual bool DashboardViewsOnly
+    {
+        get => GetBooleanValue(nameof(DashboardViewsOnly), false);
+        set => SetValue(nameof(DashboardViewsOnly), value);
+    }
+
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>
     [DatabaseField]
     public virtual DateTime DashboardLastModified

@@ -11,6 +11,7 @@ using XperienceCommunity.Reporting.Tests;
     Filters = ["Tests.Channel"],
     MinWidth = 3,
     MinHeight = 2)]
+[assembly: RegisterReportWidget<ProbeWidget>("Tests.Marketing", "Marketing", Permission = ReportingPermissions.MarketingData)]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.Source", "Source", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithoutCdp", "Without Customer Data Platform", Permission = "Tests.Secret",
     Availability = ReportAvailability.WithoutCustomerDataPlatform)]

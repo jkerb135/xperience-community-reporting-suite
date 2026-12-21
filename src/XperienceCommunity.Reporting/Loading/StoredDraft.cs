@@ -11,4 +11,10 @@ internal sealed record StoredDraft(IReadOnlyList<StoredTile> Original, IReadOnly
 
     /// <summary>Gets the views with the changes, in their order. A view the dashboard doesn't have yet has a negative ID.</summary>
     public IReadOnlyList<StoredView> Views { get; init; } = [];
+
+    /// <summary>Gets whether only the people of its views could open the dashboard when the changes began.</summary>
+    public bool OriginalViewsOnly { get; init; }
+
+    /// <summary>Gets whether only the people of its views can open the dashboard, with the changes.</summary>
+    public bool ViewsOnly { get; init; }
 }

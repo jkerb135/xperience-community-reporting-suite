@@ -8,6 +8,8 @@ interface ViewPanelProps {
   readonly edited: DashboardView | null | undefined;
   /** Every view, in its order. */
   readonly views: readonly DashboardView[];
+  /** Whether only the people of the views can open the dashboard, which opens the tiles of their views to them. */
+  readonly viewsOnly: boolean;
   /** Whether the user can choose who a view is for. */
   readonly canManageAccess: boolean;
   readonly onClose: () => void;
@@ -28,7 +30,7 @@ interface Fields {
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** The side panel where a view is added, changed or deleted: its name, its tiles and who it is for. Everything goes to the user's draft. */
-export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }: ViewPanelProps) => {
+export const ViewPanel = ({ edited, views, viewsOnly, canManageAccess, onClose, onChanged }: ViewPanelProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [fields, setFields] = useState<Fields | null>(null);
   const [tiles, setTiles] = useState<readonly DashboardTile[] | null>(null);
@@ -138,15 +140,17 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
         <div ref={focusOnMount} tabIndex={-1} className="rp-access">
           {fields && (
             <Stack spacing={Spacing.XL}>
-              <div><p>A view shows some people only the tiles you choose, in an arrangement of its own. Someone in no view sees the whole dashboard.</p></div>
+              <div><p>A view shows some people only the tiles you choose, in an arrangement of its own. {viewsOnly ? "Someone in no view can't open this dashboard." : "Someone in no view sees the whole dashboard."}</p></div>
               <Input label="Name" markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />
               {tiles && choices("Tiles", "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
               {people && choices("Roles", "roleIds", people.roles)}
               {people && choices("Users", "userIds", people.users)}
-              {people && <div><p>People who can edit this dashboard always see all of it, so they aren't listed under Users.</p></div>}
+              {people && <div><p>{viewsOnly
+                ? "These people see the view's tiles even without permission to see their data. You can only share tiles whose data you can see yourself. Administrators can open every dashboard, so they aren't listed under Users."
+                : "People who can edit this dashboard always see all of it, so they aren't listed under Users."}</p></div>}
               {!canManageAccess && <div><p>You don't have permission to choose who this view is for. Someone with the Manage access permission can.</p></div>}
               {canManageAccess && fields.roleIds.length + fields.userIds.length === 0 && (
-                <div><p>Without roles or users, only people who can edit this dashboard can open this view.</p></div>
+                <div><p>Without roles or users, only {viewsOnly ? "administrators" : "people who can edit this dashboard"} can open this view.</p></div>
               )}
               {places > 1 && (
                 <Select label="Order" value={String(fields.position)} explanationText="Someone in more than one view starts on the first of them."

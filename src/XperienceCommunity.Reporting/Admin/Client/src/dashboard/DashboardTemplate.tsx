@@ -136,6 +136,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [draftSince, setDraftSinceState] = useState<string | null>(props.draft?.draftSince ?? null);
   const draftRef = useRef(draftSince);
   const [views, setViews] = useState<readonly DashboardView[]>(initial.views);
+  const [viewsOnly, setViewsOnly] = useState(initial.viewsOnly);
   // The view of the dashboard on the page, 0 for the whole dashboard; remembered for the browser tab.
   const [dashboardView, setDashboardViewState] = useState(() => {
     const remembered = Number(sessionStorage.getItem(viewKey) ?? NaN);
@@ -296,6 +297,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
     setDashboardView(answer.viewId);
     setViews(answer.views);
+    setViewsOnly(answer.viewsOnly);
     const before = new Map(loaded.map((tile) => [tile.id, tile.lastModified]));
     setTiles(answer.tiles);
     setFilters(answer.filters);
@@ -333,6 +335,21 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setAnnouncement(id === 0 ? "View deleted" : "View applied");
     setViewPanel(undefined);
     await openView(id);
+  };
+
+  /**
+   * Changes in the user's draft who can open the dashboard.
+   * @param only Whether only the people of its views can.
+   */
+  const changeViewsOnly = async (only: boolean) => {
+    await saving.current;
+    const answer = await executeCommand<ChangeResult, object>("SetViewsOnly", { viewsOnly: only }).catch(() => undefined);
+    if (answer?.saved && await reloadTiles()) {
+      setProblem(null);
+      setAnnouncement(only ? "Only people in a view can open this dashboard once you save" : "Everyone with access can open this dashboard once you save");
+    } else {
+      setProblem(answer?.message ?? "Who can open this dashboard couldn't be changed. Try again.");
+    }
   };
 
   /** Opens the panel of a view, after a move that is still being saved. */
@@ -605,6 +622,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       movable={movable}
       canUpdate={props.canUpdate}
       canExport={props.canExport}
+      viewsOnly={viewsOnly}
       hints={tile.isHidden ? [] : [
         ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
@@ -685,7 +703,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           You have changes from {dayOf(draftSince)} that aren't saved. Only you can see them.
         </NotificationBarWarning>
       )}
-      {props.canUpdate && <MissingAccess tiles={tiles} views={views} draft={editing} />}
+      {props.canUpdate && <MissingAccess tiles={tiles} views={views} viewsOnly={viewsOnly} draft={editing} />}
       {(views.length > (props.canUpdate ? 0 : 1) || editing) && (
         <div className="rp-views" role="group" aria-label="Views">
           {views.length > 0 && (
@@ -700,6 +718,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           )}
           {editing && shownView && <Button label="View settings" icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(shownView)} />}
           {editing && <Button label="New view" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openViewPanel(null)} />}
+          {editing && (
+            <div className="rp-views-who">
+              <Select label="Who can open this dashboard" value={String(viewsOnly)} disabled={!props.canManageAccess}
+                onChange={(value) => value && (value === "true") !== viewsOnly && void changeViewsOnly(value === "true")}>
+                <MenuItem primaryLabel="Everyone with access" value="false" selected={!viewsOnly} />
+                <MenuItem primaryLabel="Only people in a view" value="true" selected={viewsOnly} />
+              </Select>
+            </div>
+          )}
         </div>
       )}
       <FilterBar
@@ -806,7 +833,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         // The box in the free space stays until the pointer moves, so the dialog can return focus to it.
         onClose={() => setPicker(null)}
       />
-      <ViewPanel edited={viewPanel} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id) => void viewChanged(id)} />
+      <ViewPanel edited={viewPanel} views={views} viewsOnly={viewsOnly} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id) => void viewChanged(id)} />
       <Dialog
         isOpen={removing !== null}
         headline="Remove tile"

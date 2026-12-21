@@ -153,7 +153,7 @@ internal sealed partial class EmailReportSender(
     private async Task<StoredDashboard?> FindFor(AudienceUser user, int dashboardId, CancellationToken cancellationToken) =>
         !string.IsNullOrWhiteSpace(user.Email)
         && await dashboards.FindDashboard(dashboardId, cancellationToken) is { } dashboard
-        && DashboardAccess.CanOpen(audience, user.Id, dashboard.WorkspaceId) ? dashboard : null;
+        && await DashboardAccess.CanOpen(audience, dashboards, user.Id, dashboard, cancellationToken) ? dashboard : null;
 
     /// <summary>Names filters and their chosen values. A choice that is gone is named as such; the tiles that read it refuse to load.</summary>
     /// <param name="filters">The filter values by filter identifier.</param>

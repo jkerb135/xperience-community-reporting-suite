@@ -21,6 +21,8 @@ interface TileProps {
   readonly movable: boolean;
   readonly canUpdate: boolean;
   readonly canExport: boolean;
+  /** Whether only the people of its views can open the dashboard, who see their tiles without the permission. */
+  readonly viewsOnly: boolean;
   /** "Not filtered by X" lines for the dashboard filters the tile doesn't read. */
   readonly hints: readonly string[];
   readonly from: string;
@@ -62,7 +64,7 @@ export const Tile = (props: TileProps) => {
 
   const body = (): ReactNode => {
     if (tile.isHidden) {
-      return <State icon="xp-lock" title="Hidden from you">You don't have permission to see this data. The tile shows only to people who have it.</State>;
+      return <State icon="xp-lock" title="Hidden from you">You don't have permission to see this data. {props.viewsOnly ? "It shows to the people of the views it is in." : "The tile shows only to people who have it."}</State>;
     }
     if (!load || load.status === "loading") {
       return <State role="status" title="Loading…"><Spinner /></State>;

@@ -22,4 +22,10 @@ internal sealed record StoredTile(int DashboardId, ReportComponentKind Kind, str
 
     /// <summary>Gets when the tile was last saved, in the server's time zone.</summary>
     public DateTime LastModified { get; init; }
+
+    /// <summary>Tells whether two tiles show the same data in the same way, whatever their titles and places.</summary>
+    /// <param name="other">The other tile.</param>
+    /// <returns>True when they do.</returns>
+    public bool HasSameData(StoredTile other) =>
+        (Kind, ComponentIdentifier, View, Properties) == (other.Kind, other.ComponentIdentifier, other.View, other.Properties);
 }

@@ -57,17 +57,21 @@ internal sealed class EmailSubscriptions(
         var users = (await audience.ListUsers(cancellationToken)).ToDictionary(user => user.Id);
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
         string Name(int id) => users.TryGetValue(id, out var user) ? user.Name : $"User {id}, who can't sign in";
-        string? Problem(int id) => !users.TryGetValue(id, out var user) ? "Can't sign in" : FindProblem(user, dashboard);
+        var problems = new Dictionary<int, string?>();
+        foreach (var user in users.Values)
+        {
+            problems[user.Id] = await FindProblem(user, dashboard, cancellationToken);
+        }
 
         var rows = (await subscriptions.List(cancellationToken))
             .Where(item => item.DashboardId == dashboardId && (canManage || item.UserId == userId))
             .Select(item => new SubscriptionRow(item.UserId, Name(item.UserId), item.UserId == userId,
                 item.Schedule.Frequency.ToString(), (int)item.Schedule.Weekday, item.Schedule.Hour, item.Filters,
-                item.AddedBy is { } addedBy ? Name(addedBy) : null, Problem(item.UserId)))
+                item.AddedBy is { } addedBy ? Name(addedBy) : null, problems.GetValueOrDefault(item.UserId, "Can't sign in")))
             .OrderByDescending(row => row.IsMe)
             .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase);
         var people = users.Values
-            .Where(user => canManage && user.Id != userId && FindProblem(user, dashboard) is null)
+            .Where(user => canManage && user.Id != userId && problems[user.Id] is null)
             .Select(user => new SubscriptionPerson(user.Id, user.Name))
             .OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase);
         return new SubscriptionList(
@@ -121,7 +125,7 @@ internal sealed class EmailSubscriptions(
                 return "One of the people no longer exists or can't sign in. Reload the page and try again.";
             }
 
-            if (FindProblem(user, dashboard) is { } reason)
+            if (await FindProblem(user, dashboard, cancellationToken) is { } reason)
             {
                 return $"{user.Name}: {reason}.";
             }
@@ -196,10 +200,11 @@ internal sealed class EmailSubscriptions(
     /// <summary>Tells why a user would get no email of a dashboard.</summary>
     /// <param name="user">The user.</param>
     /// <param name="dashboard">The dashboard; null when it is gone.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The reason; null when they would get it.</returns>
-    private string? FindProblem(AudienceUser user, StoredDashboard? dashboard)
+    private async Task<string?> FindProblem(AudienceUser user, StoredDashboard? dashboard, CancellationToken cancellationToken)
     {
-        if (dashboard is null || !DashboardAccess.CanOpen(audience, user.Id, dashboard.WorkspaceId))
+        if (dashboard is null || !await DashboardAccess.CanOpen(audience, dashboards, user.Id, dashboard, cancellationToken))
         {
             return "Can't open this dashboard";
         }
@@ -216,7 +221,7 @@ internal sealed class EmailSubscriptions(
     {
         Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(userId, permission));
         var shown = (await visibility.Arrange(dashboardId, userId, Has, cancellationToken)).Tiles;
-        var tiles = await visibility.List(shown, Has,
+        var tiles = await visibility.List(shown, userId, Has,
             workspace => Task.FromResult(audience.CanView(userId, workspace)), cancellationToken);
         return await filters.List(tiles.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken);
     }

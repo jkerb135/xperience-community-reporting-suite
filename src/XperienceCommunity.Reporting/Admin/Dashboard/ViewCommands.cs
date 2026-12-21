@@ -19,7 +19,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
     internal const string MissingMessage = "This view no longer exists. Reload the page to see the current views.";
 
     /// <summary>Refuses choosing people without the Manage access permission.</summary>
-    internal const string NotAllowedMessage = "You don't have permission to choose who a view is for.";
+    internal const string NotAllowedMessage = "You don't have permission to choose who can open this dashboard or who a view is for.";
 
     /// <summary>
     /// Adds a view or changes one. The tiles of a new view are packed without gaps in the dashboard's reading order. A tile added to a
@@ -128,7 +128,33 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
         return null;
     }
 
-    /// <summary>Lists whom a view can be for: every role, and the users who can open the dashboard.</summary>
+    /// <summary>Chooses who can open the dashboard.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="canManageAccess">Whether the user may choose people.</param>
+    /// <param name="viewsOnly">Whether only the people of its views can, besides administrators; otherwise everyone with access to its workspace.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <returns>Why it was refused; null when it was changed.</returns>
+    public async Task<string?> SetViewsOnly(int dashboardId, bool canUpdate, bool canManageAccess, bool viewsOnly, CancellationToken cancellationToken)
+    {
+        if (!canUpdate)
+        {
+            return DashboardCommands.NoUpdateMessage;
+        }
+
+        if (!canManageAccess)
+        {
+            return NotAllowedMessage;
+        }
+
+        await drafts.ChangeViewsOnly(dashboardId, viewsOnly, cancellationToken);
+        return null;
+    }
+
+    /// <summary>
+    /// Lists whom a view can be for: every role, and the users who can open the dashboard but not edit it. On a dashboard only for the
+    /// people of its views, the users are everyone who can open the application, editors included, except administrators.
+    /// </summary>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="canManageAccess">Whether the user may choose people; without it nobody is named.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
@@ -140,11 +166,22 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return new ViewPeople([], []);
         }
 
+        var viewsOnly = await drafts.ReadViewsOnly(dashboardId, cancellationToken);
+        var users = new List<ViewPerson>();
+        foreach (var user in await audience.ListUsers(cancellationToken))
+        {
+            var isOffered = viewsOnly
+                ? !user.IsAdministrator && audience.HasPermission(user.Id, SystemPermissions.VIEW)
+                : !audience.HasPermission(user.Id, SystemPermissions.UPDATE)
+                    && await DashboardAccess.CanOpen(audience, dashboards, user.Id, dashboard with { ViewsOnly = false }, cancellationToken);
+            if (isOffered)
+            {
+                users.Add(new ViewPerson(user.Id, user.Name));
+            }
+        }
+
         return new ViewPeople(
             [.. (await audience.ListRoles(cancellationToken)).OrderBy(role => role.Name, StringComparer.CurrentCultureIgnoreCase)],
-            [.. (await audience.ListUsers(cancellationToken))
-                .Where(user => DashboardAccess.CanOpen(audience, user.Id, dashboard.WorkspaceId) && !audience.HasPermission(user.Id, SystemPermissions.UPDATE))
-                .Select(user => new ViewPerson(user.Id, user.Name))
-                .OrderBy(user => user.Name, StringComparer.CurrentCultureIgnoreCase)]);
+            [.. users.OrderBy(user => user.Name, StringComparer.CurrentCultureIgnoreCase)]);
     }
 }

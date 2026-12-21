@@ -39,6 +39,9 @@ internal sealed class FakeTiles : ITileStore
     /// <summary>Gets the roles of the users.</summary>
     public Dictionary<int, int[]> Roles { get; } = [];
 
+    /// <summary>Gets the IDs of the administrators.</summary>
+    public HashSet<int> Administrators { get; } = [];
+
     /// <summary>Gets or sets whether reading views fails.</summary>
     public bool ViewsBroken { get; set; }
 
@@ -112,7 +115,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, bool viewsOnly, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -131,6 +134,11 @@ internal sealed class FakeTiles : ITileStore
             ids[tile.Placement.TileId] = await Add(tile with { DashboardId = dashboardId }, cancellationToken);
         }
 
+        if (Dashboards.FindIndex(stored => stored.Id == dashboardId) is >= 0 and var index)
+        {
+            Dashboards[index] = Dashboards[index] with { ViewsOnly = viewsOnly };
+        }
+
         var next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
         Views[dashboardId] = [.. newViews.Select(view => view with
         {
@@ -146,6 +154,9 @@ internal sealed class FakeTiles : ITileStore
     /// <inheritdoc />
     public Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyCollection<int>>(Roles.GetValueOrDefault(userId) ?? []);
+
+    /// <inheritdoc />
+    public Task<bool> IsAdministrator(int userId, CancellationToken cancellationToken) => Task.FromResult(Administrators.Contains(userId));
 
     /// <summary>Stores a tile under a new ID.</summary>
     /// <param name="tile">The tile.</param>

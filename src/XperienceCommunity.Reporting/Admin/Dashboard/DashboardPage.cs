@@ -98,6 +98,7 @@ internal sealed partial class DashboardPage(
         properties.Filters = saved.Filters;
         properties.Views = saved.Views;
         properties.ViewId = saved.ViewId;
+        properties.ViewsOnly = saved.ViewsOnly;
         properties.CanManageAccess = await Has(ReportingPermissions.ManageAccess);
         properties.Draft = saved.DraftSince is null ? null : await Read(draft: true, 0, CancellationToken.None);
         return properties;
@@ -165,8 +166,8 @@ internal sealed partial class DashboardPage(
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<SaveDraftResult>> SaveDraft(SaveDraftArguments arguments, CancellationToken cancellationToken)
     {
-        var (problem, isConflict) = await commands.SaveDraft(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ReplaceOthers, cancellationToken,
-            await Has(ReportingPermissions.ManageAccess));
+        var (problem, isConflict) = await commands.SaveDraft(DashboardId, await Has(SystemPermissions.UPDATE), arguments.ReplaceOthers,
+            await Has(ReportingPermissions.ManageAccess), Has, workspacePermissions.CanView, cancellationToken);
         var response = ResponseFrom(new SaveDraftResult(problem is null, isConflict, problem));
         return problem is null ? response.AddSuccessMessage("Dashboard saved.") : response;
     }
@@ -229,6 +230,14 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<ChangeResult>> RemoveView(ViewArguments arguments, CancellationToken cancellationToken) =>
         Changed(await Views.Remove(DashboardId, await Has(SystemPermissions.UPDATE), await Has(ReportingPermissions.ManageAccess), arguments.ViewId, cancellationToken));
 
+    /// <summary>Chooses in the user's draft who can open the dashboard.</summary>
+    /// <param name="arguments">Whether only the people of its views can.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether it was changed, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<ChangeResult>> SetViewsOnly(ViewsOnlyArguments arguments, CancellationToken cancellationToken) =>
+        Changed(await Views.SetViewsOnly(DashboardId, await Has(SystemPermissions.UPDATE), await Has(ReportingPermissions.ManageAccess), arguments.ViewsOnly, cancellationToken));
+
     /// <summary>Lists whom a view can be for.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The roles and users.</returns>
@@ -252,8 +261,9 @@ internal sealed partial class DashboardPage(
         {
             // Created here and not with the page, because it needs Kentico's internal services: without them only the warning is lost.
             var finder = services.GetRequiredService<MissingAccessFinder>();
-            (IReadOnlyList<StoredTile>, IReadOnlyList<StoredView>)? draft = arguments.Draft
-                ? ((await drafts.Read(DashboardId, cancellationToken)).Tiles, await drafts.ReadViews(DashboardId, cancellationToken))
+            (IReadOnlyList<StoredTile>, IReadOnlyList<StoredView>, bool)? draft = arguments.Draft
+                ? ((await drafts.Read(DashboardId, cancellationToken)).Tiles, await drafts.ReadViews(DashboardId, cancellationToken),
+                    await drafts.ReadViewsOnly(DashboardId, cancellationToken))
                 : null;
             return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), await UserId(), cancellationToken, draft));
         }
@@ -279,8 +289,10 @@ internal sealed partial class DashboardPage(
         var (edited, since) = canUpdate ? await drafts.Read(DashboardId, cancellationToken) : ([], null);
         IReadOnlyList<StoredTile> tiles;
         IReadOnlyList<StoredView> views;
+        var viewsOnly = false;
         if (draft && canUpdate)
         {
+            viewsOnly = await drafts.ReadViewsOnly(DashboardId, cancellationToken);
             views = await drafts.ReadViews(DashboardId, cancellationToken);
             var view = views.FirstOrDefault(view => view.Id == viewId);
             (tiles, viewId) = (StoredView.Arrange(edited, view), view?.Id ?? 0);
@@ -288,15 +300,16 @@ internal sealed partial class DashboardPage(
         else
         {
             (tiles, views, viewId) = await visibility.Arrange(DashboardId, await UserId(), Has, cancellationToken, viewId);
+            viewsOnly = canUpdate && await access.Find(DashboardId, cancellationToken) is { ViewsOnly: true };
         }
 
-        var stored = await visibility.List(tiles, Has, workspacePermissions.CanView, cancellationToken);
+        var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
         return new TileListResult(Describe(stored, canUpdate),
             await filters.List(stored.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken),
             since?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(view => new DashboardView(view.Id, view.Name, canUpdate ? [.. view.Places.Select(place => place.TileId)] : null,
                 canManageAccess ? view.Roles : null, canManageAccess ? view.Users : null, view.Roles.Count + view.Users.Count > 0))],
-            viewId);
+            viewId, viewsOnly);
     }
 
     /// <summary>Finds the tile a load or export names among the user's unsaved changes, when it asks for those.</summary>

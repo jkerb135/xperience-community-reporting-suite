@@ -243,6 +243,11 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add("The dashboard's workspace was deleted, so the code creates a dashboard shared with everyone. Set another workspace.");
         }
 
+        if (dashboard.ViewsOnly)
+        {
+            problems.Add("Only people in a view can open this dashboard. The code has no views, so it creates a dashboard for everyone with access to its workspace.");
+        }
+
         problems.AddRange(provisioner.FindProblems(result, await store.ListWorkspaces(cancellationToken), index => $"'{tiles[index].Title}'"));
         var code = DashboardCode.Write(result, identifier => registry.FindComponent(identifier)?.Schema,
             (type, name, value) => FindIdNote(described[type].First(setting => setting.Name == name), value));
