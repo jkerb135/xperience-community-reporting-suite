@@ -18,6 +18,8 @@ export const STYLES = `
 .rp-grid{position:relative}
 .rp-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:80px;gap:16px;pointer-events:none}
 .rp-cell{border:1px dashed var(--color-border-low-emphasis, #dfdfdf);border-radius:8px}
+.rp-free{position:absolute;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;border:2px dashed var(--color-product);border-radius:16px;box-sizing:border-box;background:var(--color-background-highlighted, #f4f2ff);color:var(--color-product);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.rp-free:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 .react-grid-layout{position:relative;transition:height 200ms ease}
 .react-grid-item{transition:all 200ms ease;transition-property:left,top,width,height}
 .react-grid-item.cssTransforms{transition-property:transform,width,height}

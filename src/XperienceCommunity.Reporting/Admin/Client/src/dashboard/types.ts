@@ -81,6 +81,11 @@ export interface PickerItem {
   readonly description: string | null;
   readonly icon: string | null;
   readonly isWidget: boolean;
+  /** Its tiles' default and least size, in grid cells. */
+  readonly width: number;
+  readonly height: number;
+  readonly minWidth: number;
+  readonly minHeight: number;
 }
 
 /** The answer of a command that changes the dashboard. */

@@ -68,7 +68,11 @@ internal sealed record DashboardFilter(string Identifier, string DisplayName, IR
 /// <param name="Description">Its description, or null.</param>
 /// <param name="Icon">Its Kentico icon name, or null.</param>
 /// <param name="IsWidget">True for a custom widget, false for a data source.</param>
-internal sealed record PickerItem(string Identifier, string Name, string? Description, string? Icon, bool IsWidget);
+/// <param name="Width">The default width of its tiles, in columns.</param>
+/// <param name="Height">The default height of its tiles, in rows.</param>
+/// <param name="MinWidth">The least columns a tile of it may span.</param>
+/// <param name="MinHeight">The least rows a tile of it may span.</param>
+internal sealed record PickerItem(string Identifier, string Name, string? Description, string? Icon, bool IsWidget, int Width, int Height, int MinWidth, int MinHeight);
 
 /// <summary>The data sources and widgets the user may add.</summary>
 /// <param name="Items">The items, data sources first, each group by name.</param>
@@ -135,6 +139,9 @@ internal sealed class AddTileArguments
 {
     /// <summary>Gets or sets the identifier of the data source or widget to add.</summary>
     public string? ComponentIdentifier { get; set; }
+
+    /// <summary>Gets or sets the place for the new tile, whose tile ID is ignored; null for the first free spot.</summary>
+    public TilePlace? Place { get; set; }
 }
 
 /// <summary>The added tile, or why it wasn't added.</summary>

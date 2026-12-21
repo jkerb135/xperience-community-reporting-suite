@@ -35,13 +35,13 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
 
         foreach (var tile in layout)
         {
-            if (tile.X < 0 || tile.Y < 0 || tile.Width < 1 || tile.Height < 1 || tile.X + (long)tile.Width > Columns || tile.Height > MaxHeight)
+            if (!IsInGrid(tile))
             {
                 return $"Tile {nameTile(tile.TileId)} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
             }
 
             // A tile whose data source or widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
-            if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && (tile.Width < component.MinWidth || tile.Height < component.MinHeight))
+            if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && IsTooSmall(tile, component))
             {
                 return $"Tile {nameTile(tile.TileId)} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
             }
@@ -59,6 +59,18 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         }
 
         return null;
+    }
+
+    /// <summary>Tells whether a new tile can go where the user asked: inside the grid, at least its minimum size, and covering no other tile.</summary>
+    /// <param name="existing">The dashboard's current tiles.</param>
+    /// <param name="place">The new tile's place, from the client.</param>
+    /// <param name="component">The new tile's data source or widget.</param>
+    /// <returns>True when the tile can be stored there.</returns>
+    public static bool Fits(IEnumerable<TilePlacement> existing, TilePlacement place, ReportComponentRegistration component)
+    {
+        ArgumentNullException.ThrowIfNull(existing);
+        ArgumentNullException.ThrowIfNull(component);
+        return IsInGrid(place) && !IsTooSmall(place, component) && !existing.Any(tile => Overlaps(tile, place));
     }
 
     /// <summary>Finds where a new tile goes: the first free spot that fits it, scanning rows top-down, then columns left to right, gaps included.</summary>
@@ -87,6 +99,19 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             }
         }
     }
+
+    /// <summary>Tells whether a tile lies inside the grid's columns and isn't too tall.</summary>
+    /// <param name="tile">The tile's place.</param>
+    /// <returns>True when it does.</returns>
+    private static bool IsInGrid(TilePlacement tile) =>
+        tile.X >= 0 && tile.Y >= 0 && tile.Width >= 1 && tile.Height >= 1 && tile.X + (long)tile.Width <= Columns && tile.Height <= MaxHeight;
+
+    /// <summary>Tells whether a tile is smaller than its data source or widget allows.</summary>
+    /// <param name="tile">The tile's place.</param>
+    /// <param name="component">The data source or widget.</param>
+    /// <returns>True when it is too narrow or too low.</returns>
+    private static bool IsTooSmall(TilePlacement tile, ReportComponentRegistration component) =>
+        tile.Width < component.MinWidth || tile.Height < component.MinHeight;
 
     /// <summary>Tells whether two tiles share at least one grid cell; touching edges don't.</summary>
     /// <param name="a">One tile.</param>
