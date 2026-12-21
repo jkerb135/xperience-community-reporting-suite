@@ -33,6 +33,8 @@ Install the package, register data sources, filters and custom widgets with asse
 | Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |
 | Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |
 | Create dashboards in code | [Provisioning dashboards › Define and create a dashboard](provisioning-dashboards.md#define-and-create-a-dashboard) |
+| Let a coding agent build and check dashboards on your local site | [Building dashboards with a coding agent](mcp-server.md) |
+| Turn a dashboard into C# | [Building dashboards with a coding agent › Take the dashboard to other sites](mcp-server.md#take-the-dashboard-to-other-sites) |
 | Require a permission for a data source or widget | [Permissions in code › Require a permission](developer-permissions.md#require-a-permission) |
 | Add a permission of your own | [Permissions in code › Custom permissions](developer-permissions.md#custom-permissions) |
 | Support sites with and without Customer Data Platform | [Customer Data Platform in code](developer-customer-data-platform.md) |

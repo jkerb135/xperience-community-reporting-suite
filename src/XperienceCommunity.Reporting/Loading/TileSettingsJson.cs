@@ -47,6 +47,11 @@ internal static class TileSettingsJson
     public static IReadOnlyList<JsonPropertyInfo> Fields(Type settingsType) =>
         [.. Json.GetTypeInfo(settingsType).Properties.Where(field => field.Get is not null && field.Set is not null)];
 
+    /// <summary>Tells whether a type is stored as a JSON object with a property for each of its members.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>False for a single value, a collection, or a type with a converter of its own.</returns>
+    public static bool IsObject(Type type) => Json.GetTypeInfo(type).Kind == JsonTypeInfoKind.Object;
+
     /// <summary>Gives one setting's value as the JSON a tile stores.</summary>
     /// <param name="value">The value.</param>
     /// <param name="type">The setting's type.</param>

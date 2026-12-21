@@ -1,0 +1,139 @@
+---
+title: Building dashboards with a coding agent
+parent: Developers
+nav_order: 77
+---
+
+# Building dashboards with a coding agent
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Let a coding agent such as Claude Code, Copilot or Cursor build dashboards on your local site. The package `XperienceCommunity.Reporting.Mcp` is a local MCP server: the agent sees which data sources the site has, saves a dashboard, checks that every tile loads, and turns the finished dashboard into C# for your repository.
+
+It is for a developer's own machine only. Marketers build dashboards in the admin ([Building a dashboard](building-a-dashboard.md)).
+
+## Set it up
+
+1. Install the package next to `XperienceCommunity.Reporting`, in the same version:
+
+   ```powershell
+   dotnet add package XperienceCommunity.Reporting.Mcp --prerelease
+   ```
+
+2. Add the server and map its endpoint:
+
+<!-- sample: McpServer.cs#mcp-server -->
+```csharp
+/// <summary>The MCP server a coding agent builds dashboards with, on a developer's own machine and only when a secret is configured.</summary>
+public static class McpServer
+{
+    /// <summary>Adds the server. Call it next to <c>AddXperienceReporting</c>.</summary>
+    /// <param name="builder">The application's builder.</param>
+    public static void AddReportingMcp(this WebApplicationBuilder builder)
+    {
+        // Never put the secret in appsettings.json: use user secrets or the ReportingMcp__Secret environment variable.
+        if (builder.Environment.IsDevelopment() && builder.Configuration["ReportingMcp:Secret"] is { Length: > 0 } secret)
+        {
+            builder.Services.AddXperienceReportingMcp(options => options.Secret = secret);
+        }
+    }
+
+    /// <summary>Maps the server's endpoint. Call it where the application maps its other endpoints.</summary>
+    /// <param name="app">The application.</param>
+    public static void MapReportingMcp(this WebApplication app)
+    {
+        if (app.Environment.IsDevelopment() && app.Configuration["ReportingMcp:Secret"] is { Length: > 0 })
+        {
+            app.MapXperienceReportingMcp("/reporting/mcp");
+        }
+    }
+}
+```
+
+   In `Program.cs`, call `builder.AddReportingMcp()` after `AddXperienceReporting`, and `app.MapReportingMcp()` next to the other endpoints.
+
+3. Create a secret of at least 32 characters. Keep it in user secrets for the site and in an environment variable for the agent, never in the repository. In the site's project folder:
+
+   ```powershell
+   $Secret = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+   ```
+
+   ```powershell
+   dotnet user-secrets set 'ReportingMcp:Secret' $Secret
+   ```
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('REPORTING_MCP_SECRET', $Secret, 'User')
+   ```
+
+4. Tell the agent where the server is. For Claude Code, put this in `.mcp.json` in the folder you start it from, with your site's port. It holds the variable's name, not the secret, so you can commit it:
+
+   ```json
+   {
+     "mcpServers": {
+       "reporting": {
+         "type": "http",
+         "url": "http://localhost:36955/reporting/mcp",
+         "headers": { "Authorization": "Bearer ${REPORTING_MCP_SECRET}" }
+       }
+     }
+   }
+   ```
+
+5. Start the site, then the agent. A program reads environment variables when it starts, so restart the agent, and the terminal or editor it runs in, after step 3.
+
+## Build a dashboard
+
+Ask for what you want to see, for example "Build a store dashboard with weekly revenue by status". The agent uses these tools:
+
+| Tool | What it does |
+|---|---|
+| `list_components` | Lists the data sources and widgets, with their measures, fields and views |
+| `get_component_settings` | Describes the settings of one, with the allowed values where they can be listed |
+| `list_dashboards` | Lists the dashboards |
+| `get_dashboard` | Reads one dashboard |
+| `save_dashboard` | Creates a dashboard, or replaces one when asked |
+| `check_dashboard` | Loads every tile and reports whether it works |
+| `get_dashboard_code` | Writes a dashboard as C# |
+
+- The agent can't see any figures, so look at the dashboard in the admin yourself.
+- Replacing a dashboard overwrites everything on it, including changes made in the admin. The agent is told to do it only for a dashboard you asked to change.
+- There is no tool to delete a dashboard. Delete it in the admin.
+
+## Take the dashboard to other sites
+
+A dashboard the agent saves is only in your local database. Ask for its code when you are happy with it. `get_dashboard_code` returns a C# file with one class, whose `Create` method gives a `DashboardDefinition`; pass that to `DashboardProvisioner.Ensure` ([Provisioning dashboards](provisioning-dashboards.md)).
+
+Check these before you commit it:
+
+- **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. Replace it with a lookup by code name.
+- **Pages and content items** are stored by GUID, without a comment. A GUID stays the same when the item is moved with continuous integration or deployment, and differs when somebody creates the item again by hand.
+- **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered.
+
+`Ensure` never changes a dashboard that exists. New code reaches only sites that don't have the dashboard yet.
+
+## What protects the server
+
+The server can change every dashboard and checks no user's permissions, so:
+
+- it is mapped only in the Development environment. Anywhere else, `MapXperienceReportingMcp` maps nothing and logs a warning;
+- it answers only requests from your own machine that are addressed to `localhost`;
+- every request must carry the secret. In Development, the site doesn't start when `AddXperienceReportingMcp` gets a secret under 32 characters;
+- no tool returns report data, only states and counts.
+
+Names do leave your machine: dashboards, tiles, data sources and settings, and the choices of a setting, such as the names of forms. The agent sends them to its AI provider. Keep that in mind when your local database is a copy of a client's.
+
+## When the agent can't connect
+
+| What you see | Cause |
+|---|---|
+| Connection refused | The site isn't running, or runs on another port |
+| 404 | The site isn't in Development, or it found no secret when it started. Restart it after you set the secret |
+| 401 | The agent sends no secret or another one. Restart it, and the terminal or editor it runs in |
+| 403 | The request isn't addressed to `localhost`, or comes from another machine |
+
+### Related pages
+
+- [Provisioning dashboards](provisioning-dashboards.md)
+- [Writing a data source](writing-a-data-source.md)
+- [Example site](example-site.md)

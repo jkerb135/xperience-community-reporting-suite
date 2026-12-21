@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Globalization;
 using System.Text.Json;
 
 using Microsoft.Extensions.Options;
@@ -198,6 +200,93 @@ internal sealed class ReportingAssistantFunctions(
         }
 
         return new AssistantCheckResult(from, to, states);
+    }
+
+    /// <summary>
+    /// Writes a dashboard as C#, to keep in source control and create on another site with <see cref="DashboardProvisioner.Ensure"/>. A value
+    /// that is an ID of this database gets a comment. May read the database, to name what the IDs stand for.
+    /// </summary>
+    /// <param name="codeName">The dashboard's code name.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The code and what stops it from repeating the dashboard; null when no dashboard has the code name.</returns>
+    public async Task<AssistantCode?> GetCode(string codeName, CancellationToken cancellationToken)
+    {
+        if (await store.FindDashboard(codeName, cancellationToken) is not { } dashboard)
+        {
+            return null;
+        }
+
+        var problems = new List<string>();
+        var described = new Dictionary<Type, IReadOnlyList<AssistantSetting>>();
+        var tiles = new List<TileDefinition>();
+        foreach (var tile in await store.List(dashboard.Id, cancellationToken))
+        {
+            var definition = ToDefinition(tile, problems);
+            tiles.Add(definition);
+            if (definition.Properties?.GetType() is { } settingsType && !described.ContainsKey(settingsType))
+            {
+                described[settingsType] = await settings.Describe(settingsType, cancellationToken);
+            }
+        }
+
+        var result = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, tiles) { DefaultRangeDays = dashboard.DefaultRangeDays };
+        problems.AddRange(provisioner.FindProblems(result, index => $"'{tiles[index].Title}'"));
+        var code = DashboardCode.Write(result, identifier => registry.FindComponent(identifier)?.Schema,
+            (type, name, value) => FindIdNote(described[type].First(setting => setting.Name == name), value));
+        return new AssistantCode(code, problems.Count == 0 ? null : problems);
+    }
+
+    /// <summary>Gives a stored tile as a definition. A view or settings that can't be used are left out, as the tile shows without them.</summary>
+    /// <param name="tile">The stored tile.</param>
+    /// <param name="problems">Receives what was left out.</param>
+    /// <returns>The definition.</returns>
+    private TileDefinition ToDefinition(StoredTile tile, List<string> problems)
+    {
+        var component = registry.FindComponent(tile.ComponentIdentifier);
+        ReportView? view = null;
+        if (component?.Schema is { } schema && !string.IsNullOrWhiteSpace(tile.View))
+        {
+            if (ReportViews.TryRead(tile.View, out var stored) && stored is not null && ReportViews.FindProblem(stored, schema) is null)
+            {
+                view = new ReportView(stored);
+            }
+            else
+            {
+                problems.Add($"Tile '{tile.Title}': its view no longer fits the data source and was left out.");
+            }
+        }
+
+        object? properties = null;
+        if (component?.SettingsType is { } settingsType && !TileSettingsJson.TryRead(tile.Properties, settingsType, out properties))
+        {
+            problems.Add($"Tile '{tile.Title}': its settings can't be read and were left out.");
+        }
+
+        return new TileDefinition(tile.ComponentIdentifier, tile.Title, tile.Placement.X, tile.Placement.Y, tile.Placement.Width, tile.Placement.Height)
+        {
+            Description = tile.Description,
+            View = view,
+            Properties = properties,
+        };
+    }
+
+    /// <summary>Gives the comment for a setting whose value is an ID of this database, which another site's database doesn't share.</summary>
+    /// <param name="setting">The setting.</param>
+    /// <param name="value">Its value.</param>
+    /// <returns>The comment on one line, with the names the IDs stand for when they are known; null when the value holds no such ID.</returns>
+    private static string? FindIdNote(AssistantSetting setting, object? value)
+    {
+        if (!setting.PickedFromSite)
+        {
+            return null;
+        }
+
+        var values = value is string or not IEnumerable ? [value] : ((IEnumerable)value).Cast<object?>();
+        var ids = values.Select(item => Convert.ToString(item, CultureInfo.InvariantCulture))
+            .Where(item => long.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out _))
+            .Select(id => setting.Choices?.FirstOrDefault(choice => choice.Value.ToString() == id)?.Text is { Length: > 0 } text ? $"{id} = {DashboardCode.Text(text)}" : id)
+            .ToList();
+        return ids.Count == 0 ? null : $"ID in the database this code came from ({string.Join(", ", ids)}). Look it up on the site instead.";
     }
 
     /// <summary>Gives the shape of a result and the number of its points or rows.</summary>
