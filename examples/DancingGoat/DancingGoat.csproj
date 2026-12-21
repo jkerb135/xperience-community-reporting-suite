@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Reporting\XperienceCommunity.Reporting.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Reporting.Mcp\XperienceCommunity.Reporting.Mcp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The reporting library discovers data sources, widgets and filters in discoverable assemblies only. -->

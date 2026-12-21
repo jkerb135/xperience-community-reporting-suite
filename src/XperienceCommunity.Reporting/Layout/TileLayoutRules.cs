@@ -19,7 +19,15 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
     /// <param name="dashboardTiles">The dashboard's stored tiles: tile ID to data source or widget identifier.</param>
     /// <param name="nameTile">Gives the name of a tile in the description, by tile ID; null names it by its ID.</param>
     /// <returns>A description of the first problem; null when the layout can be stored.</returns>
-    public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles, Func<int, string>? nameTile = null)
+    public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles, Func<int, string>? nameTile = null) =>
+        FindProblems(layout, dashboardTiles, nameTile).FirstOrDefault();
+
+    /// <summary>Checks a complete layout for one dashboard, one problem at a time as the result is read.</summary>
+    /// <param name="layout">A placement for every tile of the dashboard.</param>
+    /// <param name="dashboardTiles">The dashboard's tiles: tile ID to data source or widget identifier.</param>
+    /// <param name="nameTile">Gives the name of a tile in a description, by tile ID; null names it by its ID.</param>
+    /// <returns>A description of each problem; none when the layout can be stored.</returns>
+    public IEnumerable<string> FindProblems(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles, Func<int, string>? nameTile = null)
     {
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(dashboardTiles);
@@ -30,20 +38,22 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             || layout.Select(tile => tile.TileId).Distinct().Count() != layout.Count
             || layout.Any(tile => !dashboardTiles.ContainsKey(tile.TileId)))
         {
-            return "The layout must place every tile of this dashboard exactly once, and no other tile.";
+            yield return "The layout must place every tile of this dashboard exactly once, and no other tile.";
+            yield break;
         }
 
         foreach (var tile in layout)
         {
             if (!IsInGrid(tile))
             {
-                return $"Tile {nameTile(tile.TileId)} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
+                yield return $"Tile {nameTile(tile.TileId)} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
+                continue;
             }
 
             // A tile whose data source or widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
             if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && IsTooSmall(tile, component))
             {
-                return $"Tile {nameTile(tile.TileId)} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
+                yield return $"Tile {nameTile(tile.TileId)} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
             }
         }
 
@@ -53,12 +63,10 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             {
                 if (Overlaps(layout[first], layout[second]))
                 {
-                    return $"Tiles {nameTile(layout[first].TileId)} and {nameTile(layout[second].TileId)} overlap.";
+                    yield return $"Tiles {nameTile(layout[first].TileId)} and {nameTile(layout[second].TileId)} overlap.";
                 }
             }
         }
-
-        return null;
     }
 
     /// <summary>Tells whether a new tile can go where the user asked: inside the grid, at least its minimum size, and covering no other tile.</summary>

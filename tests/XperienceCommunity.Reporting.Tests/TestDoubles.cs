@@ -27,10 +27,40 @@ internal sealed class FakeTiles : ITileStore
     public int Count => tiles.Count;
 
     /// <inheritdoc />
-    public Task<int?> FindDashboard(string codeName, CancellationToken cancellationToken)
+    public Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken)
     {
         var index = Dashboards.FindIndex(dashboard => string.Equals(dashboard.CodeName, codeName, StringComparison.OrdinalIgnoreCase));
-        return Task.FromResult<int?>(index < 0 ? null : index + 1);
+        return Task.FromResult(index < 0 ? null : ToStored(index));
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>>(
+            [.. Dashboards.Select((_, index) => (ToStored(index), tiles.Values.Count(tile => tile.DashboardId == index + 1)))]);
+
+    /// <inheritdoc />
+    public async Task ReplaceDashboard(int dashboardId, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
+        CancellationToken cancellationToken)
+    {
+        Dashboards[dashboardId - 1] = (Dashboards[dashboardId - 1].CodeName, displayName, defaultRangeDays);
+        foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
+        {
+            tiles.Remove(tileId);
+        }
+
+        foreach (var tile in newTiles)
+        {
+            await Add(tile with { DashboardId = dashboardId }, cancellationToken);
+        }
+    }
+
+    /// <summary>Gives a created dashboard as the store reads it.</summary>
+    /// <param name="index">Its position in <see cref="Dashboards"/>.</param>
+    /// <returns>The dashboard.</returns>
+    private StoredDashboard ToStored(int index)
+    {
+        var (codeName, displayName, defaultRangeDays) = Dashboards[index];
+        return new StoredDashboard(index + 1, codeName, displayName, defaultRangeDays);
     }
 
     /// <inheritdoc />

@@ -10,7 +10,7 @@ public sealed class ReportView
 {
     /// <summary>Wraps a view.</summary>
     /// <param name="view">The view as a tile stores it.</param>
-    private ReportView(TileView view) => View = view;
+    internal ReportView(TileView view) => View = view;
 
     /// <summary>Gets the view as a tile stores it; never changed after creation.</summary>
     internal TileView View { get; }

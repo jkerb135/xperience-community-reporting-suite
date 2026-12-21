@@ -77,6 +77,15 @@ if (customerDataPlatform)
 
 builder.Services.AddXperienceReporting();
 
+// The MCP server a coding agent builds dashboards with: local development only, and only when a secret is set in user secrets or in the
+// ReportingMcp__Secret environment variable. Never put the secret in appsettings.json.
+string reportingMcpSecret = builder.Configuration["ReportingMcp:Secret"];
+bool reportingMcp = builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(reportingMcpSecret);
+if (reportingMcp)
+{
+    builder.Services.AddXperienceReportingMcp(options => options.Secret = reportingMcpSecret);
+}
+
 builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
 
 builder.Services.AddLocalization()
@@ -121,6 +130,11 @@ app.UseAuthorization();
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 
 app.Kentico().MapRoutes();
+
+if (reportingMcp)
+{
+    app.MapXperienceReportingMcp("/reporting/mcp");
+}
 
 app.MapControllerRoute(
    name: "error",

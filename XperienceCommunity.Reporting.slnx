@@ -3,6 +3,7 @@
     <Project Path="examples/DancingGoat/DancingGoat.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/XperienceCommunity.Reporting.Mcp/XperienceCommunity.Reporting.Mcp.csproj" />
     <Project Path="src/XperienceCommunity.Reporting/XperienceCommunity.Reporting.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
@@ -69,6 +70,7 @@ public static class ReportingServiceCollectionExtensions
         // Its constructor takes internal types, so it isn't public and the container can't call it.
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
+        services.AddScoped<ReportingAssistantFunctions>();
         services.AddSingleton<ReportingModuleInstaller>();
         return services;
     }

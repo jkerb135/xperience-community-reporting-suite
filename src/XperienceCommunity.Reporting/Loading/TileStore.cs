@@ -6,18 +6,33 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes stored tiles, and creates dashboards, through Kentico's info providers.</summary>
+/// <summary>Reads and writes stored tiles, and reads, creates and replaces dashboards, through Kentico's info providers.</summary>
 /// <param name="tiles">The tile provider.</param>
 /// <param name="dashboards">The dashboard provider; saving a dashboard updates its last-modified time.</param>
 internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards) : ITileStore
 {
     /// <inheritdoc />
-    public async Task<int?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
+    public async Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
         (await dashboards.Get()
             .WhereEquals(nameof(DashboardInfo.DashboardName), codeName)
             .TopN(1)
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .FirstOrDefault()?.DashboardID;
+            .Select(ToStored)
+            .FirstOrDefault();
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken)
+    {
+        var counts = (await tiles.Get()
+            .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileDashboardID))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .CountBy(tile => tile.TileDashboardID)
+            .ToDictionary();
+        return [.. (await dashboards.Get()
+            .OrderBy(nameof(DashboardInfo.DashboardDisplayName))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(dashboard => (ToStored(dashboard), counts.GetValueOrDefault(dashboard.DashboardID)))];
+    }
 
     /// <inheritdoc />
     public async Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
@@ -38,6 +53,32 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
 
         scope.Commit();
         return dashboard.DashboardID;
+    }
+
+    /// <inheritdoc />
+    public async Task ReplaceDashboard(int dashboardId, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
+        CancellationToken cancellationToken)
+    {
+        using var scope = new CMSTransactionScope();
+        var dashboard = await dashboards.GetAsync(dashboardId, cancellationToken)
+            ?? throw new InvalidOperationException("The dashboard to replace no longer exists.");
+        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+        {
+            await tiles.DeleteAsync(tile, cancellationToken);
+        }
+
+        foreach (var tile in newTiles)
+        {
+            await Insert(tile with { DashboardId = dashboardId }, cancellationToken);
+        }
+
+        dashboard.DashboardDisplayName = displayName;
+        dashboard.DashboardDefaultRangeDays = defaultRangeDays;
+
+        // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles alone.
+        dashboard.DashboardLastModified = DateTime.Now;
+        await dashboards.SetAsync(dashboard, cancellationToken);
+        scope.Commit();
     }
 
     /// <inheritdoc />
@@ -150,6 +191,12 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             await dashboards.SetAsync(dashboard, cancellationToken);
         }
     }
+
+    /// <summary>Maps a dashboard row to what the library reads.</summary>
+    /// <param name="dashboard">The row.</param>
+    /// <returns>The stored dashboard.</returns>
+    private static StoredDashboard ToStored(DashboardInfo dashboard) =>
+        new(dashboard.DashboardID, dashboard.DashboardName, dashboard.DashboardDisplayName, dashboard.DashboardDefaultRangeDays);
 
     /// <summary>Maps a tile row to what the library reads.</summary>
     /// <param name="tile">The row.</param>

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
@@ -12,14 +14,21 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="services">Resolves Kentico's form item provider when a check runs.</param>
 internal sealed class TileSettingsRules(IServiceProvider services)
 {
+    /// <summary>Checks stored settings, stopping at the first rule that fails.</summary>
+    /// <param name="settings">The settings or properties as stored.</param>
+    /// <param name="cancellationToken">Cancels building the form.</param>
+    /// <returns>True when every rule of every visible field passes.</returns>
+    public async Task<bool> Pass(object settings, CancellationToken cancellationToken) =>
+        !await FindProblems(settings, cancellationToken).AnyAsync(cancellationToken);
+
     /// <summary>
     /// Builds the settings' form with Kentico's form engine and runs the server-side rules of every visible field. Hidden fields are
     /// skipped, as a form submission skips them.
     /// </summary>
     /// <param name="settings">The settings or properties as stored.</param>
     /// <param name="cancellationToken">Cancels building the form.</param>
-    /// <returns>True when every rule of every visible field passes.</returns>
-    public async Task<bool> Pass(object settings, CancellationToken cancellationToken)
+    /// <returns>A description of each rule that fails, naming the setting and the rule; rules run one at a time as the result is read.</returns>
+    public async IAsyncEnumerable<string> FindProblems(object settings, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
 
@@ -34,12 +43,10 @@ internal sealed class TileSettingsRules(IServiceProvider services)
                 await rule.Validate(component.GetObjectValue(), values);
                 if (!rule.Result.IsValid)
                 {
-                    return false;
+                    yield return $"The setting '{component.Name}' fails {rule.GetType().Name}. {rule.Result.ErrorMessage ?? (await rule.GetClientProperties())?.ErrorMessage}".TrimEnd();
                 }
             }
         }
-
-        return true;
     }
 
     /// <summary>The form's field values by field name, for rules that compare fields.</summary>
