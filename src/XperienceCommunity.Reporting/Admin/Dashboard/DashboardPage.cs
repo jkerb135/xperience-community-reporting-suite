@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using CMS.EmailEngine;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
@@ -12,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -41,9 +43,10 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
 /// <param name="workspacePermissions">Evaluates the user's access to the workspaces tiles read from.</param>
 /// <param name="users">Gives the signed-in user.</param>
-/// <param name="services">Creates the filters, to read their options, and what finds missing access.</param>
+/// <param name="services">Creates the filters, to read their options, what finds missing access, and what changes the user's subscription.</param>
+/// <param name="emails">Tells whether the site can send email.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
-/// <param name="options">The longest range.</param>
+/// <param name="options">The longest range, and whether dashboards are sent by email.</param>
 /// <param name="logger">Receives a failed look for missing access.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 internal sealed partial class DashboardPage(
@@ -57,6 +60,7 @@ internal sealed partial class DashboardPage(
     IWorkspacePermissionEvaluator workspacePermissions,
     IAuthenticatedUserAccessor users,
     IServiceProvider services,
+    IEmailService emails,
     TimeProvider timeProvider,
     IOptions<ReportingOptions> options,
     ILogger<DashboardPage> logger) : Page<DashboardClientProperties>
@@ -86,6 +90,7 @@ internal sealed partial class DashboardPage(
         properties.MaxRangeDays = options.Value.MaxRangeDays;
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);
+        properties.CanEmail = EmailSubscriptions.IsOn(options.Value, emails);
         properties.Tiles = [.. stored.Select(Describe)];
 
         // The bar shows each filter a tile on this dashboard reads, once, in the order the tiles declare them.
@@ -179,7 +184,7 @@ internal sealed partial class DashboardPage(
         {
             // Created here and not with the page, because it needs Kentico's internal services: without them only the warning is lost.
             var finder = services.GetRequiredService<MissingAccessFinder>();
-            return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), (await users.Get())?.UserID ?? 0, cancellationToken));
+            return ResponseFrom(await finder.Find(DashboardId, await Has(SystemPermissions.UPDATE), await UserId(), cancellationToken));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -187,6 +192,46 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(MissingAccessResult.None);
         }
     }
+
+    /// <summary>Reads the signed-in user's own subscription to this dashboard by email.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The user's address and subscription.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<SubscriptionResult>> GetSubscription(CancellationToken cancellationToken) =>
+        ResponseFrom(await Subscriptions.Get(DashboardId, await UserId(), cancellationToken));
+
+    /// <summary>Subscribes the signed-in user to this dashboard, or changes their subscription.</summary>
+    /// <param name="arguments">When to send it, and the filters.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether it was saved, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<ChangeResult>> SaveSubscription(SubscriptionChoice arguments, CancellationToken cancellationToken) =>
+        Told(await Subscriptions.Save(DashboardId, await UserId(), arguments, cancellationToken), "You will get this dashboard by email.");
+
+    /// <summary>Ends the signed-in user's subscription to this dashboard.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>That it was ended.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<ChangeResult>> StopSubscription(CancellationToken cancellationToken)
+    {
+        await Subscriptions.Stop(DashboardId, await UserId(), cancellationToken);
+        return Told(null, "You no longer get this dashboard by email.");
+    }
+
+    /// <summary>Sends the signed-in user one report with the given choices, without saving them.</summary>
+    /// <param name="arguments">Which days it covers, and the filters.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Whether it was sent, or why not.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<ChangeResult>> SendReportNow(SubscriptionChoice arguments, CancellationToken cancellationToken) =>
+        Told(await Subscriptions.SendNow(DashboardId, await UserId(), arguments, cancellationToken), "The email is on its way.");
+
+    /// <summary>Gets what changes the user's subscription. Created when needed, because it needs Kentico's internal services.</summary>
+    private EmailSubscriptions Subscriptions => services.GetRequiredService<EmailSubscriptions>();
+
+    /// <summary>Gives the signed-in user's ID.</summary>
+    /// <returns>The ID; 0, which is nobody's, without a user.</returns>
+    private async Task<int> UserId() => (await users.Get())?.UserID ?? 0;
 
     /// <summary>Logs that missing access couldn't be found out.</summary>
     /// <param name="logger">The logger.</param>
@@ -231,6 +276,12 @@ internal sealed partial class DashboardPage(
     /// <param name="problem">Why it was refused; null when saved.</param>
     /// <returns>The response.</returns>
     private ICommandResponse<ChangeResult> Changed(string? problem) => ResponseFrom(new ChangeResult(problem is null, problem));
+
+    /// <summary>Turns a command's refusal into its response, and shows a message when there is none.</summary>
+    /// <param name="problem">Why it was refused; null when done.</param>
+    /// <param name="done">The message.</param>
+    /// <returns>The response.</returns>
+    private ICommandResponse<ChangeResult> Told(string? problem, string done) => problem is null ? Changed(null).AddSuccessMessage(done) : Changed(problem);
 
     /// <summary>Reads a date the client sent as yyyy-MM-dd.</summary>
     /// <param name="value">The text.</param>

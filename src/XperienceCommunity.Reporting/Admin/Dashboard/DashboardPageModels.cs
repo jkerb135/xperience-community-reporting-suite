@@ -23,6 +23,9 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets whether the user may edit the dashboard.</summary>
     public bool CanUpdate { get; set; }
 
+    /// <summary>Gets or sets whether the user can get the dashboard by email.</summary>
+    public bool CanEmail { get; set; }
+
     /// <summary>Gets or sets the tiles in reading order.</summary>
     public IReadOnlyList<DashboardTile> Tiles { get; set; } = [];
 

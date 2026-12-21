@@ -220,6 +220,25 @@ internal sealed class FakeSubscriptions : ISubscriptionStore
     }
 
     /// <inheritdoc />
+    public Task<Subscription?> Find(int dashboardId, int userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.Find(item => item.DashboardId == dashboardId && item.UserId == userId));
+
+    /// <inheritdoc />
+    public Task Save(Subscription subscription, CancellationToken cancellationToken)
+    {
+        Items.RemoveAll(item => item.DashboardId == subscription.DashboardId && item.UserId == subscription.UserId);
+        Items.Add(subscription with { Id = subscription.UserId });
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task Remove(int dashboardId, int userId, CancellationToken cancellationToken)
+    {
+        Items.RemoveAll(item => item.DashboardId == dashboardId && item.UserId == userId);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken)
     {
         var index = Items.FindIndex(item => item.Id == subscriptionId && item.LastDue < due);
@@ -404,6 +423,15 @@ internal sealed class LoaderHarness : IDisposable
     {
         using var scope = provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<EmailReportSender>().SendDue(CancellationToken.None);
+    }
+
+    /// <summary>Runs one change of a subscription in a new scope, as one page command would.</summary>
+    /// <param name="change">The change.</param>
+    /// <returns>The change's answer.</returns>
+    public async Task<string?> OnSubscriptions(Func<EmailSubscriptions, Task<string?>> change)
+    {
+        using var scope = provider.CreateScope();
+        return await change(scope.ServiceProvider.GetRequiredService<EmailSubscriptions>());
     }
 
     /// <inheritdoc />

@@ -9,10 +9,12 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <summary>One tile as an email shows it: a line of text or a table. All of it is plain text, some of it typed by website visitors.</summary>
 /// <param name="Title">The tile's title.</param>
 /// <param name="Text">The figure or message; null when there is a table.</param>
-/// <param name="Note">A smaller line under it, or null.</param>
 /// <param name="Table">The table, or null.</param>
-internal sealed record EmailReportBlock(string Title, string? Text, string? Note = null, EmailReportTable? Table = null)
+internal sealed record EmailReportBlock(string Title, string? Text, EmailReportTable? Table = null)
 {
+    /// <summary>Gets the smaller lines under the figure or table.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
     /// <summary>Most rows of a table an email shows.</summary>
     public const int MaxRows = 10;
 
@@ -31,7 +33,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, string? Note
         {
             null => new(tile.Title, outcome.Message),
             EmptyReportResult empty => new(tile.Title, empty.Message),
-            KpiResult number => new(tile.Title, Format(number.Value, number.Format), number.PreviousValue is { } previous ? Change(number, previous) : null),
+            KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
             SeriesResult lines => Lines(tile.Title, lines, view?.Grain ?? ReportGrain.Day),
             BreakdownResult groups => FirstRows(tile.Title,
                 [new(component?.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? "Group", false), new("Value", true)],
@@ -56,10 +58,13 @@ internal sealed record EmailReportBlock(string Title, string? Text, string? Note
         var days = lines.Series.SelectMany(line => line.Points).Select(point => point.Day).Distinct().Order().ToList();
         var values = lines.Series.Select(line => line.Points.GroupBy(point => point.Day).ToDictionary(points => points.Key, points => points.Last().Value)).ToList();
         var header = grain switch { ReportGrain.Week => "Week of", ReportGrain.Month => "Month of", _ => "Day" };
-        return new(title, null, days.Count > MaxPoints ? $"The last {MaxPoints} of {days.Count}. The dashboard shows them all." : null, new EmailReportTable(
+        return new(title, null, new EmailReportTable(
             [new(header, false), .. lines.Series.Select(line => new EmailReportColumn(line.Name, true))],
             [.. days.TakeLast(MaxPoints).Select(day => (IReadOnlyList<string>)
-                [day.ToString("d", CultureInfo.CurrentCulture), .. values.Select(line => line.TryGetValue(day, out var value) ? Format(value, lines.Format) : "–")])]));
+                [day.ToString("d", CultureInfo.CurrentCulture), .. values.Select(line => line.TryGetValue(day, out var value) ? Format(value, lines.Format) : "–")])]))
+        {
+            Notes = days.Count > MaxPoints ? [$"The last {MaxPoints} of {days.Count}. The dashboard shows them all."] : [],
+        };
     }
 
     /// <summary>Shows the first rows of a table.</summary>
@@ -68,8 +73,10 @@ internal sealed record EmailReportBlock(string Title, string? Text, string? Note
     /// <param name="rows">Every row.</param>
     /// <returns>The block.</returns>
     private static EmailReportBlock FirstRows(string title, IReadOnlyList<EmailReportColumn> columns, IReadOnlyList<IReadOnlyList<string>> rows) =>
-        new(title, null, rows.Count > MaxRows ? $"The first {MaxRows} of {rows.Count}. The dashboard shows them all." : null,
-            new EmailReportTable(columns, [.. rows.Take(MaxRows)]));
+        new(title, null, new EmailReportTable(columns, [.. rows.Take(MaxRows)]))
+        {
+            Notes = rows.Count > MaxRows ? [$"The first {MaxRows} of {rows.Count}. The dashboard shows them all."] : [],
+        };
 
     /// <summary>Compares a figure with the previous period's, as the dashboard does.</summary>
     /// <param name="number">The figure.</param>

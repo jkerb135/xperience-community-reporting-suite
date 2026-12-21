@@ -1,7 +1,9 @@
 using System.Globalization;
+using System.Text.Json;
 
 using CMS.EmailEngine;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -18,17 +20,19 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <param name="dashboards">Reads dashboards and tiles.</param>
 /// <param name="loader">Loads tiles.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
+/// <param name="services">Creates the filters, to read their options.</param>
 /// <param name="emails">Puts emails into the site's queue.</param>
 /// <param name="emailOptions">The sender's domain and the domain of links.</param>
 /// <param name="options">Whether dashboards are sent by email.</param>
 /// <param name="timeProvider">Gives the server's time.</param>
-/// <param name="logger">Receives failures, naming subscriptions by ID only.</param>
+/// <param name="logger">Receives failures, naming subscriptions, dashboards and users by ID only.</param>
 internal sealed partial class EmailReportSender(
     ISubscriptionStore subscriptions,
     IDashboardAudience audience,
     ITileStore dashboards,
     TileLoader loader,
     ReportRegistry registry,
+    IServiceProvider services,
     IEmailService emails,
     IOptions<SystemEmailOptions> emailOptions,
     IOptions<ReportingOptions> options,
@@ -73,7 +77,7 @@ internal sealed partial class EmailReportSender(
         }
 
         // A tile that timed out for one subscriber isn't waited for again in this run.
-        var failedTiles = new HashSet<(int TileId, DateOnly From, DateOnly To)>();
+        var failedTiles = new HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)>();
         var sent = 0;
         foreach (var (subscription, dueAt) in due)
         {
@@ -94,33 +98,99 @@ internal sealed partial class EmailReportSender(
         return $"{sent} of {due.Count} due reports sent.";
     }
 
-    /// <summary>Loads one report with its subscriber's access and puts it into the email queue.</summary>
+    /// <summary>Sends a user the latest report of a dashboard at once, whether or not they subscribed.</summary>
+    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="userId">The user.</param>
+    /// <param name="schedule">Decides the days the report covers.</param>
+    /// <param name="filters">The filter values by filter identifier.</param>
+    /// <param name="cancellationToken">Stops before the next tile.</param>
+    /// <returns>Null when sent, or why it wasn't.</returns>
+    public async Task<string?> SendNow(int dashboardId, int userId, ReportSchedule schedule, IReadOnlyDictionary<string, string?> filters, CancellationToken cancellationToken)
+    {
+        if ((await audience.ListUsers(cancellationToken)).FirstOrDefault(user => user.Id == userId) is not { } user
+            || await FindFor(user, dashboardId, cancellationToken) is not { } dashboard)
+        {
+            return DashboardAccess.MissingMessage;
+        }
+
+        var period = schedule.Period(schedule.LastDue(timeProvider.GetLocalNow().DateTime));
+        return await Deliver(dashboard, user, period, filters, await Describe(filters, cancellationToken), LinkBase(), [], cancellationToken)
+            ? null
+            : "No tile could be loaded, so nothing was sent.";
+    }
+
+    /// <summary>Sends the due report of a subscription, once.</summary>
     /// <param name="subscription">The subscription.</param>
     /// <param name="due">When the report was due.</param>
     /// <param name="user">The subscriber.</param>
     /// <param name="link">The start of the dashboard's address; null for none.</param>
-    /// <param name="failedTiles">The tiles that failed to load in this run, by period; gets those that fail now.</param>
+    /// <param name="failedTiles">The tiles that failed to load in this run; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
     /// <returns>False when the subscriber can't open the dashboard, has no address, the report was already sent, or no tile loaded.</returns>
     private async Task<bool> Send(Subscription subscription, DateTime due, AudienceUser user, string? link,
-        HashSet<(int TileId, DateOnly From, DateOnly To)> failedTiles, CancellationToken cancellationToken)
+        HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(user.Email)
-            || await dashboards.FindDashboard(subscription.DashboardId, cancellationToken) is not { } dashboard
-            || !DashboardAccess.CanOpen(audience, user.Id, dashboard.WorkspaceId)
-            || !await subscriptions.TryClaim(subscription.Id, due, cancellationToken))
+        if (await FindFor(user, subscription.DashboardId, cancellationToken) is not { } dashboard)
         {
             return false;
         }
 
-        var (from, to) = subscription.Schedule.Period(due);
+        // Before the report is recorded as sent, so filters that can't be read now only delay it.
+        var applied = await Describe(subscription.Filters, cancellationToken);
+        return await subscriptions.TryClaim(subscription.Id, due, cancellationToken)
+            && await Deliver(dashboard, user, subscription.Schedule.Period(due), subscription.Filters, applied, link, failedTiles, cancellationToken);
+    }
+
+    /// <summary>Reads a dashboard for a user who can get it by email.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The dashboard; null when it is gone, the user can't open it, or has no address.</returns>
+    private async Task<StoredDashboard?> FindFor(AudienceUser user, int dashboardId, CancellationToken cancellationToken) =>
+        !string.IsNullOrWhiteSpace(user.Email)
+        && await dashboards.FindDashboard(dashboardId, cancellationToken) is { } dashboard
+        && DashboardAccess.CanOpen(audience, user.Id, dashboard.WorkspaceId) ? dashboard : null;
+
+    /// <summary>Names filters and their chosen values. A choice that is gone is named as such; the tiles that read it refuse to load.</summary>
+    /// <param name="filters">The filter values by filter identifier.</param>
+    /// <param name="cancellationToken">Cancels reading the filters' options.</param>
+    /// <returns>Each filter's identifier and name, and what it is set to.</returns>
+    private async Task<IReadOnlyList<AppliedFilter>> Describe(IReadOnlyDictionary<string, string?> filters, CancellationToken cancellationToken)
+    {
+        var applied = new List<AppliedFilter>();
+        foreach (var (identifier, value) in filters)
+        {
+            var filter = registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
+            var options = filter is null ? [] : await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(cancellationToken);
+            applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier,
+                options.FirstOrDefault(option => option.Value == value)?.Label ?? "(no longer available)"));
+        }
+
+        return applied;
+    }
+
+    /// <summary>Loads the tiles with a user's access, writes the email and puts it into the queue.</summary>
+    /// <param name="dashboard">The dashboard.</param>
+    /// <param name="user">The user, who can open it and has an address.</param>
+    /// <param name="period">The days it covers.</param>
+    /// <param name="filters">The filter values by filter identifier.</param>
+    /// <param name="applied">The same filters, named.</param>
+    /// <param name="link">The start of the dashboard's address; null for none.</param>
+    /// <param name="failedTiles">The tiles that failed to load in this run, by period and filters; gets those that fail now.</param>
+    /// <param name="cancellationToken">Stops before the next tile.</param>
+    /// <returns>False, without an email, when no tile loaded.</returns>
+    private async Task<bool> Deliver(StoredDashboard dashboard, AudienceUser user, (DateOnly From, DateOnly To) period, IReadOnlyDictionary<string, string?> filters,
+        IReadOnlyList<AppliedFilter> applied, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
+    {
+        var (from, to) = period;
+        var filterKey = JsonSerializer.Serialize(filters);
         var blocks = new List<EmailReportBlock>();
         var failed = 0;
         foreach (var tile in await dashboards.List(dashboard.Id, cancellationToken))
         {
-            var key = (tile.Placement.TileId, from, to);
+            var key = (tile.Placement.TileId, from, to, filterKey);
             var outcome = failedTiles.Contains(key) ? TileOutcome.Error : await loader.Load(
-                dashboard.Id, tile.Placement.TileId, from, to, new Dictionary<string, string?>(),
+                dashboard.Id, tile.Placement.TileId, from, to, filters,
                 permission => Task.FromResult(audience.HasPermission(user.Id, permission)),
                 workspace => Task.FromResult(audience.CanView(user.Id, workspace)),
                 canUpdate: false, cancellationToken, withSettingsRules: false);
@@ -130,29 +200,39 @@ internal sealed partial class EmailReportSender(
                 failed++;
             }
 
-            blocks.Add(EmailReportBlock.For(tile, outcome, registry.FindComponent(tile.ComponentIdentifier)));
+            var component = registry.FindComponent(tile.ComponentIdentifier);
+            var block = EmailReportBlock.For(tile, outcome, component);
+
+            // The email names its filters once, at the top, so a loaded tile that ignores one says so.
+            var ignored = applied.Where(filter => outcome.State == TileState.Loaded
+                && !component!.Filters.Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
+            blocks.Add(block with { Notes = [.. block.Notes, .. ignored.Select(filter => $"Not filtered by {filter.Name}.")] });
         }
 
         if (failed == blocks.Count)
         {
-            NothingLoaded(logger, subscription.Id, dashboard.Id);
+            NothingLoaded(logger, dashboard.Id, user.Id);
             return false;
         }
 
         // A line break in a subject would start a new email header.
         var name = dashboard.DisplayName.ReplaceLineEndings(" ");
-        var period = from == to
-            ? from.ToString("D", CultureInfo.CurrentCulture)
-            : $"{from.ToString("D", CultureInfo.CurrentCulture)} – {to.ToString("D", CultureInfo.CurrentCulture)}";
+        string Range(string format)
+        {
+            var first = from.ToString(format, CultureInfo.CurrentCulture);
+            return from == to ? first : $"{first} – {to.ToString(format, CultureInfo.CurrentCulture)}";
+        }
+
+        IReadOnlyList<string> intro = [Range("D"), .. applied.Select(filter => $"{filter.Name}: {filter.Value}")];
         var address = link is null ? null : $"{link}/{dashboard.Id}/dashboard";
         await emails.SendEmail(new EmailMessage
         {
             From = $"no-reply@{emailOptions.Value.SendingDomain}",
             Recipients = user.Email,
-            Subject = $"{name}: {from.ToString("d", CultureInfo.CurrentCulture)}{(from == to ? string.Empty : $" – {to.ToString("d", CultureInfo.CurrentCulture)}")}",
+            Subject = $"{name}: {Range("d")}",
             EmailFormat = EmailFormatEnum.Both,
-            Body = EmailReportBody.Html(name, period, blocks, address),
-            PlainTextBody = EmailReportBody.PlainText(name, period, blocks, address),
+            Body = EmailReportBody.Html(name, intro, blocks, address),
+            PlainTextBody = EmailReportBody.PlainText(name, intro, blocks, address),
         });
         return true;
     }
@@ -172,15 +252,21 @@ internal sealed partial class EmailReportSender(
 
     /// <summary>Logs a report that wasn't sent because none of its tiles loaded.</summary>
     /// <param name="logger">The logger.</param>
-    /// <param name="subscriptionId">The subscription's ID.</param>
     /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="userId">The user's ID.</param>
     [LoggerMessage(EventId = 31, EventName = "EMAIL_REPORT_EMPTY", Level = LogLevel.Error,
-        Message = "The email report of subscription {SubscriptionId} wasn't sent, because no tile of dashboard {DashboardId} loaded.")]
-    private static partial void NothingLoaded(ILogger logger, int subscriptionId, int dashboardId);
+        Message = "The email report of dashboard {DashboardId} for user {UserId} wasn't sent, because no tile loaded.")]
+    private static partial void NothingLoaded(ILogger logger, int dashboardId, int userId);
 
     /// <summary>Logs that the reports of this run have no link.</summary>
     /// <param name="logger">The logger.</param>
     [LoggerMessage(EventId = 32, EventName = "EMAIL_REPORT_NO_LINK", Level = LogLevel.Warning,
         Message = "Email reports are sent without a link to the dashboard, because SystemEmailOptions.ServiceDomain isn't set.")]
     private static partial void NoServiceDomain(ILogger logger);
+
+    /// <summary>A filter of a report, named for its reader.</summary>
+    /// <param name="Identifier">The filter's identifier.</param>
+    /// <param name="Name">Its display name.</param>
+    /// <param name="Value">The label of the chosen value.</param>
+    private sealed record AppliedFilter(string Identifier, string Name, string Value);
 }

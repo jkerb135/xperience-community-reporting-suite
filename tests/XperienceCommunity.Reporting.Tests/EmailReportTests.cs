@@ -10,6 +10,7 @@ using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Tests;
 
 [assembly: RegisterReportWidget<SignedInWidget>("Tests.SignedIn", "Signed in", Permission = "Tests.Secret")]
+[assembly: RegisterReportWidget<UnfilteredWidget>("Tests.Unfiltered", "Unfiltered", Permission = "Tests.Secret")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -41,16 +42,24 @@ public class EmailReportTests
     /// <param name="workspaces">The workspaces the user can view; none when null.</param>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="schedule">The schedule; every morning when null.</param>
-    private static void Subscribe(LoaderHarness harness, int id, string[]? permissions = null, int[]? workspaces = null, int dashboardId = 1, ReportSchedule? schedule = null)
+    /// <param name="filters">The saved filter values; none when null.</param>
+    private static void Subscribe(LoaderHarness harness, int id, string[]? permissions = null, int[]? workspaces = null, int dashboardId = 1, ReportSchedule? schedule = null,
+        Dictionary<string, string?>? filters = null)
     {
         harness.Audience.Add(id, $"User {id}", permissions ?? [SystemPermissions.VIEW, "Tests.Secret"], workspaces, email: Address(id));
-        harness.Subscriptions.Items.Add(new Subscription(id, dashboardId, id, schedule ?? EveryMorning, LongAgo));
+        harness.Subscriptions.Items.Add(new Subscription(id, dashboardId, id, schedule ?? EveryMorning, filters ?? [], LongAgo));
     }
 
     /// <summary>Gives a subscriber's address.</summary>
     /// <param name="id">The user's ID.</param>
     /// <returns>The address.</returns>
     private static string Address(int id) => $"user{id}@example.com";
+
+    /// <summary>What the panel sends for an email on Mondays at 8.</summary>
+    /// <param name="channel">The chosen channel; all when null.</param>
+    /// <returns>The choice.</returns>
+    private static SubscriptionChoice Weekly(string? channel = null) =>
+        new() { Frequency = "Weekly", Weekday = 1, Hour = 8, Filters = { ["Tests.Channel"] = channel } };
 
     // Bug: a report goes to someone who lost access to the dashboard.
     [Fact]
@@ -65,7 +74,7 @@ public class EmailReportTests
         Subscribe(harness, 4, workspaces: [6], dashboardId: 2);
 
         // Disabled users and those without administration access aren't in the audience.
-        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, EveryMorning, LongAgo));
+        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, EveryMorning, new Dictionary<string, string?>(), LongAgo));
 
         await harness.SendDue();
 
@@ -260,6 +269,88 @@ public class EmailReportTests
         Assert.DoesNotContain(harness.SenderLogger.Entries, entry => entry.Message.Contains('@'));
     }
 
+    // Bug: the email shows everyone's figures under the name of one channel, or silently widens to all when the channel is gone.
+    [Theory]
+    [InlineData("web", "Channel: Website", true)]
+    [InlineData("deleted", "Channel: (no longer available)", false)]
+    public async Task Saved_filters_apply_and_the_email_says_which_tiles_ignore_them(string value, string named, bool loads)
+    {
+        using var harness = WithDashboards();
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
+        harness.Tiles.Add(1);
+        harness.Tiles.Add(2, widget: "Tests.Unfiltered");
+        Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = value });
+
+        await harness.SendDue();
+
+        var text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains(named, text);
+        Assert.Equal(loads, text.Contains("731"));
+        Assert.Equal(loads ? value : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+        Assert.Contains("Not filtered by Channel.", text);
+    }
+
+    // Bug: someone changes, stops or receives another person's emails.
+    [Fact]
+    public async Task A_user_changes_stops_and_receives_only_their_own_report()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1);
+        Subscribe(harness, 2);
+        var other = harness.Subscriptions.Items.Single(item => item.UserId == 2);
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, Weekly(), CancellationToken.None)));
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(), CancellationToken.None)));
+        Assert.Equal(ReportFrequency.Weekly, harness.Subscriptions.Items.Single(item => item.UserId == 1).Schedule.Frequency);
+        Assert.Equal(Address(1), Assert.Single(harness.Emails.Queue).Recipients);
+
+        await harness.OnSubscriptions(async subscriptions =>
+        {
+            await subscriptions.Stop(1, 1, CancellationToken.None);
+            return null;
+        });
+        Assert.Same(other, Assert.Single(harness.Subscriptions.Items));
+    }
+
+    // Bug: subscribing sends a report about a period before it, or changing a filter swallows the report that is due.
+    [Fact]
+    public async Task Subscribing_waits_for_the_next_report_and_a_new_filter_keeps_the_one_that_is_due()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, schedule: new ReportSchedule(ReportFrequency.Weekly, DayOfWeek.Monday, 8));
+        harness.Audience.Add(2, "User 2", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(2));
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, Weekly("web"), CancellationToken.None)));
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 2, Weekly(), CancellationToken.None)));
+        await harness.SendDue();
+
+        Assert.Equal(Address(1), Assert.Single(harness.Emails.Queue).Recipients);
+    }
+
+    // Bug: a direct call stores a schedule that never comes due, or a filter that breaks every later report.
+    [Theory]
+    [InlineData("Hourly", 1, 8, "Tests.Channel", "web")]
+    [InlineData("7", 1, 8, "Tests.Channel", "web")]
+    [InlineData("Weekly", 7, 8, "Tests.Channel", "web")]
+    [InlineData("Weekly", 1, 24, "Tests.Channel", "web")]
+    [InlineData("Weekly", 1, 8, "Tests.Channel", "deleted")]
+    [InlineData("Weekly", 1, 8, "Tests.Region", "eu")]
+    public async Task A_choice_the_panel_does_not_offer_is_refused(string frequency, int weekday, int hour, string filter, string value)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
+        var choice = new SubscriptionChoice { Frequency = frequency, Weekday = weekday, Hour = hour, Filters = { [filter] = value } };
+
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, choice, CancellationToken.None)));
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, choice, CancellationToken.None)));
+
+        Assert.Empty(harness.Subscriptions.Items);
+        Assert.Empty(harness.Emails.Queue);
+    }
+
     // Bug: a test server with a copy of the production database emails real people.
     [Fact]
     public async Task Nothing_is_sent_while_the_option_is_off()
@@ -272,7 +363,16 @@ public class EmailReportTests
 
         Assert.Empty(harness.Emails.Queue);
         Assert.Equal(LongAgo, harness.Subscriptions.Items[0].LastDue);
+        Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, Weekly(), CancellationToken.None)));
     }
+}
+
+/// <summary>A widget that reads no filter.</summary>
+public sealed class UnfilteredWidget : ReportWidget
+{
+    /// <inheritdoc />
+    public override Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken) =>
+        Task.FromResult<ReportResult>(new KpiResult(1, null, ReportFormat.Number));
 }
 
 /// <summary>Settings whose drop-down lists what the signed-in user may pick, as a list of a workspace's forms does.</summary>

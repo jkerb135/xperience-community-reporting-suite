@@ -119,6 +119,14 @@ public class SubscriptionInfo : AbstractInfo<SubscriptionInfo, IInfoProvider<Sub
         set => SetValue(nameof(SubscriptionHour), value);
     }
 
+    /// <summary>Gets or sets the JSON object of the chosen filter values by filter identifier; empty when nothing is filtered.</summary>
+    [DatabaseField]
+    public virtual string SubscriptionFilters
+    {
+        get => GetStringValue(nameof(SubscriptionFilters), string.Empty);
+        set => SetValue(nameof(SubscriptionFilters), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the last report that was sent, or skipped before subscribing, was due, in the server's time zone.</summary>
     [DatabaseField]
     public virtual DateTime SubscriptionLastDue

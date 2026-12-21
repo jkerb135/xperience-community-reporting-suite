@@ -77,6 +77,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<ReportingAssistantFunctions>();
         services.AddScoped<ISubscriptionStore, SubscriptionStore>();
         services.AddScoped<EmailReportSender>();
+        services.AddScoped<EmailSubscriptions>();
         DashboardInfo.LinkToWorkspaces();
         SubscriptionInfo.LinkToUsers();
         services.AddSingleton<ReportingModuleInstaller>();
