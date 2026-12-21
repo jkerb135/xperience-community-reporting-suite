@@ -74,6 +74,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`) | [Custom widgets](custom-widgets.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
+| `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
 | `Testing.cs` | | [Testing](testing.md) |
 
 The form submissions data source isn't registered, because the **Form submissions** data source planned for the library does the same.
@@ -90,8 +91,20 @@ A new database has almost no visitor data, so most tiles show nothing. Fill it f
     - 1 to 3 **Coffee Samples** page visits for 60% of the sample contacts, for the **Coffee sampler funnel**
     - up to 100 records in each form, each with its form submission activity on the Dancing Goat website channel; about one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**), and the Coffee sample list is sent only by Coffee Samples page visitors, after their first visit
     - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers** and **Carts and orders**
+    - four sample dashboards over that data, listed below
 
 The second card needs the first card's contacts. Running it again tops up the form records and skips what it already made; it never deletes data. The customers have no member accounts, so **New customers** › **Has an account** shows only "No".
+
+### Sample dashboards
+
+The card creates these dashboards in **Dashboards** through `DashboardProvisioner` ([Provisioning dashboards](provisioning-dashboards.md)), each with a fixed code name starting `DancingGoat.Sample`. A dashboard whose code name already exists is skipped, so your changes to a sample dashboard survive running the card again; delete it to get the original back.
+
+- **Marketing overview** (30 days): Coffee sample list submissions and unique submitters as numbers compared with the previous period, **Active contacts**, Contact Us submissions per day as a line and by country as a donut (top 5 and "Other"), the **Coffee sampler funnel**, and repeat submitters of the Coffee sample list by country as a table.
+- **Store performance** (90 days): revenue, average order and order count compared with the previous period; revenue per week; orders per week split by status; orders by payment method as bars and revenue by shipping method as a donut; **New customers** per week split by **Has an account**; **Carts and orders**; and orders, revenue and average order by status as a table.
+- **Form submissions detail** (90 days): the latest Contact Us submissions as detail rows, and Dancing Goat subscription submissions by country as bars and per month (submissions and contacts) as a line.
+- **Tile states** (30 days): tiles that show no data, or hardly any. **Slow sample** runs into the tile timeout and shows an error with **Try again**; an Orders tile without a view asks to be configured; **Custom activities** has no data, because Dancing Goat logs no custom activity types (with Customer Data Platform on, it isn't available instead); and Coffee sample list submitters with more than 6 submissions make an empty or nearly empty table.
+
+The Form leads tiles count submissions on the Dancing Goat Pages website channel.
 
 ### Related pages
 

@@ -29,6 +29,8 @@ using Kentico.Xperience.Admin.Base;
 
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Reporting;
+
 [assembly: PageExtender(typeof(ReportingSampleDataExtender))]
 
 namespace DancingGoat.Reporting.SampleData;
@@ -36,7 +38,7 @@ namespace DancingGoat.Reporting.SampleData;
 /// <summary>
 /// Adds a "Generate reporting sample data" card to Kentico's sample data generator. It fills what the reporting examples read and Kentico's
 /// digital marketing generator leaves out: form records with their activities, contact countries, a Coffee samples funnel over 180 days,
-/// and store customers, orders and carts.
+/// store customers, orders and carts, and sample dashboards over that data.
 /// </summary>
 /// <param name="contacts">Reads and updates contacts.</param>
 /// <param name="activities">Writes activities.</param>
@@ -55,6 +57,7 @@ namespace DancingGoat.Reporting.SampleData;
 /// <param name="paymentMethods">Reads payment methods.</param>
 /// <param name="shippingMethods">Reads shipping methods.</param>
 /// <param name="carts">Reads and writes shopping carts.</param>
+/// <param name="dashboards">Creates the sample dashboards.</param>
 /// <param name="logger">Logs a failed run.</param>
 public sealed class ReportingSampleDataExtender(
     IInfoProvider<ContactInfo> contacts,
@@ -74,6 +77,7 @@ public sealed class ReportingSampleDataExtender(
     IInfoProvider<PaymentMethodInfo> paymentMethods,
     IInfoProvider<ShippingMethodInfo> shippingMethods,
     IInfoProvider<ShoppingCartInfo> carts,
+    DashboardProvisioner dashboards,
     ILogger<ReportingSampleDataExtender> logger) : PageExtender<SampleDataGeneratorApplication>
 {
     /// <summary>How many days back the generated data reaches.</summary>
@@ -148,7 +152,7 @@ public sealed class ReportingSampleDataExtender(
                 {
                     Content = @"Run ""Generate digital marketing sample data"" first. Then this fills what the Dashboards examples read over the last 180 days:
                         form submissions with their activities, contact countries, Coffee samples page visits, and store customers, orders and carts.
-                        Running it again only tops up what is missing; it never deletes data.",
+                        It also creates sample dashboards over that data. Running it again only tops up what is missing; it never deletes or changes data.",
                 },
             ],
         });
@@ -159,7 +163,8 @@ public sealed class ReportingSampleDataExtender(
 
     /// <summary>
     /// Generates the reporting sample data: gives the sample contacts countries, logs Coffee samples page visits, tops up each form's records with
-    /// matching activities, and creates store customers, orders and carts. Each step skips or tops up what an earlier run made. Writes to the database.
+    /// matching activities, creates store customers, orders and carts, and creates the sample dashboards. Each step skips or tops up what an earlier
+    /// run made. Writes to the database.
     /// </summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>A success message stating what was made, or an error message when the sample contacts are missing or a step fails.</returns>
@@ -198,6 +203,7 @@ public sealed class ReportingSampleDataExtender(
                 await CreateFormSubmissions(sampleContacts, coffeePageGuid, channelId, cancellationToken),
                 await CreateOrders(sampleContacts, countryList, cancellationToken),
                 await CreateCarts(cancellationToken),
+                await new ReportingSampleDashboards(dashboards, forms).Create(channelId, cancellationToken),
             };
 
             return Response().AddSuccessMessage(string.Join(" ", summary));
@@ -350,7 +356,7 @@ public sealed class ReportingSampleDataExtender(
 
                         item.FormInserted = submitted;
                         item.FormUpdated = submitted;
-                        item.Insert();
+                        InsertWithoutActivity(item);
 
                         submissionActivities.Add(new ActivityInfo
                         {
@@ -380,6 +386,28 @@ public sealed class ReportingSampleDataExtender(
         return created.Count == 0
             ? "Form submissions: every form already has enough."
             : $"Created form submissions with their activities: {string.Join(", ", created)}.";
+    }
+
+
+    /// <summary>
+    /// Inserts a form record without the activity Kentico logs for it, which would be dated now; this generator logs its own, dated in the past.
+    /// Writes to the database.
+    /// </summary>
+    /// <param name="item">The form record.</param>
+    private static void InsertWithoutActivity(BizFormItem item)
+    {
+        // Changed in memory only and put back, because other code may hold the same form object.
+        var form = item.BizFormInfo;
+        bool logsActivity = form.FormLogActivity;
+        form.FormLogActivity = false;
+        try
+        {
+            item.Insert();
+        }
+        finally
+        {
+            form.FormLogActivity = logsActivity;
+        }
     }
 
 

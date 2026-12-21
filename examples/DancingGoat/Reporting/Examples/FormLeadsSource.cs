@@ -45,7 +45,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities) : Sq
             + " LEFT JOIN CMS_Country co ON co.CountryID = c.ContactCountryID")
         .TimeDimension("Submitted", "Submitted", $"a.{nameof(ActivityInfo.ActivityCreated)}")
         .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
-        .Dimension("Page", "Page", $"a.{nameof(ActivityInfo.ActivityTitle)}")
+        .Dimension("Page", "Page", $"a.{nameof(ActivityInfo.ActivityURL)}")
         .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "Contacts", $"COUNT(DISTINCT a.{nameof(ActivityInfo.ActivityContactID)})", ReportFormat.Number, additive: false)
         .Rows();
@@ -87,7 +87,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities) : Sq
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
             new(nameof(ActivityInfo.ActivityCreated), "Submitted", ReportFormat.Text) { IsPersonalData = false },
-            new(nameof(ActivityInfo.ActivityTitle), "Page", ReportFormat.Text) { IsPersonalData = false },
+            new(nameof(ActivityInfo.ActivityURL), "Page", ReportFormat.Text) { IsPersonalData = false },
             new(nameof(CountryInfo.CountryDisplayName), "Country", ReportFormat.Text) { IsPersonalData = false },
             new(nameof(ContactInfo.ContactEmail), "Contact email", ReportFormat.Text),
         ]);

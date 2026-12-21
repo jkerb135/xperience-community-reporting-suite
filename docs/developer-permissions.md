@@ -55,26 +55,26 @@ Users with the **Administrator** privilege level have every permission.
 
 ## Custom permissions
 
-To protect a data source with a permission of its own, such as "Revenue data", declare it on the Dashboards application with a page extender carrying Kentico's `UIPermission` attribute, register the extender with Kentico's `PageExtender` assembly attribute, then name the permission in the registration's `Permission`. The permission appears in **Role management** under the **Dashboards** application.
+To protect a data source with a permission of its own, such as "Coffee sampler data", declare it on the Dashboards application with a page extender carrying Kentico's `UIPermission` attribute, register the extender with Kentico's `PageExtender` assembly attribute, then name the permission in the registration's `Permission`. The permission appears in **Role management** under the **Dashboards** application.
 
+<!-- sample: ../Examples/SamplerPermission.cs#sampler-permission-registration -->
 ```csharp
-using Kentico.Xperience.Admin.Base;
-
-using XperienceCommunity.Reporting.Admin;
-
 // Kentico loads a page extender only when it is registered.
-[assembly: PageExtender(typeof(RevenuePermission))]
+[assembly: PageExtender(typeof(SamplerPermission))]
+```
 
-/// <summary>Declares the "Revenue data" permission on the Dashboards application.</summary>
-[UIPermission(RevenuePermission.Name, "Revenue data")]
-public sealed class RevenuePermission : PageExtender<DashboardsApplication>
+<!-- sample: ../Examples/SamplerPermission.cs#sampler-permission -->
+```csharp
+/// <summary>Declares a permission of this site's own on the Dashboards application; the Coffee sampler funnel widget needs it.</summary>
+[UIPermission(SamplerPermission.Name, "Coffee sampler data")]
+public sealed class SamplerPermission : PageExtender<DashboardsApplication>
 {
     /// <summary>The permission's name.</summary>
-    public const string Name = "Acme.RevenueData";
+    public const string Name = "DancingGoat.SamplerData";
 }
 ```
 
-Without the `PageExtender` registration the permission doesn't appear in Role management, and a data source that requires it can't be granted to anyone but administrators. The example site's `Reporting/Examples/SamplerPermission.cs` shows the same pattern.
+Without the `PageExtender` registration the permission doesn't appear in Role management, and a data source that requires it can't be granted to anyone but administrators. The Coffee sampler funnel widget of the example site requires this one.
 
 ### Related pages
 
