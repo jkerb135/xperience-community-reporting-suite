@@ -1,6 +1,6 @@
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
-/// <summary>The people who use the administration and what each may see, for telling editors who can't see a dashboard's tiles.</summary>
+/// <summary>The people who use the administration and what each may see, for telling editors who can't see a dashboard's tiles and for sending dashboards by email.</summary>
 internal interface IDashboardAudience
 {
     /// <summary>Lists the enabled users of the administration. Call it before asking about a user.</summary>
@@ -40,4 +40,5 @@ internal interface IDashboardAudience
 /// <param name="Id">The user's ID.</param>
 /// <param name="Name">The name to show.</param>
 /// <param name="IsAdministrator">Whether the user has every permission.</param>
-internal sealed record AudienceUser(int Id, string Name, bool IsAdministrator);
+/// <param name="Email">The email address; null or empty for none.</param>
+internal sealed record AudienceUser(int Id, string Name, bool IsAdministrator, string? Email = null);
