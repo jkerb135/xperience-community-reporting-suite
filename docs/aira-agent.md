@@ -70,6 +70,8 @@ The analyst reads a tile only when the developer of its data source or widget al
 
 `AllowAssistant` is false unless you set it. Set it when every dimension holds values that may leave the site, such as countries, products or statuses. Leave it out when a dimension can hold a name, an email address, or text that visitors typed: a chart grouped by it would send those values.
 
+The agent also can't use an optional data source that a developer hasn't switched on, such as **Orders** without `IncludeDigitalCommerce` ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
+
 | Data source that comes with the library | Readable | Why |
 |---|---|---|
 | **Contacts** | Yes | Counts by day and country |

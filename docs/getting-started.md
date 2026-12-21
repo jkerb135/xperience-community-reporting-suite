@@ -42,6 +42,31 @@ The method is in the `Microsoft.Extensions.DependencyInjection` namespace, so it
 
 When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md).
 
+## Switch on the optional data sources
+
+Four data sources are always there: **Contacts**, **Activities**, **Form submissions** and **Content items**. The other four belong to optional features of Xperience, so they are off until you call the matching method on the options. If the site has a store, sends marketing emails or lets people register, call the ones you need:
+
+<!-- sample: GettingStarted.cs#add-reporting-include -->
+```csharp
+builder.Services.AddXperienceReporting(options => options
+    .IncludeDigitalCommerce("USD")
+    .IncludeEmailMarketing()
+    .IncludeMembers());
+```
+
+| Method | Data sources | Ready-made tiles |
+|---|---|---|
+| none, always there | Contacts, Activities, Form submissions, Content items | 13 |
+| `IncludeDigitalCommerce(currencyCode)` | Orders, Products sold | 8, under the heading **Store** |
+| `IncludeEmailMarketing()` | Emails | 3, under **Email** |
+| `IncludeMembers()` | Members | 2, under **Members** |
+
+- The methods can be chained, and each returns the options. Without a call, a data source and its tiles aren't offered.
+- `IncludeDigitalCommerce` needs the three-letter currency of the store, such as `USD` or `EUR`. Xperience stores amounts without a currency, so nothing is converted: **Orders** and **Products sold** show all amounts in this one currency, in tiles, exports and emails. A wrong code stops the site at startup with an `ArgumentException`: "A currency code is three letters, for example USD."
+- Kentico's `UseCommerce()` doesn't switch it on. The library can't tell which features your site uses, so you say it here.
+- Not included means that new tiles can't use the data source: it isn't in the **Add tile** dialog, neither as a ready-made tile nor under **Build your own**, and it isn't offered to the [AIRA agent](aira-agent.md) or the [MCP server](mcp-server.md). Tiles already on a dashboard keep working, and their properties can still be changed. Without `IncludeDigitalCommerce`, saved store tiles show amounts as plain numbers, without a currency.
+- Your own data sources and tiles aren't affected, and a dashboard [created in code](provisioning-dashboards.md) may use any data source.
+
 ## Mark the assembly with your data sources
 
 The library reads data source, widget and filter registrations only from assemblies marked with Kentico's `AssemblyDiscoverable` attribute, as Kentico does for its own registration attributes. Mark every project that holds registrations, the site's own project included, in its `.csproj`:
@@ -76,8 +101,8 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
-| `CurrencyCode` | `USD` | Three letters, such as `EUR` | The currency of the amounts the **Orders** and **Products sold** data sources show, in tiles, exports and emails. One currency per site: nothing is converted, because Xperience stores amounts without a currency. A wrong value stops the host at startup. |
-| `ReadyMadeTiles` | The library's 26 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. See [Ready-made tiles](ready-made-tiles.md). |
+| `ReadyMadeTiles` | The library's 26 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
+| `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | Switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
 
 ## What is checked at startup
 

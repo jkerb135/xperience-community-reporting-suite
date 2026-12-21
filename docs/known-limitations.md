@@ -27,6 +27,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Data sources
 
+- **The library can't tell which Xperience features a site uses.** The store, email and member data sources are off until a developer switches them on, and Kentico's `UseCommerce()` doesn't do it ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 - **Content items has no history.** It shows how content is now. How it looked last month isn't stored, so the date range doesn't apply and nothing can be compared with an earlier period.
 - **Content items can't be limited to one workspace or channel.** **Kind** and **Content types** narrow it, but there is no setting for a workspace or a channel. An author who can see only one channel can add a tile only for content types that no other channel uses.
 - **Access to a Content items tile is checked when it is saved.** If a person's access changes afterward, or items are created later in a workspace or channel its author can't open, the saved tile still shows to everyone who can see the dashboard. The author is asked again only when they change the tile.

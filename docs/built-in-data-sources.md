@@ -8,7 +8,7 @@ nav_order: 42
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Eight data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold**, **Emails**, **Members** and **Content items**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
+Eight data sources come with the library. Four are always there: **Contacts**, **Activities**, **Form submissions** and **Content items**. Four belong to optional features of Xperience and are switched on by a developer: **Orders** and **Products sold** (a store), **Emails** and **Members**. They are marked *optional* below. An optional data source that isn't switched on isn't offered in the **Add tile** dialog, and its tiles aren't either ([Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). If one is missing, ask a developer. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
@@ -17,10 +17,10 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | [Contacts](#contacts) | Created | Country | New contacts | No | None |
 | [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Activity type, then Pages and Leave out my own sites, or Forms |
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
-| [Orders](#orders) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
-| [Products sold](#products-sold) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
-| [Emails](#emails) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
-| [Members](#members) | Registered | Status, Sign-in | New members | No | None |
+| [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
+| [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
+| [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
+| [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | None |
 | [Content items](#content-items) | None: how things are now | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
@@ -42,19 +42,19 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Website | Activities by type | Every kind of activity by day |
 | Forms | Form submissions | Submissions by day |
 | Forms | Submissions by form | The 10 forms submitted most |
-| Store | Orders | The number of orders, compared with the previous period |
-| Store | Order value | What the orders add up to, compared with the previous period |
-| Store | Average order value | The average order, compared with the previous period |
-| Store | Order value over time | Order value by day |
-| Store | Orders by status | The orders of each status |
-| Store | Orders by country | The countries with the most orders |
-| Store | Top products | Units and sales of the 50 products ordered most |
-| Store | Top customers | Order value and orders of the 50 customers who ordered for the most |
-| Email | Emails sent | Emails sent by day |
-| Email | Open rate | The share of delivered emails that were opened, compared with the previous period |
-| Email | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
-| Members | New members | The number of people who registered, compared with the previous period |
-| Members | New members over time | New members by day |
+| Store (optional) | Orders | The number of orders, compared with the previous period |
+| Store (optional) | Order value | What the orders add up to, compared with the previous period |
+| Store (optional) | Average order value | The average order, compared with the previous period |
+| Store (optional) | Order value over time | Order value by day |
+| Store (optional) | Orders by status | The orders of each status |
+| Store (optional) | Orders by country | The countries with the most orders |
+| Store (optional) | Top products | Units and sales of the 50 products ordered most |
+| Store (optional) | Top customers | Order value and orders of the 50 customers who ordered for the most |
+| Email (optional) | Emails sent | Emails sent by day |
+| Email (optional) | Open rate | The share of delivered emails that were opened, compared with the previous period |
+| Email (optional) | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
+| Members (optional) | New members | The number of people who registered, compared with the previous period |
+| Members (optional) | New members over time | New members by day |
 | Content | Content by status | The items of each status, as they are now |
 | Content | Recently modified content | The 50 latest changes to items, as they are now |
 
@@ -133,7 +133,7 @@ Counts the orders of your store by the day they were placed.
 - An order without a value, for example one without a payment method or a billing address, is counted under **(none)**.
 - An order without a total counts as 0 in sums, and is left out of the average. The average of no orders shows "No data for this range" instead of 0.
 - If a status you chose is deleted later, the tile asks to be configured ([Tile messages](tile-messages.md#configure-this-tile)).
-- Amounts are in the site's one currency ([Set the currency](#set-the-currency)).
+- Amounts are in the site's one currency ([The currency](#the-currency)).
 
 ## Products sold
 
@@ -216,11 +216,11 @@ Names of unpublished items can give things away, so the person who adds a tile o
 
 If you lack access, **Save** is refused ([Tile messages › You can't see this tile's data](tile-messages.md#you-cant-see-this-tiles-data)). Whoever can see the dashboard sees the saved tile, as with every tile ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
-### Set the currency
+### The currency
 
-Xperience stores amounts without a currency, so the library can't know it. Tiles, exports and emails of **Orders** and **Products sold** show amounts in one currency for the whole site, **USD** unless a developer changes it. Nothing is converted. A data source of your developers' own states its own currency.
+Xperience stores amounts without a currency, so the library can't know it. Tiles, exports and emails of **Orders** and **Products sold** show amounts in one currency for the whole site, the one a developer gave when switching them on. Nothing is converted. Without a currency, for example for a saved tile on a site that doesn't switch on the store data sources, amounts show as plain numbers. A data source of your developers' own states its own currency.
 
-A developer sets it with the `CurrencyCode` option: three letters, such as `EUR` ([Getting started › Options](getting-started.md#options)). A wrong value stops the site at startup.
+A developer sets it in `IncludeDigitalCommerce("USD")`: three letters, such as `EUR` ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). A wrong code stops the site at startup.
 {: .developer }
 
 ## Filter by country or channel
@@ -232,10 +232,10 @@ A dashboard with a **Contacts**, **Activities**, **Orders**, **Products sold** o
 | Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel |
 | Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
 | Form submissions | Not filtered | Not filtered |
-| Emails | Not filtered: the records are anonymous | The email channel |
-| Members | Not filtered | Not filtered |
+| Emails (optional) | Not filtered: the records are anonymous | The email channel |
+| Members (optional) | Not filtered | Not filtered |
 | Content items | Not filtered | Not filtered |
-| Orders, Products sold | The country of the billing address | Not filtered: an order doesn't belong to a channel |
+| Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel |
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
@@ -256,7 +256,7 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 | Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
-| Members | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | `MembersSettings`, which is empty |
+| Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | `MembersSettings`, which is empty |
 | Content items | `XperienceReporting.ContentItems` | `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
 
 ### Related pages

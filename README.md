@@ -14,8 +14,8 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 
 - **Dashboards**: dashboards of tiles, shared or kept to one workspace, on a 12-column grid, arranged by drag and drop or with the keyboard.
 - **Views**: a number with a comparison to the previous period, lines by day, week or month, bars, donuts, tables and detail rows.
-- **Ready-made tiles**: 26 finished tiles about contacts, pages, referring sites, forms, your store, your emails, members and content, four of them on a first dashboard that a new installation creates. Add your own in code.
-- **Ready-made data sources**: contacts, activities, form submissions, orders, products sold, emails, members and content items, for the tiles people build themselves.
+- **Ready-made tiles**: 26 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them on a first dashboard that a new installation creates. Add your own in code.
+- **Ready-made data sources**: contacts, activities, form submissions and content items, and, switched on in code, orders and products sold, emails and members, for the tiles people build themselves.
 - **Data sources of your own**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
 - **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.
 - **Filters and date ranges**: dashboard-wide filters you register, preset and custom ranges.
@@ -52,6 +52,8 @@ dotnet add package XperienceCommunity.Reporting --prerelease
    ```csharp
    builder.Services.AddXperienceReporting();
    ```
+
+   If your site has a store, sends marketing emails or lets people register, switch on those data sources too, for example `options.IncludeDigitalCommerce("USD")`. See [Getting started](https://jkerb135.github.io/xperience-community-reporting-suite/getting-started#switch-on-the-optional-data-sources).
 
 2. Mark the project that holds your data sources as discoverable, in its `.csproj`:
 

@@ -77,6 +77,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | Error | Fix |
 |---|---|
 | `InvalidOperationException: AddXperienceReporting was called twice. Call it once.` | Remove the second call. |
+| `ArgumentException: A currency code is three letters, for example USD.` | Give `IncludeDigitalCommerce` three letters, such as `USD`. Thrown when the site starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'TileTimeout' with the error: 'The field TileTimeout must be between 00:00:01 and 00:05:00.'.` | Set `TileTimeout` from 1 second to 5 minutes. Thrown when the host starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.` | Set `MaxRangeDays` from 1 to 3,650. |
 
@@ -84,6 +85,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 
 If a data source isn't in the **Add tile** dialog:
 
+- **The store, email or member tiles are missing.** **Orders**, **Products sold**, **Emails** and **Members** are off until a developer calls `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()` or `IncludeMembers()` in `AddXperienceReporting`. Kentico's `UseCommerce()` doesn't switch the store data sources on. Tiles already on a dashboard keep working ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 - **The assembly isn't discoverable.** Registrations are read only from assemblies marked `AssemblyDiscoverable` ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)).
 - **The user lacks its permission.** Check its `Permission` ([Permissions in code](developer-permissions.md)).
 - **It's for the other marketing setup.** Check its `Availability` ([Customer Data Platform in code](developer-customer-data-platform.md)).

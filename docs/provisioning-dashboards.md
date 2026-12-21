@@ -12,6 +12,8 @@ Create dashboards in code when marketers shouldn't start from an empty list: def
 
 ## Define and create a dashboard
 
+A dashboard created in code may use any data source, also an optional one that isn't [switched on](getting-started.md#switch-on-the-optional-data-sources).
+
 `AddXperienceReporting` registers `DashboardProvisioner` for each request scope. Take it in a constructor, or resolve it from a scope you create, and pass `Ensure` the whole dashboard:
 
 <!-- sample: ProvisioningDashboards.cs#store-dashboard -->

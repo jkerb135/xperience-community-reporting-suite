@@ -8,7 +8,7 @@ nav_order: 72
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [26 of them](built-in-data-sources.md#ready-made-tiles); this page shows how to add your own and remove any.
+Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [26 of them](built-in-data-sources.md#ready-made-tiles), 13 of them always, and 13 for the data sources a developer [switches on](getting-started.md#switch-on-the-optional-data-sources); this page shows how to add your own and remove any.
 
 ## Which one do I need?
 
@@ -55,7 +55,7 @@ Call it where you register the library: `AddXperienceReporting(options => option
 
 ## Remove a ready-made tile
 
-The list starts with the library's tiles. Remove the ones your site doesn't need, or call `Clear` to start from an empty list:
+The list starts with all 26 of the library's tiles. To drop a whole feature, such as the store tiles, don't include its data source ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)): the tiles stay in the list, but aren't offered, and neither is any tile of your own built on that data source. To drop single tiles, remove them, or call `Clear` to start from an empty list:
 
 <!-- sample: ReadyMadeTiles.cs#remove-tile -->
 ```csharp
