@@ -57,6 +57,12 @@ export interface DashboardProperties {
   readonly canExport: boolean;
   readonly tiles: readonly DashboardTile[];
   readonly filters: readonly DashboardFilter[];
+  /** The views the user can choose, in their order. */
+  readonly views: readonly DashboardView[];
+  /** The view shown; 0 for the whole dashboard. */
+  readonly viewId: number;
+  /** Whether the user can choose who a view is for. */
+  readonly canManageAccess: boolean;
   /** The dashboard with the user's unsaved changes; null when they have none. */
   readonly draft: TileList | null;
 }
@@ -67,6 +73,37 @@ export interface TileList {
   readonly filters: readonly DashboardFilter[];
   /** When the user last made a change that isn't saved, as an ISO date; null without unsaved changes. */
   readonly draftSince: string | null;
+  /** The views the user can choose, in their order. */
+  readonly views: readonly DashboardView[];
+  /** The view shown; 0 for the whole dashboard. */
+  readonly viewId: number;
+}
+
+/** A selection of the dashboard's tiles for some people, in an arrangement of its own. */
+export interface DashboardView {
+  /** Negative for one that isn't saved yet. */
+  readonly id: number;
+  readonly name: string;
+  /** Null for a user who can't edit the dashboard. */
+  readonly tileIds: readonly number[] | null;
+  /** Null for a user who can't choose people. */
+  readonly roleIds: readonly number[] | null;
+  readonly userIds: readonly number[] | null;
+  /** Whether it is for anyone. */
+  readonly hasPeople: boolean;
+}
+
+/** Whom a view can be for. */
+export interface ViewPeople {
+  readonly roles: readonly { readonly id: number; readonly name: string }[];
+  readonly users: readonly { readonly id: number; readonly name: string }[];
+}
+
+/** The SaveView command's answer. */
+export interface SaveViewResult {
+  /** 0 when refused. */
+  readonly viewId: number;
+  readonly message: string | null;
 }
 
 /** The SaveDraft command's answer. */

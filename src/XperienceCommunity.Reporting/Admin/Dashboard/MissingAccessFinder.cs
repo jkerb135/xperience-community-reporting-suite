@@ -1,3 +1,5 @@
+using CMS.Membership;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Loading;
@@ -26,19 +28,19 @@ internal sealed class MissingAccessFinder(
     /// <param name="canUpdate">Whether the current user may edit the dashboard; without it nothing is told.</param>
     /// <param name="viewerId">The current user's ID; the names are given only when they may open the Users application.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <param name="draft">The tiles with the current user's unsaved changes; null for the saved ones.</param>
+    /// <param name="draft">The tiles and views with the current user's unsaved changes; null for the saved ones.</param>
     /// <returns>How many people, who they are when the current user may know, and the tiles that couldn't be checked.</returns>
     public async Task<MissingAccessResult> Find(int dashboardId, bool canUpdate, int viewerId, CancellationToken cancellationToken,
-        IReadOnlyList<StoredTile>? draft = null)
+        (IReadOnlyList<StoredTile> Tiles, IReadOnlyList<StoredView> Views)? draft = null)
     {
         if (!canUpdate)
         {
             return MissingAccessResult.None;
         }
 
-        var needs = new List<(string Title, string Permission, IReadOnlyList<ReportWorkspace> Workspaces)>();
+        var needs = new List<(int TileId, string Title, string Permission, IReadOnlyList<ReportWorkspace> Workspaces)>();
         var uncheckedTiles = new List<string>();
-        foreach (var tile in draft ?? await tiles.List(dashboardId, cancellationToken))
+        foreach (var tile in draft?.Tiles ?? await tiles.List(dashboardId, cancellationToken))
         {
             if (registry.FindComponent(tile.ComponentIdentifier) is not { } component || component.Kind != tile.Kind
                 || !component.IsAvailable(customerDataPlatform.IsEnabled))
@@ -62,9 +64,10 @@ internal sealed class MissingAccessFinder(
                 }
             }
 
-            needs.Add((tile.Title, component.Permission, workspaces));
+            needs.Add((tile.Placement.TileId, tile.Title, component.Permission, workspaces));
         }
 
+        var views = draft?.Views ?? await tiles.ListViews(dashboardId, cancellationToken);
         var workspaceId = (await tiles.FindDashboard(dashboardId, cancellationToken))?.WorkspaceId;
         var everyone = await audience.ListUsers(cancellationToken);
         var people = new List<MissingAccessUser>();
@@ -74,9 +77,17 @@ internal sealed class MissingAccessFinder(
             var granted = new Dictionary<object, bool>();
             bool Allowed(object need, Func<bool> evaluate) => granted.TryGetValue(need, out var known) ? known : granted[need] = evaluate();
 
+            // Tiles outside their views aren't meant for them, so nothing is missing there.
+            IReadOnlyCollection<int> roles = views.Count == 0 ? [] : await tiles.ListRoles(user.Id, cancellationToken);
+            var theirs = views.Count == 0 || audience.HasPermission(user.Id, SystemPermissions.UPDATE) ? [] : views.Where(view => view.IsFor(user.Id, roles)).ToList();
             var hidden = new List<MissingAccessTile>();
-            foreach (var (title, permission, workspaces) in needs)
+            foreach (var (tileId, title, permission, workspaces) in needs)
             {
+                if (theirs.Count > 0 && !theirs.Exists(view => view.Shows(tileId)))
+                {
+                    continue;
+                }
+
                 var missing = new List<string>();
                 if (!Allowed(permission, () => audience.HasPermission(user.Id, permission)))
                 {

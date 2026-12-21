@@ -37,6 +37,9 @@ internal sealed class ReportingModuleInstaller(
     /// <summary>Name of the index that keeps one draft per user and dashboard.</summary>
     internal const string DraftIndexName = "UX_XperienceReporting_Draft_UserID_DashboardID";
 
+    /// <summary>Name of the index behind reading a dashboard's views.</summary>
+    internal const string ViewDashboardIndexName = "IX_XperienceReporting_View_ViewDashboardID";
+
     private const string LockResource = "XperienceReporting.Install";
     private const int LockTimeoutMs = 120_000;
 
@@ -61,6 +64,7 @@ internal sealed class ReportingModuleInstaller(
         EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
         EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
         EnsureClass(resource, DraftInfo.TYPEINFO, "Report dashboard draft", DraftForm());
+        EnsureClass(resource, ViewInfo.TYPEINFO, "Report dashboard view", ViewForm());
 
         // No-op when the index exists. The bool in each tuple means ascending.
         new TableManager(null).CreateIndex(
@@ -83,6 +87,11 @@ internal sealed class ReportingModuleInstaller(
             TableName(DraftInfo.CLASS_NAME),
             true,
             [(nameof(DraftInfo.DraftUserID), true), (nameof(DraftInfo.DraftDashboardID), true)]);
+        new TableManager(null).CreateIndex(
+            ViewDashboardIndexName,
+            TableName(ViewInfo.CLASS_NAME),
+            false,
+            [(nameof(ViewInfo.ViewDashboardID), true)]);
 
         // After everything dashboards need, so a failure here costs only the emails.
         if (options.Value.EmailReports)
@@ -163,7 +172,25 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DraftInfo.DraftUserID), FieldDataType.Integer);
         Add(form, nameof(DraftInfo.DraftOriginal), FieldDataType.LongText);
         Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
+        Add(form, nameof(DraftInfo.DraftOriginalViews), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftViews), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declares the view table.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo ViewForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(ViewInfo.ViewID));
+        Add(form, nameof(ViewInfo.ViewGUID), FieldDataType.Guid);
+        Add(form, nameof(ViewInfo.ViewDashboardID), FieldDataType.Integer);
+        Add(form, nameof(ViewInfo.ViewName), FieldDataType.Text, ViewInfo.NameMaxLength);
+        Add(form, nameof(ViewInfo.ViewOrder), FieldDataType.Integer);
+        Add(form, nameof(ViewInfo.ViewTiles), FieldDataType.LongText);
+        Add(form, nameof(ViewInfo.ViewRoles), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(ViewInfo.ViewUsers), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(ViewInfo.ViewLastModified), FieldDataType.DateTime);
         return form;
     }
 
@@ -199,7 +226,7 @@ internal sealed class ReportingModuleInstaller(
         var resource = resources.Get().WhereEquals(nameof(ResourceInfo.ResourceName), ResourceName).FirstOrDefault() ?? new ResourceInfo();
         resource.ResourceName = ResourceName;
         resource.ResourceDisplayName = "Report dashboards";
-        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards, their tiles, drafts and subscriptions).";
+        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards, their tiles, views, drafts and subscriptions).";
         resource.ResourceIsInDevelopment = false;
         if (resource.HasChanged)
         {

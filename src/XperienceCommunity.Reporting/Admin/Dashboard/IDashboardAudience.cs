@@ -8,6 +8,11 @@ internal interface IDashboardAudience
     /// <returns>The users.</returns>
     Task<IReadOnlyList<AudienceUser>> ListUsers(CancellationToken cancellationToken);
 
+    /// <summary>Lists the roles of the administration.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The roles.</returns>
+    Task<IReadOnlyList<ViewPerson>> ListRoles(CancellationToken cancellationToken);
+
     /// <summary>Tells whether a listed user has a permission of the Dashboards application.</summary>
     /// <param name="userId">The user's ID.</param>
     /// <param name="permission">The permission's name.</param>

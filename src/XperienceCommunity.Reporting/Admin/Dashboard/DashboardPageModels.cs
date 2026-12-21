@@ -32,6 +32,15 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the filters any tile the user sees reads, in the order the bar shows them.</summary>
     public IReadOnlyList<DashboardFilter> Filters { get; set; } = [];
 
+    /// <summary>Gets or sets the views the user can choose, in their order.</summary>
+    public IReadOnlyList<DashboardView> Views { get; set; } = [];
+
+    /// <summary>Gets or sets the ID of the view shown; 0 for the whole dashboard.</summary>
+    public int ViewId { get; set; }
+
+    /// <summary>Gets or sets whether the user can choose who a view is for.</summary>
+    public bool CanManageAccess { get; set; }
+
     /// <summary>Gets or sets the dashboard with the user's unsaved changes; null when they have none.</summary>
     public TileListResult? Draft { get; set; }
 }
@@ -90,10 +99,63 @@ internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 /// <param name="Tiles">The tiles in reading order.</param>
 /// <param name="Filters">The filters any tile the user sees reads.</param>
 /// <param name="DraftSince">When the user last made a change that isn't saved, as a round-trip timestamp; null without unsaved changes.</param>
-internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince);
+/// <param name="Views">The views the user can choose, in their order.</param>
+/// <param name="ViewId">The ID of the view shown; 0 for the whole dashboard.</param>
+internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince,
+    IReadOnlyList<DashboardView> Views, int ViewId);
+
+/// <summary>A view as the page offers it.</summary>
+/// <param name="Id">The view's ID.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="TileIds">The IDs of its tiles; null for a user who can't edit the dashboard.</param>
+/// <param name="RoleIds">The IDs of the roles it is for; null for a user who can't choose people.</param>
+/// <param name="UserIds">The IDs of the users it is for; null for a user who can't choose people.</param>
+/// <param name="HasPeople">Whether it is for anyone.</param>
+internal sealed record DashboardView(int Id, string Name, IReadOnlyList<int>? TileIds, IReadOnlyList<int>? RoleIds, IReadOnlyList<int>? UserIds, bool HasPeople);
+
+/// <summary>A role or user a view can be for.</summary>
+/// <param name="Id">The ID.</param>
+/// <param name="Name">The name to show.</param>
+internal sealed record ViewPerson(int Id, string Name);
+
+/// <summary>Whom a view can be for.</summary>
+/// <param name="Roles">The roles.</param>
+/// <param name="Users">The users.</param>
+internal sealed record ViewPeople(IReadOnlyList<ViewPerson> Roles, IReadOnlyList<ViewPerson> Users);
+
+/// <summary>Names a view.</summary>
+internal class ViewArguments
+{
+    /// <summary>Gets or sets the view's ID; 0 for the whole dashboard, or for a new view.</summary>
+    public int ViewId { get; set; }
+}
+
+/// <summary>Asks to add a view or change one. What is null stays as it is.</summary>
+internal sealed class SaveViewArguments : ViewArguments
+{
+    /// <summary>Gets or sets the name.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Gets or sets the IDs of the tiles to show.</summary>
+    public List<int>? TileIds { get; set; }
+
+    /// <summary>Gets or sets the IDs of the roles it is for.</summary>
+    public List<int>? RoleIds { get; set; }
+
+    /// <summary>Gets or sets the IDs of the users it is for.</summary>
+    public List<int>? UserIds { get; set; }
+
+    /// <summary>Gets or sets its place among the views, from 0.</summary>
+    public int? Position { get; set; }
+}
+
+/// <summary>Whether a view was saved.</summary>
+/// <param name="ViewId">The view's ID; 0 when refused.</param>
+/// <param name="Message">Why it was refused; null when saved.</param>
+internal sealed record SaveViewResult(int ViewId, string? Message);
 
 /// <summary>Asks about the dashboard as saved, or as the user is editing it.</summary>
-internal class DraftArguments
+internal class DraftArguments : ViewArguments
 {
     /// <summary>Gets or sets whether the user's unsaved changes count.</summary>
     public bool Draft { get; set; }
@@ -141,7 +203,7 @@ internal sealed record LoadTileResult(string State, string? Message, string? Com
 internal sealed record ExportTileResult(string? FileName, string? Content);
 
 /// <summary>Asks to replace the dashboard's layout.</summary>
-internal sealed class SaveLayoutArguments
+internal sealed class SaveLayoutArguments : ViewArguments
 {
     /// <summary>Gets or sets every tile's place.</summary>
     public List<TilePlace> Tiles { get; set; } = [];

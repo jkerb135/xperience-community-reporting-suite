@@ -45,6 +45,7 @@ internal sealed partial class TileLoader(
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
     /// <param name="tileId">The tile's ID, from the client.</param>
+    /// <param name="userId">The user the tile is loaded for; decides which views are theirs.</param>
     /// <param name="from">First day of the range, from the client.</param>
     /// <param name="to">Last day of the range, from the client.</param>
     /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile's component didn't declare are ignored.</param>
@@ -60,7 +61,7 @@ internal sealed partial class TileLoader(
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
+    public async Task<TileOutcome> Load(int dashboardId, int tileId, int userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
         Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
         int? exportRows = null, StoredTile? draft = null)
     {
@@ -80,7 +81,7 @@ internal sealed partial class TileLoader(
 
         // Checked on every load and before the cache, because cached results are shared by every user. Comes before every other answer, so
         // none of them tells that a hidden tile exists.
-        var (isVisible, visibilityFailure) = await visibility.Check(tile, hasPermission, canView, timeout.Token, cancellationToken);
+        var (isVisible, visibilityFailure) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken);
         if (!isVisible)
         {
             return TileOutcome.NotFound;

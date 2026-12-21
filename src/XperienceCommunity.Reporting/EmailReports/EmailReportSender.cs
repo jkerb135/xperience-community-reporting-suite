@@ -18,6 +18,7 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <param name="subscriptions">The subscriptions, and which reports were sent.</param>
 /// <param name="audience">What each user may see.</param>
 /// <param name="dashboards">Reads dashboards and tiles.</param>
+/// <param name="visibility">Gives the tiles of the view a subscriber starts on.</param>
 /// <param name="loader">Loads tiles.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="services">Creates the filters, to read their options.</param>
@@ -30,6 +31,7 @@ internal sealed partial class EmailReportSender(
     ISubscriptionStore subscriptions,
     IDashboardAudience audience,
     ITileStore dashboards,
+    TileVisibility visibility,
     TileLoader loader,
     ReportRegistry registry,
     IServiceProvider services,
@@ -189,12 +191,13 @@ internal sealed partial class EmailReportSender(
         var filterKey = JsonSerializer.Serialize(filters);
         var blocks = new List<EmailReportBlock>();
         var failed = 0;
-        foreach (var tile in await dashboards.List(dashboard.Id, cancellationToken))
+        Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(user.Id, permission));
+        foreach (var tile in (await visibility.Arrange(dashboard.Id, user.Id, Has, cancellationToken)).Tiles)
         {
             var key = (tile.Placement.TileId, from, to, filterKey);
             var outcome = failedTiles.Contains(key) ? TileOutcome.Error : await loader.Load(
-                dashboard.Id, tile.Placement.TileId, from, to, filters,
-                permission => Task.FromResult(audience.HasPermission(user.Id, permission)),
+                dashboard.Id, tile.Placement.TileId, user.Id, from, to, filters,
+                Has,
                 workspace => Task.FromResult(audience.CanView(user.Id, workspace)),
                 canUpdate: false, cancellationToken, withSettingsRules: false);
 

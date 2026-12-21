@@ -45,18 +45,23 @@ internal sealed class DashboardCommands(
     /// <summary>Refuses to save over a dashboard somebody else saved since the user began to change it.</summary>
     internal const string ConflictMessage = "Someone else saved this dashboard after you started changing it.";
 
+    /// <summary>Refuses to save a draft that would change who a view is for, from a user who may not choose that.</summary>
+    internal const string PeopleChangedMessage =
+        "Who the views are for was changed since you started, and you don't have permission to choose that. Select Cancel to go on from the saved dashboard.";
+
     /// <summary>
     /// Replaces the layout of a dashboard after checking all of it. A layout with any problem is refused whole, and so is one based on a
     /// layout that is no longer the draft's, which would undo a change made in another tab.
     /// </summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
-    /// <param name="previous">Every tile's place before the change, as the client last knew it.</param>
+    /// <param name="previous">The place of every tile of the dashboard or view before the change, as the client last knew it.</param>
     /// <param name="layout">Every tile's place.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <param name="viewId">The view whose layout it is; 0 for the whole dashboard.</param>
     /// <returns>Why the layout was refused; null when it was saved.</returns>
     public async Task<string?> SaveLayout(int dashboardId, bool canUpdate, IReadOnlyList<TilePlacement> previous, IReadOnlyList<TilePlacement> layout,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, int viewId = 0)
     {
         ArgumentNullException.ThrowIfNull(previous);
         ArgumentNullException.ThrowIfNull(layout);
@@ -65,7 +70,14 @@ internal sealed class DashboardCommands(
             return NoUpdateMessage;
         }
 
-        var (current, _) = await drafts.Read(dashboardId, cancellationToken);
+        var (all, _) = await drafts.Read(dashboardId, cancellationToken);
+        var view = viewId == 0 ? null : (await drafts.ReadViews(dashboardId, cancellationToken)).FirstOrDefault(view => view.Id == viewId);
+        if (viewId != 0 && view is null)
+        {
+            return ViewCommands.MissingMessage;
+        }
+
+        var current = StoredView.Arrange(all, view);
         if (!current.Select(tile => tile.Placement).ToHashSet().SetEquals(previous))
         {
             return StaleLayoutMessage;
@@ -74,6 +86,12 @@ internal sealed class DashboardCommands(
         if (layoutRules.FindProblem(layout, current.ToDictionary(tile => tile.Placement.TileId, tile => tile.ComponentIdentifier)) is { } problem)
         {
             return problem;
+        }
+
+        if (view is not null)
+        {
+            await drafts.ChangeViews(dashboardId, views => views.Select(other => other.Id == viewId ? other with { Places = layout } : other), cancellationToken);
+            return null;
         }
 
         var places = layout.ToDictionary(place => place.TileId);
@@ -86,9 +104,11 @@ internal sealed class DashboardCommands(
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="replaceOthers">Whether to replace what somebody else saved since the changes began.</param>
     /// <param name="cancellationToken">Cancels the reads and the writes.</param>
+    /// <param name="canManageAccess">Whether the user may choose who a view is for; without it a save that would change that is refused.</param>
     /// <returns>Why nothing was saved, null when it was, and whether that is because somebody else saved the dashboard.</returns>
-    public async Task<(string? Problem, bool IsConflict)> SaveDraft(int dashboardId, bool canUpdate, bool replaceOthers, CancellationToken cancellationToken) =>
+    public async Task<(string? Problem, bool IsConflict)> SaveDraft(int dashboardId, bool canUpdate, bool replaceOthers, CancellationToken cancellationToken, bool canManageAccess = false) =>
         !canUpdate ? (NoUpdateMessage, false)
+        : !canManageAccess && await drafts.ChangesPeople(dashboardId, cancellationToken) ? (PeopleChangedMessage, false)
         : await drafts.Save(dashboardId, replaceOthers, cancellationToken) ? (null, false)
         : (ConflictMessage, true);
 

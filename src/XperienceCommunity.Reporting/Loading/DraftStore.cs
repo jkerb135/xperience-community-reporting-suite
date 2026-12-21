@@ -6,14 +6,18 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes drafts through Kentico's info provider, with their tiles as JSON.</summary>
+/// <summary>Reads and writes drafts through Kentico's info provider, with their tiles and views as JSON.</summary>
 /// <param name="drafts">The draft provider.</param>
 internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
 {
     /// <inheritdoc />
     public async Task<StoredDraft?> Find(int dashboardId, int userId, CancellationToken cancellationToken) =>
         await FindRow(dashboardId, userId, cancellationToken) is { } row
-            ? new StoredDraft(Read(row.DraftOriginal), Read(row.DraftTiles), row.DraftLastModified)
+            ? new StoredDraft(Read<StoredTile>(row.DraftOriginal), Read<StoredTile>(row.DraftTiles), row.DraftLastModified)
+            {
+                OriginalViews = Read<StoredView>(row.DraftOriginalViews),
+                Views = Read<StoredView>(row.DraftViews),
+            }
             : null;
 
     /// <inheritdoc />
@@ -22,6 +26,8 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
         var row = await FindRow(dashboardId, userId, cancellationToken) ?? new DraftInfo { DraftDashboardID = dashboardId, DraftUserID = userId };
         row.DraftOriginal = JsonSerializer.Serialize(draft.Original);
         row.DraftTiles = JsonSerializer.Serialize(draft.Tiles);
+        row.DraftOriginalViews = JsonSerializer.Serialize(draft.OriginalViews);
+        row.DraftViews = JsonSerializer.Serialize(draft.Views);
         row.DraftLastModified = draft.LastModified;
         await drafts.SetAsync(row, cancellationToken);
     }
@@ -35,10 +41,11 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
         }
     }
 
-    /// <summary>Reads tiles from JSON.</summary>
-    /// <param name="json">The JSON this class wrote.</param>
-    /// <returns>The tiles.</returns>
-    private static IReadOnlyList<StoredTile> Read(string json) => JsonSerializer.Deserialize<List<StoredTile>>(json) ?? [];
+    /// <summary>Reads tiles or views from JSON.</summary>
+    /// <typeparam name="T">Which of them.</typeparam>
+    /// <param name="json">The JSON this class wrote; empty for none.</param>
+    /// <returns>The items.</returns>
+    private static IReadOnlyList<T> Read<T>(string json) => json.Length == 0 ? [] : JsonSerializer.Deserialize<List<T>>(json) ?? [];
 
     /// <summary>Finds the row of a person's draft.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>

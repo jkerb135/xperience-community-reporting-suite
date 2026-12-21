@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert, NotificationBarWarning } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, MenuItem, NotificationBarAlert, NotificationBarWarning, Select } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
@@ -11,7 +11,8 @@ import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
 import { STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
-import type { ChangeResult, DashboardProperties, DashboardTile, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, TileList } from "./types.ts";
+import { ViewPanel } from "./ViewPanel.tsx";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -128,11 +129,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // Kentico mounts the template again when the properties panel closes, so edit mode and the panel's opener are kept per dashboard in sessionStorage.
   const editKey = `${stateKey(props.dashboardId)}:editing`;
   const openerKey = `${stateKey(props.dashboardId)}:opener`;
+  const viewKey = `${stateKey(props.dashboardId)}:view`;
   const [editing, setEditingState] = useState(() => props.canUpdate && sessionStorage.getItem(editKey) === "1");
   const editingRef = useRef(editing);
   const [initial] = useState(() => (editing && props.draft) || props);
   const [draftSince, setDraftSinceState] = useState<string | null>(props.draft?.draftSince ?? null);
   const draftRef = useRef(draftSince);
+  const [views, setViews] = useState<readonly DashboardView[]>(initial.views);
+  // The view of the dashboard on the page, 0 for the whole dashboard; remembered for the browser tab.
+  const [dashboardView, setDashboardViewState] = useState(() => {
+    const remembered = Number(sessionStorage.getItem(viewKey) ?? NaN);
+    return (remembered === 0 && props.canUpdate) || initial.views.some((item) => item.id === remembered) ? remembered : initial.viewId;
+  });
+  const dashboardViewRef = useRef(dashboardView);
+  // The page opens with the tiles of the view the user starts on; those of another one are read first.
+  const [ready, setReady] = useState(dashboardView === initial.viewId);
+  // The view in the side panel: null for a new one, undefined for no panel.
+  const [viewPanel, setViewPanel] = useState<DashboardView | null | undefined>(undefined);
   const [filters, setFilters] = useState(initial.filters);
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
@@ -173,6 +186,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const setDraftSince = (since: string | null) => {
     draftRef.current = since;
     setDraftSinceState(since);
+  };
+  /** Remembers which view the page shows; 0 for the whole dashboard. */
+  const setDashboardView = (id: number) => {
+    sessionStorage.setItem(viewKey, String(id));
+    dashboardViewRef.current = id;
+    setDashboardViewState(id);
   };
   const editButton = useRef<HTMLDivElement>(null);
   const { width, containerRef, mounted } = useContainerWidth();
@@ -231,14 +250,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // Mounted again after the properties panel closed: the page goes back to where it was scrolled, in the update that draws the grid.
   useLayoutEffect(() => {
     const top = sessionStorage.getItem(openerKey)?.split(":")[1];
-    if (mounted && top && location.pathname === basePath) {
+    if (mounted && ready && top && location.pathname === basePath) {
       scroller()?.scrollTo({ top: Number(top) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted]);
+  }, [mounted, ready]);
 
   useEffect(() => {
-    initial.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
+    if (ready) {
+      initial.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
+    } else {
+      void reloadTiles([]).then((read) => {
+        setReady(true);
+        if (!read) {
+          setProblem("The dashboard couldn't be loaded. Reload the page.");
+        }
+      });
+    }
     if (location.pathname === basePath) {
       focusOpener();
     }
@@ -249,14 +277,26 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /**
    * Shows the tiles and layout as stored now, with the user's changes in edit mode, and loads the data of tiles that are new or changed.
+   * @param loaded The tiles whose data the page has.
    * @returns False when they couldn't be read; the page then stays as it was.
    */
-  const reloadTiles = async () => {
-    const answer = await executeCommand<TileList, object>("ListTiles", { draft: editingRef.current }).catch(() => undefined);
+  const reloadTiles = async (loaded = tiles): Promise<boolean> => {
+    const wanted = dashboardViewRef.current;
+    const answer = await executeCommand<TileList, object>("ListTiles", { draft: editingRef.current, viewId: wanted }).catch(() => undefined);
     if (!answer) {
       return false;
     }
-    const before = new Map(tiles.map((tile) => [tile.id, tile.lastModified]));
+    // A new view gets another ID when it is saved, so it is found again by its name.
+    const name = views.find((item) => item.id === wanted)?.name;
+    const same = answer.viewId === wanted ? undefined : answer.views.find((item) => item.name === name && item.id !== wanted);
+    if (same && same.id !== answer.viewId) {
+      setViews(answer.views);
+      dashboardViewRef.current = same.id;
+      return reloadTiles(loaded);
+    }
+    setDashboardView(answer.viewId);
+    setViews(answer.views);
+    const before = new Map(loaded.map((tile) => [tile.id, tile.lastModified]));
     setTiles(answer.tiles);
     setFilters(answer.filters);
     setDraftSince(answer.draftSince);
@@ -265,6 +305,40 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setGridVersion((version) => version + 1);
     answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
     return true;
+  };
+
+  /**
+   * Shows another view, or the whole dashboard.
+   * @param id The view; 0 for the whole dashboard.
+   */
+  const openView = async (id: number) => {
+    // A move just made belongs to the view shown now.
+    await saving.current;
+    const previous = dashboardViewRef.current;
+    setFree(null);
+    dashboardViewRef.current = id;
+    if (await reloadTiles()) {
+      setProblem(null);
+    } else {
+      dashboardViewRef.current = previous;
+      setProblem("The view couldn't be loaded. Try again.");
+    }
+  };
+
+  /**
+   * Shows a view that was just added or changed; the whole dashboard after one was deleted.
+   * @param id The view's ID; 0 when it was deleted.
+   */
+  const viewChanged = async (id: number) => {
+    setAnnouncement(id === 0 ? "View deleted" : "View applied");
+    setViewPanel(undefined);
+    await openView(id);
+  };
+
+  /** Opens the panel of a view, after a move that is still being saved. */
+  const openViewPanel = async (item: DashboardView | null) => {
+    await saving.current;
+    setViewPanel(item);
   };
 
   /** Opens edit mode, with the changes the user didn't save before when there are any. */
@@ -359,7 +433,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (sameLayout(next, saved.current)) {
       return;
     }
-    const answer = await executeCommand<ChangeResult, object>("SaveLayout", { previous: placesOf(saved.current), tiles: placesOf(next) }).catch(() => undefined);
+    const answer = await executeCommand<ChangeResult, object>("SaveLayout", { viewId: dashboardViewRef.current, previous: placesOf(saved.current), tiles: placesOf(next) }).catch(() => undefined);
     if (answer?.saved) {
       saved.current = next;
       setProblem(null);
@@ -479,16 +553,24 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setRemoving({ ...removing, busy: true, error: null });
     // The server changes one draft, so a move that is still being saved goes first.
     await saving.current;
-    const answer = await executeCommand<ChangeResult, object>("RemoveTile", { tileId: tile.id }).catch(() => undefined);
+    const answer = dashboardView === 0
+      ? await executeCommand<ChangeResult, object>("RemoveTile", { tileId: tile.id }).catch(() => undefined)
+      : await executeCommand<SaveViewResult, object>("SaveView", { viewId: dashboardView, tileIds: tiles.filter((item) => item.id !== tile.id).map((item) => item.id) })
+        .then((result) => result && { saved: result.viewId !== 0, message: result.message }).catch(() => undefined);
     if (!answer?.saved) {
       setRemoving({ tile, busy: false, error: answer?.message ?? "The tile couldn't be removed." });
       return;
     }
     setRemoving(null);
     setDraftSince(new Date().toISOString());
-    setTiles((current) => current.filter((item) => item.id !== tile.id));
-    setLayout((current) => current.filter((item) => item.id !== tile.id));
-    saved.current = saved.current.filter((item) => item.id !== tile.id);
+    if (views.length > 0) {
+      // The rows a view's tile leaves empty close, and a removed tile leaves every view.
+      await reloadTiles();
+    } else {
+      setTiles((current) => current.filter((item) => item.id !== tile.id));
+      setLayout((current) => current.filter((item) => item.id !== tile.id));
+      saved.current = saved.current.filter((item) => item.id !== tile.id);
+    }
     setAnnouncement(`Removed ${tile.title}`);
     // The opener is gone with the tile, so focus moves to the tile after it, or before the last one; without tiles to Add tile.
     const order = readingOrder(layout);
@@ -524,6 +606,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       canUpdate={props.canUpdate}
       canExport={props.canExport}
       hints={tile.isHidden ? [] : [
+        ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
         ...filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
@@ -546,7 +629,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const onGridPointer = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     // Over the box itself nothing changes, so it doesn't slide away from the pointer.
-    if (!movable || picker || target.closest(".rp-free")) {
+    if (!movable || dashboardView !== 0 || picker || target.closest(".rp-free")) {
       return;
     }
     if (event.buttons || target.closest(".react-grid-item")) {
@@ -561,6 +644,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setFree(fitAround(layout, cell, FREE_BOX, rows));
   };
 
+  const shownView = views.find((item) => item.id === dashboardView);
   const rows = Math.max(0, ...shown.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
   const gridLayout: Layout = shown.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
 
@@ -601,7 +685,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           You have changes from {dayOf(draftSince)} that aren't saved. Only you can see them.
         </NotificationBarWarning>
       )}
-      {props.canUpdate && <MissingAccess tiles={tiles} draft={editing} />}
+      {props.canUpdate && <MissingAccess tiles={tiles} views={views} draft={editing} />}
+      {(views.length > (props.canUpdate ? 0 : 1) || editing) && (
+        <div className="rp-views" role="group" aria-label="Views">
+          {views.length > 0 && (
+            <div className="rp-views-pick">
+              <Select label="View" value={String(dashboardView)} onChange={(value) => value && Number(value) !== dashboardView && void openView(Number(value))}>
+                {[
+                  ...(props.canUpdate ? [{ id: 0, label: "Whole dashboard" }] : []),
+                  ...views.map((item) => ({ id: item.id, label: props.canUpdate && !item.hasPeople ? `${item.name} (for nobody yet)` : item.name })),
+                ].map((item) => <MenuItem key={item.id} primaryLabel={item.label} value={String(item.id)} selected={item.id === dashboardView} />)}
+              </Select>
+            </div>
+          )}
+          {editing && shownView && <Button label="View settings" icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(shownView)} />}
+          {editing && <Button label="New view" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openViewPanel(null)} />}
+        </div>
+      )}
       <FilterBar
         state={view}
         today={props.today}
@@ -629,11 +729,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       {problem && <NotificationBarAlert onDismiss={() => setProblem(null)}>{problem}</NotificationBarAlert>}
       <div role="status" aria-live="polite" className="rp-sr">{announcement}</div>
       <div ref={containerRef as never}>
-        {shown.length === 0 ? (
+        {!ready ? null : shown.length === 0 ? (
           <div className="rp-empty">
             {/* Someone who can't edit gets the same text for an empty dashboard and for one whose tiles are all hidden. */}
-            <strong>{props.canUpdate && tiles.length === 0 ? "This dashboard has no tiles yet" : "There are no tiles for you on this dashboard"}</strong>
-            {props.canUpdate && tiles.length === 0 && (
+            <strong>{props.canUpdate && tiles.length === 0 && !shownView ? "This dashboard has no tiles yet" : "There are no tiles for you on this dashboard"}</strong>
+            {props.canUpdate && tiles.length === 0 && !shownView && (
               <>
                 <span className="rp-mut" style={{ maxWidth: 480 }}>Add tiles to show data from the data sources you can use.</span>
                 <Button label="Add tile" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openPicker()} />
@@ -680,7 +780,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
               ))}
             </GridLayout>
             {/* For the pointer only, so it isn't a tab stop; the keyboard has the Add tile button below the tiles. */}
-            {movable && free && (
+            {movable && !shownView && free && (
               <button type="button" tabIndex={-1} className="rp-free" aria-label="Add tile here" onClick={() => void openPicker(free)}
                 style={{
                   left: (free.x * (width + GAP)) / COLUMNS, width: (free.w * (width + GAP)) / COLUMNS - GAP,
@@ -693,7 +793,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         )}
       </div>
       {editing && shown.length > 0 && (
-        <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void openPicker()}><Icon name="xp-plus" /> Add tile</button>
+        <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void (shownView ? openViewPanel(shownView) : openPicker())}>
+          <Icon name="xp-plus" /> {shownView ? "Choose tiles for this view" : "Add tile"}
+        </button>
       )}
       <PickerDialog
         isOpen={picker !== null}
@@ -704,6 +806,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         // The box in the free space stays until the pointer moves, so the dialog can return focus to it.
         onClose={() => setPicker(null)}
       />
+      <ViewPanel edited={viewPanel} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id) => void viewChanged(id)} />
       <Dialog
         isOpen={removing !== null}
         headline="Remove tile"
@@ -715,7 +818,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         cancelAction={{ label: "Cancel", onClick: () => setRemoving(null), disabled: removing?.busy }}
         confirmAction={{ label: "Remove", destructive: true, inProgress: removing?.busy, onClick: () => void removeTile() }}
       >
-        <p style={{ margin: 0 }}>Remove “{removing?.tile.title}” from this dashboard? Its settings are deleted when you save.</p>
+        <p style={{ margin: 0 }}>
+          {shownView
+            ? <>Remove “{removing?.tile.title}” from the view “{shownView.name}”? It stays on the dashboard.</>
+            : <>Remove “{removing?.tile.title}” from this dashboard{views.length > 0 && " and its views"}? Its settings are deleted when you save.</>}
+        </p>
       </Dialog>
       <Dialog
         isOpen={leaving?.ask === "discard"}

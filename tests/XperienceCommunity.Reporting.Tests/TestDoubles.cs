@@ -33,6 +33,15 @@ internal sealed class FakeTiles : ITileStore
     /// <summary>Gets the site's workspaces.</summary>
     public List<StoredWorkspace> Workspaces { get; } = [new(5, "Tests.Team", "Team"), new(6, "Tests.Other", "Other team")];
 
+    /// <summary>Gets the saved views by dashboard, in their order.</summary>
+    public Dictionary<int, IReadOnlyList<StoredView>> Views { get; } = [];
+
+    /// <summary>Gets the roles of the users.</summary>
+    public Dictionary<int, int[]> Roles { get; } = [];
+
+    /// <summary>Gets or sets whether reading views fails.</summary>
+    public bool ViewsBroken { get; set; }
+
     /// <summary>Gets how many tiles are stored on all dashboards.</summary>
     public int Count => tiles.Count;
 
@@ -103,7 +112,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -116,11 +125,27 @@ internal sealed class FakeTiles : ITileStore
             tiles[tile.Placement.TileId] = tile;
         }
 
+        var ids = kept.ToDictionary(tile => tile.Placement.TileId, tile => tile.Placement.TileId);
         foreach (var tile in newTiles.Except(kept))
         {
-            await Add(tile with { DashboardId = dashboardId }, cancellationToken);
+            ids[tile.Placement.TileId] = await Add(tile with { DashboardId = dashboardId }, cancellationToken);
         }
+
+        var next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
+        Views[dashboardId] = [.. newViews.Select(view => view with
+        {
+            Id = view.Id < 0 ? next++ : view.Id,
+            Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })],
+        })];
     }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken) =>
+        ViewsBroken ? throw new System.Text.Json.JsonException("The view is broken.") : Task.FromResult(Views.GetValueOrDefault(dashboardId) ?? []);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyCollection<int>>(Roles.GetValueOrDefault(userId) ?? []);
 
     /// <summary>Stores a tile under a new ID.</summary>
     /// <param name="tile">The tile.</param>
@@ -262,6 +287,10 @@ internal sealed class FakeAudience : IDashboardAudience
     /// <inheritdoc />
     public Task<IReadOnlyList<AudienceUser>> ListUsers(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AudienceUser>>([.. users.Values.Select(user => user.User)]);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ViewPerson>> ListRoles(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ViewPerson>>([new(7, "Sales"), new(8, "Marketing")]);
 
     /// <inheritdoc />
     public bool HasPermission(int userId, string permission) =>
@@ -495,6 +524,7 @@ internal sealed class LoaderHarness : IDisposable
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
             dashboardId,
             tileId,
+            SignedIn.UserId,
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],

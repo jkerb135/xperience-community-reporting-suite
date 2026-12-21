@@ -34,7 +34,7 @@ internal interface ITileStore
     /// <returns>The new dashboard's ID.</returns>
     Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken);
 
-    /// <summary>Replaces a dashboard's display name, default range, workspace and all its tiles in one transaction; its code name stays.</summary>
+    /// <summary>Replaces a dashboard's display name, default range, workspace and all its tiles in one transaction; its code name stays. A new tile of the same data source or widget with the same title takes the place of the old one, so it stays in the views.</summary>
     /// <param name="dashboard">The dashboard, with the ID of the one to replace; its code name is ignored.</param>
     /// <param name="newTiles">The tiles, already checked; the dashboard ID and the ID in the placement of each are ignored.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
@@ -54,11 +54,25 @@ internal interface ITileStore
     Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces a dashboard's tiles in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
+    /// Replaces a dashboard's tiles and views in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
     /// written only when something about it changed; any other tile gets a new ID.
     /// </summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
+    /// <param name="newViews">Every view in its order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken);
+    Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
+
+    /// <summary>Reads every view of a dashboard.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The views in their order, without tiles that are gone.</returns>
+    /// <exception cref="System.Text.Json.JsonException">When a view can't be read; then nothing may be shown to people who could be in it.</exception>
+    Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken);
+
+    /// <summary>Reads the roles of a user of the administration.</summary>
+    /// <param name="userId">The user's ID.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The IDs of the roles.</returns>
+    Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken);
 }

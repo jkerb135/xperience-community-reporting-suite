@@ -1,4 +1,7 @@
+using System.Text.Json;
+
 using CMS.DataEngine;
+using CMS.Membership;
 using CMS.Workspaces;
 
 using XperienceCommunity.Reporting.Data;
@@ -11,7 +14,10 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="tiles">The tile provider.</param>
 /// <param name="dashboards">The dashboard provider; saving a dashboard updates its last-modified time.</param>
 /// <param name="workspaces">The workspace provider.</param>
-internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards, IInfoProvider<WorkspaceInfo> workspaces) : ITileStore
+/// <param name="views">The view provider.</param>
+/// <param name="userRoles">Reads who has which role.</param>
+internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards, IInfoProvider<WorkspaceInfo> workspaces,
+    IInfoProvider<ViewInfo> views, IInfoProvider<UserRoleInfo> userRoles) : ITileStore
 {
     /// <inheritdoc />
     public async Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
@@ -74,15 +80,15 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         using var scope = new CMSTransactionScope();
         var info = await dashboards.GetAsync(dashboard.Id, cancellationToken)
             ?? throw new InvalidOperationException("The dashboard to replace no longer exists.");
-        foreach (var tile in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboard.Id).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-        {
-            await tiles.DeleteAsync(tile, cancellationToken);
-        }
 
-        foreach (var tile in newTiles)
+        // Tiles come without IDs here. The same data and title count as the same tile, which keeps it in the views that show it.
+        var left = (await List(dashboard.Id, cancellationToken)).ToList();
+        await Write(dashboard.Id, [.. newTiles.Select((tile, index) =>
         {
-            await Insert(tile with { DashboardId = dashboard.Id }, cancellationToken);
-        }
+            var same = left.Find(old => old.ComponentIdentifier == tile.ComponentIdentifier && old.Title == tile.Title);
+            left.Remove(same!);
+            return tile with { Placement = tile.Placement with { TileId = same?.Placement.TileId ?? -1 - index } };
+        })], cancellationToken);
 
         info.DashboardDisplayName = dashboard.DisplayName;
         info.DashboardDefaultRangeDays = dashboard.DefaultRangeDays;
@@ -107,10 +113,91 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .Select(ToStored)];
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
+    {
+        using var scope = new CMSTransactionScope();
+        var guids = await Write(dashboardId, newTiles, cancellationToken);
+        var old = (await ViewRows(dashboardId, cancellationToken)).ToDictionary(row => row.ViewID);
+        foreach (var (order, view) in newViews.Index())
+        {
+            var row = old.Remove(view.Id, out var existing) ? existing : new ViewInfo { ViewDashboardID = dashboardId };
+            row.ViewName = view.Name;
+            row.ViewOrder = order;
+            row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
+            row.ViewRoles = JsonSerializer.Serialize(view.Roles);
+            row.ViewUsers = JsonSerializer.Serialize(view.Users);
+            if (row.HasChanged)
+            {
+                await views.SetAsync(row, cancellationToken);
+            }
+        }
+
+        foreach (var row in old.Values)
+        {
+            await views.DeleteAsync(row, cancellationToken);
+        }
+
+        if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
+        {
+            // Kentico skips saving an object with no changed column; the time stamp itself is the change.
+            dashboard.DashboardLastModified = DateTime.Now;
+            await dashboards.SetAsync(dashboard, cancellationToken);
+        }
+
+        scope.Commit();
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken)
+    {
+        var rows = await ViewRows(dashboardId, cancellationToken);
+        if (rows.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = (await tiles.Get()
+            .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileGUID))
+            .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .ToDictionary(tile => tile.TileGUID, tile => tile.TileID);
+        return [.. rows.Select(row => new StoredView(row.ViewID, row.ViewName,
+            [.. Read<ViewPlace>(row.ViewTiles).Where(place => ids.ContainsKey(place.Tile)).Select(place => new TilePlacement(ids[place.Tile], place.X, place.Y, place.Width, place.Height))],
+            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers)))];
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken) =>
+        [.. (await userRoles.Get()
+            .WhereEquals(nameof(UserRoleInfo.UserID), userId)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(row => row.RoleID)];
+
+    /// <summary>Reads the rows of a dashboard's views.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The rows in the order of the views.</returns>
+    private async Task<IReadOnlyList<ViewInfo>> ViewRows(int dashboardId, CancellationToken cancellationToken) =>
+        [.. await views.Get()
+            .WhereEquals(nameof(ViewInfo.ViewDashboardID), dashboardId)
+            .OrderBy(nameof(ViewInfo.ViewOrder), nameof(ViewInfo.ViewID))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)];
+
+    /// <summary>Reads a list from a view's column.</summary>
+    /// <typeparam name="T">What it holds.</typeparam>
+    /// <param name="json">The JSON this class wrote; empty for none.</param>
+    /// <returns>The items.</returns>
+    private static IReadOnlyList<T> Read<T>(string json) => json.Length == 0 ? [] : JsonSerializer.Deserialize<List<T>>(json) ?? [];
+
+    /// <summary>Replaces a dashboard's tile rows: a tile whose ID the dashboard has keeps its row, and is written only when it changed.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="newTiles">Every tile; the IDs are unique.</param>
+    /// <param name="cancellationToken">Cancels the writes.</param>
+    /// <returns>The GUID of each tile by the ID it was given with.</returns>
+    private async Task<IReadOnlyDictionary<int, Guid>> Write(int dashboardId, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
         var wanted = newTiles.ToDictionary(tile => tile.Placement.TileId);
-        using var scope = new CMSTransactionScope();
+        var guids = new Dictionary<int, Guid>();
         foreach (var row in await tiles.Get().WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
         {
             if (!wanted.Remove(row.TileID, out var tile))
@@ -124,31 +211,28 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             {
                 await tiles.SetAsync(row, cancellationToken);
             }
+
+            guids[row.TileID] = row.TileGUID;
         }
 
-        foreach (var tile in wanted.Values)
+        foreach (var (id, tile) in wanted)
         {
-            await Insert(tile with { DashboardId = dashboardId }, cancellationToken);
+            guids[id] = await Insert(tile with { DashboardId = dashboardId }, cancellationToken);
         }
 
-        if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
-        {
-            // Kentico skips saving an object with no changed column; the time stamp itself is the change.
-            dashboard.DashboardLastModified = DateTime.Now;
-            await dashboards.SetAsync(dashboard, cancellationToken);
-        }
-
-        scope.Commit();
+        return guids;
     }
 
     /// <summary>Writes a new tile row.</summary>
     /// <param name="tile">The tile, with the ID of its dashboard.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    private async Task Insert(StoredTile tile, CancellationToken cancellationToken)
+    /// <returns>The new tile's GUID.</returns>
+    private async Task<Guid> Insert(StoredTile tile, CancellationToken cancellationToken)
     {
         var row = new TileInfo { TileDashboardID = tile.DashboardId };
         Fill(row, tile);
         await tiles.SetAsync(row, cancellationToken);
+        return row.TileGUID;
     }
 
     /// <summary>Copies everything but the IDs and the last-modified time from a tile to its row.</summary>
@@ -186,4 +270,12 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             Placement = new TilePlacement(tile.TileID, tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight),
             LastModified = tile.TileLastModified,
         };
+
+    /// <summary>A tile of a view as its column stores it. The GUID stays the same on every environment; the ID doesn't.</summary>
+    /// <param name="Tile">The tile's GUID.</param>
+    /// <param name="X">The first column, from 0.</param>
+    /// <param name="Y">The first row, from 0.</param>
+    /// <param name="Width">The width in columns.</param>
+    /// <param name="Height">The height in rows.</param>
+    private sealed record ViewPlace(Guid Tile, int X, int Y, int Width, int Height);
 }

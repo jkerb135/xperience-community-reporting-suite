@@ -14,4 +14,7 @@ public static class ReportingPermissions
 
     /// <summary>Lets a user see, add, change and end other people's subscriptions to the dashboards they can open.</summary>
     public const string ManageSubscriptions = "XperienceReporting.ManageSubscriptions";
+
+    /// <summary>Lets a user who may edit a dashboard choose the roles and users each of its views is for.</summary>
+    public const string ManageAccess = "XperienceReporting.ManageAccess";
 }

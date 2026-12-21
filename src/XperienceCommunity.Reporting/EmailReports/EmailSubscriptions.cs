@@ -214,7 +214,9 @@ internal sealed class EmailSubscriptions(
     /// <returns>The filters with their choices.</returns>
     private async Task<IReadOnlyList<DashboardFilter>> OfferedFilters(int dashboardId, int userId, CancellationToken cancellationToken)
     {
-        var tiles = await visibility.List(dashboardId, permission => Task.FromResult(audience.HasPermission(userId, permission)),
+        Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(userId, permission));
+        var shown = (await visibility.Arrange(dashboardId, userId, Has, cancellationToken)).Tiles;
+        var tiles = await visibility.List(shown, Has,
             workspace => Task.FromResult(audience.CanView(userId, workspace)), cancellationToken);
         return await filters.List(tiles.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken);
     }

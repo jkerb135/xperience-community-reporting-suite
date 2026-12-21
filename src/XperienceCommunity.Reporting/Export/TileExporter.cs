@@ -31,7 +31,7 @@ internal sealed partial class TileExporter(
     /// <param name="from">First day of the range, from the client.</param>
     /// <param name="to">Last day of the range, from the client.</param>
     /// <param name="filters">The filter values by filter identifier, from the client.</param>
-    /// <param name="userId">The signed-in user, for the log.</param>
+    /// <param name="userId">The signed-in user, for the check and the log.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
@@ -53,7 +53,7 @@ internal sealed partial class TileExporter(
         }
 
         var maxRows = options.Value.MaxExportRows;
-        var outcome = await loader.Load(dashboardId, tileId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft);
+        var outcome = await loader.Load(dashboardId, tileId, userId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft);
         if (outcome.Result is null)
         {
             return Refuse(outcome.Message ?? TileOutcome.Error.Message!);

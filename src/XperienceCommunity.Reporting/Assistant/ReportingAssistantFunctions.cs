@@ -194,7 +194,7 @@ internal sealed class ReportingAssistantFunctions(
         var states = new List<AssistantTileState>();
         foreach (var tile in await store.List(dashboard.Id, cancellationToken))
         {
-            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, from, to, new Dictionary<string, string?>(),
+            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, 0, from, to, new Dictionary<string, string?>(),
                 _ => Task.FromResult(true), _ => Task.FromResult(true), canUpdate: true, cancellationToken);
             var (shape, count) = Measure(outcome.Result);
 

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, NotificationBarWarning, SidePanel, SidePanelSize } from "@kentico/xperience-admin-components";
-import type { DashboardTile, MissingAccessResult } from "./types.ts";
+import type { DashboardTile, DashboardView, MissingAccessResult } from "./types.ts";
 
 interface MissingAccessProps {
   /** The dashboard's tiles; the warning is worked out again when one is added, removed or saved. */
   readonly tiles: readonly DashboardTile[];
+  /** The dashboard's views; someone in a view misses only what is in it. */
+  readonly views: readonly DashboardView[];
   /** Whether the tiles are those of the user's unsaved changes. */
   readonly draft: boolean;
 }
@@ -17,11 +19,11 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
  * The editors' warning that some people can't see all tiles, with a side panel that lists who is missing what. Shows nothing while
  * everyone sees everything, and no button when the editor may not know the names.
  */
-export const MissingAccess = ({ tiles, draft }: MissingAccessProps) => {
+export const MissingAccess = ({ tiles, views, draft }: MissingAccessProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [result, setResult] = useState<MissingAccessResult | null>(null);
   const [open, setOpen] = useState(false);
-  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join();
+  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join() + JSON.stringify(views);
 
   useEffect(() => {
     let current = true;

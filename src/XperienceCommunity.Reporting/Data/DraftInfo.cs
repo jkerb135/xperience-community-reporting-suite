@@ -111,6 +111,22 @@ public class DraftInfo : AbstractInfo<DraftInfo, IInfoProvider<DraftInfo>>, IInf
         set => SetValue(nameof(DraftTiles), value);
     }
 
+    /// <summary>Gets or sets the dashboard's views as they were saved when the changes began, as JSON; empty for none.</summary>
+    [DatabaseField]
+    public virtual string DraftOriginalViews
+    {
+        get => GetStringValue(nameof(DraftOriginalViews), string.Empty);
+        set => SetValue(nameof(DraftOriginalViews), value, string.Empty);
+    }
+
+    /// <summary>Gets or sets the views with the changes, as JSON; empty for none.</summary>
+    [DatabaseField]
+    public virtual string DraftViews
+    {
+        get => GetStringValue(nameof(DraftViews), string.Empty);
+        set => SetValue(nameof(DraftViews), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the last change was made.</summary>
     [DatabaseField]
     public virtual DateTime DraftLastModified

@@ -120,6 +120,53 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         return [.. shown.Select(place => place with { Y = place.Y - empty.Count(row => row < place.Y) })];
     }
 
+    /// <summary>
+    /// Arranges tiles without gaps: they fill rows in the given order, and the tiles of a row are widened to fill the grid and made as tall as
+    /// its tallest.
+    /// </summary>
+    /// <param name="tiles">The tiles with their sizes; their places don't matter.</param>
+    /// <returns>The tiles with their new places, in the same order.</returns>
+    public static IReadOnlyList<TilePlacement> Pack(IEnumerable<TilePlacement> tiles)
+    {
+        var packed = new List<TilePlacement>();
+        var row = new List<TilePlacement>();
+        var top = 0;
+        void Close()
+        {
+            var used = row.Sum(tile => tile.Width);
+            var height = row.Max(tile => tile.Height);
+            var (x, before) = (0, 0);
+            foreach (var tile in row)
+            {
+                // Each edge moves in proportion, so the last one is always the edge of the grid.
+                before += tile.Width;
+                var end = before * Columns / used;
+                packed.Add(tile with { X = x, Y = top, Width = end - x, Height = height });
+                x = end;
+            }
+
+            top += height;
+            row.Clear();
+        }
+
+        foreach (var tile in tiles)
+        {
+            if (row.Sum(other => other.Width) + tile.Width > Columns)
+            {
+                Close();
+            }
+
+            row.Add(tile);
+        }
+
+        if (row.Count > 0)
+        {
+            Close();
+        }
+
+        return packed;
+    }
+
     /// <summary>Tells whether a tile lies inside the grid's columns and isn't too tall.</summary>
     /// <param name="tile">The tile's place.</param>
     /// <returns>True when it does.</returns>

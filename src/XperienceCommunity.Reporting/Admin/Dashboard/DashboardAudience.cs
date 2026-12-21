@@ -18,12 +18,14 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// one, so they are used only where nobody is signed in or another user is asked about.
 /// </summary>
 /// <param name="users">Reads users.</param>
+/// <param name="roles">Reads roles.</param>
 /// <param name="workspaces">Reads workspace names.</param>
 /// <param name="permissions">Evaluates application permissions of a user.</param>
 /// <param name="workspacePermissions">Evaluates workspace permissions of a user.</param>
 /// <param name="localization">Resolves names given as resource strings.</param>
 internal sealed class DashboardAudience(
     IInfoProvider<UserInfo> users,
+    IInfoProvider<RoleInfo> roles,
     IInfoProvider<WorkspaceInfo> workspaces,
     IApplicationPermissionEvaluator permissions,
     IWorkspaceDataPermissionEvaluator workspacePermissions,
@@ -41,6 +43,10 @@ internal sealed class DashboardAudience(
             .ToDictionary(user => user.UserID);
         return [.. listed.Values.Select(user => new AudienceUser(user.UserID, Name(user), user.IsAdministrator(), user.Email))];
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ViewPerson>> ListRoles(CancellationToken cancellationToken) =>
+        [.. (await roles.Get().GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).Select(role => new ViewPerson(role.RoleID, role.RoleDisplayName))];
 
     /// <inheritdoc />
     public bool HasPermission(int userId, string permission) => Evaluate(userId, DashboardsApplication.IDENTIFIER, permission);

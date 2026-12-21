@@ -1,5 +1,8 @@
+using System.Text.Json;
+
 using Kentico.Xperience.Admin.Base.Authentication;
 
+using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
@@ -22,18 +25,31 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
             ? (draft.Tiles, draft.LastModified)
             : (await tiles.List(dashboardId, cancellationToken), null);
 
-    /// <summary>Changes the user's draft, which starts from the saved tiles when there is none.</summary>
+    /// <summary>Reads a dashboard's views as the user is editing them.</summary>
+    /// <param name="dashboardId">The dashboard, which the user can open.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The draft's views, or the saved ones when the user has no unsaved changes; in their order.</returns>
+    public async Task<IReadOnlyList<StoredView>> ReadViews(int dashboardId, CancellationToken cancellationToken) =>
+        (await drafts.Find(dashboardId, await UserId(), cancellationToken))?.Views ?? await tiles.ListViews(dashboardId, cancellationToken);
+
+    /// <summary>Changes the tiles of the user's draft, which starts from the saved dashboard when there is none. A tile that is gone leaves every view.</summary>
     /// <param name="dashboardId">The dashboard, which the user can edit.</param>
     /// <param name="change">Gives the new tiles from the present ones; everything about them is already checked.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
-    public async Task Change(int dashboardId, Func<IReadOnlyList<StoredTile>, IEnumerable<StoredTile>> change, CancellationToken cancellationToken)
-    {
-        var userId = await UserId();
-        var draft = await drafts.Find(dashboardId, userId, cancellationToken);
-        var original = draft?.Original ?? await tiles.List(dashboardId, cancellationToken);
-        IReadOnlyList<StoredTile> changed = [.. change(draft?.Tiles ?? original).OrderBy(tile => tile.Placement.Y).ThenBy(tile => tile.Placement.X)];
-        await drafts.Save(dashboardId, userId, new StoredDraft(original, changed, DateTime.Now), cancellationToken);
-    }
+    public Task Change(int dashboardId, Func<IReadOnlyList<StoredTile>, IEnumerable<StoredTile>> change, CancellationToken cancellationToken) =>
+        Change(dashboardId, draft =>
+        {
+            IReadOnlyList<StoredTile> changed = [.. change(draft.Tiles).OrderBy(tile => tile.Placement.Y).ThenBy(tile => tile.Placement.X)];
+            var ids = changed.Select(tile => tile.Placement.TileId).ToHashSet();
+            return draft with { Tiles = changed, Views = [.. draft.Views.Select(view => Without(view, ids))] };
+        }, cancellationToken);
+
+    /// <summary>Changes the views of the user's draft, which starts from the saved dashboard when there is none.</summary>
+    /// <param name="dashboardId">The dashboard, which the user can edit.</param>
+    /// <param name="change">Gives the new views, in their order, from the present ones; everything about them is already checked.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    public Task ChangeViews(int dashboardId, Func<IReadOnlyList<StoredView>, IEnumerable<StoredView>> change, CancellationToken cancellationToken) =>
+        Change(dashboardId, draft => draft with { Views = [.. change(draft.Views)] }, cancellationToken);
 
     /// <summary>Makes the user's draft the dashboard everyone sees, and deletes the draft. Does nothing without unsaved changes.</summary>
     /// <param name="dashboardId">The dashboard, which the user can edit.</param>
@@ -48,21 +64,64 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
             return true;
         }
 
-        if (!replaceOthers && !(await tiles.List(dashboardId, cancellationToken)).ToHashSet().SetEquals(draft.Original))
+        if (!replaceOthers
+            && (!(await tiles.List(dashboardId, cancellationToken)).ToHashSet().SetEquals(draft.Original)
+                || JsonSerializer.Serialize(await tiles.ListViews(dashboardId, cancellationToken)) != JsonSerializer.Serialize(draft.OriginalViews)))
         {
             return false;
         }
 
         // In this order, so a failure in between leaves the changes in the draft instead of losing them.
-        await tiles.ReplaceTiles(dashboardId, draft.Tiles, cancellationToken);
+        await tiles.ReplaceTiles(dashboardId, draft.Tiles, draft.Views, cancellationToken);
         await drafts.Remove(dashboardId, userId, cancellationToken);
         return true;
+    }
+
+    /// <summary>Tells whether saving the user's draft would change who the dashboard's views are for.</summary>
+    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>True when the people of a view, or the views that have people, differ from the saved ones.</returns>
+    public async Task<bool> ChangesPeople(int dashboardId, CancellationToken cancellationToken)
+    {
+        static string People(IEnumerable<StoredView> views) => JsonSerializer.Serialize(views
+            .Where(view => view.Roles.Count + view.Users.Count > 0)
+            .OrderBy(view => view.Id)
+            .Select(view => new { view.Id, view.Roles, view.Users }));
+
+        return People(await ReadViews(dashboardId, cancellationToken)) != People(await tiles.ListViews(dashboardId, cancellationToken));
     }
 
     /// <summary>Drops the user's unsaved changes.</summary>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     public async Task Discard(int dashboardId, CancellationToken cancellationToken) => await drafts.Remove(dashboardId, await UserId(), cancellationToken);
+
+    /// <summary>Stores a changed draft, which starts from the saved dashboard when there is none.</summary>
+    /// <param name="dashboardId">The dashboard, which the user can edit.</param>
+    /// <param name="change">Gives the new draft from the present one.</param>
+    /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    private async Task Change(int dashboardId, Func<StoredDraft, StoredDraft> change, CancellationToken cancellationToken)
+    {
+        var userId = await UserId();
+        if (await drafts.Find(dashboardId, userId, cancellationToken) is not { } draft)
+        {
+            var saved = await tiles.List(dashboardId, cancellationToken);
+            var views = await tiles.ListViews(dashboardId, cancellationToken);
+            draft = new StoredDraft(saved, saved, DateTime.Now) { OriginalViews = views, Views = views };
+        }
+
+        await drafts.Save(dashboardId, userId, change(draft) with { LastModified = DateTime.Now }, cancellationToken);
+    }
+
+    /// <summary>Takes tiles that are gone out of a view and closes the rows they leave empty.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="tileIds">The IDs of the tiles there are.</param>
+    /// <returns>The view with the tiles there are.</returns>
+    private static StoredView Without(StoredView view, IReadOnlySet<int> tileIds)
+    {
+        var gone = view.Places.Where(place => !tileIds.Contains(place.TileId)).ToList();
+        return gone.Count == 0 ? view : view with { Places = TileLayoutRules.CloseRows([.. view.Places.Except(gone)], gone) };
+    }
 
     /// <summary>Gives the signed-in user's ID.</summary>
     /// <returns>The ID.</returns>
