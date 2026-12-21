@@ -27,7 +27,7 @@ A tile is a child of its dashboard: it's serialized, restored and deleted togeth
 
 ### What to check after the move
 
-- **The code must match.** A tile stores the identifier of its data source or widget, not the code. Deploy the site's code with the dashboards; a tile whose data source isn't on the target shows "This data source or widget is no longer available." ([Tile messages](tile-messages.md#this-data-source-or-widget-is-no-longer-available)).
+- **The code must match.** A tile stores the identifier of its data source or widget, not the code. Deploy the site's code with the dashboards; a tile whose data source isn't on the target shows "This data source is no longer available" ([Tile messages](tile-messages.md#this-data-source-is-no-longer-available)).
 - **The same marketing setup.** A data source made only for sites with, or without, Customer Data Platform shows "Not available with this site's marketing setup" on a site with the other setup.
 - **Settings that point at objects by ID.** Some settings store the database ID of an object, such as a payment method chosen in a selector. IDs can differ between environments, so check such tiles on the target and set them again if they point at the wrong object. Settings that store code names, such as the form of a **Form submissions** tile, move safely.
 - **The workspace must exist.** A dashboard that belongs to a workspace is stored with the workspace's name. On a site without that workspace the restore reports an error for the dashboard and its tiles, leaves them out and goes on with the rest; it never shares the dashboard instead. Create the workspace on the target, or include `cms.workspace` in the repository, together with `cms.contentfolder`, which Kentico requires for new workspaces.

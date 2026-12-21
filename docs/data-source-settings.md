@@ -93,13 +93,17 @@ Use `MinimumIntegerValueValidationRule` and `MaximumIntegerValueValidationRule` 
 
 A hidden field's rules don't run: the `RequiredValidationRule` of **Minimum grand total** only applies while the field is shown. Check in your code that a hidden field's value is used only when its condition holds, as `Where` checks `OnlyLargeOrders` before reading `MinimumTotal`.
 
+## How it looks
+
+![The Orders settings in the properties dialog, with Minimum grand total shown while Only large orders is checked](assets/images/data-source-settings/orders-settings.png)
+
 ## What is checked on save and on load
 
 Settings are checked twice, by Kentico's form engine on the server, the same way both times:
 
 | When | What happens when a rule fails |
 |---|---|
-| The marketer selects **Apply** | The dialog stays open with the message under the field; nothing is saved. <!-- verify in WP-6b --> |
+| The marketer selects **Apply** | The dialog stays open with the message under the field; nothing is saved. Rules that Kentico can also check in the browser, such as a required field, show their message earlier and keep **Apply** unavailable. |
 | Every time the tile loads | The tile shows "Configure this tile" to editors and an error to everyone else, and no query runs ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)). |
 
 The check on load catches settings that were valid when saved but no longer are: you added a rule, or stored JSON no longer reads into the class. Settings a tile never saved are checked at the class's defaults, so a required field without a default makes a new tile ask for configuration before it runs any query.

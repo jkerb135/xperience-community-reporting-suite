@@ -15,6 +15,8 @@ Download what a tile shows as a CSV file you can open in Excel or any spreadshee
 1. Point at the tile, or move the keyboard focus into it.
 2. Select **Export CSV** (down arrow). The file downloads, and a message says how many rows it has, for example "Exported 12 rows."
 
+![The Export CSV button in a tile's top corner](assets/images/exporting/export-button.png)
+
 You can export every tile that shows data. The file holds the tile's data for the range and filters selected right now:
 
 | View | The file holds |

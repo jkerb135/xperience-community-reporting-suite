@@ -41,9 +41,11 @@ One measure as a big figure for the whole range.
 | Field | Meaning |
 |---|---|
 | **Measure** | The measure to show. Required. |
-| **Compare with previous period** | Also shows the change against the previous period, for example "up 12.4% vs previous period (1,142)" ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
+| **Compare with previous period** | Also shows the change against the previous period, for example "↑ 12.4% vs previous period (1,142)" ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
 
 A range with no data shows 0.
+
+![A Number tile with the change on the previous period](assets/images/views/number.png)
 
 ## Line
 
@@ -56,9 +58,11 @@ Measures over time, one line per measure.
 | **Grain** | **Day**, **Week** or **Month**: one point per day, per week or per month. |
 
 - Weeks start on Monday, and each point sits on its week's Monday. Months start on the first day of the month.
-- A week or month that the range only partly covers is a partial point, drawn dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
+- A week or month that the range only partly covers is a partial point; the line to the last one is dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
 - A day, week or month without data shows as 0 for measures that add up, such as a count of orders or their revenue. For averages, rates and distinct counts the line breaks instead, because an average of nothing isn't 0; **Show as table** shows "–" there.
 - When the measures have different units, for example a count and an amount of money, the axis uses the unit of the first measure. Put such measures on separate tiles.
+
+![A Line tile by week](assets/images/views/line.png)
 
 ## Line split by a dimension
 
@@ -75,6 +79,8 @@ One measure over time, as one line per group of a dimension: activities by type,
 - There's no **Other** line for measures that can't be added up across groups, such as counts of unique contacts: adding them would count the same person more than once. Those tiles show the top 5 only.
 - A group without a value, such as contacts with no country, is called **(none)**.
 
+![Activities by type, one line per activity type](assets/images/views/line-split.png)
+
 ## Bar
 
 One measure by one field, as horizontal bars from largest to smallest.
@@ -90,9 +96,13 @@ One measure by one field, as horizontal bars from largest to smallest.
 - **Other** counts toward the limit of 50 bars, so with **Other** on, **Top N** can be at most 49.
 - **Other** appears only when there are more groups than **Top N**, and never for measures that can't be added up across groups.
 
+![Submissions by form as bars](assets/images/views/bar.png)
+
 ## Donut
 
 The same fields and rules as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut.
+
+![Submissions by form as a donut with values and shares](assets/images/views/donut.png)
 
 ## Table
 
@@ -106,6 +116,8 @@ Measures grouped by up to two fields, as a table you can read and sort.
 | **Top N** | How many rows to show: 1 to 500. |
 
 Grouping columns come first, then the measures in the order you picked them. A date column shows the first day of each day, week or month.
+
+![Pages with their activities and unique contacts as a table](assets/images/views/table.png)
 
 ## Rows
 

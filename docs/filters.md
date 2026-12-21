@@ -22,7 +22,7 @@ Add a drop-down to the dashboard's **Filters** side panel, such as a website cha
 - `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the drop-down's label in the Filters panel.
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it. <!-- verify in WP-6b -->
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it.
 
 ## Give the options
 
