@@ -22,8 +22,15 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Restore dependencies
-        run: dotnet restore XperienceCommunity.Reporting.slnx --locked-mode
+      - name: Restore dependencies (locked)
+        run: dotnet restore tests/XperienceCommunity.Reporting.Tests --locked-mode
+
+      - name: Restore dependencies of the MCP server (locked)
+        run: dotnet restore src/XperienceCommunity.Reporting.Mcp --locked-mode
+
+      # The example site isn't locked: the .NET SDK adds a package whose version changes with every SDK update.
+      - name: Restore dependencies of the example site
+        run: dotnet restore XperienceCommunity.Reporting.slnx
 
       - name: Run dotnet format
         run: dotnet format whitespace XperienceCommunity.Reporting.slnx --verify-no-changes --exclude examples
@@ -50,8 +57,15 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Install dependencies
-        run: dotnet restore XperienceCommunity.Reporting.slnx --locked-mode
+      - name: Install dependencies (locked)
+        run: dotnet restore tests/XperienceCommunity.Reporting.Tests --locked-mode
+
+      - name: Install dependencies of the MCP server (locked)
+        run: dotnet restore src/XperienceCommunity.Reporting.Mcp --locked-mode
+
+      # The example site isn't locked: the .NET SDK adds a package whose version changes with every SDK update.
+      - name: Install dependencies of the example site
+        run: dotnet restore XperienceCommunity.Reporting.slnx
 
       - name: Build Solution
         run: dotnet build XperienceCommunity.Reporting.slnx --configuration Release --no-restore
