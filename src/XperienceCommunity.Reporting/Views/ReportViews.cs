@@ -145,7 +145,7 @@ internal static class ReportViews
             case ReportViewKind.Number:
                 if (Single(await Ask(Aggregate(context, [], measures, null, 1)), measures[0]) is not { } value)
                 {
-                    return NoData();
+                    return NoData(schema);
                 }
 
                 var previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
@@ -153,13 +153,13 @@ internal static class ReportViews
 
             case ReportViewKind.Line when view.SplitBy is not null:
                 var split = await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1));
-                return split.Rows.Count == 0 ? NoData() : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain, context);
+                return split.Rows.Count == 0 ? NoData(schema) : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
                 var days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
-                return lines.Rows.Count == 0 ? NoData() : new SeriesResult(
+                return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult(
                     [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)))],
                     measures[0].Format!);
 
@@ -168,25 +168,26 @@ internal static class ReportViews
                 var fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
-                return breakdown.Count == 0 ? NoData() : new BreakdownResult(breakdown, measures[0].Format!,
+                return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!,
                     view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
                 var table = await Ask(Aggregate(context, groups, measures, new ReportSort(sortBy.Identifier, view.SortDescending), maxRows ?? view.TopN));
-                return table.Rows.Count == 0 ? NoData() : new TableResult(
+                return table.Rows.Count == 0 ? NoData(schema) : new TableResult(
                     [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
                         .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
                     [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
                         .. measures.Select((measure, index) => (object?)Measured(row[groups.Count + index], measure))])]);
 
             default:
-                return await Rows(source, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
+                return await Rows(source, schema, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
         }
     }
 
     /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
     /// <param name="source">The data source.</param>
+    /// <param name="schema">The source's description.</param>
     /// <param name="view">The view.</param>
     /// <param name="maxRows">The most rows.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -194,7 +195,7 @@ internal static class ReportViews
     /// <param name="ask">Runs and checks a query.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>The rows as a table.</returns>
-    private static async Task<ReportResult> Rows(ReportDataSource source, TileView view, int maxRows, object? settings, ReportContext context,
+    private static async Task<ReportResult> Rows(ReportDataSource source, ReportSourceSchema schema, TileView view, int maxRows, object? settings, ReportContext context,
         Func<ReportQuery, Task<ReportRows>> ask, CancellationToken cancellationToken)
     {
         var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
@@ -203,15 +204,16 @@ internal static class ReportViews
         var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
         var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
             sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), maxRows));
-        return rows.Rows.Count == 0 ? NoData() : new TableResult(
+        return rows.Rows.Count == 0 ? NoData(schema) : new TableResult(
             [.. columns.Select(column => new ReportTableColumn(column.DisplayName, column.Format))],
             [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
                 row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? Text(row[index]) : (object?)Number(row[index]))])]);
     }
 
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
-    /// <returns>An empty result with the no-data message.</returns>
-    private static ReportResult NoData() => ReportResult.Empty(NoDataMessage);
+    /// <param name="schema">The source's description.</param>
+    /// <returns>An empty result; its message names the range only when the source follows it.</returns>
+    private static ReportResult NoData(ReportSourceSchema schema) => ReportResult.Empty(schema.TimeDimension is null ? "No data." : NoDataMessage);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>
