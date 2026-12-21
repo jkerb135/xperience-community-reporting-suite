@@ -72,14 +72,22 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
     /// <param name="canView">Tells whether the person may view the data of a workspace.</param>
     /// <param name="timeout">Ends reading the workspaces.</param>
     /// <param name="cancellationToken">Canceled when the request ends; only then the check throws because of time.</param>
-    /// <returns>Whether the tile is visible, and what went wrong when its workspaces couldn't be checked; then it may give no data.</returns>
-    public async Task<(bool IsVisible, Exception? Failure)> Check(StoredTile tile, int userId, Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView,
+    /// <returns>
+    /// Whether the tile is visible; whether being in a view is what opens it, so the person may lack the access its data needs; and what went
+    /// wrong when its workspaces couldn't be checked, then it may give no data.
+    /// </returns>
+    public async Task<(bool IsVisible, bool IsConsented, Exception? Failure)> Check(StoredTile tile, int userId, Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView,
         CancellationToken timeout, CancellationToken cancellationToken)
     {
         var (views, seesWhole) = await ViewsOf(tile.DashboardId, userId, hasPermission, cancellationToken);
-        return seesWhole || views.Any(view => view.Shows(tile.Placement.TileId))
-            ? await CheckAccess(tile, (await ConsentFor(tile.DashboardId, userId, cancellationToken))(tile), hasPermission, canView, timeout, cancellationToken)
-            : (false, null);
+        if (!seesWhole && !views.Any(view => view.Shows(tile.Placement.TileId)))
+        {
+            return (false, false, null);
+        }
+
+        var isConsented = (await ConsentFor(tile.DashboardId, userId, cancellationToken))(tile);
+        var (isVisible, failure) = await CheckAccess(tile, isConsented, hasPermission, canView, timeout, cancellationToken);
+        return (isVisible, isConsented, failure);
     }
 
     /// <summary>Finds the tiles a person can't share with others, because they don't have the access themselves or it can't be checked. That they are in a view themselves doesn't count.</summary>

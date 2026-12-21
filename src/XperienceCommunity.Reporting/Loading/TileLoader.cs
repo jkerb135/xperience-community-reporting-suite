@@ -81,7 +81,7 @@ internal sealed partial class TileLoader(
 
         // Checked on every load and before the cache, because cached results are shared by every user. Comes before every other answer, so
         // none of them tells that a hidden tile exists.
-        var (isVisible, visibilityFailure) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken);
+        var (isVisible, isConsented, visibilityFailure) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken);
         if (!isVisible)
         {
             return TileOutcome.NotFound;
@@ -116,15 +116,23 @@ internal sealed partial class TileLoader(
             TileView? view = null;
 
             // A view that no longer fits its source (a field the developer removed), or settings that fail a rule added since they were
-            // saved, are refused before any query. Settings never saved are checked at their defaults.
+            // saved, are refused before any query. Settings never saved are checked at their defaults. The rules see the settings as the
+            // signed-in user's form would: a drop-down drops a choice the user may not view. Someone who sees the tile only because they were
+            // put in a view may lack that access, so the rules don't run for them.
             var needsConfiguration = (component.SettingsType is { } settingsType
                     && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
-                        || (withSettingsRules && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
+                        || (withSettingsRules && !isConsented && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
             if (needsConfiguration)
             {
-                return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
+                if (canUpdate)
+                {
+                    return TileOutcome.NeedsConfiguration;
+                }
+
+                NotConfigured(logger, component.Identifier, tileId);
+                return TileOutcome.Error;
             }
 
             // When the workspaces can't be read, the load fails instead of giving a cached result. Comes after the refusal of the settings,
@@ -251,6 +259,13 @@ internal sealed partial class TileLoader(
     /// <param name="tileId">The tile's ID.</param>
     [LoggerMessage(EventId = 10, EventName = "LOAD_FAILED", Level = LogLevel.Error, Message = "Report component {Identifier} failed to load tile {TileId}.")]
     private static partial void LoadFailed(ILogger logger, Exception exception, string identifier, int tileId);
+
+    /// <summary>Logs a tile whose settings or view are refused, for a user who isn't told because they can't change them.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="identifier">The data source or widget.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    [LoggerMessage(EventId = 13, EventName = "NOT_CONFIGURED", Level = LogLevel.Warning, Message = "Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.")]
+    private static partial void NotConfigured(ILogger logger, string identifier, int tileId);
 
     /// <summary>Logs a data source or widget that outlasted the tile timeout.</summary>
     /// <param name="logger">The logger.</param>

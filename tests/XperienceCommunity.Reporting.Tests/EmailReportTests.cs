@@ -10,6 +10,7 @@ using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Tests;
 
 [assembly: RegisterReportWidget<SignedInWidget>("Tests.SignedIn", "Signed in", Permission = "Tests.Secret")]
+[assembly: RegisterReportWidget<SignedInWidget>("Tests.FormMarketing", "Form marketing", Permission = ReportingPermissions.MarketingData)]
 [assembly: RegisterReportWidget<UnfilteredWidget>("Tests.Unfiltered", "Unfiltered", Permission = "Tests.Secret")]
 [assembly: RegisterReportWidget<UnfilteredWidget>("Tests.Open", "Open")]
 

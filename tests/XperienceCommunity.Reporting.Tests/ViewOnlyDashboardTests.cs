@@ -128,6 +128,17 @@ public class ViewOnlyDashboardTests
         Assert.Null(export.Result.Content);
     }
 
+    // Bug: the tile's settings are checked as the viewer's form shows them, where a form they may not view is no choice, so the tile fails.
+    [Fact]
+    public async Task A_tile_loads_when_its_settings_name_something_the_viewer_may_not_choose()
+    {
+        using var harness = WithViewOnly();
+        harness.Tiles.Add(50, properties: """{"form":"5"}""", widget: "Tests.FormMarketing");
+        harness.Tiles.Views[1] = [harness.Tiles.Views[1][0] with { Places = [new TilePlacement(50, 0, 0, 4, 3)] }];
+
+        Assert.Equal(nameof(TileState.Loaded), await Load(harness, 50));
+    }
+
     // Bugs: the choice adds people but keeps nobody out, or a view without people, as on a site it was deployed to, opens to everyone.
     [Fact]
     public async Task Someone_in_no_view_cannot_open_it_whatever_they_may_see_and_an_administrator_can()

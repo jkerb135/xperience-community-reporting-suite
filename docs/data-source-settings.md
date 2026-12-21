@@ -106,7 +106,7 @@ Settings are checked twice, by Kentico's form engine on the server, the same way
 | The marketer selects **Apply** | The panel stays open with the message under the field; nothing is saved. Rules that Kentico can also check in the browser, such as a required field, show their message earlier and keep **Apply** unavailable. |
 | Every time the tile loads | The tile shows "Configure this tile" to editors and an error to everyone else, and no query runs ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)). |
 
-The check on load catches settings that were valid when saved but no longer are: you added a rule, or stored JSON no longer reads into the class. Settings a tile never saved are checked at the class's defaults, so a required field without a default makes a new tile ask for configuration before it runs any query.
+The check on load catches settings that were valid when saved but no longer are: you added a rule, or stored JSON no longer reads into the class. Settings a tile never saved are checked at the class's defaults, so a required field without a default makes a new tile ask for configuration before it runs any query. The check on load is skipped in scheduled emails, and for someone who sees the tile through a view that opens its data to them ([Views of a dashboard](dashboard-views.md#what-being-in-a-view-opens)): a drop-down offers only what the signed-in user may view.
 
 Settings are stored as JSON with the tile. Renaming or retyping a property loses its value on existing tiles; they then fail the check and ask for configuration if the field is required.
 
