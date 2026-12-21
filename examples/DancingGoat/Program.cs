@@ -8,6 +8,7 @@ using DancingGoat;
 using DancingGoat.EmailComponents;
 using DancingGoat.Helpers.Generators;
 using DancingGoat.Models;
+using DancingGoat.Reporting.Docs;
 
 using Kentico.Activities.Web.Mvc;
 using Kentico.Commerce.Web.Mvc;
@@ -77,14 +78,7 @@ if (customerDataPlatform)
 
 builder.Services.AddXperienceReporting();
 
-// The MCP server a coding agent builds dashboards with: local development only, and only when a secret is set in user secrets or in the
-// ReportingMcp__Secret environment variable. Never put the secret in appsettings.json.
-string reportingMcpSecret = builder.Configuration["ReportingMcp:Secret"];
-bool reportingMcp = builder.Environment.IsDevelopment() && !string.IsNullOrEmpty(reportingMcpSecret);
-if (reportingMcp)
-{
-    builder.Services.AddXperienceReportingMcp(options => options.Secret = reportingMcpSecret);
-}
+builder.AddReportingMcp();
 
 builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);
 
@@ -131,10 +125,7 @@ app.UseStatusCodePagesWithReExecute("/error/{0}");
 
 app.Kentico().MapRoutes();
 
-if (reportingMcp)
-{
-    app.MapXperienceReportingMcp("/reporting/mcp");
-}
+app.MapReportingMcp();
 
 app.MapControllerRoute(
    name: "error",

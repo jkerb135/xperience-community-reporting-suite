@@ -58,7 +58,9 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
                 TileSettingsJson.ToElement(field.Get!(defaults), field.PropertyType),
                 component is not null && (component.Required || component.ValidationRules.Any(rule => rule is RequiredValidationRule)),
                 choices,
-                note));
+                note,
+                form is null || component?.Properties is ObjectSelectorPropertiesBase or DropDownProperties { DataProviderType: not null }
+                    or GeneralSelectorPropertiesBase { DataProviderType: not null }));
         }
 
         return settings;

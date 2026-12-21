@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace XperienceCommunity.Reporting.Assistant;
 
@@ -64,6 +65,7 @@ internal sealed record AssistantFilter(string Identifier, string Name);
 /// <param name="Required">Whether a value is required.</param>
 /// <param name="Choices">The allowed values, when they can be listed.</param>
 /// <param name="ChoicesNote">Why the choices are missing or incomplete; null when they are complete or the value is free.</param>
+/// <param name="PickedFromSite">Whether the value is picked from what the site holds, or may be; not part of the description an assistant gets.</param>
 internal sealed record AssistantSetting(
     string Name,
     string? Label,
@@ -73,7 +75,8 @@ internal sealed record AssistantSetting(
     JsonElement DefaultValue,
     bool Required,
     IReadOnlyList<AssistantChoice>? Choices,
-    string? ChoicesNote);
+    string? ChoicesNote,
+    [property: JsonIgnore] bool PickedFromSite);
 
 /// <summary>One allowed value of a setting.</summary>
 /// <param name="Value">The value as a tile's settings store it.</param>
@@ -91,6 +94,11 @@ internal sealed record AssistantDashboardSummary(string CodeName, string Display
 /// <param name="CodeName">The dashboard's code name.</param>
 /// <param name="Problems">Every reason for a refusal; null when the dashboard was saved.</param>
 internal sealed record AssistantSaveResult(string Status, string CodeName, IReadOnlyList<string>? Problems);
+
+/// <summary>A dashboard as C#.</summary>
+/// <param name="Code">A C# file with a class that defines the dashboard.</param>
+/// <param name="Problems">What stops the code from repeating the dashboard; null when nothing does.</param>
+internal sealed record AssistantCode(string Code, IReadOnlyList<string>? Problems);
 
 /// <summary>The states of a dashboard's tiles after loading each.</summary>
 /// <param name="From">First day of the loaded range, in the server's time zone.</param>

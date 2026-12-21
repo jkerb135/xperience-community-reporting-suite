@@ -75,6 +75,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 | `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`) | [Custom widgets](custom-widgets.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
+| `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |
 | `Testing.cs` | | [Testing](testing.md) |
 
 The form submissions data source isn't registered, because the **Form submissions** data source planned for the library does the same.
@@ -105,6 +106,10 @@ The card creates these dashboards in **Dashboards** through `DashboardProvisione
 - **Tile states** (30 days): tiles that show no data, or hardly any. **Slow sample** runs into the tile timeout and shows an error with **Try again**; an Orders tile without a view asks to be configured; **Custom activities** has no data, because Dancing Goat logs no custom activity types (with Customer Data Platform on, it isn't available instead); and Coffee sample list submitters with more than 6 submissions make an empty or nearly empty table.
 
 The Form leads tiles count submissions on the Dancing Goat Pages website channel.
+
+## Build dashboards with a coding agent
+
+The example has the local MCP server set up, and `examples/DancingGoat/.mcp.json` points Claude Code at it. The server is off until you create a secret ([Building dashboards with a coding agent › Set it up](mcp-server.md#set-it-up), step 3; run it in `examples/DancingGoat`).
 
 ### Related pages
 

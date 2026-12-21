@@ -49,32 +49,36 @@ public sealed class ReportView
     }
 
     /// <summary>Shows one measure by one field as bars, largest first.</summary>
-    /// <param name="groupBy">The field's identifier; a time dimension is grouped by day.</param>
+    /// <param name="groupBy">The field's identifier.</param>
     /// <param name="measure">The measure's identifier.</param>
     /// <param name="topN">The most groups shown, from 5 to 50 including "Other".</param>
     /// <param name="other">Whether to add the remaining groups up as "Other".</param>
+    /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
     /// <returns>The view.</returns>
-    public static ReportView Bar(string groupBy, string measure, int topN = 10, bool other = false) =>
-        new(new TileView { Kind = ReportViewKind.Bar, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other });
+    public static ReportView Bar(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
+        new(new TileView { Kind = ReportViewKind.Bar, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
 
     /// <summary>Shows one measure by one field as a donut, largest first.</summary>
-    /// <param name="groupBy">The field's identifier; a time dimension is grouped by day.</param>
+    /// <param name="groupBy">The field's identifier.</param>
     /// <param name="measure">The measure's identifier.</param>
     /// <param name="topN">The most groups shown, from 5 to 50 including "Other".</param>
     /// <param name="other">Whether to add the remaining groups up as "Other".</param>
+    /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
     /// <returns>The view.</returns>
-    public static ReportView Donut(string groupBy, string measure, int topN = 10, bool other = false) =>
-        new(new TileView { Kind = ReportViewKind.Donut, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other });
+    public static ReportView Donut(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
+        new(new TileView { Kind = ReportViewKind.Donut, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
 
     /// <summary>Shows 1 to 6 measures grouped by up to 2 fields as a table.</summary>
-    /// <param name="groupBy">The fields' identifiers; empty for one row of totals. A time dimension is grouped by day.</param>
+    /// <param name="groupBy">The fields' identifiers; empty for one row of totals.</param>
     /// <param name="measures">The measures' identifiers.</param>
     /// <param name="sortBy">The identifier of the grouping or measure sorted by; null for the first measure.</param>
     /// <param name="sortDescending">Whether the largest comes first.</param>
     /// <param name="topN">The most rows shown, from 1 to 500.</param>
+    /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
     /// <returns>The view.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="groupBy"/> or <paramref name="measures"/> is null.</exception>
-    public static ReportView Table(IEnumerable<string> groupBy, IEnumerable<string> measures, string? sortBy = null, bool sortDescending = true, int topN = 10)
+    public static ReportView Table(IEnumerable<string> groupBy, IEnumerable<string> measures, string? sortBy = null, bool sortDescending = true, int topN = 10,
+        ReportGrain grain = ReportGrain.Day)
     {
         ArgumentNullException.ThrowIfNull(groupBy);
         ArgumentNullException.ThrowIfNull(measures);
@@ -86,6 +90,7 @@ public sealed class ReportView
             SortBy = sortBy,
             SortDescending = sortDescending,
             TopN = topN,
+            Grain = grain,
         });
     }
 

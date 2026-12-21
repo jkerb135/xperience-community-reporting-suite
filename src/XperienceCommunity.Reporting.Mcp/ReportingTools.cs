@@ -133,6 +133,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         - "error": the component failed or timed out. The reason is in the site's event log, which only the developer can see.
         - "notAvailable": the component doesn't work with this site's contact model. "unregistered": its code is gone. Use another component.
         Tiles load one after the other, so a dashboard of slow tiles takes a while.
+        Next: when the developer is happy with the dashboard, get_dashboard_code turns it into C# for the repository.
         """)]
     public async Task<AssistantCheckResult> CheckDashboard(
         [Description("The dashboard's code name, from list_dashboards.")] string codeName,
@@ -148,6 +149,27 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         Called(logger, "check_dashboard", codeName,
             result is null ? "not found" : string.Join(", ", result.Tiles.CountBy(tile => tile.State).Select(state => $"{state.Value} {state.Key}")));
         return result ?? throw NotFound(codeName);
+    }
+
+    /// <summary>Writes a dashboard as C#.</summary>
+    /// <param name="codeName">The dashboard's code name.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The code.</returns>
+    /// <exception cref="McpException">When no dashboard has the code name.</exception>
+    [McpServerTool(Name = "get_dashboard_code", ReadOnly = true, OpenWorld = false)]
+    [Description("""
+        Turns a finished dashboard into C# for the repository. A dashboard saved with save_dashboard exists only in the developer's local database; this code is how it reaches other sites. Call it when the developer is happy with the dashboard, and again after later changes.
+        "code" is a whole C# file with one static class. Save it unchanged in the project that holds the data sources, adding only that project's namespace. Then create the dashboard with DashboardProvisioner.Ensure(TheClass.Create(), cancellationToken), after the application has started; look for existing calls to Ensure in the project first.
+        A comment marks each value that is an ID in this database. Other databases have other IDs, so replace it with a lookup, for example by code name, passed to Create as a parameter.
+        "problems" lists what stops the code from repeating the dashboard, such as a component that is no longer registered. Tell the developer about them.
+        Ensure never changes a dashboard that already exists, so new code reaches only sites that don't have the dashboard yet.
+        """)]
+    public async Task<AssistantCode> GetDashboardCode(
+        [Description("The dashboard's code name, from list_dashboards.")] string codeName, CancellationToken cancellationToken)
+    {
+        var code = await functions.GetCode(codeName, cancellationToken);
+        Called(logger, "get_dashboard_code", codeName, code is null ? "not found" : $"code, {code.Problems?.Count ?? 0} problems");
+        return code ?? throw NotFound(codeName);
     }
 
     /// <summary>Gives the error of an unknown code name.</summary>

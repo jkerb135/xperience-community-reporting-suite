@@ -8,7 +8,7 @@ nav_order: 75
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Create dashboards in code when marketers shouldn't start from an empty list: default dashboards for a client's site, dashboards over sample data, or a migration from another reporting tool. To move dashboards somebody built in the admin between environments, use continuous integration instead ([Deployment](deployment.md)).
+Create dashboards in code when marketers shouldn't start from an empty list: default dashboards for a client's site, dashboards over sample data, or a migration from another reporting tool. To get the code of a dashboard that exists, ask a coding agent for it ([Building dashboards with a coding agent](mcp-server.md#take-the-dashboard-to-other-sites)). To move dashboards somebody built in the admin between environments, use continuous integration instead ([Deployment](deployment.md)).
 
 ## Define and create a dashboard
 
@@ -85,12 +85,12 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Number(measure, compare)` | `compare`: false |
 | `Line(measures, grain)` | `grain`: `ReportGrain.Day` |
 | `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
-| `Bar(groupBy, measure, topN, other)` | `topN`: 10, `other`: false |
-| `Donut(groupBy, measure, topN, other)` | `topN`: 10, `other`: false |
-| `Table(groupBy, measures, sortBy, sortDescending, topN)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10 |
+| `Bar(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
+| `Donut(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
+| `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
 
-A Bar, Donut or Table grouped by the time dimension uses daily buckets. For weeks or months, change **Grain** in the tile's properties.
+In a Bar, Donut or Table, `grain` applies only when it is grouped by the time dimension.
 
 The row columns a Rows view can sort by come from the data source when the tile loads, so `Ensure` doesn't check `sortBy` there. A column that doesn't exist leaves the rows in the data source's order.
 
@@ -123,4 +123,5 @@ A data source or widget made for the other Customer Data Platform mode is allowe
 - [Data source settings](data-source-settings.md)
 - [Custom widgets](custom-widgets.md)
 - [Deployment](deployment.md)
+- [Building dashboards with a coding agent](mcp-server.md)
 - [Example site › Sample dashboards](example-site.md#sample-dashboards)
