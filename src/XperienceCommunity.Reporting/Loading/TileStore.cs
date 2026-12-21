@@ -6,11 +6,40 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes stored tiles through Kentico's info providers.</summary>
+/// <summary>Reads and writes stored tiles, and creates dashboards, through Kentico's info providers.</summary>
 /// <param name="tiles">The tile provider.</param>
-/// <param name="dashboards">The dashboard provider; saving it updates its last-modified time.</param>
+/// <param name="dashboards">The dashboard provider; saving a dashboard updates its last-modified time.</param>
 internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards) : ITileStore
 {
+    /// <inheritdoc />
+    public async Task<int?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
+        (await dashboards.Get()
+            .WhereEquals(nameof(DashboardInfo.DashboardName), codeName)
+            .TopN(1)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .FirstOrDefault()?.DashboardID;
+
+    /// <inheritdoc />
+    public async Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
+        CancellationToken cancellationToken)
+    {
+        var dashboard = new DashboardInfo
+        {
+            DashboardName = codeName,
+            DashboardDisplayName = displayName,
+            DashboardDefaultRangeDays = defaultRangeDays,
+        };
+        using var scope = new CMSTransactionScope();
+        await dashboards.SetAsync(dashboard, cancellationToken);
+        foreach (var tile in newTiles)
+        {
+            await Insert(tile with { DashboardId = dashboard.DashboardID }, cancellationToken);
+        }
+
+        scope.Commit();
+        return dashboard.DashboardID;
+    }
+
     /// <inheritdoc />
     public async Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) =>
         await tiles.GetAsync(tileId, cancellationToken) is { } tile ? ToStored(tile) : null;
@@ -26,24 +55,11 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <inheritdoc />
     public async Task<int> Add(StoredTile tile, CancellationToken cancellationToken)
     {
-        var info = new TileInfo
-        {
-            TileDashboardID = tile.DashboardId,
-            TileKind = (int)tile.Kind,
-            TileComponentIdentifier = tile.ComponentIdentifier,
-            TileTitle = tile.Title,
-            TileX = tile.Placement.X,
-            TileY = tile.Placement.Y,
-            TileWidth = tile.Placement.Width,
-            TileHeight = tile.Placement.Height,
-            TileView = tile.View,
-            TileProperties = tile.Properties,
-        };
         using var scope = new CMSTransactionScope();
-        await tiles.SetAsync(info, cancellationToken);
+        var tileId = await Insert(tile, cancellationToken);
         await Touch(tile.DashboardId, cancellationToken);
         scope.Commit();
-        return info.TileID;
+        return tileId;
     }
 
     /// <inheritdoc />
@@ -95,6 +111,29 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         await tiles.DeleteAsync(tile, cancellationToken);
         await Touch(tile.TileDashboardID, cancellationToken);
         scope.Commit();
+    }
+
+    /// <summary>Writes a new tile row.</summary>
+    /// <param name="tile">The tile, with the ID of its dashboard.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>The new tile's ID.</returns>
+    private async Task<int> Insert(StoredTile tile, CancellationToken cancellationToken)
+    {
+        var info = new TileInfo
+        {
+            TileDashboardID = tile.DashboardId,
+            TileKind = (int)tile.Kind,
+            TileComponentIdentifier = tile.ComponentIdentifier,
+            TileTitle = tile.Title,
+            TileX = tile.Placement.X,
+            TileY = tile.Placement.Y,
+            TileWidth = tile.Placement.Width,
+            TileHeight = tile.Placement.Height,
+            TileView = tile.View,
+            TileProperties = tile.Properties,
+        };
+        await tiles.SetAsync(info, cancellationToken);
+        return info.TileID;
     }
 
     /// <summary>Moves a dashboard's last-modified time to now.</summary>

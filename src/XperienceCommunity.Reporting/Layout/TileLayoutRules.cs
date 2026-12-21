@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Layout;
@@ -15,11 +17,13 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
     /// <summary>Checks a complete layout for one dashboard. Any problem refuses the whole layout.</summary>
     /// <param name="layout">A placement for every tile of the dashboard, as the client sent it.</param>
     /// <param name="dashboardTiles">The dashboard's stored tiles: tile ID to data source or widget identifier.</param>
+    /// <param name="nameTile">Gives the name of a tile in the description, by tile ID; null names it by its ID.</param>
     /// <returns>A description of the first problem; null when the layout can be stored.</returns>
-    public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles)
+    public string? FindProblem(IReadOnlyList<TilePlacement> layout, IReadOnlyDictionary<int, string> dashboardTiles, Func<int, string>? nameTile = null)
     {
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(dashboardTiles);
+        nameTile ??= tileId => tileId.ToString(CultureInfo.InvariantCulture);
 
         // A save replaces the whole layout, so it must place every tile of this dashboard exactly once and nothing else.
         if (layout.Count != dashboardTiles.Count
@@ -33,13 +37,13 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         {
             if (tile.X < 0 || tile.Y < 0 || tile.Width < 1 || tile.Height < 1 || tile.X + (long)tile.Width > Columns || tile.Height > MaxHeight)
             {
-                return $"Tile {tile.TileId} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
+                return $"Tile {nameTile(tile.TileId)} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
             }
 
             // A tile whose data source or widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
             if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && (tile.Width < component.MinWidth || tile.Height < component.MinHeight))
             {
-                return $"Tile {tile.TileId} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
+                return $"Tile {nameTile(tile.TileId)} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
             }
         }
 
@@ -49,7 +53,7 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             {
                 if (Overlaps(layout[first], layout[second]))
                 {
-                    return $"Tiles {layout[first].TileId} and {layout[second].TileId} overlap.";
+                    return $"Tiles {nameTile(layout[first].TileId)} and {nameTile(layout[second].TileId)} overlap.";
                 }
             }
         }

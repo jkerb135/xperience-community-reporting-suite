@@ -1,0 +1,121 @@
+---
+title: Provisioning dashboards
+parent: Developers
+nav_order: 75
+---
+
+# Provisioning dashboards
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Create dashboards in code when marketers shouldn't start from an empty list: default dashboards for a client's site, dashboards over sample data, or a migration from another reporting tool. To move dashboards somebody built in the admin between environments, use continuous integration instead ([Deployment](deployment.md)).
+
+## Define and create a dashboard
+
+`AddXperienceReporting` registers `DashboardProvisioner` for each request scope. Take it in a constructor, or resolve it from a scope you create, and pass `Ensure` the whole dashboard:
+
+<!-- sample: ProvisioningDashboards.cs#store-dashboard -->
+```csharp
+/// <summary>Creates the dashboard the store team starts with.</summary>
+/// <param name="provisioner">Creates dashboards in code.</param>
+public sealed class StoreDashboard(DashboardProvisioner provisioner)
+{
+    /// <summary>Creates the Store dashboard, unless it exists. Writes to the database.</summary>
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>The dashboard's ID and whether it was created now.</returns>
+    public Task<DashboardProvisionResult> Create(CancellationToken cancellationToken) =>
+        provisioner.Ensure(
+            new DashboardDefinition("DancingGoat.Store", "Store",
+            [
+                // Data source tiles: a view, and optionally the data source's settings.
+                new("DancingGoat.Orders", "Revenue", 0, 0, 4, 3) { View = ReportView.Number("Revenue", compare: true) },
+                new("DancingGoat.Orders", "Large orders by status", 4, 0, 8, 3)
+                {
+                    View = ReportView.Line("Orders", splitBy: "Status", ReportGrain.Week),
+                    Properties = new OrdersSettings { OnlyLargeOrders = true, MinimumTotal = 100 },
+                },
+
+                // A custom widget tile: no view, optionally the widget's properties.
+                new("DancingGoat.CartsAndOrders", "Carts and orders", 0, 3, 6, 4) { Properties = new CartsAndOrdersProperties { Donut = true } },
+            ])
+            {
+                DefaultRangeDays = 90,
+            },
+            cancellationToken);
+}
+```
+
+The library creates its tables when the application starts, so call `Ensure` after that, for example from a command of your own admin page. It checks no user's permissions; protect the code that calls it.
+
+`DashboardDefinition`:
+
+| Member | Default | Meaning |
+|---|---|---|
+| `CodeName` | | Identifies the dashboard. A valid code name, at most 200 characters, unique among dashboards. |
+| `DisplayName` | | The name in the **Dashboards** application, at most 200 characters. |
+| `Tiles` | | The tiles, in any order. May be empty. |
+| `DefaultRangeDays` | 30 | The date range the dashboard opens with: 7, 30 or 90 days. |
+
+`TileDefinition`:
+
+| Member | Default | Meaning |
+|---|---|---|
+| `ComponentIdentifier` | | The identifier the data source or custom widget is registered under. |
+| `Title` | | The tile's title, at most 200 characters. |
+| `X`, `Y` | | The column and row of the top left corner, from 0. The grid has 12 columns. |
+| `Width`, `Height` | | The size in columns and rows, at least the registration's `MinWidth` and `MinHeight`, at most 12 columns and 24 rows. |
+| `View` | null | How a data source tile shows its data. Without one, the tile says "Configure this tile" until a marketer picks a view. Leave it null for a custom widget. |
+| `Properties` | null | An instance of the data source's [settings class](data-source-settings.md) or the [widget's properties class](custom-widgets.md). Null uses its defaults. |
+
+Settings hold what the form control stores, not what it shows. A drop-down stores the option's value: if your options provider gives form IDs, look the ID up and set that.
+
+`Ensure` checks the type of `Properties`, not the validation rules on the class. A tile whose settings break a rule, such as a required field left empty, is created and says "Configure this tile".
+
+## Views
+
+`ReportView` has a method for each [view](views.md). Name measures and fields by the **identifiers** the data source declares in `Describe` ([Writing a data source › Describe the fields](writing-a-data-source.md#describe-the-fields)), not by their display names.
+
+| Method | Defaults |
+|---|---|
+| `Number(measure, compare)` | `compare`: false |
+| `Line(measures, grain)` | `grain`: `ReportGrain.Day` |
+| `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
+| `Bar(groupBy, measure, topN, other)` | `topN`: 10, `other`: false |
+| `Donut(groupBy, measure, topN, other)` | `topN`: 10, `other`: false |
+| `Table(groupBy, measures, sortBy, sortDescending, topN)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10 |
+| `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
+
+A Bar, Donut or Table grouped by the time dimension uses daily buckets. For weeks or months, change **Grain** in the tile's properties.
+
+The row columns a Rows view can sort by come from the data source when the tile loads, so `Ensure` doesn't check `sortBy` there. A column that doesn't exist leaves the rows in the data source's order.
+
+## When the dashboard already exists
+
+`Ensure` returns a `DashboardProvisionResult` with the `DashboardId` and whether the dashboard was `Created`. When a dashboard already has the code name, ignoring case, nothing is written and `Created` is false: a marketer may have changed the dashboard since. This makes it safe to call on every deployment, and it means:
+
+- a definition you change in code doesn't change dashboards that exist; delete the dashboard in the admin to get the new version, or use a new code name;
+- a dashboard somebody deleted is created again by the next call;
+- mistakes in the rest of the definition aren't reported while the dashboard exists.
+
+When two application instances call `Ensure` for the same new dashboard at the same moment, one creates it and the other fails on the unique code name; its next call finds the dashboard.
+
+## Errors
+
+`Ensure` checks the whole definition first, by the rules the dashboard editor uses. A mistake throws `ArgumentException` and nothing is written. The message names the dashboard, and the tile by its title. These are refused:
+
+- a code name that isn't valid, or an empty or too long display name or title;
+- a default range other than 7, 30 or 90 days;
+- a data source or custom widget that isn't registered;
+- a view the data source can't show, such as an unknown measure, a Line without a time dimension or Rows without detail rows, and any view on a custom widget;
+- `Properties` of a type other than the component's own class;
+- tiles that overlap, lie outside the grid or are smaller than the component allows.
+
+A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).
+
+### Related pages
+
+- [Writing a data source](writing-a-data-source.md)
+- [Data source settings](data-source-settings.md)
+- [Custom widgets](custom-widgets.md)
+- [Deployment](deployment.md)
+- [Example site › Sample dashboards](example-site.md#sample-dashboards)

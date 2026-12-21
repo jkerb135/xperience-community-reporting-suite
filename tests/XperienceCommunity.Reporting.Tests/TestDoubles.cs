@@ -15,10 +15,36 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Tests;
 
-/// <summary>Stored tiles held in memory instead of the database.</summary>
+/// <summary>Stored dashboards and tiles held in memory instead of the database.</summary>
 internal sealed class FakeTiles : ITileStore
 {
     private readonly Dictionary<int, StoredTile> tiles = [];
+
+    /// <summary>Gets the dashboards created, in order; a dashboard's ID is its position, from 1.</summary>
+    public List<(string CodeName, string DisplayName, int DefaultRangeDays)> Dashboards { get; } = [];
+
+    /// <summary>Gets how many tiles are stored on all dashboards.</summary>
+    public int Count => tiles.Count;
+
+    /// <inheritdoc />
+    public Task<int?> FindDashboard(string codeName, CancellationToken cancellationToken)
+    {
+        var index = Dashboards.FindIndex(dashboard => string.Equals(dashboard.CodeName, codeName, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<int?>(index < 0 ? null : index + 1);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles,
+        CancellationToken cancellationToken)
+    {
+        Dashboards.Add((codeName, displayName, defaultRangeDays));
+        foreach (var tile in newTiles)
+        {
+            await Add(tile with { DashboardId = Dashboards.Count }, cancellationToken);
+        }
+
+        return Dashboards.Count;
+    }
 
     /// <summary>Stores a tile of <see cref="ProbeWidget"/> unless another widget is given.</summary>
     /// <param name="tileId">The tile's ID.</param>

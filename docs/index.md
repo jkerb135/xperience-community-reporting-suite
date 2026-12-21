@@ -39,11 +39,12 @@ Read and build dashboards in the **Dashboards** application.
 5. [Personal data](personal-data.md): detail rows and the permissions that protect them.
 6. [Filters](filters.md): drop-downs in the dashboard's Filters panel.
 7. [Custom widgets](custom-widgets.md): tiles that don't fit dimensions and measures.
-8. [Permissions in code](developer-permissions.md): gate a data source or widget behind a permission.
-9. [Customer Data Platform in code](developer-customer-data-platform.md): sources for sites with and without profiles.
-10. [Caching and limits](caching-and-limits.md): the result cache, timeouts and size limits.
-11. [Report context](report-context.md): the range, previous period and filter values a tile load carries.
-12. [Testing](testing.md): check your registrations from a test project.
-13. [Troubleshooting](troubleshooting.md): every startup error and what it means.
-14. [Known limitations](known-limitations.md): what the library doesn't do yet.
-15. [Example site](example-site.md): run the Dancing Goat example with and without Customer Data Platform.
+8. [Provisioning dashboards](provisioning-dashboards.md): create dashboards in code.
+9. [Permissions in code](developer-permissions.md): gate a data source or widget behind a permission.
+10. [Customer Data Platform in code](developer-customer-data-platform.md): sources for sites with and without profiles.
+11. [Caching and limits](caching-and-limits.md): the result cache, timeouts and size limits.
+12. [Report context](report-context.md): the range, previous period and filter values a tile load carries.
+13. [Testing](testing.md): check your registrations from a test project.
+14. [Troubleshooting](troubleshooting.md): every startup error and what it means.
+15. [Known limitations](known-limitations.md): what the library doesn't do yet.
+16. [Example site](example-site.md): run the Dancing Goat example with and without Customer Data Platform.

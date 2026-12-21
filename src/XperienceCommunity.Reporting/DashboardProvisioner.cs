@@ -1,0 +1,146 @@
+using CMS.Helpers;
+
+using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Views;
+
+namespace XperienceCommunity.Reporting;
+
+/// <summary>
+/// Creates dashboards in code, for example the ones a site starts with. Registered scoped by <c>AddXperienceReporting</c>. Checks no user's
+/// permissions.
+/// </summary>
+public sealed class DashboardProvisioner
+{
+    private readonly ITileStore store;
+    private readonly ReportRegistry registry;
+    private readonly TileLayoutRules layoutRules;
+
+    /// <summary>Creates the provisioner.</summary>
+    /// <param name="store">Reads and writes dashboards and tiles.</param>
+    /// <param name="registry">The registered data sources and widgets.</param>
+    /// <param name="layoutRules">Checks the layout.</param>
+    internal DashboardProvisioner(ITileStore store, ReportRegistry registry, TileLayoutRules layoutRules)
+    {
+        this.store = store;
+        this.registry = registry;
+        this.layoutRules = layoutRules;
+    }
+
+    /// <summary>
+    /// Creates the dashboard and its tiles in one transaction, unless a dashboard already has the definition's code name: then nothing is
+    /// written, because a user may have changed the dashboard, and the rest of the definition isn't checked.
+    /// </summary>
+    /// <param name="definition">The dashboard.</param>
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>The dashboard's ID and whether it was created.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="definition"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// When the definition can't be stored: an invalid name or default range, a data source or widget that isn't registered, a view its data
+    /// source can't show, properties of another type than the component's, or a layout the grid can't hold. Nothing is written; the message
+    /// names the tile and the problem.
+    /// </exception>
+    public async Task<DashboardProvisionResult> Ensure(DashboardDefinition definition, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (string.IsNullOrEmpty(definition.CodeName) || definition.CodeName.Length > DashboardInfo.NameMaxLength
+            || !ValidationHelper.IsCodeName(definition.CodeName, false))
+        {
+            throw new ArgumentException(
+                $"The dashboard code name '{definition.CodeName}' is not a valid code name of at most {DashboardInfo.NameMaxLength} characters.", nameof(definition));
+        }
+
+        if (await store.FindDashboard(definition.CodeName, cancellationToken) is { } existing)
+        {
+            return new DashboardProvisionResult(existing, false);
+        }
+
+        if (FindProblem(definition) is { } problem)
+        {
+            throw new ArgumentException($"Dashboard '{definition.CodeName}': {problem}", nameof(definition));
+        }
+
+        var id = await store.AddDashboard(definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
+            [.. definition.Tiles.Select(ToStored)], cancellationToken);
+        return new DashboardProvisionResult(id, true);
+    }
+
+    /// <summary>Checks everything but the code name by the rules of the dashboard's own forms and canvas.</summary>
+    /// <param name="definition">The dashboard.</param>
+    /// <returns>A description of the first problem; null when the dashboard can be stored.</returns>
+    private string? FindProblem(DashboardDefinition definition)
+    {
+        if (string.IsNullOrWhiteSpace(definition.DisplayName) || definition.DisplayName.Trim().Length > DashboardInfo.DisplayNameMaxLength)
+        {
+            return $"The display name must have 1 to {DashboardInfo.DisplayNameMaxLength} characters.";
+        }
+
+        // The choices of the dashboard's settings form.
+        if (definition.DefaultRangeDays is not (7 or 30 or 90))
+        {
+            return "The default range must be 7, 30 or 90 days.";
+        }
+
+        if (definition.Tiles is null || definition.Tiles.Any(tile => tile is null))
+        {
+            return "The list of tiles is null or holds a null.";
+        }
+
+        foreach (var tile in definition.Tiles)
+        {
+            if (FindProblem(tile) is { } problem)
+            {
+                return $"Tile '{tile.Title}': {problem}";
+            }
+        }
+
+        // The tiles have no IDs yet; their position in the definition stands in for them.
+        return layoutRules.FindProblem(
+            [.. definition.Tiles.Select((tile, index) => new TilePlacement(index, tile.X, tile.Y, tile.Width, tile.Height))],
+            definition.Tiles.Index().ToDictionary(tile => tile.Index, tile => tile.Item.ComponentIdentifier),
+            index => $"'{definition.Tiles[index].Title}'");
+    }
+
+    /// <summary>Checks a tile's title, component, view and properties, not its place.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>A description of the first problem; null when there is none.</returns>
+    private string? FindProblem(TileDefinition tile)
+    {
+        if (string.IsNullOrWhiteSpace(tile.Title) || tile.Title.Trim().Length > TileInfo.TitleMaxLength)
+        {
+            return $"The title of a tile must have 1 to {TileInfo.TitleMaxLength} characters.";
+        }
+
+        if (string.IsNullOrEmpty(tile.ComponentIdentifier) || registry.FindComponent(tile.ComponentIdentifier) is not { } component)
+        {
+            return $"No data source or widget is registered as '{tile.ComponentIdentifier}'.";
+        }
+
+        if (tile.Properties is { } properties && properties.GetType() != component.SettingsType)
+        {
+            return component.SettingsType is null
+                ? $"'{component.Identifier}' takes no properties."
+                : $"The properties of '{component.Identifier}' must be of type {component.SettingsType.FullName}, not {properties.GetType().FullName}.";
+        }
+
+        return tile.View is null ? null
+            : component.Schema is null ? $"'{component.Identifier}' is a custom widget, which has no view."
+            : ReportViews.FindProblem(tile.View.View, component.Schema);
+    }
+
+    /// <summary>Turns a checked tile into the form the dashboard page stores.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The tile, without the ID of its dashboard or its own.</returns>
+    private StoredTile ToStored(TileDefinition tile)
+    {
+        var component = registry.FindComponent(tile.ComponentIdentifier)!;
+        return new StoredTile(0, component.Kind, component.Identifier, tile.View is null ? null : ReportViews.Write(tile.View.View),
+            tile.Properties is null ? null : TileSettingsJson.Write(tile.Properties, component.SettingsType!))
+        {
+            Title = tile.Title.Trim(),
+            Placement = new TilePlacement(0, tile.X, tile.Y, tile.Width, tile.Height),
+        };
+    }
+}

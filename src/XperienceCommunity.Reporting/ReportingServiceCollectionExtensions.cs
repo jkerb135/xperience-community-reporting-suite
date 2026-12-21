@@ -17,7 +17,7 @@ public static class ReportingServiceCollectionExtensions
     /// <summary>
     /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportDataSourceAttribute{TSource}"/>,
     /// <see cref="RegisterReportWidgetAttribute{TWidget}"/> and <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies
-    /// now, runs each data source's description, registers the data source, widget and filter types scoped,
+    /// now, runs each data source's description, registers the data source, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
     /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -65,6 +65,10 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileLoader>();
         services.AddScoped<DashboardCommands>();
+
+        // Its constructor takes internal types, so it isn't public and the container can't call it.
+        services.AddScoped(provider => new DashboardProvisioner(
+            provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
         services.AddSingleton<ReportingModuleInstaller>();
         return services;
     }

@@ -2,9 +2,24 @@ using XperienceCommunity.Reporting.Layout;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes stored tiles for the tile loader and the dashboard page.</summary>
+/// <summary>Reads and writes stored tiles for the tile loader and the dashboard page, and creates whole dashboards for the provisioner.</summary>
 internal interface ITileStore
 {
+    /// <summary>Finds a dashboard by its code name, ignoring case.</summary>
+    /// <param name="codeName">The code name.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The dashboard's ID, or null when no dashboard has that code name.</returns>
+    Task<int?> FindDashboard(string codeName, CancellationToken cancellationToken);
+
+    /// <summary>Stores a new dashboard with its tiles in one transaction.</summary>
+    /// <param name="codeName">The code name, which no dashboard has yet.</param>
+    /// <param name="displayName">The name shown to admin users.</param>
+    /// <param name="defaultRangeDays">The date range, in days, the dashboard opens with.</param>
+    /// <param name="newTiles">The tiles, already checked; the dashboard ID and the ID in the placement of each are ignored.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    /// <returns>The new dashboard's ID.</returns>
+    Task<int> AddDashboard(string codeName, string displayName, int defaultRangeDays, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken);
+
     /// <summary>Reads one tile from the database.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
