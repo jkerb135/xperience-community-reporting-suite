@@ -175,7 +175,7 @@ internal static class BuiltInTiles
         },
         new("XperienceReporting.EmailsSent", Email, "Emails sent", EmailsSource.Identifier)
         {
-            Description = "Emails sent from your email channels, by day.",
+            Description = "Messages sent from your email channels by day, one for each recipient.",
             View = ReportView.Line(["EmailsSent"]),
             Width = 8,
             Height = 4,

@@ -50,7 +50,7 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Store (optional) | Orders by country | The countries with the most orders |
 | Store (optional) | Top products | Units and sales of the 50 products ordered most |
 | Store (optional) | Top customers | Order value and orders of the 50 customers who ordered for the most |
-| Email (optional) | Emails sent | Emails sent by day |
+| Email (optional) | Emails sent | Messages sent by day, one for each recipient |
 | Email (optional) | Open rate | The share of delivered emails that were opened, compared with the previous period |
 | Email (optional) | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
 | Members (optional) | New members | The number of people who registered, compared with the previous period |
@@ -222,6 +222,27 @@ Xperience stores amounts without a currency, so the library can't know it. Tiles
 
 A developer sets it in `IncludeDigitalCommerce("USD")`: three letters, such as `EUR` ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). A wrong code stops the site at startup.
 {: .developer }
+
+## How these counts compare with Simple Stats
+
+[Simple Stats](https://github.com/Kentico/xperience-by-kentico-simple-stats) is a Kentico Labs package with fixed reports for the Xperience administration. If a site uses both, most counts match, and the ones below are defined differently. The comparison was made against Simple Stats 2.0.0, so it can go out of date; its [Usage Guide](https://github.com/Kentico/xperience-by-kentico-simple-stats/blob/main/docs/Usage-Guide.md) says what its reports count now.
+
+| Count | This library | Simple Stats | When the numbers differ |
+|---|---|---|---|
+| [Emails](#emails) sent | Counts one for each message to a recipient, of all purposes unless the tile keeps one | **Email summary** counts emails, not recipients, and only regular emails | Almost always. One email to 5,000 recipients is 5,000 here and 1 there. Automated, form and confirmation emails count here only |
+| [Email](#emails) open and click rates | Divides by delivered emails and counts a click as an open. Reads Kentico's raw email records, so new figures show within seconds, plus the time a tile keeps its result. Counts each message on the day it was sent | Divides by delivered emails and counts a click as an open. Reads the email's statistics, which a scheduled task of Kentico recalculates, and uses the email's send date | Simple Stats can lag until the task runs. A sending that spans midnight falls on different days |
+| Top pages ([Activities](#activities)) | Groups visits by page, with all URLs and languages of a page together. A visit without a page counts under its URL without the query string. Top 50 | Groups by the URL without query string and fragment, so a different host, trailing slash or letter case is a different page. Top 25 | On multilingual sites, and after a page is moved or renamed: Simple Stats shows one page as several rows |
+| Unique visitors and new [contacts](#contacts) with [Customer Data Platform](customer-data-platform.md) on | Counts profiles: people Customer Data Platform merged from several contacts. The **New contacts** tile is then called **New profiles** | Counts contacts | Whenever profiles merge contacts. This library shows lower numbers |
+| Top products ([Products sold](#products-sold)) | Lists the top 50 products, ordered by units. Sales are without tax and shipping | Lists the top 10 products by revenue | In which products are listed, and their order |
+| Amounts ([Orders](#orders), [Products sold](#products-sold)) | Formats them in the currency given to `IncludeDigitalCommerce` ([Getting started](getting-started.md#switch-on-the-optional-data-sources)) | Uses Kentico's price formatter, like Kentico's **Orders** application | The numbers are the same. Only the formatting differs |
+
+These match, because both read the same records by the same rule:
+
+- **[Form submissions](#form-submissions):** the rows of the forms' data tables by the date they were stored, not activities.
+- **New [contacts](#contacts)** without Customer Data Platform: contacts by creation date, only those that still exist.
+- **New [members](#members):** members by creation date.
+- **[Orders](#orders) and order value:** orders by creation date, all statuses, grand total with tax and shipping.
+- **[Activities](#activities) and page visits over time:** only contacts who consented to tracking, by the activity's channel.
 
 ## Filter by country or channel
 
