@@ -36,6 +36,11 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **A query can't be built in a test.** `ReportQuery` and `ReportContext` have internal constructors, so unit tests can't call `Query` or `Load` directly ([Testing](testing.md)).
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes.
 
+## Permissions
+
+- **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they stop working, the warning disappears and the application log says so; who sees which data isn't affected.
+- **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
+
 ## Widgets
 
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.

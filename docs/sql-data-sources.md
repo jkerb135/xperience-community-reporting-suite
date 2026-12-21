@@ -165,17 +165,22 @@ public sealed class FormEntriesSettings : IReportSettings
     public string? FormName { get; set; }
 }
 
-/// <summary>Lists the site's Form Builder forms for the Form drop-down.</summary>
+/// <summary>Lists the Form Builder forms the user can view for the Form drop-down.</summary>
 /// <param name="forms">Reads Form Builder forms.</param>
-public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms) : IDropDownOptionsProvider
+/// <param name="users">Gives the signed-in user.</param>
+/// <param name="permissions">Evaluates the user's access to the forms' workspaces.</param>
+public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms, IAuthenticatedUserAccessor users, IWorkspacePermissionEvaluator permissions)
+    : IDropDownOptionsProvider
 {
     /// <summary>Gives one option per form, by display name. Reads the database.</summary>
     /// <returns>The options; the value is the form's code name.</returns>
     public async Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
-        (await forms.Get().OrderBy(nameof(BizFormInfo.FormDisplayName)).GetEnumerableTypedResultAsync())
+        (await forms.ListViewable(users, permissions))
             .Select(form => new DropDownOptionItem { Value = form.FormName, Text = form.FormDisplayName });
 }
 ```
+
+The data source also overrides `GetWorkspaces`, so only people who can view the form's workspace see its tiles, and the drop-down offers only those forms ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
 
 `From(TSettings)` runs for every query, so it may read the database. Return only names you looked up yourself, never text from the settings.
 

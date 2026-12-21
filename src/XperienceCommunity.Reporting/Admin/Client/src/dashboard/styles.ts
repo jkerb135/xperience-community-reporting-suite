@@ -41,7 +41,7 @@ export const STYLES = `
 .rp-ib[aria-pressed=true]{background:var(--color-background-selected, #e0dcff);color:var(--color-product)}
 .rp-ib:focus-visible,.rp-scroll:focus-visible,.rp-card:focus-visible{outline:none;box-shadow:0 0 0 1px #fff,0 0 0 3px var(--color-focus)}
 .rp-kpi{font-size:32px;line-height:40px;font-weight:700}
-.rp-delta{font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
+.rp-delta{margin-top:auto;font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
 .rp-up{color:var(--color-success-text)}.rp-down{color:var(--color-alert-text)}.rp-mut{color:var(--color-text-low-emphasis);font-weight:400}
 .rp-chart{flex:1 1 auto;min-height:60px;position:relative}
 .rp-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--color-text-low-emphasis)}
@@ -85,6 +85,15 @@ export const STYLES = `
 .rp-sizetip{position:absolute;right:32px;bottom:4px;background:var(--color-text-default-on-light);color:var(--color-text-default-on-dark);font-size:12px;border-radius:4px;padding:2px 8px;z-index:2}
 .rp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px;text-align:center;background:var(--color-paper-background);border-radius:16px}
 .rp-empty strong{font-size:16px}
+/* missing access */
+.rp-access-open{flex:none;white-space:nowrap}
+.rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
+.rp-access p{margin:0;color:var(--color-text-low-emphasis)}
+.rp-access h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:700;overflow-wrap:anywhere}
+.rp-access ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rp-access li{border-left:3px solid var(--color-warning-background-high-emphasis);padding-left:12px;overflow-wrap:anywhere}
+.rp-access b{display:block;font-weight:500}
+.rp-access li span{font-size:13px;color:var(--color-text-low-emphasis)}
 /* picker */
 .rp-pick{display:flex;flex-direction:column;gap:20px}
 .rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}

@@ -43,7 +43,7 @@ The application log names the data source and the tile ID of every failed load, 
 
 ## You don't have permission to see this report.
 
-Each data source and custom widget can require a permission, and your role doesn't have the one this tile needs. Nothing was loaded for you; people with the permission see the tile's data. Ask an administrator for the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
+Each data source and custom widget can require a permission, and your role doesn't have the one this tile needs, or the tile reads from a workspace you can't view, such as another team's forms. Nothing was loaded for you; people with the permission see the tile's data. Ask an administrator for the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
 ## No data for this range
 

@@ -65,7 +65,17 @@ Each data source and custom widget can require a permission of the **Dashboards*
 | Contacts (Profiles), Activities and Form submissions, which come with the library | **Marketing data** |
 | Your developers' data sources and widgets | **View** unless the developer chose another; ask them |
 
+A tile about a form can also require access to the form's workspace: the role needs **View** for the **Forms** application in that workspace. It depends on whether the developer built the data source to check it.
+
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. <!-- verify in WP-6b -->
+
+## See who can't view a dashboard's tiles
+
+When people can open a dashboard but not see all of its tiles, everyone who can edit it sees a warning with their number, such as "3 users don't have permission to see all tiles on this dashboard." Select **View users** to list each user, the tiles they can't see, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
+
+- The **View users** button appears only for people who can open the **Users** application. Other editors see the number without names.
+- Administrators see every tile, and people without the application's **View** permission can't open the dashboard, so neither is counted.
+- The warning is updated when a tile is added, removed or saved. After changing a role, reload the dashboard.
 
 ## Audit of exports
 

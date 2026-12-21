@@ -5,6 +5,7 @@ import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
+import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
 import { STYLES } from "./styles.ts";
@@ -435,6 +436,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           <Button label="Edit dashboard" icon="xp-edit" color={ButtonColor.Secondary} onClick={() => setEditing(true)} />
         ))}
       </div>
+      {props.canUpdate && <MissingAccess tiles={tiles} />}
       <FilterBar
         state={view}
         today={props.today}

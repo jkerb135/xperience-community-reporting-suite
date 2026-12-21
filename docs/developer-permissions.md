@@ -49,9 +49,74 @@ An empty `Permission` stops the site at startup with "the permission is empty" (
 |---|---|
 | **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
+| Every tile load, for data in a workspace | The user can view every workspace the tile reads from ([Workspaces](#workspaces)). Checked before the cache too. |
 | Rows and export | The personal data permissions, when the rows contain personal data ([Personal data](personal-data.md)). <!-- verify in WP-6b --> |
 
 Users with the **Administrator** privilege level have every permission.
+
+## Workspaces
+
+Kentico scopes some data to [workspaces](https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/workspaces), and a role can have access to the forms of one workspace and not of another. `Permission` covers the whole site, so a data source or widget that reads such data also overrides `GetWorkspaces` and names the workspaces for the tile's settings:
+
+<!-- sample: SqlDataSources.cs#form-entries-workspaces -->
+```csharp
+/// <summary>Names the chosen form's workspace, so only users who can view its forms get data. Reads the database.</summary>
+/// <param name="settings">The tile's settings.</param>
+/// <param name="cancellationToken">Not used: the form is read synchronously.</param>
+/// <returns>The form's workspace; none when no form is chosen or the form was deleted.</returns>
+public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSettings settings, CancellationToken cancellationToken) =>
+    Task.FromResult(FindForm(settings).GetWorkspaces());
+```
+
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile shows "You don't have permission to see this report." and loads nothing. If `GetWorkspaces` fails, the tile shows an error.
+
+The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
+
+<!-- sample: FormWorkspaces.cs#form-workspaces -->
+```csharp
+/// <summary>Keeps the forms of a workspace to the users who can view its forms.</summary>
+public static class FormWorkspaces
+{
+    /// <summary>Names the workspace a tile about a form reads from.</summary>
+    /// <param name="form">The chosen form, or null when none is chosen or it was deleted.</param>
+    /// <returns>The form's workspace in the Forms application; none without a form.</returns>
+    public static IReadOnlyList<ReportWorkspace> GetWorkspaces(this BizFormInfo? form) =>
+        form is null ? [] : [new ReportWorkspace(typeof(FormsApplication), form.FormWorkspaceID)];
+
+    /// <summary>Lists the forms to offer in a Form drop-down, by display name. Reads the database.</summary>
+    /// <param name="forms">Reads Form Builder forms.</param>
+    /// <param name="users">Gives the signed-in user.</param>
+    /// <param name="permissions">Evaluates that user's access to a workspace.</param>
+    /// <returns>The forms the user can view; every form when nobody is signed in, as for the local MCP server.</returns>
+    public static async Task<IEnumerable<BizFormInfo>> ListViewable(this IInfoProvider<BizFormInfo> forms, IAuthenticatedUserAccessor users,
+        IWorkspacePermissionEvaluator permissions)
+    {
+        var all = (await forms.Get().OrderBy(nameof(BizFormInfo.FormDisplayName)).GetEnumerableTypedResultAsync()).ToList();
+        if (await users.Get() is null)
+        {
+            return all;
+        }
+
+        var viewable = new HashSet<int>();
+        foreach (var workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
+        {
+            if ((await permissions.Evaluate(WorkspaceDataPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
+            {
+                viewable.Add(workspaceId);
+            }
+        }
+
+        return all.Where(form => viewable.Contains(form.FormWorkspaceID));
+    }
+}
+```
+
+- Without the override, only `Permission` is checked, so everyone with it sees the data of every workspace.
+- `GetWorkspaces` runs on every load, also when the result is cached. Keep it fast.
+- The library also hides the detail columns in the tile's properties from an editor who can't view the workspace.
+- Data that Kentico doesn't scope to workspaces, such as orders and contacts, can't be protected this way.
+- Editors get a warning about people who are missing `Permission` or a workspace ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)). It asks `GetWorkspaces` too, with the application's name read from the assembly that declares `ApplicationType`.
+- The local MCP server has no signed-in user, so it lists every form and checks tiles without this rule. It never returns a tile's data.
 
 ## Custom permissions
 

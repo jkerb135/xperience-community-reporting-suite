@@ -66,6 +66,8 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileLoader>();
         services.AddScoped<DashboardCommands>();
+        services.AddScoped<IDashboardAudience, DashboardAudience>();
+        services.AddScoped<MissingAccessFinder>();
 
         // Its constructor takes internal types, so it isn't public and the container can't call it.
         services.AddScoped(provider => new DashboardProvisioner(

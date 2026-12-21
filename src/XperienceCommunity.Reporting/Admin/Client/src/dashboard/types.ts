@@ -66,6 +66,18 @@ export type ReportResult =
 /** The state the server gives a tile load. */
 export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "NoPermission" | "InvalidRequest" | "NeedsConfiguration" | "Error";
 
+/** The people who can open the dashboard but can't see some of its tiles. */
+export interface MissingAccessResult {
+  readonly userCount: number;
+  /** Who they are and what they miss; null when the current user may not know. */
+  readonly users: readonly {
+    readonly name: string;
+    readonly tiles: readonly { readonly title: string; readonly missing: readonly string[] }[];
+  }[] | null;
+  /** Titles of tiles whose workspaces couldn't be read. */
+  readonly uncheckedTiles: readonly string[];
+}
+
 /** The LoadTile command's answer; the result is JSON so its shape survives the admin's serializer. */
 export interface LoadTileResult {
   readonly state: TileState;

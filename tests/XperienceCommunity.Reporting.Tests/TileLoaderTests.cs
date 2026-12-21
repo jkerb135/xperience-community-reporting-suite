@@ -25,6 +25,80 @@ public class TileLoaderTests
         Assert.Equal(1, harness.Probe.Calls);
     }
 
+    // Bug: the cache is shared by every user, so a form's totals reach people who can't open its workspace.
+    [Theory]
+    [InlineData("widget")]
+    [InlineData("data source")]
+    public async Task A_user_who_cannot_view_the_workspace_gets_no_data_even_when_the_result_is_cached(string kind)
+    {
+        using var harness = new LoaderHarness();
+        if (kind == "widget")
+        {
+            harness.Tiles.Add(1);
+            harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
+        }
+        else
+        {
+            harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Count"]}""");
+            harness.Source.AnswerWith([3]);
+            harness.Source.Workspaces = [new(typeof(object), 5)];
+        }
+
+        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5])).State);
+
+        var outcome = await harness.Load(viewable: [6]);
+
+        Assert.Equal(TileState.NoPermission, outcome.State);
+        Assert.Null(outcome.Result);
+    }
+
+    [Fact]
+    public async Task A_tile_that_reads_from_several_workspaces_needs_access_to_all_of_them()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Probe.Workspaces = _ => [new(typeof(object), 5), new(typeof(object), 6)];
+
+        Assert.Equal(TileState.NoPermission, (await harness.Load(viewable: [5])).State);
+        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5, 6])).State);
+    }
+
+    // Bug: the workspace of the default settings is checked instead of the tile's own.
+    [Fact]
+    public async Task The_workspace_comes_from_the_tiles_own_settings()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, properties: """{"count":5}""");
+        harness.Tiles.Add(2, properties: """{"count":6}""");
+        harness.Probe.Workspaces = properties => [new(typeof(object), properties.Count)];
+
+        Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 1, viewable: [5])).State);
+        Assert.Equal(TileState.NoPermission, (await harness.Load(tileId: 2, viewable: [5])).State);
+    }
+
+    [Fact]
+    public async Task A_failed_workspace_lookup_is_an_error_not_the_cached_result()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        await harness.Load();
+        harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(TileState.Error, outcome.State);
+        Assert.Null(outcome.Result);
+    }
+
+    [Fact]
+    public async Task A_tile_that_names_no_workspace_loads_for_a_user_without_any()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [])).State);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(null)]

@@ -15,6 +15,16 @@ public abstract class ReportDataSource<TSettings> : ReportDataSource
     public virtual Task<IReadOnlyList<ReportColumn>> GetRowColumns(TSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>([]);
 
+    /// <summary>
+    /// Names the workspaces the data source reads from with a tile's settings, for example the workspace of the chosen form. Called on every load,
+    /// before the cache; a user who can't view all of them gets no data.
+    /// </summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The workspaces; none by default, so only the registration's permission is checked.</returns>
+    public virtual Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(TSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportWorkspace>>([]);
+
     /// <summary>Answers a query with a tile's settings.</summary>
     /// <param name="query">What to read. Every identifier in it is one the source described or gave as a row column.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -28,6 +38,12 @@ public abstract class ReportDataSource<TSettings> : ReportDataSource
     public sealed override Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>
         GetRowColumns(new TSettings(), cancellationToken);
 
+    /// <summary>Names the workspaces for default settings.</summary>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The workspaces.</returns>
+    public sealed override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(CancellationToken cancellationToken) =>
+        GetWorkspaces(new TSettings(), cancellationToken);
+
     /// <summary>Answers a query with default settings.</summary>
     /// <param name="query">What to read.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
@@ -38,6 +54,10 @@ public abstract class ReportDataSource<TSettings> : ReportDataSource
     /// <inheritdoc />
     internal override Task<IReadOnlyList<ReportColumn>> GetRowColumnsWithSettings(object? settings, CancellationToken cancellationToken) =>
         GetRowColumns(settings as TSettings ?? new TSettings(), cancellationToken);
+
+    /// <inheritdoc />
+    internal override Task<IReadOnlyList<ReportWorkspace>> GetWorkspacesWithSettings(object? settings, CancellationToken cancellationToken) =>
+        GetWorkspaces(settings as TSettings ?? new TSettings(), cancellationToken);
 
     /// <inheritdoc />
     internal override Task<ReportRows> QueryWithSettings(ReportQuery query, object? settings, CancellationToken cancellationToken) =>

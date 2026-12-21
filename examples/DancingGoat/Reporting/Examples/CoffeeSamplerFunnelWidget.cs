@@ -9,8 +9,10 @@ using System.Threading.Tasks;
 using CMS.Activities;
 using CMS.ContactManagement;
 using CMS.DataEngine;
+using CMS.OnlineForms;
 using CMS.Websites;
 
+using DancingGoat.Reporting.Docs;
 using DancingGoat.Reporting.Examples;
 
 using Kentico.Xperience.Admin.Base;
@@ -35,8 +37,16 @@ namespace DancingGoat.Reporting.Examples;
 /// as bars or, with conversion rates, as a table.
 /// </summary>
 /// <param name="activities">Counts the contacts' activities.</param>
-public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activities) : ReportWidget<CoffeeSamplerFunnelProperties>
+/// <param name="forms">Finds the chosen form's workspace.</param>
+public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activities, IInfoProvider<BizFormInfo> forms) : ReportWidget<CoffeeSamplerFunnelProperties>
 {
+    /// <summary>Names the chosen form's workspace, so only users who can view its forms get data. Reads the database.</summary>
+    /// <param name="properties">The tile's properties.</param>
+    /// <param name="cancellationToken">Not used: the form is read synchronously.</param>
+    /// <returns>The form's workspace; none when no form is chosen or the form was deleted.</returns>
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(CoffeeSamplerFunnelProperties properties, CancellationToken cancellationToken) =>
+        Task.FromResult(FormOptions.Find(forms, properties.Form).GetWorkspaces());
+
     /// <summary>Counts the funnel's steps in the range and the selected country. Reads the database.</summary>
     /// <param name="context">The range and filter values.</param>
     /// <param name="properties">The tile's properties.</param>

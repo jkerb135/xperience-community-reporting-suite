@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -147,6 +148,41 @@ internal static class KenticoForms
     public static IFormItemCollectionProvider Provider => Instance.Value;
 }
 
+/// <summary>Users with the access the test gives them.</summary>
+internal sealed class FakeAudience : IDashboardAudience
+{
+    private readonly Dictionary<int, (AudienceUser User, string[] Permissions, int[] Workspaces, bool OpensUsers)> users = [];
+
+    /// <summary>Adds a user.</summary>
+    /// <param name="id">The user's ID.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="permissions">The permissions of the Dashboards application.</param>
+    /// <param name="workspaces">The IDs of the workspaces the user can view; none when null.</param>
+    /// <param name="administrator">Whether the user is an administrator.</param>
+    /// <param name="opensUsers">Whether the user may open the Users application.</param>
+    public void Add(int id, string name, string[] permissions, int[]? workspaces = null, bool administrator = false, bool opensUsers = false) =>
+        users[id] = (new AudienceUser(id, name, administrator), permissions, workspaces ?? [], opensUsers);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<AudienceUser>> ListUsers(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<AudienceUser>>([.. users.Values.Select(user => user.User)]);
+
+    /// <inheritdoc />
+    public bool HasPermission(int userId, string permission) => users[userId].Permissions.Contains(permission);
+
+    /// <inheritdoc />
+    public bool CanView(int userId, ReportWorkspace workspace) => users[userId].Workspaces.Contains(workspace.WorkspaceId);
+
+    /// <inheritdoc />
+    public bool CanOpenUsers(int userId) => users[userId].OpensUsers;
+
+    /// <inheritdoc />
+    public string Describe(string permission) => permission;
+
+    /// <inheritdoc />
+    public string Describe(ReportWorkspace workspace) => $"workspace {workspace.WorkspaceId}";
+}
+
 /// <summary>A clock stopped at one instant.</summary>
 /// <param name="now">The instant; its offset is the server's time zone.</param>
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -204,6 +240,7 @@ internal sealed class LoaderHarness : IDisposable
     {
         var services = new ServiceCollection().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
+        services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
         services.AddSingleton(Probe);
@@ -231,6 +268,9 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Gets the registry, as the picker reads it.</summary>
     public ReportRegistry Registry => provider.GetRequiredService<ReportRegistry>();
 
+    /// <summary>Gets the administration's users.</summary>
+    public FakeAudience Audience { get; } = new();
+
     /// <summary>Gets the stored tiles.</summary>
     public FakeTiles Tiles { get; } = new();
 
@@ -248,9 +288,10 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="filters">The client's filter values; none when null.</param>
     /// <param name="permitted">Whether the user has the probes' permission.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true)
+        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null)
     {
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
@@ -260,6 +301,7 @@ internal sealed class LoaderHarness : IDisposable
             to ?? Today,
             filters ?? [],
             permission => Task.FromResult(permitted && permission == "Tests.Secret"),
+            workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None);
     }

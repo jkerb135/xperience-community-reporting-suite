@@ -37,7 +37,7 @@ internal sealed partial class TileLoader(
     /// <summary>
     /// Loads a tile. Refuses, in this order: a tile of another dashboard, an unregistered data source or widget, one that doesn't work with
     /// the site's contact model, a user without its permission, an invalid range or filter value, and unreadable settings, settings that
-    /// fail their class's validation rules, or a view that no longer fits its source. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
+    /// fail their class's validation rules, or a view that no longer fits its source, and a user who can't view a workspace the tile reads from. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
     /// A failure, timeout, refused answer or over-limit result is logged and becomes an error tile.
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
@@ -46,15 +46,17 @@ internal sealed partial class TileLoader(
     /// <param name="to">Last day of the range, from the client.</param>
     /// <param name="filterValues">Selected filter values from the client, by filter identifier; values of filters the tile's component didn't declare are ignored.</param>
     /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
+    /// <param name="canView">Tells whether the current user may view the data of a workspace.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
     /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
-        Func<string, Task<bool>> hasPermission, bool canUpdate, CancellationToken cancellationToken)
+        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(filterValues);
         ArgumentNullException.ThrowIfNull(hasPermission);
+        ArgumentNullException.ThrowIfNull(canView);
 
         // A tile of another dashboard is refused like a missing one, so the URL can't be used to probe tile IDs.
         var tile = await tiles.Find(tileId, cancellationToken);
@@ -109,7 +111,17 @@ internal sealed partial class TileLoader(
                 return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
             }
 
-            // Not keyed by user: the permission check above already ran for this user.
+            // Also on every load and before the cache. When the workspaces can't be read, the load fails instead of giving a cached result.
+            var instance = services.GetRequiredService(component.ComponentType);
+            foreach (var workspace in await TileWorkspaces.Get(instance, settings, timeout.Token).WaitAsync(timeout.Token))
+            {
+                if (!await canView(workspace))
+                {
+                    return TileOutcome.NoPermission;
+                }
+            }
+
+            // Not keyed by user: the permission and workspace checks above already ran for this user.
             var key = new TileCacheKey(
                 component.Identifier,
                 component.SettingsType is null ? string.Empty : tile.Properties ?? string.Empty,
@@ -124,7 +136,7 @@ internal sealed partial class TileLoader(
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform);
-            var load = services.GetRequiredService(component.ComponentType) switch
+            var load = instance switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
                 var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token),
