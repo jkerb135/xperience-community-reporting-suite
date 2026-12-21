@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -78,7 +78,11 @@ if (customerDataPlatform)
 
 // Emails to people, such as dashboards sent by email, go to the Virtual Inbox application instead of a mail server.
 builder.Services.AddVirtualInboxClient(builder.Configuration);
-builder.Services.AddXperienceReporting(options => options.EmailReports = builder.Environment.IsDevelopment());
+builder.Services.AddXperienceReporting(options =>
+{
+    options.EmailReports = builder.Environment.IsDevelopment();
+    options.AddStoreTiles();
+});
 
 builder.Services.AddDashboardAnalyst();
 builder.AddReportingMcp();

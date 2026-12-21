@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
@@ -13,7 +15,13 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="layoutRules">Checks a whole layout.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
-internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layoutRules, ReportRegistry registry, CustomerDataPlatformDetector customerDataPlatform)
+/// <param name="options">The ready-made tiles.</param>
+internal sealed class DashboardCommands(
+    ITileStore tiles,
+    TileLayoutRules layoutRules,
+    ReportRegistry registry,
+    CustomerDataPlatformDetector customerDataPlatform,
+    IOptions<ReportingOptions> options)
 {
     /// <summary>Refuses a change from a user without the Update permission.</summary>
     internal const string NoUpdateMessage = "You don't have permission to edit this dashboard.";
@@ -70,18 +78,46 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
     }
 
     /// <summary>
-    /// Adds a tile of a data source or widget, titled with its name, at the given place, or else at the first free spot in its default
-    /// size. The tile has no view or settings yet, so it asks to be configured.
+    /// Lists what a user may add: the data sources and widgets that work with the site's contact model and whose permission the user has, and
+    /// the ready-made tiles of them.
+    /// </summary>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <returns>The ready-made tiles in their own order, then the widgets and the data sources, each by name.</returns>
+    public async Task<IReadOnlyList<PickerItem>> ListAddable(Func<string, Task<bool>> hasPermission)
+    {
+        var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        var usable = await registry.ListUsable(withCustomerDataPlatform, hasPermission);
+        return
+        [
+            .. options.Value.ReadyMadeTiles
+                .Select(tile => (Tile: tile, Component: registry.FindComponent(tile.ComponentIdentifier)!))
+                .Where(offer => usable.Contains(offer.Component))
+                .Select(offer => new PickerItem(offer.Tile.Identifier, offer.Tile.TitleFor(withCustomerDataPlatform), offer.Tile.Description,
+                    offer.Tile.IconName ?? offer.Component.IconName, offer.Tile.Group, false, offer.Tile.Width ?? offer.Component.DefaultWidth,
+                    offer.Tile.Height ?? offer.Component.DefaultHeight, offer.Component.MinWidth, offer.Component.MinHeight)),
+            .. usable
+                .Select(component => new PickerItem(component.Identifier, component.DisplayNameFor(withCustomerDataPlatform), component.Description,
+                    component.IconName, null, component.Kind == ReportComponentKind.Widget,
+                    component.DefaultWidth, component.DefaultHeight, component.MinWidth, component.MinHeight))
+                .OrderByDescending(item => item.IsWidget)
+                .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase),
+        ];
+    }
+
+    /// <summary>
+    /// Adds a tile at the given place, or else at the first free spot in its default size. A tile of a data source or widget is titled with its
+    /// name and has no view or settings yet, so it asks to be configured; a ready-made tile brings its own, which the client never sends.
     /// </summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
-    /// <param name="componentIdentifier">The data source's or widget's identifier.</param>
+    /// <param name="identifier">The identifier of the data source or widget, or of the ready-made tile.</param>
     /// <param name="place">The place the user picked, from the client; null for the first free spot.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <param name="readyMade">Whether the identifier names a ready-made tile.</param>
     /// <returns>The new tile, or why it was refused.</returns>
-    public async Task<(StoredTile? Tile, string? Problem)> AddTile(int dashboardId, bool canUpdate, string? componentIdentifier,
-        TilePlacement? place, Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken)
+    public async Task<(StoredTile? Tile, string? Problem)> AddTile(int dashboardId, bool canUpdate, string? identifier,
+        TilePlacement? place, Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken, bool readyMade = false)
     {
         ArgumentNullException.ThrowIfNull(hasPermission);
         if (!canUpdate)
@@ -91,6 +127,10 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
 
         // Only what the picker would offer this user: registered, working with the site's contact model, and permitted.
         var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
+        var template = readyMade
+            ? options.Value.ReadyMadeTiles.FirstOrDefault(tile => string.Equals(tile.Identifier, identifier, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var componentIdentifier = readyMade ? template?.ComponentIdentifier : identifier;
         if (string.IsNullOrEmpty(componentIdentifier) || registry.FindComponent(componentIdentifier) is not { } component
             || !await component.IsUsable(withCustomerDataPlatform, hasPermission))
         {
@@ -110,16 +150,20 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
         }
         else
         {
-            var (x, y) = TileLayoutRules.Place(existing, component.DefaultWidth, component.DefaultHeight);
-            placement = new TilePlacement(0, x, y, component.DefaultWidth, component.DefaultHeight);
+            var (width, height) = (template?.Width ?? component.DefaultWidth, template?.Height ?? component.DefaultHeight);
+            var (x, y) = TileLayoutRules.Place(existing, width, height);
+            placement = new TilePlacement(0, x, y, width, height);
         }
 
-        var title = component.DisplayNameFor(withCustomerDataPlatform);
-        var tile = new StoredTile(dashboardId, component.Kind, component.Identifier, null, null)
+        var title = template?.TitleFor(withCustomerDataPlatform) ?? component.DisplayNameFor(withCustomerDataPlatform);
+        var definition = new TileDefinition(component.Identifier, title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
+            placement.X, placement.Y, placement.Width, placement.Height)
         {
-            Title = title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
-            Placement = placement,
+            Description = template?.Description,
+            View = template?.View,
+            Properties = template?.Properties,
         };
+        var tile = DashboardProvisioner.ToStored(definition, registry) with { DashboardId = dashboardId };
         var tileId = await tiles.Add(tile, cancellationToken);
         return (tile with { Placement = tile.Placement with { TileId = tileId }, LastModified = DateTime.Now }, null);
     }

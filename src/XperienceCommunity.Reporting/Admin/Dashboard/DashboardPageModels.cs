@@ -68,20 +68,21 @@ internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bo
 /// <param name="Options">Its choices, without "All".</param>
 internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options);
 
-/// <summary>A data source or widget the picker offers.</summary>
+/// <summary>A ready-made tile, data source or widget the picker offers.</summary>
 /// <param name="Identifier">Its identifier.</param>
 /// <param name="Name">Its name for the site's contact model.</param>
 /// <param name="Description">Its description, or null.</param>
 /// <param name="Icon">Its Kentico icon name, or null.</param>
-/// <param name="IsWidget">True for a custom widget, false for a data source.</param>
+/// <param name="Group">The heading of a ready-made tile; null for a data source or widget.</param>
+/// <param name="IsWidget">True for a custom widget; false for a data source or ready-made tile.</param>
 /// <param name="Width">The default width of its tiles, in columns.</param>
 /// <param name="Height">The default height of its tiles, in rows.</param>
 /// <param name="MinWidth">The least columns a tile of it may span.</param>
 /// <param name="MinHeight">The least rows a tile of it may span.</param>
-internal sealed record PickerItem(string Identifier, string Name, string? Description, string? Icon, bool IsWidget, int Width, int Height, int MinWidth, int MinHeight);
+internal sealed record PickerItem(string Identifier, string Name, string? Description, string? Icon, string? Group, bool IsWidget, int Width, int Height, int MinWidth, int MinHeight);
 
-/// <summary>The data sources and widgets the user may add.</summary>
-/// <param name="Items">The items, data sources first, each group by name.</param>
+/// <summary>What the user may add.</summary>
+/// <param name="Items">The ready-made tiles in their own order, then the widgets and the data sources, each by name.</param>
 internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 
 /// <summary>The tiles of the dashboard as stored now.</summary>
@@ -148,8 +149,11 @@ internal sealed class TilePlace
 /// <summary>Asks to add a tile.</summary>
 internal sealed class AddTileArguments
 {
-    /// <summary>Gets or sets the identifier of the data source or widget to add.</summary>
-    public string? ComponentIdentifier { get; set; }
+    /// <summary>Gets or sets the identifier of the data source or widget to add, or of the ready-made tile.</summary>
+    public string? Identifier { get; set; }
+
+    /// <summary>Gets or sets whether the identifier names a ready-made tile.</summary>
+    public bool ReadyMade { get; set; }
 
     /// <summary>Gets or sets the place for the new tile, whose tile ID is ignored; null for the first free spot.</summary>
     public TilePlace? Place { get; set; }

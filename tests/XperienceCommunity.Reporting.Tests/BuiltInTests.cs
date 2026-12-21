@@ -97,8 +97,8 @@ public class BuiltInTests
 
     // Bug: the properties dialog offers pages for form submissions, or hides the choice for the type it belongs to.
     [Theory]
-    [InlineData("pagevisit", "ActivityType", "Pages")]
-    [InlineData("landingpage", "ActivityType", "Pages")]
+    [InlineData("pagevisit", "ActivityType", "Pages", "LeaveOutOwnSites")]
+    [InlineData("landingpage", "ActivityType", "Pages", "LeaveOutOwnSites")]
     [InlineData("bizformsubmit", "ActivityType", "Forms")]
     [InlineData("emailclick", "ActivityType")]
     [InlineData(null, "ActivityType")]

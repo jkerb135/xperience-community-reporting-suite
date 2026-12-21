@@ -14,9 +14,9 @@ Whether a site uses Customer Data Platform is decided by its developers, and onc
 
 ## Profiles instead of contacts
 
-On a site with Customer Data Platform, the **Contacts** data source is called **Profiles** in the **Add tile** dialog, and the [data sources that come with the library](built-in-data-sources.md) count profiles. The names of the measures stay the same: **New contacts** and **Unique contacts** both mean profiles there. Give the tile a title that says so.
+On a site with Customer Data Platform, the **Contacts** data source is called **Profiles** in the **Add tile** dialog, the ready-made tiles are called **New profiles** and so on, and the [data sources that come with the library](built-in-data-sources.md) count profiles. The names of the measures stay the same: **New contacts** and **Unique contacts** both mean profiles there. Give the tile a title that says so.
 
-![The Add tile dialog on a site with Customer Data Platform, with Profiles and Active profiles](assets/images/customer-data-platform/add-tile-profiles.png)
+![The Add tile dialog on a site with Customer Data Platform, with ready-made tiles named after profiles](assets/images/customer-data-platform/add-tile-profiles.png)
 
 What they count:
 

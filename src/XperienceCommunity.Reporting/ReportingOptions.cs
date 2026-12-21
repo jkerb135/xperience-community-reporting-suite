@@ -1,8 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 
+using XperienceCommunity.Reporting.BuiltIn;
+
 namespace XperienceCommunity.Reporting;
 
-/// <summary>Limits of report tile loading and exporting, and the switch for emailed reports, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
+/// <summary>Limits of report tile loading and exporting, the switch for emailed reports and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
 public sealed class ReportingOptions
 {
     /// <summary>Gets or sets how long one tile's load may run before the tile shows an error: 1 second to 5 minutes, 30 seconds by default.</summary>
@@ -22,4 +24,10 @@ public sealed class ReportingOptions
     /// a copy of the production database holds every subscription, and a test site that has one would send real people email.
     /// </summary>
     public bool EmailReports { get; set; }
+
+    /// <summary>
+    /// Gets the tiles the <b>Add tile</b> dialog offers ready-made, in its order; starts with those of the library. Add your own, or remove any.
+    /// The host doesn't start when one can't be added to a dashboard; the message lists every problem.
+    /// </summary>
+    public IList<ReadyMadeTile> ReadyMadeTiles { get; } = [.. BuiltInTiles.All];
 }

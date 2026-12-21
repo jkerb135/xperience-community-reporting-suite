@@ -102,6 +102,8 @@ export interface PickerItem {
   readonly name: string;
   readonly description: string | null;
   readonly icon: string | null;
+  /** The heading of a ready-made tile; null for a data source or widget. */
+  readonly group: string | null;
   readonly isWidget: boolean;
   /** Its tiles' default and least size, in grid cells. */
   readonly width: number;

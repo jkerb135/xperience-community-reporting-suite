@@ -42,14 +42,15 @@ Read and build dashboards in the **Dashboards** application.
 5. [Detail rows](detail-rows.md): show and export single records, and who sees them.
 6. [Filters](filters.md): drop-downs in the dashboard's Filters panel.
 7. [Custom widgets](custom-widgets.md): tiles that don't fit dimensions and measures.
-8. [Provisioning dashboards](provisioning-dashboards.md): create dashboards in code.
-9. [Building dashboards with a coding agent](mcp-server.md): let an agent build and check dashboards on your local site.
-10. [Asking AIRA about dashboards](aira-agent.md): an experimental agent for the AIRA chat.
-11. [Permissions in code](developer-permissions.md): gate a data source or widget behind a permission.
-12. [Customer Data Platform in code](developer-customer-data-platform.md): sources for sites with and without profiles.
-13. [Caching and limits](caching-and-limits.md): the result cache, timeouts and size limits.
-14. [Report context](report-context.md): the range, previous period and filter values a tile load carries.
-15. [Testing](testing.md): check your registrations from a test project.
-16. [Troubleshooting](troubleshooting.md): every startup error and what it means.
-17. [Known limitations](known-limitations.md): what the library doesn't do yet.
-18. [Example site](example-site.md): run the Dancing Goat example with and without Customer Data Platform.
+8. [Ready-made tiles](ready-made-tiles.md): finished tiles for the Add tile dialog.
+9. [Provisioning dashboards](provisioning-dashboards.md): create dashboards in code.
+10. [Building dashboards with a coding agent](mcp-server.md): let an agent build and check dashboards on your local site.
+11. [Asking AIRA about dashboards](aira-agent.md): an experimental agent for the AIRA chat.
+12. [Permissions in code](developer-permissions.md): gate a data source or widget behind a permission.
+13. [Customer Data Platform in code](developer-customer-data-platform.md): sources for sites with and without profiles.
+14. [Caching and limits](caching-and-limits.md): the result cache, timeouts and size limits.
+15. [Report context](report-context.md): the range, previous period and filter values a tile load carries.
+16. [Testing](testing.md): check your registrations from a test project.
+17. [Troubleshooting](troubleshooting.md): every startup error and what it means.
+18. [Known limitations](known-limitations.md): what the library doesn't do yet.
+19. [Example site](example-site.md): run the Dancing Goat example with and without Customer Data Platform.

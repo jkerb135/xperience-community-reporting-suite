@@ -4,45 +4,45 @@ import type { PickerItem } from "./types.ts";
 
 interface PickerDialogProps {
   readonly isOpen: boolean;
-  /** The data sources and widgets this user may add; null while they load. */
+  /** The ready-made tiles, data sources and widgets this user may add; null while they load. */
   readonly items: readonly PickerItem[] | null;
   /** Why the list or the add failed. */
   readonly error: string | null;
   readonly busy: boolean;
-  readonly onAdd: (identifier: string) => void;
+  readonly onAdd: (item: PickerItem) => void;
   readonly onClose: () => void;
 }
 
 /**
- * The Add tile dialog in Page Builder's Add widget style: a search box and cards grouped as data sources and custom widgets. Clicking
- * a card selects it and a double click adds it; Add tile adds the selected card.
+ * The Add tile dialog in Page Builder's Add widget style: a search box and cards, the finished tiles first, under their own headings and
+ * Custom, then the data sources to build a tile from. Clicking a card selects it and a double click adds it; Add tile adds the selected card.
  */
 export const PickerDialog = ({ isOpen, items, error, busy, onAdd, onClose }: PickerDialogProps) => {
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<PickerItem | null>(null);
   const shown = useMemo(() => {
     const words = search.trim().toLowerCase();
-    return (items ?? []).filter((item) => !words || `${item.name} ${item.description ?? ""}`.toLowerCase().includes(words));
+    return (items ?? []).filter((item) => !words || `${item.name} ${item.description ?? ""} ${item.group ?? ""}`.toLowerCase().includes(words));
   }, [items, search]);
 
-  const group = (heading: string, id: string, widgets: boolean) => {
-    const cards = shown.filter((item) => item.isWidget === widgets);
-    return cards.length === 0 ? null : (
-      <section aria-labelledby={id}>
+  const headings = [...new Set(shown.flatMap((item) => item.group ?? []))];
+
+  const group = (heading: string, id: string, cards: readonly PickerItem[]) =>
+    cards.length === 0 ? null : (
+      <section key={id} aria-labelledby={id}>
         <h3 id={id}>{heading}</h3>
         <div className="rp-cards">
           {cards.map((item) => (
-            <button key={item.identifier} type="button" className="rp-card" aria-pressed={selected === item.identifier}
-              style={selected === item.identifier ? { borderColor: "var(--color-product)" } : undefined}
-              onClick={() => setSelected(item.identifier)} onDoubleClick={() => onAdd(item.identifier)}>
-              <span className="rp-cardic" aria-hidden="true"><Icon name={(item.icon ?? (widgets ? "xp-graph" : "xp-database")) as never} /></span>
+            <button key={item.identifier} type="button" className="rp-card" aria-pressed={selected === item}
+              style={selected === item ? { borderColor: "var(--color-product)" } : undefined}
+              onClick={() => setSelected(item)} onDoubleClick={() => onAdd(item)}>
+              <span className="rp-cardic" aria-hidden="true"><Icon name={(item.icon ?? (item.isWidget ? "xp-graph" : "xp-database")) as never} /></span>
               <span><b>{item.name}</b>{item.description && <span className="rp-desc">{item.description}</span>}</span>
             </button>
           ))}
         </div>
       </section>
     );
-  };
 
   return (
     <Dialog
@@ -58,11 +58,12 @@ export const PickerDialog = ({ isOpen, items, error, busy, onAdd, onClose }: Pic
       confirmAction={{ label: "Add tile", disabled: !selected || busy, inProgress: busy, onClick: () => selected && onAdd(selected) }}
     >
       <div className="rp-pick">
-        <Input aria-label="Search data sources and widgets" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input aria-label="Search tiles and data sources" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
         {items === null && !error ? <Spinner /> : (
           <>
-            {group("Data sources", "rp-pick-sources", false)}
-            {group("Custom widgets", "rp-pick-widgets", true)}
+            {headings.map((heading, index) => group(heading, `rp-pick-ready-${index}`, shown.filter((item) => item.group === heading)))}
+            {group("Custom", "rp-pick-widgets", shown.filter((item) => item.group === null && item.isWidget))}
+            {group("Build your own", "rp-pick-sources", shown.filter((item) => item.group === null && !item.isWidget))}
             {shown.length === 0 && <p className="rp-hint">{items?.length ? "Nothing matches your search." : "There is nothing you can add."}</p>}
           </>
         )}
