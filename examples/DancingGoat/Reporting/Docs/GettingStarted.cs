@@ -4,6 +4,7 @@ using System;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace DancingGoat.Reporting.Docs;
 
@@ -36,5 +37,14 @@ public static class GettingStartedSamples
             options.MaxRangeDays = 731;
         });
         // docs:end add-reporting-options
+    }
+
+    /// <summary>Turns the Dashboards application on and, in production, dashboards by email.</summary>
+    /// <param name="builder">The site's application builder.</param>
+    public static void AddWithEmailReports(WebApplicationBuilder builder)
+    {
+        // docs:start add-reporting-emails
+        builder.Services.AddXperienceReporting(options => options.EmailReports = builder.Environment.IsProduction());
+        // docs:end add-reporting-emails
     }
 }

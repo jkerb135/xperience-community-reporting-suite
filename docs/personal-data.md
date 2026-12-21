@@ -85,6 +85,8 @@ When any column of a tile's rows has `IsPersonalData` set: <!-- verify in WP-6b 
 
 Every export of rows is logged with the user, tile, range and row count, never the values ([Permissions › Audit of exports](permissions.md#audit-of-exports)). Totals, from every other view, need neither permission.
 
+[Dashboards sent by email](email-reports-setup.md#privacy) never contain detail rows, but they do contain totals with the names of their groups. Don't offer a dimension that identifies people, such as an email address.
+
 Both permissions belong to the Dashboards application: `ReportingPermissions.ViewPersonalData` and `ReportingPermissions.ExportPersonalData`. Administrators grant them in **Role management** ([Permissions › Personal data](permissions.md#personal-data)).
 
 ### Related pages

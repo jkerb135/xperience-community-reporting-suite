@@ -61,6 +61,8 @@ dotnet run --project examples/DancingGoat --launch-profile "DancingGoat (Custome
 
 Sign in at `/admin` as `administrator` with the password you chose, and open **Dashboards** under **Digital marketing**. The library creates its tables on the first start.
 
+In Development the example has [email reports](email-reports.md) turned on. No email leaves the site: they all go to the **Virtual Inbox** application, about a minute after they're sent.
+
 ## The samples
 
 The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A page shows the code between a `// docs:start <name>` and a `// docs:end <name>` comment, and a test fails when a page and its file differ.

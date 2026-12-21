@@ -84,6 +84,8 @@ A tile that fails shows "This report couldn't be loaded." to everyone. The detai
 | `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
 | `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
 
+For dashboards that don't arrive by email, see [Setting up email reports › When no email arrives](email-reports-setup.md#when-no-email-arrives).
+
 ### Exceptions in `LOAD_FAILED`
 
 | Exception message | Fix |
