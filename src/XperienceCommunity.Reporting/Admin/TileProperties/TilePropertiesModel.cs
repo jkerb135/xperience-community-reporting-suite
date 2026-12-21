@@ -7,7 +7,7 @@ using XperienceCommunity.Reporting.Views;
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
-/// A tile's title and view as the properties dialog edits them. Each view field is shown only for the views that use it; the choices
+/// A tile's title, description and view as the properties dialog edits them. Each view field is shown only for the views that use it; the choices
 /// of the drop-downs and selectors come from the data source's description when the form is built. Names start with "Tile" so they
 /// don't meet the settings class's own fields in the same form.
 /// </summary>
@@ -19,83 +19,89 @@ internal sealed class TilePropertiesModel
     [MaxLengthValidationRule(TileInfo.TitleMaxLength)]
     public string TileTitle { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the text shown under the title; empty for none.</summary>
+    [TextAreaComponent(Label = "Description", ExplanationText = "Optional. Shown under the title, up to two lines.", Order = 2)]
+    [MaxLengthValidationRule(TileInfo.DescriptionMaxLength)]
+    public string? TileDescription { get; set; }
+
     /// <summary>Gets or sets the view's kind, by name.</summary>
-    [DropDownComponent(Label = "View", Order = 2)]
+    [DropDownComponent(Label = "View", Order = 3)]
     [RequiredValidationRule]
     public string? TileView { get; set; }
 
     /// <summary>Gets or sets the one measure of a Number, Bar or Donut view.</summary>
-    [DropDownComponent(Label = "Measure", Order = 5)]
+    [DropDownComponent(Label = "Measure", Order = 6)]
     [RequiredValidationRule]
     public string? TileMeasure { get; set; }
 
     /// <summary>Gets or sets the measures of a Line or Table view.</summary>
-    [GeneralSelectorComponent(typeof(MeasureOptions<ReportDataSource>), Label = "Measures", MaximumItems = ReportViews.MaxMeasures, Order = 5)]
+    [GeneralSelectorComponent(typeof(MeasureOptions<ReportDataSource>), Label = "Measures", MaximumItems = ReportViews.MaxMeasures, Order = 6)]
     [RequiredValidationRule]
     public IEnumerable<string> TileMeasures { get; set; } = [];
 
     /// <summary>Gets or sets the field a Bar or Donut view groups by.</summary>
-    [DropDownComponent(Label = "Group by", Order = 3)]
+    [DropDownComponent(Label = "Group by", Order = 4)]
     [RequiredValidationRule]
     public string? TileGroupBy { get; set; }
 
     /// <summary>Gets or sets the fields a Table view groups by.</summary>
-    [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "Group by", MaximumItems = 2, ExplanationText = "Up to 2.", Order = 3)]
+    [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "Group by", MaximumItems = 2, ExplanationText = "Up to 2.", Order = 4)]
     public IEnumerable<string> TileGroupings { get; set; } = [];
 
     /// <summary>Gets or sets the dimension a Line view splits its one measure by; empty for no split.</summary>
-    [DropDownComponent(Label = "Split by", ExplanationText = "Shows the top 5 values; the rest are grouped as “Other”.", Placeholder = "None", Order = 6)]
+    [DropDownComponent(Label = "Split by", ExplanationText = "Shows the top 5 values; the rest are grouped as “Other”.", Placeholder = "None", Order = 7)]
     public string? TileSplitBy { get; set; }
 
     /// <summary>Gets or sets the time grain, by name.</summary>
-    [RadioGroupComponent(Label = "Grain", Options = "Day;Day\r\nWeek;Week\r\nMonth;Month", Inline = true, Order = 7)]
+    [RadioGroupComponent(Label = "Grain", Options = "Day;Day\r\nWeek;Week\r\nMonth;Month", Inline = true, Order = 8)]
     public string TileGrain { get; set; } = nameof(ReportGrain.Day);
 
     /// <summary>Gets or sets the column a Table view sorts by; empty for its first measure.</summary>
-    [DropDownComponent(Label = "Sort", Placeholder = "First measure", Order = 8)]
+    [DropDownComponent(Label = "Sort", Placeholder = "First measure", Order = 9)]
     public string? TileSortBy { get; set; }
 
     /// <summary>Gets or sets the column a Rows view sorts by; empty for the data source's order.</summary>
-    [DropDownComponent(Label = "Sort", Placeholder = "Unsorted", Order = 8)]
+    [DropDownComponent(Label = "Sort", Placeholder = "Unsorted", Order = 9)]
     public string? TileRowsSortBy { get; set; }
 
     /// <summary>Gets or sets whether a Table or Rows view sorts in descending order.</summary>
-    [CheckBoxComponent(Label = "Descending", Order = 9)]
+    [CheckBoxComponent(Label = "Descending", Order = 10)]
     public bool TileSortDescending { get; set; } = true;
 
     /// <summary>Gets or sets the most groups a Bar or Donut view shows.</summary>
-    [NumberInputComponent(Label = "Top N", ExplanationText = "From 5 to 50.", Order = 10)]
+    [NumberInputComponent(Label = "Top N", ExplanationText = "From 5 to 50.", Order = 11)]
     [MinimumIntegerValueValidationRule(5)]
     [MaximumIntegerValueValidationRule(50)]
     public int TileTopGroups { get; set; } = 10;
 
     /// <summary>Gets or sets the most rows a Table view shows.</summary>
-    [NumberInputComponent(Label = "Top N", ExplanationText = "Up to 500.", Order = 10)]
+    [NumberInputComponent(Label = "Top N", ExplanationText = "Up to 500.", Order = 11)]
     [MinimumIntegerValueValidationRule(1)]
     [MaximumIntegerValueValidationRule(TableResult.MaxRows)]
     public int TileTopRows { get; set; } = 10;
 
     /// <summary>Gets or sets the most rows a Rows view shows.</summary>
-    [NumberInputComponent(Label = "Top N", ExplanationText = "Up to 500 on screen. Export CSV includes every row, up to the export limit.", Order = 10)]
+    [NumberInputComponent(Label = "Top N", ExplanationText = "Up to 500 on screen. Export CSV includes every row, up to the export limit.", Order = 11)]
     [MinimumIntegerValueValidationRule(1)]
     [MaximumIntegerValueValidationRule(TableResult.MaxRows)]
     public int TileTopDetailRows { get; set; } = 50;
 
     /// <summary>Gets or sets whether a Bar or Donut view folds the rest of the groups into "Other".</summary>
-    [CheckBoxComponent(Label = "Group the rest as “Other”", Order = 11)]
+    [CheckBoxComponent(Label = "Group the rest as “Other”", Order = 12)]
     public bool TileOther { get; set; }
 
     /// <summary>Gets or sets whether a Number view compares with the previous period.</summary>
-    [CheckBoxComponent(Label = "Compare with previous period", Order = 11)]
+    [CheckBoxComponent(Label = "Compare with previous period", Order = 12)]
     public bool TileCompare { get; set; }
 
     /// <summary>Fills the fields from a stored view; fields the view's kind doesn't use keep their defaults or take its values.</summary>
     /// <param name="title">The tile's title.</param>
+    /// <param name="description">The tile's description, or null for none.</param>
     /// <param name="view">The stored view, or null for a tile never configured.</param>
     /// <returns>The model.</returns>
-    public static TilePropertiesModel From(string title, TileView? view)
+    public static TilePropertiesModel From(string title, string? description, TileView? view)
     {
-        var model = new TilePropertiesModel { TileTitle = title };
+        var model = new TilePropertiesModel { TileTitle = title, TileDescription = description };
         if (view?.Kind is not { } kind)
         {
             return model;

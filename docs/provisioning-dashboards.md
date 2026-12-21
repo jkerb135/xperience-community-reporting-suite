@@ -36,7 +36,11 @@ public sealed class StoreDashboard(DashboardProvisioner provisioner)
                 },
 
                 // A custom widget tile: no view, optionally the widget's properties.
-                new("DancingGoat.CartsAndOrders", "Carts and orders", 0, 3, 6, 4) { Properties = new CartsAndOrdersProperties { Donut = true } },
+                new("DancingGoat.CartsAndOrders", "Carts and orders", 0, 3, 6, 4)
+                {
+                    Description = "Carts changed in this period, including ones that became orders.",
+                    Properties = new CartsAndOrdersProperties { Donut = true },
+                },
             ])
             {
                 DefaultRangeDays = 90,
@@ -62,6 +66,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 |---|---|---|
 | `ComponentIdentifier` | | The identifier the data source or custom widget is registered under. |
 | `Title` | | The tile's title, at most 200 characters. |
+| `Description` | null | Plain text under the title, at most 200 characters, for what the title can't say: what counts, and what doesn't. |
 | `X`, `Y` | | The column and row of the top left corner, from 0. The grid has 12 columns. |
 | `Width`, `Height` | | The size in columns and rows, at least the registration's `MinWidth` and `MinHeight`, at most 12 columns and 24 rows. |
 | `View` | null | How a data source tile shows its data. Without one, the tile says "Configure this tile" until a marketer picks a view. Leave it null for a custom widget. |

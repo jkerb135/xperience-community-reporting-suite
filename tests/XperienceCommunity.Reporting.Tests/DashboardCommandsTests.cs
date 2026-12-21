@@ -23,7 +23,7 @@ public class DashboardCommandsTests
             "layout" => await commands.SaveLayout(1, canUpdate, await Stored(harness), [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
             "add" => (await commands.AddTile(1, canUpdate, "Tests.Probe", _ => Task.FromResult(true), CancellationToken.None)).Problem,
             "remove" => await commands.RemoveTile(1, canUpdate, tileId, CancellationToken.None),
-            "properties" => await commands.SaveProperties(1, canUpdate, tileId, _ => Task.FromResult(true), "Renamed", null, null, CancellationToken.None),
+            "properties" => await commands.SaveProperties(1, canUpdate, tileId, _ => Task.FromResult(true), "Renamed", null, null, null, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         };
     }
@@ -76,6 +76,24 @@ public class DashboardCommandsTests
 
         Assert.Equal(DashboardCommands.NotOnDashboardMessage, refused);
         Assert.Equal(before, await harness.Tiles.Find(3, CancellationToken.None));
+    }
+
+    // Bug: a description typed in the properties dialog is lost, or clearing it leaves the old one or an empty line on the tile.
+    [Theory]
+    [InlineData("  Contacts with an activity.  ", "Contacts with an activity.")]
+    [InlineData("   ", null)]
+    public async Task A_saved_description_is_stored_trimmed_and_a_blank_one_clears_it(string typed, string? stored)
+    {
+        using var harness = WithTiles();
+        using var scope = harness.Services.CreateScope();
+        var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
+        Task<string?> Save(string? description) =>
+            commands.SaveProperties(1, true, 1, _ => Task.FromResult(true), "Title", description, null, null, CancellationToken.None);
+        Assert.Null(await Save("Before"));
+
+        Assert.Null(await Save(typed));
+
+        Assert.Equal(stored, (await harness.Tiles.Find(1, CancellationToken.None))!.Description);
     }
 
     // Bug: a page opened before another editor moved, added or removed a tile saves its old layout and undoes their change.
@@ -139,7 +157,7 @@ public class DashboardCommandsTests
         var before = await harness.Tiles.Find(5, CancellationToken.None);
 
         var (tile, _, problem) = await commands.FindEditable(1, true, 5, Has, CancellationToken.None);
-        var refused = await commands.SaveProperties(1, true, 5, Has, "Renamed", null, null, CancellationToken.None);
+        var refused = await commands.SaveProperties(1, true, 5, Has, "Renamed", null, null, null, CancellationToken.None);
 
         Assert.Equal(editable, tile is not null);
         Assert.Equal(editable ? null : DashboardCommands.NotEditableMessage, problem);

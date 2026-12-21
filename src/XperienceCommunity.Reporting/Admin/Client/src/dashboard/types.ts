@@ -17,6 +17,8 @@ export interface TileView {
 export interface DashboardTile {
   readonly id: number;
   readonly title: string;
+  /** Plain text shown under the title; null for none. */
+  readonly description: string | null;
   readonly x: number;
   readonly y: number;
   readonly width: number;

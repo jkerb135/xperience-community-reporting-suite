@@ -14,6 +14,9 @@ internal sealed record StoredTile(int DashboardId, ReportComponentKind Kind, str
     /// <summary>Gets the tile's title.</summary>
     public string Title { get; init; } = string.Empty;
 
+    /// <summary>Gets the plain text shown under the title; null for none.</summary>
+    public string? Description { get; init; }
+
     /// <summary>Gets the tile's ID and place on the grid.</summary>
     public TilePlacement Placement { get; init; } = new(0, 0, 0, 1, 1);
 

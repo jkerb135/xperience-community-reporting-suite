@@ -27,6 +27,9 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
     /// <summary>Length of the title column.</summary>
     public const int TitleMaxLength = 200;
 
+    /// <summary>Length of the description column.</summary>
+    public const int DescriptionMaxLength = 200;
+
     /// <summary>Type information; a child of <see cref="DashboardInfo"/>, serialized by continuous integration with it and deleted with it.</summary>
     public static readonly ObjectTypeInfo TYPEINFO = new(
         typeof(IInfoProvider<TileInfo>),
@@ -107,6 +110,14 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
     {
         get => GetStringValue(nameof(TileTitle), string.Empty);
         set => SetValue(nameof(TileTitle), value);
+    }
+
+    /// <summary>Gets or sets the plain text shown under the title (at most <see cref="DescriptionMaxLength"/> characters); null for none.</summary>
+    [DatabaseField]
+    public virtual string? TileDescription
+    {
+        get => GetStringValue(nameof(TileDescription), null);
+        set => SetValue(nameof(TileDescription), value);
     }
 
     /// <summary>Gets or sets the grid column of the tile's left edge, 0 to 11.</summary>

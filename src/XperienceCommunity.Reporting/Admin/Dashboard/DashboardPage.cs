@@ -181,7 +181,7 @@ internal sealed class DashboardPage(
         }
 
         var place = tile.Placement;
-        return new DashboardTile(place.TileId, tile.Title, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
+        return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
             [.. component?.Filters.Select(filter => filter.Identifier) ?? []], schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
             tile.LastModified.ToString("O", CultureInfo.InvariantCulture));

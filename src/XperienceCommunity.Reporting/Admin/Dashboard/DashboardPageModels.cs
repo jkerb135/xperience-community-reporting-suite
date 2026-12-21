@@ -33,6 +33,7 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <summary>A tile as the dashboard template draws it, without its data.</summary>
 /// <param name="Id">The tile's ID.</param>
 /// <param name="Title">The title.</param>
+/// <param name="Description">The plain text shown under the title; null for none.</param>
 /// <param name="X">The first column, from 0.</param>
 /// <param name="Y">The first row, from 0.</param>
 /// <param name="Width">The width in columns.</param>
@@ -44,7 +45,7 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
 /// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
 /// <param name="LastModified">When it was last saved, as a round-trip timestamp; a change means its settings changed.</param>
-internal sealed record DashboardTile(int Id, string Title, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
+internal sealed record DashboardTile(int Id, string Title, string? Description, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
     IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified);
 
 /// <summary>The parts of a tile's view its footnotes mention.</summary>

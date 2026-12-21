@@ -31,6 +31,7 @@ export const STYLES = `
 .rp-thead h2{margin:0;font-size:15px;line-height:20px;font-weight:700;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:4px}
 .rp-tact{display:flex;gap:2px;opacity:0}
 .rp-tile:hover .rp-tact,.rp-tile:focus-within .rp-tact{opacity:1}
+.rp-tdesc{margin:0;flex:none;font-size:12px;line-height:16px;max-height:32px;color:var(--color-text-low-emphasis);padding:0 16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .rp-thint{font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);padding:0 16px;display:flex;gap:4px;align-items:center}
 .rp-tbody{flex:1 1 auto;min-height:0;padding:8px 16px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .rp-ib{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--color-text-default-on-light);padding:0;font-size:16px}

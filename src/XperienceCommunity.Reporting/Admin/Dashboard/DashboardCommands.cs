@@ -154,18 +154,19 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
             : (null, null, NotEditableMessage);
     }
 
-    /// <summary>Stores a tile's title, view and settings, already checked by the properties form.</summary>
+    /// <summary>Stores a tile's title, description, view and settings, already checked by the properties form.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="tileId">The tile's ID, from the URL.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="title">The title.</param>
+    /// <param name="description">The text under the title; null or blank for none.</param>
     /// <param name="view">The view JSON; null for a widget.</param>
     /// <param name="properties">The settings or properties JSON; null when it has none.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
     /// <returns>Why it was refused; null when it was saved.</returns>
-    public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, Func<string, Task<bool>> hasPermission, string title, string? view,
-        string? properties, CancellationToken cancellationToken)
+    public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, Func<string, Task<bool>> hasPermission, string title,
+        string? description, string? view, string? properties, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(title);
         if ((await FindEditable(dashboardId, canUpdate, tileId, hasPermission, cancellationToken)).Problem is { } problem)
@@ -173,7 +174,7 @@ internal sealed class DashboardCommands(ITileStore tiles, TileLayoutRules layout
             return problem;
         }
 
-        await tiles.SaveProperties(tileId, title.Trim(), view, properties, cancellationToken);
+        await tiles.SaveProperties(tileId, title.Trim(), string.IsNullOrWhiteSpace(description) ? null : description.Trim(), view, properties, cancellationToken);
         return null;
     }
 

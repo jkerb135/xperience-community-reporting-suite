@@ -28,7 +28,11 @@ public sealed class StoreDashboard(DashboardProvisioner provisioner)
                 },
 
                 // A custom widget tile: no view, optionally the widget's properties.
-                new("DancingGoat.CartsAndOrders", "Carts and orders", 0, 3, 6, 4) { Properties = new CartsAndOrdersProperties { Donut = true } },
+                new("DancingGoat.CartsAndOrders", "Carts and orders", 0, 3, 6, 4)
+                {
+                    Description = "Carts changed in this period, including ones that became orders.",
+                    Properties = new CartsAndOrdersProperties { Donut = true },
+                },
             ])
             {
                 DefaultRangeDays = 90,

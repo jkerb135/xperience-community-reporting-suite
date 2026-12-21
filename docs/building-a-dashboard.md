@@ -52,11 +52,12 @@ The properties dialog opens when you add a tile, and when you select **Propertie
 For a data source tile the dialog asks, in this order:
 
 1. **Title**: the tile's heading. Required.
-2. **View**: how the tile shows the data. Only the views this data source supports are offered.
-3. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
-4. The data source's own settings, under a heading with the data source's name, if it has any.
+2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
+3. **View**: how the tile shows the data. Only the views this data source supports are offered.
+4. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
+5. The data source's own settings, under a heading with the data source's name, if it has any.
 
-For a custom widget the dialog asks for the **Title** and then the widget's own properties; there's no **View**.
+For a custom widget the dialog asks for the **Title** and **Description** and then the widget's own properties; there's no **View**.
 
 Select **Apply**. If everything is valid, the dialog closes, the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. **Cancel**, the close button and Escape close the dialog without changing the tile.
 

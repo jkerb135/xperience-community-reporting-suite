@@ -11,6 +11,12 @@ namespace XperienceCommunity.Reporting;
 /// <param name="Height">Height in rows, at least the component's <c>MinHeight</c>.</param>
 public sealed record TileDefinition(string ComponentIdentifier, string Title, int X, int Y, int Width, int Height)
 {
+    /// <summary>
+    /// Gets the plain text shown under the title, such as what the numbers count; null for none, at most
+    /// <see cref="TileInfo.DescriptionMaxLength"/> characters.
+    /// </summary>
+    public string? Description { get; init; }
+
     /// <summary>Gets how a data source tile shows its data; null for a custom widget, or for a tile that asks to be configured.</summary>
     public ReportView? View { get; init; }
 

@@ -88,9 +88,9 @@ internal sealed class FakeTiles : ITileStore
     }
 
     /// <inheritdoc />
-    public Task SaveProperties(int tileId, string title, string? view, string? properties, CancellationToken cancellationToken)
+    public Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken)
     {
-        tiles[tileId] = tiles[tileId] with { Title = title, View = view, Properties = properties };
+        tiles[tileId] = tiles[tileId] with { Title = title, Description = description, View = view, Properties = properties };
         return Task.CompletedTask;
     }
 

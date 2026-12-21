@@ -16,7 +16,7 @@ public class DashboardProvisionerTests
 
         var result = await Ensure(harness, new DashboardDefinition("Tests.Sales", "Sales",
         [
-            new("Tests.Source", "Contacts by country", 0, 0, 6, 4) { View = ReportView.Bar("Country", "Count") },
+            new("Tests.Source", "Contacts by country", 0, 0, 6, 4) { Description = "Everyone who visited.", View = ReportView.Bar("Country", "Count") },
             new("Tests.Probe", "Probe", 6, 1, 5, 3) { Properties = new ProbeProperties { Name = "set in code", Count = 42 } },
         ])
         {
@@ -28,6 +28,7 @@ public class DashboardProvisionerTests
 
         var tiles = await harness.Tiles.List(result.DashboardId, CancellationToken.None);
         Assert.Equal(["Contacts by country", "Probe"], tiles.Select(tile => tile.Title));
+        Assert.Equal(["Everyone who visited.", null], tiles.Select(tile => tile.Description));
         Assert.Equal([new TilePlacement(1, 0, 0, 6, 4), new TilePlacement(2, 6, 1, 5, 3)], tiles.Select(tile => tile.Placement));
 
         var bars = Assert.IsType<BreakdownResult>((await harness.Load(1, result.DashboardId)).Result);
@@ -52,6 +53,11 @@ public class DashboardProvisionerTests
 
     [Fact]
     public async Task An_unknown_component_is_refused() => await AssertRefused(new TileDefinition("Tests.Gone", "Broken tile", 4, 0, 4, 3));
+
+    // Bug: a description longer than its column fails in SQL halfway through, instead of naming the tile.
+    [Fact]
+    public async Task A_description_that_is_too_long_is_refused() =>
+        await AssertRefused(new TileDefinition("Tests.Probe", "Broken tile", 4, 0, 4, 3) { Description = new string('a', 201) });
 
     [Theory]
     [InlineData("missing measure")]

@@ -44,13 +44,14 @@ internal interface ITileStore
     /// <param name="cancellationToken">Cancels the write.</param>
     Task SaveLayout(int dashboardId, IReadOnlyList<TilePlacement> layout, CancellationToken cancellationToken);
 
-    /// <summary>Stores a tile's title, view and settings, and marks its dashboard modified.</summary>
+    /// <summary>Stores a tile's title, description, view and settings, and marks its dashboard modified.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="title">The title.</param>
+    /// <param name="description">The text under the title; null for none.</param>
     /// <param name="view">The view JSON; null for a widget.</param>
     /// <param name="properties">The settings or properties JSON; null when it has none.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    Task SaveProperties(int tileId, string title, string? view, string? properties, CancellationToken cancellationToken);
+    Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken);
 
     /// <summary>Deletes a tile and marks its dashboard modified; does nothing when it no longer exists.</summary>
     /// <param name="tileId">The tile's ID.</param>

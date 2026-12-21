@@ -66,7 +66,7 @@ Use it as the type argument of the data source's base class, `ReportDataSource<O
 
 ### Where they appear
 
-In the properties dialog, the settings come after **Title**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
+In the properties dialog, the settings come after **Title**, **Description**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
 
 A custom widget's properties are written the same way, implementing `IReportWidgetProperties` ([Custom widgets](custom-widgets.md)).
 

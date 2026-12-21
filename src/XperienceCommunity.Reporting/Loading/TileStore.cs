@@ -83,7 +83,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     }
 
     /// <inheritdoc />
-    public async Task SaveProperties(int tileId, string title, string? view, string? properties, CancellationToken cancellationToken)
+    public async Task SaveProperties(int tileId, string title, string? description, string? view, string? properties, CancellationToken cancellationToken)
     {
         if (await tiles.GetAsync(tileId, cancellationToken) is not { } tile)
         {
@@ -91,6 +91,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         }
 
         tile.TileTitle = title;
+        tile.TileDescription = description;
         tile.TileView = view;
         tile.TileProperties = properties;
         using var scope = new CMSTransactionScope();
@@ -125,6 +126,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             TileKind = (int)tile.Kind,
             TileComponentIdentifier = tile.ComponentIdentifier,
             TileTitle = tile.Title,
+            TileDescription = tile.Description,
             TileX = tile.Placement.X,
             TileY = tile.Placement.Y,
             TileWidth = tile.Placement.Width,
@@ -156,6 +158,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         new(tile.TileDashboardID, (ReportComponentKind)tile.TileKind, tile.TileComponentIdentifier, tile.TileView, tile.TileProperties)
         {
             Title = tile.TileTitle,
+            Description = tile.TileDescription,
             Placement = new TilePlacement(tile.TileID, tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight),
             LastModified = tile.TileLastModified,
         };

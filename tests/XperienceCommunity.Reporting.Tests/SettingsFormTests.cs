@@ -4,6 +4,7 @@ using Kentico.Xperience.Admin.Base.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting;
+using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Tests;
 
@@ -38,6 +39,27 @@ public class SettingsFormTests
         var passed = await scope.ServiceProvider.GetRequiredService<TileSettingsRules>().Pass(settings, CancellationToken.None);
 
         Assert.True(passes == passed, rule);
+    }
+
+    // Bug: the properties dialog accepts a description longer than its column, or demands one.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(200, true)]
+    [InlineData(201, false)]
+    public async Task The_properties_dialog_takes_an_optional_description_of_up_to_200_characters(int length, bool passes)
+    {
+        var model = new TilePropertiesModel { TileDescription = length == 0 ? null : new string('a', length) };
+        var items = await KenticoForms.Provider.GetFormItems(model, CancellationToken.None);
+        var description = items.OfType<IFormComponent>().Single(field => field.Name == nameof(TilePropertiesModel.TileDescription));
+
+        // Only this field's rules: the other fields of the dialog are filled in from the data source.
+        foreach (var rule in description.ValidationRules)
+        {
+            await rule.Validate(description.GetObjectValue(), null!);
+        }
+
+        Assert.NotEmpty(description.ValidationRules);
+        Assert.Equal(passes, description.ValidationRules.All(rule => rule.Result.IsValid));
     }
 
     // Bug: the loader serves a tile whose stored settings fail a rule, instead of asking an editor to configure it.

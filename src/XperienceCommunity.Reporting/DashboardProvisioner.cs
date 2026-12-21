@@ -103,7 +103,7 @@ public sealed class DashboardProvisioner
             index => $"'{definition.Tiles[index].Title}'");
     }
 
-    /// <summary>Checks a tile's title, component, view and properties, not its place.</summary>
+    /// <summary>Checks a tile's title, description, component, view and properties, not its place.</summary>
     /// <param name="tile">The tile.</param>
     /// <returns>A description of the first problem; null when there is none.</returns>
     private string? FindProblem(TileDefinition tile)
@@ -111,6 +111,11 @@ public sealed class DashboardProvisioner
         if (string.IsNullOrWhiteSpace(tile.Title) || tile.Title.Trim().Length > TileInfo.TitleMaxLength)
         {
             return $"The title of a tile must have 1 to {TileInfo.TitleMaxLength} characters.";
+        }
+
+        if (tile.Description?.Trim().Length > TileInfo.DescriptionMaxLength)
+        {
+            return $"The description of a tile can have at most {TileInfo.DescriptionMaxLength} characters.";
         }
 
         if (string.IsNullOrEmpty(tile.ComponentIdentifier) || registry.FindComponent(tile.ComponentIdentifier) is not { } component)
@@ -140,6 +145,7 @@ public sealed class DashboardProvisioner
             tile.Properties is null ? null : TileSettingsJson.Write(tile.Properties, component.SettingsType!))
         {
             Title = tile.Title.Trim(),
+            Description = string.IsNullOrWhiteSpace(tile.Description) ? null : tile.Description.Trim(),
             Placement = new TilePlacement(0, tile.X, tile.Y, tile.Width, tile.Height),
         };
     }

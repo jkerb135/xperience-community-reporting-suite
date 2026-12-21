@@ -24,7 +24,7 @@ using XperienceCommunity.Reporting.Views;
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
-/// The tile properties dialog: the title, for a data source tile the view and the fields that view uses, then the settings class of the
+/// The tile properties dialog: the title and description, for a data source tile the view and the fields that view uses, then the settings class of the
 /// data source or the properties class of the custom widget, built by Kentico's form engine with its own components, rules, visibility
 /// conditions and categories. Saving runs Kentico's server-side rules, checks the view against the data source, and stores both as JSON.
 /// </summary>
@@ -102,7 +102,7 @@ internal sealed class TilePropertiesPage(
         await base.ConfigurePage();
     }
 
-    /// <summary>Builds the title and view fields from the model, then the settings class's own form after them.</summary>
+    /// <summary>Builds the title, description and view fields from the model, then the settings class's own form after them.</summary>
     /// <returns>The form items.</returns>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
     {
@@ -115,8 +115,8 @@ internal sealed class TilePropertiesPage(
         var component = current.Component;
         if (component.Kind == ReportComponentKind.Widget)
         {
-            // A custom widget has a title and its own properties, no view.
-            items = [.. items.Where(item => item is IFormComponent { Name: nameof(TilePropertiesModel.TileTitle) })];
+            // A custom widget has a title, a description and its own properties, no view.
+            items = [.. items.Where(item => item is IFormComponent { Name: nameof(TilePropertiesModel.TileTitle) or nameof(TilePropertiesModel.TileDescription) })];
         }
         else
         {
@@ -186,8 +186,8 @@ internal sealed class TilePropertiesPage(
             settingsJson = TileSettingsJson.Write(settings, settingsType);
         }
 
-        if (await commands.SaveProperties(DashboardId, await Has(SystemPermissions.UPDATE), TileId, Has, Model.TileTitle, viewJson, settingsJson,
-                CancellationToken.None) is { } refused)
+        if (await commands.SaveProperties(DashboardId, await Has(SystemPermissions.UPDATE), TileId, Has, Model.TileTitle, Model.TileDescription, viewJson,
+                settingsJson, CancellationToken.None) is { } refused)
         {
             return await Refuse(items, refused);
         }
@@ -319,7 +319,7 @@ internal sealed class TilePropertiesPage(
         }
 
         ReportViews.TryRead(tile.View, out var view);
-        model = TilePropertiesModel.From(tile.Title, view);
+        model = TilePropertiesModel.From(tile.Title, tile.Description, view);
 
         // Settings that can't be read open at their defaults, so the editor can fix them.
         object? settings = null;

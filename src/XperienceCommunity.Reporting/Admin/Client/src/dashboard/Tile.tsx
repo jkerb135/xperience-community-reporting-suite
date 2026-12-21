@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Icon, Spinner } from "@kentico/xperience-admin-components";
 import { rangeText } from "./range.ts";
 import { TileBody } from "./TileBody.tsx";
+import { TileDescription } from "./TileDescription.ts";
 import type { DashboardTile, LoadTileResult, ReportResult } from "./types.ts";
 
 /** Whether the Export CSV buttons are drawn; exporting arrives with the export command. */
@@ -52,6 +53,7 @@ export const Tile = (props: TileProps) => {
   const { tile, load, editing, canUpdate } = props;
   const [asTable, setAsTable] = useState(false);
   const headingId = `rp-tile-${tile.id}`;
+  const descriptionId = `rp-tile-description-${tile.id}`;
   const result = load?.status === "done" ? load.result : null;
   const isChart = result?.shape === "series" || result?.shape === "breakdown";
   const needsConfiguration = load?.status === "done" && load.answer.state === "NeedsConfiguration";
@@ -114,7 +116,7 @@ export const Tile = (props: TileProps) => {
       id={`rp-tile-box-${tile.id}`}
       // While tiles can be moved, the tile itself is the keyboard target for moving and resizing.
       tabIndex={props.movable ? 0 : -1}
-      aria-describedby={props.movable ? props.hintId : undefined}
+      aria-describedby={[tile.description && descriptionId, props.movable && props.hintId].filter(Boolean).join(" ") || undefined}
       className={`rp-tile${editing ? " rp-ed" : ""}${props.active ? " rp-active" : ""}${needsConfiguration ? " rp-needs" : ""}`}
       aria-labelledby={headingId}
     >
@@ -142,6 +144,7 @@ export const Tile = (props: TileProps) => {
         <h2 id={headingId}>{tile.title}</h2>
         {!editing && <div className="rp-tact">{tableToggle}{exportButton}</div>}
       </div>
+      {tile.description && <TileDescription id={descriptionId} text={tile.description} />}
       {props.hints.map((hint) => (
         <div key={hint} className="rp-thint"><Icon name="xp-i-circle" />{hint}</div>
       ))}
