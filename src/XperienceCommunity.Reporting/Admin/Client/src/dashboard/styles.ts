@@ -69,8 +69,8 @@ export const STYLES = `
 /* Edit mode: a resting tile looks as in view mode. Hover, focus inside, a drag or a resize show the Page Builder-style bar, the outline
    and the resize corner. opacity, not display, keeps the bar's buttons in the tab order. */
 .rp-ed:hover,.rp-ed:focus-within,.rp-ed.rp-active{outline:1px solid var(--color-product);box-shadow:0 8px 16px rgba(38,38,38,.16),0 0 8px rgba(38,38,38,.03)}
-.rp-pbbar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 4px;background:var(--color-product);color:var(--color-text-default-on-dark);font-size:13px;opacity:0}
-.rp-pbbar .rp-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-pbbar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;height:32px;padding:0 4px;background:var(--color-product);color:var(--color-text-default-on-dark);font-size:13px;opacity:0}
+.rp-pbbar .rp-t{flex:1 1 auto;min-width:0;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-pbbar .rp-ib{color:var(--color-text-default-on-dark);border-radius:4px}
 .rp-pbbar .rp-ib:hover{background:rgba(255,255,255,.2)}
 .rp-move{cursor:grab}

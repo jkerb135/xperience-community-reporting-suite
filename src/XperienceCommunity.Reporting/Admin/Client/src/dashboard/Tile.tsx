@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Icon, Spinner } from "@kentico/xperience-admin-components";
 import { rangeText } from "./range.ts";
+import { SolidIcon } from "./SolidIcon.tsx";
 import { TileBody } from "./TileBody.tsx";
 import { TileDescription } from "./TileDescription.ts";
 import type { DashboardTile, LoadTileResult, ReportResult } from "./types.ts";
@@ -106,7 +107,7 @@ export const Tile = (props: TileProps) => {
 
   const tableToggle = isChart && (
     <button className="rp-ib" type="button" aria-pressed={asTable} aria-label={`Show ${tile.title} as table`} title="Show as table" onClick={() => setAsTable(!asTable)}>
-      <Icon name="xp-table" />
+      {editing ? <SolidIcon name="table" /> : <Icon name="xp-table" />}
     </button>
   );
   const exportButton = props.canExport && result && result.shape !== "empty" && (
@@ -118,7 +119,7 @@ export const Tile = (props: TileProps) => {
           void props.onExport().finally(() => setExporting(false));
         }
       }}>
-      <Icon name="xp-arrow-down-line" />
+      {editing ? <SolidIcon name="export" /> : <Icon name="xp-arrow-down-line" />}
     </button>
   );
 
@@ -136,7 +137,7 @@ export const Tile = (props: TileProps) => {
           {props.movable && (
             // A pointer-only drag grip: keyboard users move the focused tile with the arrow keys.
             <span className="rp-ib rp-move" aria-hidden="true">
-              <Icon name="xp-dots-vertical" />
+              <SolidIcon name="move" />
             </span>
           )}
           {/* A visual copy of the title; the tile's name comes from its h2. */}
@@ -144,12 +145,12 @@ export const Tile = (props: TileProps) => {
           {tableToggle}
           {!tile.isHidden && (
             <button className="rp-ib" type="button" aria-label={`Properties of ${tile.title}`} title="Properties" data-properties={tile.id} onClick={props.onProperties}>
-              <Icon name="xp-cogwheel" />
+              <SolidIcon name="properties" />
             </button>
           )}
           {exportButton}
           <button className="rp-ib" type="button" aria-label={`Remove ${tile.title}`} title="Remove" data-remove={tile.id} onClick={props.onRemove}>
-            <Icon name="xp-bin" />
+            <SolidIcon name="remove" />
           </button>
         </div>
       )}
