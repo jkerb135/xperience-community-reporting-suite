@@ -45,6 +45,16 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **The list doesn't say which dashboards are shared.** Under **All dashboards** nothing tells a shared dashboard from one of a workspace. Switch to a workspace to see which are its own.
 - **Links from before the workspace switcher don't work.** A dashboard's address now holds the workspace (`/dashboards/0/list/5` instead of `/dashboards/list/5`), so an older bookmark shows an error. Open the dashboard from the list and save the bookmark again.
 
+## Email reports
+
+- **People subscribe only themselves**, and administrators have no list of subscriptions. To end someone's emails, remove their access or delete the user.
+- **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line becomes its last 14 points, and the other views at most 10 rows.
+- **The period follows the schedule.** There's no date range of your own for an email.
+- **Times, numbers and dates are the server's.** They use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
+- **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters.
+- **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
+- **The wording and layout can't be changed**, and the link always uses `/admin`.
+
 ## Widgets
 
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.

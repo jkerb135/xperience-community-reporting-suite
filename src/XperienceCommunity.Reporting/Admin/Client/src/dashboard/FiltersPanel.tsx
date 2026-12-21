@@ -15,6 +15,40 @@ const ALL = "";
 // Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
+interface FilterSelectsProps {
+  readonly filters: readonly DashboardFilter[];
+  /** The chosen values by filter identifier; "All" is left out. */
+  readonly values: Readonly<Record<string, string>>;
+  readonly onChange: (values: Readonly<Record<string, string>>) => void;
+}
+
+/** One drop-down per filter, each starting with "All". */
+export const FilterSelects = ({ filters, values, onChange }: FilterSelectsProps) => (
+  <>
+    {filters.map((filter) => (
+      <Select
+        key={filter.identifier}
+        label={filter.displayName}
+        value={values[filter.identifier] ?? ALL}
+        onChange={(value) => {
+          const next = { ...values };
+          if (value) {
+            next[filter.identifier] = value;
+          } else {
+            delete next[filter.identifier];
+          }
+          onChange(next);
+        }}
+      >
+        <MenuItem primaryLabel="All" value={ALL} selected={!values[filter.identifier]} />
+        {filter.options.map((option) => (
+          <MenuItem key={option.value} primaryLabel={option.label} value={option.value} selected={values[filter.identifier] === option.value} />
+        ))}
+      </Select>
+    ))}
+  </>
+);
+
 /** The dashboard's Filters side panel: one drop-down per registered filter, edited as a draft and applied together. */
 export const FiltersPanel = ({ filters, draft, onChange, onClose }: FiltersPanelProps) => (
   <SidePanel
@@ -36,27 +70,7 @@ export const FiltersPanel = ({ filters, draft, onChange, onClose }: FiltersPanel
     {draft && (
       <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
         <Stack spacing={Spacing.XL}>
-          {filters.map((filter) => (
-            <Select
-              key={filter.identifier}
-              label={filter.displayName}
-              value={draft[filter.identifier] ?? ALL}
-              onChange={(value) => {
-                const next = { ...draft };
-                if (value) {
-                  next[filter.identifier] = value;
-                } else {
-                  delete next[filter.identifier];
-                }
-                onChange(next);
-              }}
-            >
-              <MenuItem primaryLabel="All" value={ALL} selected={!draft[filter.identifier]} />
-              {filter.options.map((option) => (
-                <MenuItem key={option.value} primaryLabel={option.label} value={option.value} selected={draft[filter.identifier] === option.value} />
-              ))}
-            </Select>
-          ))}
+          <FilterSelects filters={filters} values={draft} onChange={onChange} />
         </Stack>
       </div>
     )}

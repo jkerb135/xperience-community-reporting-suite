@@ -51,6 +51,8 @@ export interface DashboardProperties {
   /** Today on the server, "yyyy-MM-dd". */
   readonly today: string;
   readonly canUpdate: boolean;
+  /** Whether the user can get the dashboard by email. */
+  readonly canEmail: boolean;
   readonly tiles: readonly DashboardTile[];
   readonly filters: readonly DashboardFilter[];
 }
@@ -98,6 +100,28 @@ export interface PickerItem {
   readonly height: number;
   readonly minWidth: number;
   readonly minHeight: number;
+}
+
+/** When a user gets a dashboard by email, and filtered by what. */
+export interface SubscriptionChoice {
+  /** Daily, Weekly or Monthly. */
+  readonly frequency: string;
+  /** The day of a weekly email, 0 for Sunday. */
+  readonly weekday: number;
+  /** The hour on the server, 0 to 23. */
+  readonly hour: number;
+  /** The chosen values by filter identifier; "All" is left out. */
+  readonly filters: Readonly<Record<string, string>>;
+}
+
+/** The signed-in user's email settings for this dashboard. */
+export interface SubscriptionResult {
+  /** Their address; null or empty for none. */
+  readonly email: string | null;
+  /** The time on the server, as text. */
+  readonly serverTime: string;
+  /** Their subscription; null when there is none. */
+  readonly saved: SubscriptionChoice | null;
 }
 
 /** The answer of a command that changes the dashboard. */

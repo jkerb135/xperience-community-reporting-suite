@@ -20,15 +20,17 @@ Read and build dashboards in the **Dashboards** application.
 2. [Reading a dashboard](reading-a-dashboard.md): date ranges, the comparison with the previous period, filters and "Show as table".
 3. [Building a dashboard](building-a-dashboard.md): add, configure, move, resize and remove tiles.
 4. [Views](views.md): what each view shows and which fields it asks for.
-5. [Exporting](exporting.md): CSV files of a tile's data.
-6. [Walkthrough: form submissions](walkthrough-form-submissions.md): a form's submissions by week, then row by row, then in Excel.
-7. [Tile messages](tile-messages.md): what each message on a tile means and what to do.
-8. [Customer Data Platform](customer-data-platform.md): what changes when the site uses profiles.
+5. [Dashboards by email](email-reports.md): get a dashboard every day, week or month.
+6. [Exporting](exporting.md): CSV files of a tile's data.
+7. [Walkthrough: form submissions](walkthrough-form-submissions.md): a form's submissions by week, then row by row, then in Excel.
+8. [Tile messages](tile-messages.md): what each message on a tile means and what to do.
+9. [Customer Data Platform](customer-data-platform.md): what changes when the site uses profiles.
 
 ## Administrators
 
 1. [Permissions](permissions.md): who can view, build and delete dashboards, see personal data and export it.
 2. [Deployment](deployment.md): moving dashboards between environments.
+3. [Setting up email reports](email-reports-setup.md): turning them on, privacy and the scheduled task.
 
 ## Developers
 

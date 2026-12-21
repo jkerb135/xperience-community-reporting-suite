@@ -8,6 +8,8 @@
     <PackageVersion Include="kentico.xperience.admin" Version="32.0.2" />
     <PackageVersion Include="kentico.xperience.azurestorage" Version="32.0.2" />
     <PackageVersion Include="kentico.xperience.cloud" Version="32.0.2" />
+    <PackageVersion Include="Kentico.Xperience.Labs.VirtualInbox" Version="4.0.0" />
+    <PackageVersion Include="Kentico.Xperience.Labs.VirtualInbox.Admin" Version="4.0.0" />
     <PackageVersion Include="kentico.xperience.managementapi" Version="32.0.2" />
     <PackageVersion Include="kentico.xperience.mjml" Version="32.0.2" />
     <PackageVersion Include="kentico.xperience.webapp" Version="32.0.2" />

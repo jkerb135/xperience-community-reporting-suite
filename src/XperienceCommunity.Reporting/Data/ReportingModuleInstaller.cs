@@ -4,14 +4,23 @@ using System.Globalization;
 using CMS.DataEngine;
 using CMS.FormEngine;
 using CMS.Modules;
+using CMS.Scheduler;
 
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Reporting.EmailReports;
 
 namespace XperienceCommunity.Reporting.Data;
 
-/// <summary>Creates or extends the module, the dashboard and tile classes, and their indexes. Safe on every start, and on every instance at once.</summary>
+/// <summary>Creates or extends the module, its classes and their indexes, and the task that sends emailed reports. Safe on every start, and on every instance at once.</summary>
 /// <param name="resources">Reads and writes the module row.</param>
-internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resources)
+/// <param name="scheduledTasks">Reads and writes the scheduled task's configuration.</param>
+/// <param name="options">Tells whether dashboards are sent by email.</param>
+internal sealed class ReportingModuleInstaller(
+    IInfoProvider<ResourceInfo> resources,
+    IInfoProvider<ScheduledTaskConfigurationInfo> scheduledTasks,
+    IOptions<ReportingOptions> options)
 {
     /// <summary>Code name of the module (resource).</summary>
     internal const string ResourceName = "XperienceCommunity.Reporting";
@@ -22,12 +31,15 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
     /// <summary>Name of the index behind reading a dashboard's tiles.</summary>
     internal const string TileDashboardIndexName = "IX_XperienceReporting_Tile_TileDashboardID";
 
+    /// <summary>Name of the index that keeps one subscription per user and dashboard.</summary>
+    internal const string SubscriptionIndexName = "UX_XperienceReporting_Subscription_UserID_DashboardID";
+
     private const string LockResource = "XperienceReporting.Install";
     private const int LockTimeoutMs = 120_000;
 
     /// <summary>
     /// Installs under a farm-wide SQL application lock. Add-only: creates what is missing, and never drops or retypes a column.
-    /// Writes the module and class rows, and creates the tables and their indexes.
+    /// Writes the module and class rows, creates the tables and their indexes, and, when dashboards are sent by email, the task's configuration.
     /// </summary>
     /// <exception cref="TimeoutException">Another instance held the lock for too long.</exception>
     /// <exception cref="SqlException">The database rejected the index or the lock.</exception>
@@ -43,6 +55,7 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
         var resource = EnsureResource();
         EnsureClass(resource, DashboardInfo.TYPEINFO, "Report dashboard", DashboardForm());
         EnsureClass(resource, TileInfo.TYPEINFO, "Report dashboard tile", TileForm());
+        EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
 
         // No-op when the index exists. The bool in each tuple means ascending.
         new TableManager(null).CreateIndex(
@@ -55,6 +68,17 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
             TableName(TileInfo.CLASS_NAME),
             false,
             [(nameof(TileInfo.TileDashboardID), true)]);
+        new TableManager(null).CreateIndex(
+            SubscriptionIndexName,
+            TableName(SubscriptionInfo.CLASS_NAME),
+            true,
+            [(nameof(SubscriptionInfo.SubscriptionUserID), true), (nameof(SubscriptionInfo.SubscriptionDashboardID), true)]);
+
+        // After everything dashboards need, so a failure here costs only the emails.
+        if (options.Value.EmailReports)
+        {
+            EmailReportTask.EnsureConfiguration(scheduledTasks);
+        }
 
         // Last, because CREATE INDEX holds a schema lock on the table until this commit.
         transaction.Commit();
@@ -100,6 +124,23 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
         return form;
     }
 
+    /// <summary>Declares the subscription table.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo SubscriptionForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(SubscriptionInfo.SubscriptionID));
+        Add(form, nameof(SubscriptionInfo.SubscriptionGUID), FieldDataType.Guid);
+        Add(form, nameof(SubscriptionInfo.SubscriptionDashboardID), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionUserID), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionFrequency), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionWeekday), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionHour), FieldDataType.Integer);
+        Add(form, nameof(SubscriptionInfo.SubscriptionFilters), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(SubscriptionInfo.SubscriptionLastDue), FieldDataType.DateTime);
+        Add(form, nameof(SubscriptionInfo.SubscriptionLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
     /// <summary>Takes the exclusive install lock for the length of the transaction.</summary>
     /// <param name="connection">The connection that owns the lock.</param>
     /// <param name="transaction">The transaction that owns the lock.</param>
@@ -132,7 +173,7 @@ internal sealed class ReportingModuleInstaller(IInfoProvider<ResourceInfo> resou
         var resource = resources.Get().WhereEquals(nameof(ResourceInfo.ResourceName), ResourceName).FirstOrDefault() ?? new ResourceInfo();
         resource.ResourceName = ResourceName;
         resource.ResourceDisplayName = "Report dashboards";
-        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards and their tiles).";
+        resource.ResourceDescription = "Storage of XperienceCommunity.Reporting (dashboards, their tiles and subscriptions).";
         resource.ResourceIsInDevelopment = false;
         if (resource.HasChanged)
         {

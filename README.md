@@ -17,6 +17,7 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 - **Data sources**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
 - **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.
 - **Filters and date ranges**: dashboard-wide filters you register, preset and custom ranges.
+- **Dashboards by email**: people subscribe to a dashboard and get its figures every day, week or month. Off by default.
 - **Permissions**: one permission per data source or widget, checked on every load.
 - **Customer Data Platform**: works with and without it.
 

@@ -32,6 +32,7 @@ A tile is a child of its dashboard: it's serialized, restored and deleted togeth
 - **Settings that point at objects by ID.** Some settings store the database ID of an object, such as a payment method chosen in a selector. IDs can differ between environments, so check such tiles on the target and set them again if they point at the wrong object. Settings that store code names, such as the form of a **Form submissions** tile, move safely. <!-- verify in WP-6b -->
 - **The workspace must exist.** A dashboard that belongs to a workspace is stored with the workspace's name. On a site without that workspace the restore reports an error for the dashboard and its tiles, leaves them out and goes on with the rest; it never shares the dashboard instead. Create the workspace on the target, or include `cms.workspace` in the repository, together with `cms.contentfolder`, which Kentico requires for new workspaces.
 - **Permissions.** Roles and their permissions are separate objects; grant the **Dashboards** permissions on the target as well ([Permissions](permissions.md)).
+- **Email reports.** Subscriptions don't travel with continuous integration. A database copy does carry them, so leave the option `EmailReports` off everywhere but production ([Setting up email reports](email-reports-setup.md#turn-them-on)).
 
 Developers can avoid ID-based settings by storing code names or GUIDs.
 [Data source settings](data-source-settings.md)

@@ -1,5 +1,3 @@
-using CMS.Membership;
-
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Loading;
@@ -65,11 +63,10 @@ internal sealed class MissingAccessFinder(
             needs.Add((tile.Title, component.Permission, workspaces));
         }
 
-        var openedBy = (await tiles.FindDashboard(dashboardId, cancellationToken))?.WorkspaceId is { } workspaceId ? DashboardAccess.OpenedBy(workspaceId) : null;
+        var workspaceId = (await tiles.FindDashboard(dashboardId, cancellationToken))?.WorkspaceId;
         var everyone = await audience.ListUsers(cancellationToken);
         var people = new List<MissingAccessUser>();
-        foreach (var user in everyone.Where(user => !user.IsAdministrator && audience.HasPermission(user.Id, SystemPermissions.VIEW)
-            && (openedBy is null || openedBy.Any(access => audience.CanView(user.Id, access)))))
+        foreach (var user in everyone.Where(user => !user.IsAdministrator && DashboardAccess.CanOpen(audience, user.Id, workspaceId)))
         {
             // Tiles often need the same access, so each is asked about once per user.
             var granted = new Dictionary<object, bool>();

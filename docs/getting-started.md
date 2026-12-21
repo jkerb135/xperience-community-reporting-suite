@@ -74,6 +74,7 @@ builder.Services.AddXperienceReporting(options =>
 |---|---|---|---|
 | `TileTimeout` | 30 seconds | 1 second to 5 minutes | A tile still loading after this long stops and shows an error. Each tile has its own timeout. |
 | `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
+| `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
 
 The export row limit, `MaxExportRows` (default 50,000, allowed 1 to 500,000), arrives with exporting; until then exports aren't available. <!-- verify in WP-6b -->
 

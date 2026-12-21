@@ -1,3 +1,5 @@
+using CMS.Membership;
+
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
@@ -22,6 +24,15 @@ internal sealed class DashboardAccess(ITileStore store, IWorkspacePermissionEval
     /// <returns>The applications in that workspace.</returns>
     public static IReadOnlyList<ReportWorkspace> OpenedBy(int workspaceId) =>
         [new(typeof(ContentHubApplication), workspaceId), new(typeof(FormsApplication), workspaceId)];
+
+    /// <summary>Decides whether a user, signed in or not, can open a dashboard, including the permission of the Dashboards application.</summary>
+    /// <param name="audience">What each user may see.</param>
+    /// <param name="userId">The user.</param>
+    /// <param name="workspaceId">The dashboard's workspace; null for a shared dashboard.</param>
+    /// <returns>True when the user can open it.</returns>
+    public static bool CanOpen(IDashboardAudience audience, int userId, int? workspaceId) =>
+        audience.HasPermission(userId, SystemPermissions.VIEW)
+        && (workspaceId is not { } id || OpenedBy(id).Any(access => audience.CanView(userId, access)));
 
     /// <summary>Reads a dashboard the user can open.</summary>
     /// <param name="dashboardId">The dashboard's ID, from the client.</param>

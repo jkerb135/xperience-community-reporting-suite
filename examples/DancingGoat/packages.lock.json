@@ -32,6 +32,25 @@
           "System.IO.Hashing": "10.0.15"
         }
       },
+      "Kentico.Xperience.Labs.VirtualInbox": {
+        "type": "Direct",
+        "requested": "[4.0.0, )",
+        "resolved": "4.0.0",
+        "contentHash": "mciiKSWR6c8AdZFSDShMP9wDyjv6FM9rHMlfDFEbkwkJ/NxOmp3FAaTW3YDoWe/CK+/64x65l4r911KRYk9nuQ==",
+        "dependencies": {
+          "Kentico.Xperience.WebApp": "32.0.1"
+        }
+      },
+      "Kentico.Xperience.Labs.VirtualInbox.Admin": {
+        "type": "Direct",
+        "requested": "[4.0.0, )",
+        "resolved": "4.0.0",
+        "contentHash": "JNEDRUJi2It21cxF66h+zkp0uQUQWWKRxoiJnkf4RkHw6nyNETyyQ3Os+BrwwL0fXRrQnpUxwU3/LCdF2jAhTg==",
+        "dependencies": {
+          "Kentico.Xperience.Admin": "32.0.1",
+          "Kentico.Xperience.Labs.VirtualInbox": "4.0.0"
+        }
+      },
       "Kentico.Xperience.ManagementApi": {
         "type": "Direct",
         "requested": "[32.0.2, )",

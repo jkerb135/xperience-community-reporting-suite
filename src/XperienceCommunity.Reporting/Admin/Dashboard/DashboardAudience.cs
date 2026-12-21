@@ -15,7 +15,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
 /// <summary>
 /// Reads users and their access from Kentico. Uses Kentico's internal evaluators, the only ones that take another user than the signed-in
-/// one, so its answers inform editors and never decide who gets data.
+/// one, so they are used only where nobody is signed in or another user is asked about.
 /// </summary>
 /// <param name="users">Reads users.</param>
 /// <param name="workspaces">Reads workspace names.</param>
@@ -39,7 +39,7 @@ internal sealed class DashboardAudience(
                 .WhereTrue(nameof(UserInfo.UserAdministrationAccess))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
             .ToDictionary(user => user.UserID);
-        return [.. listed.Values.Select(user => new AudienceUser(user.UserID, Name(user), user.IsAdministrator()))];
+        return [.. listed.Values.Select(user => new AudienceUser(user.UserID, Name(user), user.IsAdministrator(), user.Email))];
     }
 
     /// <inheritdoc />

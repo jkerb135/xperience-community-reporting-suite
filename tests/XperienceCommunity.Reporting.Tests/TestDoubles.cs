@@ -1,6 +1,7 @@
 
 using CMS.DataEngine;
 using CMS.Core;
+using CMS.EmailEngine;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
@@ -12,6 +13,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -172,15 +174,20 @@ internal sealed class FakeAudience : IDashboardAudience
     /// <param name="workspaces">The IDs of the workspaces the user can view; none when null.</param>
     /// <param name="administrator">Whether the user is an administrator.</param>
     /// <param name="opensUsers">Whether the user may open the Users application.</param>
-    public void Add(int id, string name, string[] permissions, int[]? workspaces = null, bool administrator = false, bool opensUsers = false) =>
-        users[id] = (new AudienceUser(id, name, administrator), permissions, workspaces ?? [], opensUsers);
+    /// <param name="email">The email address; none when null.</param>
+    public void Add(int id, string name, string[] permissions, int[]? workspaces = null, bool administrator = false, bool opensUsers = false, string? email = null) =>
+        users[id] = (new AudienceUser(id, name, administrator, email), permissions, workspaces ?? [], opensUsers);
+
+    /// <summary>Gets or sets the permission whose check fails with an exception; none by default.</summary>
+    public string? Broken { get; set; }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<AudienceUser>> ListUsers(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AudienceUser>>([.. users.Values.Select(user => user.User)]);
 
     /// <inheritdoc />
-    public bool HasPermission(int userId, string permission) => users[userId].Permissions.Contains(permission);
+    public bool HasPermission(int userId, string permission) =>
+        permission == Broken ? throw new InvalidOperationException("The permission check is broken.") : users[userId].Permissions.Contains(permission);
 
     /// <inheritdoc />
     public bool CanView(int userId, ReportWorkspace workspace) => users[userId].Workspaces.Contains(workspace.WorkspaceId);
@@ -193,6 +200,80 @@ internal sealed class FakeAudience : IDashboardAudience
 
     /// <inheritdoc />
     public string Describe(ReportWorkspace workspace) => $"workspace {workspace.WorkspaceId}";
+}
+
+/// <summary>Subscriptions held in memory, with the one-winner rule of the real table.</summary>
+internal sealed class FakeSubscriptions : ISubscriptionStore
+{
+    /// <summary>Gets the subscriptions.</summary>
+    public List<Subscription> Items { get; } = [];
+
+    /// <summary>Gets or sets what a run waits for between reading the subscriptions and using them; nothing by default.</summary>
+    public Func<Task> AfterList { get; set; } = () => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Subscription>> List(CancellationToken cancellationToken)
+    {
+        List<Subscription> read = [.. Items];
+        await AfterList();
+        return read;
+    }
+
+    /// <inheritdoc />
+    public Task<Subscription?> Find(int dashboardId, int userId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.Find(item => item.DashboardId == dashboardId && item.UserId == userId));
+
+    /// <inheritdoc />
+    public Task Save(Subscription subscription, CancellationToken cancellationToken)
+    {
+        Items.RemoveAll(item => item.DashboardId == subscription.DashboardId && item.UserId == subscription.UserId);
+        Items.Add(subscription with { Id = subscription.UserId });
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task Remove(int dashboardId, int userId, CancellationToken cancellationToken)
+    {
+        Items.RemoveAll(item => item.DashboardId == dashboardId && item.UserId == userId);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> TryClaim(int subscriptionId, DateTime due, CancellationToken cancellationToken)
+    {
+        var index = Items.FindIndex(item => item.Id == subscriptionId && item.LastDue < due);
+        if (index >= 0)
+        {
+            Items[index] = Items[index] with { LastDue = due };
+        }
+
+        return Task.FromResult(index >= 0);
+    }
+}
+
+/// <summary>The site's email queue, held in memory.</summary>
+internal sealed class FakeEmails : IEmailService
+{
+    /// <summary>Gets the queued emails.</summary>
+    public List<EmailMessage> Queue { get; } = [];
+
+    /// <summary>Gets or sets the address that can't be queued; none by default.</summary>
+    public string? Refused { get; set; }
+
+    /// <inheritdoc />
+    public bool ProcessingConfigured => true;
+
+    /// <inheritdoc />
+    public Task SendEmail(EmailMessage message)
+    {
+        if (message.Recipients == Refused)
+        {
+            throw new InvalidOperationException("The queue refused the email.");
+        }
+
+        Queue.Add(message);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>A clock stopped at one instant.</summary>
@@ -257,6 +338,10 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
+        services.AddSingleton<ILogger<EmailReportSender>>(SenderLogger);
+        services.AddSingleton<ISubscriptionStore>(Subscriptions);
+        services.AddSingleton<IEmailService>(Emails);
+        services.AddSingleton(Options.Create(new SystemEmailOptions { SendingDomain = "example.com", ServiceDomain = "admin.example.com" }));
         services.AddSingleton(Probe);
         services.AddSingleton(Source);
         services.AddSingleton(KenticoForms.Provider);
@@ -294,6 +379,15 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Gets the probe of <see cref="ProbeWidget"/>.</summary>
     public WidgetProbe Probe { get; } = new();
 
+    /// <summary>Gets the subscriptions to emailed dashboards.</summary>
+    public FakeSubscriptions Subscriptions { get; } = new();
+
+    /// <summary>Gets the email queue.</summary>
+    public FakeEmails Emails { get; } = new();
+
+    /// <summary>Gets the log of the email reports.</summary>
+    public ListLogger<EmailReportSender> SenderLogger { get; } = new();
+
     /// <summary>Gets the loader's log.</summary>
     public ListLogger<TileLoader> Logger { get; } = new();
 
@@ -321,6 +415,23 @@ internal sealed class LoaderHarness : IDisposable
             workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None);
+    }
+
+    /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>
+    /// <returns>A task that completes when the run is over.</returns>
+    public async Task SendDue()
+    {
+        using var scope = provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<EmailReportSender>().SendDue(CancellationToken.None);
+    }
+
+    /// <summary>Runs one change of a subscription in a new scope, as one page command would.</summary>
+    /// <param name="change">The change.</param>
+    /// <returns>The change's answer.</returns>
+    public async Task<string?> OnSubscriptions(Func<EmailSubscriptions, Task<string?>> change)
+    {
+        using var scope = provider.CreateScope();
+        return await change(scope.ServiceProvider.GetRequiredService<EmailSubscriptions>());
     }
 
     /// <inheritdoc />

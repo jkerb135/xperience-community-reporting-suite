@@ -49,10 +49,11 @@ internal sealed partial class TileLoader(
     /// <param name="canView">Tells whether the current user may view the data of a workspace.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
     /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
+    /// <param name="withSettingsRules">Whether to check the settings against their class's validation rules. Pass false when nobody is signed in: a rule may ask who is, as a drop-down's does.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken)
+        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true)
     {
         ArgumentNullException.ThrowIfNull(filterValues);
         ArgumentNullException.ThrowIfNull(hasPermission);
@@ -105,7 +106,7 @@ internal sealed partial class TileLoader(
             // saved, are refused before any query. Settings never saved are checked at their defaults.
             var needsConfiguration = (component.SettingsType is { } settingsType
                     && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
-                        || !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token)))
+                        || (withSettingsRules && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
             // Also on every load and before the cache. When the workspaces can't be read, the load fails instead of giving a cached result.

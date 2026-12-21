@@ -6,6 +6,7 @@ using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -74,7 +75,11 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
         services.AddScoped<ReportingAssistantFunctions>();
+        services.AddScoped<ISubscriptionStore, SubscriptionStore>();
+        services.AddScoped<EmailReportSender>();
+        services.AddScoped<EmailSubscriptions>();
         DashboardInfo.LinkToWorkspaces();
+        SubscriptionInfo.LinkToUsers();
         services.AddSingleton<ReportingModuleInstaller>();
         return services;
     }
