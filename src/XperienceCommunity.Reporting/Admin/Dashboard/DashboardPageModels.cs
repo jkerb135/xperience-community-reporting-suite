@@ -26,9 +26,6 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets whether the user can export the tiles they see.</summary>
     public bool CanExport { get; set; }
 
-    /// <summary>Gets or sets whether the user can get the dashboard by email.</summary>
-    public bool CanEmail { get; set; }
-
     /// <summary>Gets or sets the tiles in reading order.</summary>
     public IReadOnlyList<DashboardTile> Tiles { get; set; } = [];
 

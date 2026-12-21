@@ -95,6 +95,14 @@ public class SubscriptionInfo : AbstractInfo<SubscriptionInfo, IInfoProvider<Sub
         set => SetValue(nameof(SubscriptionUserID), value);
     }
 
+    /// <summary>Gets or sets the ID of the user who added the subscription; 0 when the user subscribed themself. That user may no longer exist.</summary>
+    [DatabaseField]
+    public virtual int SubscriptionAddedByUserID
+    {
+        get => GetIntegerValue(nameof(SubscriptionAddedByUserID), 0);
+        set => SetValue(nameof(SubscriptionAddedByUserID), value, 0);
+    }
+
     /// <summary>Gets or sets how often the dashboard is sent: 0 every day, 1 every week, 2 every month.</summary>
     [DatabaseField]
     public virtual int SubscriptionFrequency

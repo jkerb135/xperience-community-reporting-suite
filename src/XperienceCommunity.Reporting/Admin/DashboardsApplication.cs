@@ -27,6 +27,7 @@ namespace XperienceCommunity.Reporting.Admin;
 [UIPermission(SystemPermissions.UPDATE)]
 [UIPermission(SystemPermissions.DELETE)]
 [UIPermission(ReportingPermissions.Export, "Export")]
+[UIPermission(ReportingPermissions.ManageSubscriptions, "Manage subscriptions")]
 [UIPermission(ReportingPermissions.MarketingData, "Marketing data")]
 public sealed class DashboardsApplication : ApplicationPage
 {

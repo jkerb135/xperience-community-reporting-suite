@@ -84,7 +84,8 @@ internal sealed partial class EmailReportSender(
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                if (users.TryGetValue(subscription.UserId, out var user) && await Send(subscription, dueAt, user, link, failedTiles, cancellationToken))
+                var reason = EmailReportBody.Reason(subscription.AddedBy is { } addedBy ? users.GetValueOrDefault(addedBy)?.Name ?? "A colleague" : null);
+                if (users.TryGetValue(subscription.UserId, out var user) && await Send(subscription, dueAt, user, reason, link, failedTiles, cancellationToken))
                 {
                     sent++;
                 }
@@ -114,7 +115,7 @@ internal sealed partial class EmailReportSender(
         }
 
         var period = schedule.Period(schedule.LastDue(timeProvider.GetLocalNow().DateTime));
-        return await Deliver(dashboard, user, period, filters, await Describe(filters, cancellationToken), LinkBase(), [], cancellationToken)
+        return await Deliver(dashboard, user, period, filters, await Describe(filters, cancellationToken), EmailReportBody.Reason(null), LinkBase(), [], cancellationToken)
             ? null
             : "No tile could be loaded, so nothing was sent.";
     }
@@ -123,11 +124,12 @@ internal sealed partial class EmailReportSender(
     /// <param name="subscription">The subscription.</param>
     /// <param name="due">When the report was due.</param>
     /// <param name="user">The subscriber.</param>
+    /// <param name="reason">Why they get the email.</param>
     /// <param name="link">The start of the dashboard's address; null for none.</param>
     /// <param name="failedTiles">The tiles that failed to load in this run; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
     /// <returns>False when the subscriber can't open the dashboard, has no address, the report was already sent, or no tile loaded.</returns>
-    private async Task<bool> Send(Subscription subscription, DateTime due, AudienceUser user, string? link,
+    private async Task<bool> Send(Subscription subscription, DateTime due, AudienceUser user, string reason, string? link,
         HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
         if (await FindFor(user, subscription.DashboardId, cancellationToken) is not { } dashboard)
@@ -138,7 +140,7 @@ internal sealed partial class EmailReportSender(
         // Before the report is recorded as sent, so filters that can't be read now only delay it.
         var applied = await Describe(subscription.Filters, cancellationToken);
         return await subscriptions.TryClaim(subscription.Id, due, cancellationToken)
-            && await Deliver(dashboard, user, subscription.Schedule.Period(due), subscription.Filters, applied, link, failedTiles, cancellationToken);
+            && await Deliver(dashboard, user, subscription.Schedule.Period(due), subscription.Filters, applied, reason, link, failedTiles, cancellationToken);
     }
 
     /// <summary>Reads a dashboard for a user who can get it by email.</summary>
@@ -175,12 +177,13 @@ internal sealed partial class EmailReportSender(
     /// <param name="period">The days it covers.</param>
     /// <param name="filters">The filter values by filter identifier.</param>
     /// <param name="applied">The same filters, named.</param>
+    /// <param name="reason">Why the user gets the email.</param>
     /// <param name="link">The start of the dashboard's address; null for none.</param>
     /// <param name="failedTiles">The tiles that failed to load in this run, by period and filters; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
     /// <returns>False, without an email, when no tile loaded.</returns>
     private async Task<bool> Deliver(StoredDashboard dashboard, AudienceUser user, (DateOnly From, DateOnly To) period, IReadOnlyDictionary<string, string?> filters,
-        IReadOnlyList<AppliedFilter> applied, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
+        IReadOnlyList<AppliedFilter> applied, string reason, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
         var (from, to) = period;
         var filterKey = JsonSerializer.Serialize(filters);
@@ -231,8 +234,8 @@ internal sealed partial class EmailReportSender(
             Recipients = user.Email,
             Subject = $"{name}: {Range("d")}",
             EmailFormat = EmailFormatEnum.Both,
-            Body = EmailReportBody.Html(name, intro, blocks, address),
-            PlainTextBody = EmailReportBody.PlainText(name, intro, blocks, address),
+            Body = EmailReportBody.Html(name, intro, blocks, address, reason),
+            PlainTextBody = EmailReportBody.PlainText(name, intro, blocks, address, reason),
         });
         return true;
     }

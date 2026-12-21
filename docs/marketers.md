@@ -42,6 +42,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Remove a tile | [Building a dashboard › Remove a tile](building-a-dashboard.md#remove-a-tile) |
 | Get a dashboard by email every day, week or month | [Dashboards by email › Get a dashboard by email](email-reports.md#get-a-dashboard-by-email) |
 | Change or stop those emails | [Dashboards by email › Change or stop the emails](email-reports.md#change-or-stop-the-emails) |
+| Subscribe colleagues to a dashboard | [Dashboards by email › Subscribe your colleagues](email-reports.md#subscribe-your-colleagues) |
 | Export a tile to CSV | [Exporting › Export a tile](exporting.md#export-a-tile) |
 | Find out why an export was refused for its size | [Exporting › The row limit](exporting.md#the-row-limit) |
 | Count a form's submissions by week, list them, and open them in Excel | [Walkthrough: form submissions](walkthrough-form-submissions.md) |

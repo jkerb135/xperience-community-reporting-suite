@@ -72,6 +72,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileExporter>();
         services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardCommands>();
+        services.AddScoped<DashboardFilters>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
 

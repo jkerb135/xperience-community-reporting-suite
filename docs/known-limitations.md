@@ -44,7 +44,8 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Email reports
 
-- **People subscribe only themselves**, and administrators have no list of subscriptions. To end someone's emails, remove their access or delete the user.
+- **Only users of the administration can be subscribed**, not outside addresses.
+- **Subscriptions are listed per dashboard.** There's no list of all subscriptions of a site or of one person.
 - **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line becomes its last 14 points, and the other views at most 10 rows.
 - **The period follows the schedule.** There's no date range of your own for an email.
 - **Times, numbers and dates are the server's.** They use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".

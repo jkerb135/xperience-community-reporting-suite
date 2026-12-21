@@ -6,17 +6,22 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <summary>Writes the HTML and plain text of an emailed dashboard.</summary>
 internal static class EmailReportBody
 {
-    private const string Reason = "You asked for this dashboard by email. To change or stop it, open the dashboard and choose Email me.";
-
     private const string LinkText = "Open the dashboard";
+
+    /// <summary>Tells the reader why they get the email and how to stop it.</summary>
+    /// <param name="addedBy">The name of the person who subscribed the reader; null when they asked for it themselves.</param>
+    /// <returns>The last line of the email.</returns>
+    public static string Reason(string? addedBy) =>
+        $"{(addedBy is null ? "You asked for this dashboard by email." : $"{addedBy} subscribed you to this dashboard.")} To change or stop it, open the dashboard and choose Subscriptions.";
 
     /// <summary>Writes the HTML. Every text is encoded, because labels can hold what website visitors typed.</summary>
     /// <param name="name">The dashboard's name.</param>
     /// <param name="intro">The lines under the name: the days it covers and its filters.</param>
     /// <param name="blocks">The tiles in reading order.</param>
     /// <param name="link">The dashboard's address; null leaves the link out.</param>
+    /// <param name="reason">Why the reader gets the email.</param>
     /// <returns>A complete HTML document with inline styles, as email clients need.</returns>
-    public static string Html(string name, IReadOnlyList<string> intro, IReadOnlyList<EmailReportBlock> blocks, string? link)
+    public static string Html(string name, IReadOnlyList<string> intro, IReadOnlyList<EmailReportBlock> blocks, string? link, string reason)
     {
         const string Cell = "padding:6px 12px 6px 0;border-bottom:1px solid #ddd;";
         var html = new StringBuilder();
@@ -70,7 +75,7 @@ internal static class EmailReportBody
             html.Append("<p style=\"margin:32px 0 0;\"><a href=\"").Append(Encode(link)).Append("\">").Append(LinkText).Append("</a></p>");
         }
 
-        return html.Append("<p style=\"margin:32px 0 0;color:#595959;font-size:12px;\">").Append(Reason).Append("</p></body></html>").ToString();
+        return html.Append("<p style=\"margin:32px 0 0;color:#595959;font-size:12px;\">").Append(Encode(reason)).Append("</p></body></html>").ToString();
     }
 
     /// <summary>Writes the plain text.</summary>
@@ -78,8 +83,9 @@ internal static class EmailReportBody
     /// <param name="intro">The lines under the name: the days it covers and its filters.</param>
     /// <param name="blocks">The tiles in reading order.</param>
     /// <param name="link">The dashboard's address; null leaves the link out.</param>
+    /// <param name="reason">Why the reader gets the email.</param>
     /// <returns>The text.</returns>
-    public static string PlainText(string name, IReadOnlyList<string> intro, IReadOnlyList<EmailReportBlock> blocks, string? link)
+    public static string PlainText(string name, IReadOnlyList<string> intro, IReadOnlyList<EmailReportBlock> blocks, string? link, string reason)
     {
         var text = new StringBuilder().AppendLine(name);
         foreach (var line in intro)
@@ -115,7 +121,7 @@ internal static class EmailReportBody
             text.AppendLine().Append(LinkText).Append(": ").AppendLine(link);
         }
 
-        return text.AppendLine().AppendLine(Reason).ToString();
+        return text.AppendLine().AppendLine(reason).ToString();
     }
 
     /// <summary>Encodes a text for HTML, also inside an attribute.</summary>
