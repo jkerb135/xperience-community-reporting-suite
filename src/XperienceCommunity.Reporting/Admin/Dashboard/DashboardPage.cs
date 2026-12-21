@@ -34,7 +34,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// dashboard from the URL and checks its permission on the server.
 /// </summary>
 /// <param name="access">Reads the dashboard when the user can open it.</param>
-/// <param name="tiles">Reads the dashboard's tiles.</param>
+/// <param name="visibility">Reads the dashboard's tiles and tells which the user may see.</param>
 /// <param name="loader">Loads one tile's data.</param>
 /// <param name="exporter">Exports one tile.</param>
 /// <param name="commands">Changes tiles.</param>
@@ -51,7 +51,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 internal sealed partial class DashboardPage(
     DashboardAccess access,
-    ITileStore tiles,
+    TileVisibility visibility,
     TileLoader loader,
     TileExporter exporter,
     DashboardCommands commands,
@@ -84,7 +84,7 @@ internal sealed partial class DashboardPage(
     public override async Task<DashboardClientProperties> ConfigureTemplateProperties(DashboardClientProperties properties)
     {
         var dashboard = await access.Find(DashboardId, CancellationToken.None) ?? throw new InvalidOperationException(DashboardAccess.MissingMessage);
-        var stored = await tiles.List(DashboardId, CancellationToken.None);
+        var stored = await visibility.List(DashboardId, Has, workspacePermissions.CanView, CancellationToken.None);
         properties.DashboardId = DashboardId;
         properties.Name = dashboard.DisplayName;
         properties.DefaultRangeDays = dashboard.DefaultRangeDays;
@@ -92,9 +92,8 @@ internal sealed partial class DashboardPage(
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);
         properties.CanExport = await Has(ReportingPermissions.Export);
-        properties.Tiles = [.. stored.Select(Describe)];
-
-        properties.Filters = await filters.List(DashboardId, CancellationToken.None);
+        properties.Tiles = Describe(stored, properties.CanUpdate);
+        properties.Filters = await filters.List(stored.Where(item => item.IsVisible).Select(item => item.Tile), CancellationToken.None);
         return properties;
     }
 
@@ -135,12 +134,13 @@ internal sealed partial class DashboardPage(
             : response.AddErrorMessage(export.Problem);
     }
 
-    /// <summary>Lists the dashboard's tiles as stored now, so the client can reload the tiles whose settings changed.</summary>
+    /// <summary>Lists the dashboard's tiles for the user as stored now, so the client can reload the tiles whose settings changed.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The tiles in reading order.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<TileListResult>> ListTiles(CancellationToken cancellationToken) =>
-        ResponseFrom(new TileListResult([.. (await tiles.List(DashboardId, cancellationToken)).Select(Describe)]));
+        ResponseFrom(new TileListResult(Describe(
+            await visibility.List(DashboardId, Has, workspacePermissions.CanView, cancellationToken), await Has(SystemPermissions.UPDATE))));
 
     /// <summary>Replaces the layout; a layout with any problem, or based on one that is no longer stored, is refused whole.</summary>
     /// <param name="arguments">Every tile's place, before and after the change.</param>
@@ -160,7 +160,7 @@ internal sealed partial class DashboardPage(
     {
         TilePlacement? place = arguments.Place is { } wanted ? new TilePlacement(0, wanted.X, wanted.Y, wanted.Width, wanted.Height) : null;
         var (tile, problem) = await commands.AddTile(DashboardId, await Has(SystemPermissions.UPDATE), arguments.Identifier, place, Has, cancellationToken, arguments.ReadyMade);
-        return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile), problem));
+        return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile, tile.Placement, isHidden: false), problem));
     }
 
     /// <summary>Removes a tile of the dashboard.</summary>
@@ -211,10 +211,31 @@ internal sealed partial class DashboardPage(
     /// <returns>True when granted.</returns>
     private async Task<bool> Has(string permission) => (await permissions.Evaluate(permission)).Succeeded;
 
+    /// <summary>
+    /// Describes the tiles the client gets. Editors get every tile at its stored place, with the hidden ones marked, because they arrange the
+    /// layout for everyone. Others get only the tiles they may see, moved up over the rows the hidden ones leave empty.
+    /// </summary>
+    /// <param name="stored">Every tile of the dashboard, and whether the user may see it.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <returns>The tiles without their data.</returns>
+    private IReadOnlyList<DashboardTile> Describe(IReadOnlyList<(StoredTile Tile, bool IsVisible)> stored, bool canUpdate)
+    {
+        if (canUpdate)
+        {
+            return [.. stored.Select(item => Describe(item.Tile, item.Tile.Placement, !item.IsVisible))];
+        }
+
+        StoredTile[] shown = [.. stored.Where(item => item.IsVisible).Select(item => item.Tile)];
+        var places = TileLayoutRules.CloseRows([.. shown.Select(tile => tile.Placement)], stored.Where(item => !item.IsVisible).Select(item => item.Tile.Placement));
+        return [.. shown.Zip(places, (tile, place) => Describe(tile, place, isHidden: false))];
+    }
+
     /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
     /// <param name="tile">The tile.</param>
+    /// <param name="place">Where the client shows it.</param>
+    /// <param name="isHidden">Whether the user may not see its data.</param>
     /// <returns>The tile without its data.</returns>
-    private DashboardTile Describe(StoredTile tile)
+    private DashboardTile Describe(StoredTile tile, TilePlacement place, bool isHidden)
     {
         var component = registry.FindComponent(tile.ComponentIdentifier) is { } found && found.Kind == tile.Kind ? found : null;
         var schema = component?.Schema;
@@ -225,11 +246,10 @@ internal sealed partial class DashboardPage(
                 read.GroupBy.Count > 0 ? schema.Find(read.GroupBy[0])?.DisplayName : null);
         }
 
-        var place = tile.Placement;
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
             [.. component?.Filters.Select(filter => filter.Identifier) ?? []], schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
-            tile.LastModified.ToString("O", CultureInfo.InvariantCulture));
+            tile.LastModified.ToString("O", CultureInfo.InvariantCulture), isHidden);
     }
 
     /// <summary>Reads the places the client sent.</summary>

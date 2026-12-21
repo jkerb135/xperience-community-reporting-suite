@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitAround, keyAction, movedText, place, pushDown, readingOrder, resizedText, step, type Place } from "./layout.ts";
+import { closeRows, fitAround, keyAction, movedText, place, pushDown, readingOrder, resizedText, step, type Place } from "./layout.ts";
 
 const tile = (id: number, x: number, y: number, w: number, h: number, minW = 1, minH = 1): Place => ({ id, x, y, w, h, minW, minH });
 const at = (layout: readonly Place[] | null) => layout?.map((t) => `${t.id}:${t.x},${t.y} ${t.w}x${t.h}`).join(" ");
@@ -30,6 +30,16 @@ for (const [name, layout, id, action, expected] of [
   ["a smaller tile leaves the others where they are", [tile(1, 0, 0, 4, 4), tile(2, 0, 4, 4, 2)], 1, { kind: "resize", dx: 0, dy: -1 }, "1:0,0 4x3 2:0,4 4x2"],
 ] as const) {
   test(`step: ${name}`, () => assert.equal(at(step(layout, id, action)), expected));
+}
+
+// Bug: outside edit mode an editor sees other gaps than a viewer, because this rule and the server's differ. Same cases as the server's test.
+for (const [shown, hidden, expected] of [
+  [[tile(1, 0, 0, 4, 2), tile(2, 0, 4, 4, 2)], [tile(3, 4, 0, 4, 2)], "1:0,0 4x2 2:0,4 4x2"],
+  [[tile(1, 0, 3, 4, 2)], [tile(3, 0, 0, 12, 2)], "1:0,1 4x2"],
+  [[tile(1, 0, 0, 4, 2), tile(2, 0, 5, 4, 2)], [tile(3, 4, 0, 4, 5)], "1:0,0 4x2 2:0,2 4x2"],
+  [[tile(1, 0, 6, 4, 2), tile(2, 6, 7, 4, 2)], [tile(3, 0, 0, 4, 2), tile(4, 6, 1, 4, 3)], "1:0,2 4x2 2:6,3 4x2"],
+] as const) {
+  test(`closeRows ${expected}`, () => assert.equal(at(closeRows(shown, hidden)), expected));
 }
 
 // Bug: a mouse drop onto several tiles leaves overlaps, or moves tiles up (compaction).

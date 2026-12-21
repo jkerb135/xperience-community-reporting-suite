@@ -68,6 +68,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddSingleton<CustomerDataPlatformDetector>();
         services.AddScoped<ITileStore, TileStore>();
         services.AddScoped<TileSettingsRules>();
+        services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileExporter>();
         services.AddScoped<DashboardAccess>();

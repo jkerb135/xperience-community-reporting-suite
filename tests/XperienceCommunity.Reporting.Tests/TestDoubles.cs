@@ -149,14 +149,17 @@ internal static class KenticoForms
     public static IFormItemCollectionProvider Provider => Instance.Value;
 }
 
-/// <summary>The signed-in user's access: every permission of the Dashboards application, and the workspaces the test gives.</summary>
+/// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>
 internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator
 {
     /// <summary>Gets the applications and workspace IDs the user has the View permission for.</summary>
     public HashSet<(Type Application, int WorkspaceId)> Viewable { get; } = [];
 
+    /// <summary>Gets the permissions of the Dashboards application the user doesn't have.</summary>
+    public HashSet<string> Denied { get; } = [];
+
     /// <inheritdoc />
-    public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(true));
+    public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(!Denied.Contains(permission)));
 
     /// <inheritdoc />
     public Task<WorkspacePermissionEvaluationResult> Evaluate(string permission, Type applicationType, int workspaceId) =>
@@ -332,7 +335,7 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="now">The time and time zone of the server; 13:30 UTC on <see cref="Today"/> when null.</param>
     public LoaderHarness(Action<ReportingOptions>? configure = null, DateTimeOffset? now = null)
     {
-        var services = new ServiceCollection().AddXperienceReporting(configure);
+        var services = new ServiceCollection().AddLogging().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);

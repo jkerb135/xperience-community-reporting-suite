@@ -136,7 +136,7 @@ public class DashboardAccessTests
         harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
         using var scope = harness.Services.CreateScope();
         // Without a store, a move that isn't refused fails the test.
-        var page = new DashboardListingPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!);
+        var page = new DashboardListingPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!);
 
         var response = await page.Move(dashboardId, new MoveDashboardModel { Workspace = workspace });
 

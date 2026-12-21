@@ -60,6 +60,9 @@ export const Tile = (props: TileProps) => {
   const needsConfiguration = load?.status === "done" && load.answer.state === "NeedsConfiguration";
 
   const body = (): ReactNode => {
+    if (tile.isHidden) {
+      return <State icon="xp-lock" title="Hidden from you">You don't have permission to see this data. The tile shows only to people who have it.</State>;
+    }
     if (!load || load.status === "loading") {
       return <State role="status" title="Loading…"><Spinner /></State>;
     }
@@ -72,8 +75,6 @@ export const Tile = (props: TileProps) => {
       );
     }
     switch (load.answer.state) {
-      case "NoPermission":
-        return <State icon="xp-lock" title="You don't have permission to see this data">Ask your administrator for access to {tile.componentName ?? "this data"}.</State>;
       case "NotAvailable":
         return <State icon="xp-ban-sign" title="Not available with this site's marketing setup" />;
       case "Unregistered":
@@ -141,9 +142,11 @@ export const Tile = (props: TileProps) => {
           {/* A visual copy of the title; the tile's name comes from its h2. */}
           <span className="rp-t" title={tile.title} aria-hidden="true">{tile.title}</span>
           {tableToggle}
-          <button className="rp-ib" type="button" aria-label={`Properties of ${tile.title}`} title="Properties" data-properties={tile.id} onClick={props.onProperties}>
-            <Icon name="xp-cogwheel" />
-          </button>
+          {!tile.isHidden && (
+            <button className="rp-ib" type="button" aria-label={`Properties of ${tile.title}`} title="Properties" data-properties={tile.id} onClick={props.onProperties}>
+              <Icon name="xp-cogwheel" />
+            </button>
+          )}
           {exportButton}
           <button className="rp-ib" type="button" aria-label={`Remove ${tile.title}`} title="Remove" data-remove={tile.id} onClick={props.onRemove}>
             <Icon name="xp-bin" />

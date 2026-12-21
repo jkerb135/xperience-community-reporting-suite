@@ -49,7 +49,7 @@ public class MissingAccessTests
         var refused = new List<string>();
         foreach (var (tileId, title) in titles)
         {
-            if ((await harness.Load(tileId, permitted: permitted, viewable: workspaces)).State == TileState.NoPermission)
+            if ((await harness.Load(tileId, permitted: permitted, viewable: workspaces)).State == TileState.NotFound)
             {
                 refused.Add(title);
             }

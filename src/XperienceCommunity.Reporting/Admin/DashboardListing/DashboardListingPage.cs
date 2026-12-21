@@ -24,10 +24,11 @@ namespace XperienceCommunity.Reporting.Admin.DashboardListing;
 /// <summary>Lists the dashboards the user can open; a row opens the dashboard, and editors create, rename, move and delete dashboards here.</summary>
 /// <param name="access">Reads the dashboards the user can open.</param>
 /// <param name="dashboards">Saves a moved dashboard.</param>
+/// <param name="permissions">Tells whether the user may edit dashboards.</param>
 /// <param name="links">Builds the path of a row's settings page.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 [UIBreadcrumbs(false)]
-internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<DashboardInfo> dashboards, IPageLinkGenerator links) : ListingPage
+internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<DashboardInfo> dashboards, IUIPermissionEvaluator permissions, IPageLinkGenerator links) : ListingPage
 {
     /// <summary>The number of tiles of each dashboard the user can open, by the dashboard's ID.</summary>
     private Dictionary<int, int> tileCounts = [];
@@ -48,9 +49,16 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         PageConfiguration.QueryModifiers.AddModifier(query => query.WhereIn(nameof(DashboardInfo.DashboardID), tileCounts.Keys));
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardID), visible: false)
-            .AddColumn(nameof(DashboardInfo.DashboardDisplayName), "Name", searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30)
-            .AddColumn(nameof(DashboardInfo.DashboardGUID), "Tiles", sortable: false,
-                formatter: (_, row) => tileCounts.GetValueOrDefault((int)row[nameof(DashboardInfo.DashboardID)]).ToString(CultureInfo.CurrentCulture))
+            .AddColumn(nameof(DashboardInfo.DashboardDisplayName), "Name", searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30);
+
+        // The number includes tiles that are hidden from the user, so only editors, who see those in edit mode, get it.
+        if ((await permissions.Evaluate(SystemPermissions.UPDATE)).Succeeded)
+        {
+            PageConfiguration.ColumnConfigurations.AddColumn(nameof(DashboardInfo.DashboardGUID), "Tiles", sortable: false,
+                formatter: (_, row) => tileCounts.GetValueOrDefault((int)row[nameof(DashboardInfo.DashboardID)]).ToString(CultureInfo.CurrentCulture));
+        }
+
+        PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardDefaultRangeDays), "Default range", formatter: (value, _) => $"{value} days")
             .AddColumn(nameof(DashboardInfo.DashboardLastModified), "Last modified");
 

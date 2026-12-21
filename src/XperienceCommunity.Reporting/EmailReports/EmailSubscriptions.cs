@@ -18,7 +18,8 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <param name="sender">Sends one report at once.</param>
 /// <param name="audience">Gives the users, their addresses and what they may see.</param>
 /// <param name="dashboards">Reads the dashboard and its tiles.</param>
-/// <param name="filters">Reads the filters of the dashboard's tiles.</param>
+/// <param name="visibility">Tells which tiles the signed-in user may see.</param>
+/// <param name="filters">Reads the filters of those tiles.</param>
 /// <param name="emails">Tells whether the site can send email.</param>
 /// <param name="options">Whether dashboards are sent by email.</param>
 /// <param name="timeProvider">Gives the server's time.</param>
@@ -27,6 +28,7 @@ internal sealed class EmailSubscriptions(
     EmailReportSender sender,
     IDashboardAudience audience,
     ITileStore dashboards,
+    TileVisibility visibility,
     DashboardFilters filters,
     IEmailService emails,
     IOptions<ReportingOptions> options,
@@ -76,7 +78,7 @@ internal sealed class EmailSubscriptions(
             timeProvider.GetLocalNow().ToString("t", CultureInfo.CurrentCulture),
             [.. rows],
             [.. people],
-            await filters.List(dashboardId, cancellationToken));
+            await OfferedFilters(dashboardId, userId, cancellationToken));
     }
 
     /// <summary>
@@ -102,7 +104,7 @@ internal sealed class EmailSubscriptions(
             return NotAllowedMessage;
         }
 
-        var (schedule, values, problem) = await Check(dashboardId, request, cancellationToken);
+        var (schedule, values, problem) = await Check(dashboardId, userId, request, cancellationToken);
         if (problem is not null)
         {
             return problem;
@@ -180,7 +182,7 @@ internal sealed class EmailSubscriptions(
     /// <returns>Null when sent, or why it wasn't.</returns>
     public async Task<string?> SendNow(int dashboardId, int userId, SubscriptionRequest request, CancellationToken cancellationToken)
     {
-        var (schedule, values, problem) = await Check(dashboardId, request, cancellationToken);
+        var (schedule, values, problem) = await Check(dashboardId, userId, request, cancellationToken);
         if (problem is not null)
         {
             return problem;
@@ -205,13 +207,26 @@ internal sealed class EmailSubscriptions(
         return string.IsNullOrWhiteSpace(user.Email) ? "No email address" : null;
     }
 
+    /// <summary>Reads the filters the signed-in user may choose: those of the tiles they see.</summary>
+    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="userId">The signed-in user.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The filters with their choices.</returns>
+    private async Task<IReadOnlyList<DashboardFilter>> OfferedFilters(int dashboardId, int userId, CancellationToken cancellationToken)
+    {
+        var tiles = await visibility.List(dashboardId, permission => Task.FromResult(audience.HasPermission(userId, permission)),
+            workspace => Task.FromResult(audience.CanView(userId, workspace)), cancellationToken);
+        return await filters.List(tiles.Where(item => item.IsVisible).Select(item => item.Tile), cancellationToken);
+    }
+
     /// <summary>Checks the schedule and filters the client sent.</summary>
     /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="userId">The signed-in user, whose filters may be chosen.</param>
     /// <param name="request">What the client sent.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The schedule and the chosen filters, or what is wrong; without a problem the schedule isn't null.</returns>
     private async Task<(ReportSchedule? Schedule, IReadOnlyDictionary<string, string?> Filters, string? Problem)> Check(
-        int dashboardId, SubscriptionRequest request, CancellationToken cancellationToken)
+        int dashboardId, int userId, SubscriptionRequest request, CancellationToken cancellationToken)
     {
         var values = new Dictionary<string, string?>();
         if (!IsOn(options.Value, emails))
@@ -226,7 +241,7 @@ internal sealed class EmailSubscriptions(
             return (null, values, "Choose how often, on which day and at what hour to send the email.");
         }
 
-        var offered = await filters.List(dashboardId, cancellationToken);
+        var offered = await OfferedFilters(dashboardId, userId, cancellationToken);
         foreach (var (identifier, value) in (request.Filters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Value)))
         {
             if (offered.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)

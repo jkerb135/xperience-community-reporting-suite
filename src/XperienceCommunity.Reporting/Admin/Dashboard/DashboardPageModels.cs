@@ -29,7 +29,7 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the tiles in reading order.</summary>
     public IReadOnlyList<DashboardTile> Tiles { get; set; } = [];
 
-    /// <summary>Gets or sets the filters any tile reads, in the order the bar shows them.</summary>
+    /// <summary>Gets or sets the filters any tile the user sees reads, in the order the bar shows them.</summary>
     public IReadOnlyList<DashboardFilter> Filters { get; set; } = [];
 }
 
@@ -48,8 +48,9 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
 /// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
 /// <param name="LastModified">When it was last saved, as a round-trip timestamp; a change means its settings changed.</param>
+/// <param name="IsHidden">True for a tile only the user's edit mode shows, because they may not see its data.</param>
 internal sealed record DashboardTile(int Id, string Title, string? Description, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
-    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified);
+    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified, bool IsHidden);
 
 /// <summary>The parts of a tile's view its footnotes mention.</summary>
 /// <param name="Kind">The view: Number, Line, Bar, Donut, Table or Rows.</param>

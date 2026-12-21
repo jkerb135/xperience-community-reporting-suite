@@ -11,6 +11,7 @@ using XperienceCommunity.Reporting.Tests;
 
 [assembly: RegisterReportWidget<SignedInWidget>("Tests.SignedIn", "Signed in", Permission = "Tests.Secret")]
 [assembly: RegisterReportWidget<UnfilteredWidget>("Tests.Unfiltered", "Unfiltered", Permission = "Tests.Secret")]
+[assembly: RegisterReportWidget<UnfilteredWidget>("Tests.Open", "Open")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -83,23 +84,31 @@ public class EmailReportTests
 
     // Bug: the shared cache gives a subscriber the figures of someone with more access.
     [Fact]
-    public async Task A_tile_the_subscriber_cannot_see_holds_no_figures_even_when_cached_for_someone_else()
+    public async Task An_email_leaves_out_the_tiles_its_reader_may_not_see_and_isnt_sent_without_any()
     {
         using var harness = WithDashboards();
         harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
         harness.Tiles.Add(1);
+        await harness.Tiles.SaveProperties(1, "Form totals", null, null, null, CancellationToken.None);
+        harness.Tiles.Add(2, widget: "Tests.Open");
         Subscribe(harness, 1, workspaces: [5]);
         Subscribe(harness, 2, permissions: [SystemPermissions.VIEW], workspaces: [5]);
         Subscribe(harness, 3, workspaces: []);
+        harness.Tiles.Add(3, dashboardId: 2);
+        Subscribe(harness, 4, permissions: [SystemPermissions.VIEW], workspaces: [5], dashboardId: 2);
 
         await harness.SendDue();
 
         var bodies = harness.Emails.Queue.ToDictionary(email => email.Recipients, email => email.Body + email.PlainTextBody);
         Assert.Contains("731", bodies[Address(1)]);
-        Assert.DoesNotContain("731", bodies[Address(2)]);
-        Assert.DoesNotContain("731", bodies[Address(3)]);
-        Assert.Contains(TileOutcome.NoPermission.Message!, bodies[Address(2)]);
+        Assert.Contains("Form totals", bodies[Address(1)]);
+        Assert.All([bodies[Address(2)], bodies[Address(3)]], body =>
+        {
+            Assert.DoesNotContain("731", body);
+            Assert.DoesNotContain("Form totals", body);
+        });
+        Assert.DoesNotContain(Address(4), bodies.Keys);
     }
 
     // Bug: a report is sent although nobody could tell whether its reader may see it.
@@ -330,7 +339,7 @@ public class EmailReportTests
     {
         using var harness = WithDashboards();
         harness.Tiles.Add(1, properties: """{"form":"contact-us"}""", widget: "Tests.SignedIn");
-        harness.Tiles.Add(2);
+        harness.Tiles.Add(2, widget: "Tests.Open");
         harness.Audience.Add(1, "Manager", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
         harness.Audience.Add(2, "Colleague", [SystemPermissions.VIEW], email: Address(2));
 
@@ -357,6 +366,7 @@ public class EmailReportTests
         harness.Tiles.Add(1);
         Subscribe(harness, 1);
         var existing = harness.Subscriptions.Items[0];
+        harness.Audience.Add(9, "Manager", [SystemPermissions.VIEW]);
         harness.Audience.Add(2, "Newcomer", [SystemPermissions.VIEW], email: Address(2));
         harness.Audience.Add(3, "Outsider", [], email: Address(3));
         harness.Audience.Add(4, "Unreachable", [SystemPermissions.VIEW]);

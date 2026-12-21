@@ -4,7 +4,7 @@ import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xper
 import { Button, ButtonColor, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, NotificationBarAlert } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
-import { canceledText, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
+import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { presetState, readState, stateKey, type ViewState } from "./range.ts";
@@ -163,6 +163,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Loads one tile for a range and filters; a newer load of the same tile makes an older answer stale. */
   const loadTile = useCallback(async (tile: DashboardTile, state: ViewState) => {
+    // The server has no data of it for this user.
+    if (tile.isHidden) {
+      return;
+    }
     requests.current[tile.id]?.abort();
     const controller = new AbortController();
     requests.current[tile.id] = controller;
@@ -254,6 +258,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   }, [location.pathname]);
 
   const tileById = useMemo(() => new Map(tiles.map((tile) => [tile.id, tile])), [tiles]);
+
+  // Outside edit mode the page looks as it does for everyone with this user's access: without the hidden tiles and the rows they leave empty.
+  const isHidden = (item: Place) => tileById.get(item.id)?.isHidden === true;
+  const shown = editing ? layout : closeRows(layout.filter((item) => !isHidden(item)), layout.filter(isHidden));
 
   /** Sends one layout with the one it is based on; on refusal shows the stored tiles, or the last saved layout when they can't be read. */
   const sendLayout = async (next: readonly Place[]) => {
@@ -416,7 +424,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       movable={movable}
       canUpdate={props.canUpdate}
       canExport={props.canExport}
-      hints={[
+      hints={tile.isHidden ? [] : [
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
         ...props.filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
@@ -454,8 +462,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setFree(fitAround(layout, cell, FREE_BOX, rows));
   };
 
-  const rows = Math.max(0, ...layout.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
-  const gridLayout: Layout = layout.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
+  const rows = Math.max(0, ...shown.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
+  const gridLayout: Layout = shown.map((tile) => ({ i: String(tile.id), x: tile.x, y: tile.y, w: tile.w, h: tile.h, minW: tile.minW, minH: tile.minH, maxW: COLUMNS }));
 
   // Child pages, such as the tile properties dialog, render through the placeholder's routes.
   return (
@@ -501,10 +509,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       {problem && <NotificationBarAlert onDismiss={() => setProblem(null)}>{problem}</NotificationBarAlert>}
       <div role="status" aria-live="polite" className="rp-sr">{announcement}</div>
       <div ref={containerRef as never}>
-        {tiles.length === 0 ? (
+        {shown.length === 0 ? (
           <div className="rp-empty">
-            <strong>This dashboard has no tiles yet</strong>
-            {props.canUpdate && (
+            {/* Someone who can't edit gets the same text for an empty dashboard and for one whose tiles are all hidden. */}
+            <strong>{props.canUpdate && tiles.length === 0 ? "This dashboard has no tiles yet" : "There are no tiles for you on this dashboard"}</strong>
+            {props.canUpdate && tiles.length === 0 && (
               <>
                 <span className="rp-mut" style={{ maxWidth: 480 }}>Add tiles to show data from the data sources you can use.</span>
                 <Button label="Add tile" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openPicker()} />
@@ -513,7 +522,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           </div>
         ) : !mounted ? null : narrow ? (
           <div className="rp-stack">
-            {readingOrder(layout).map((item) => tileById.get(item.id) && (
+            {readingOrder(shown).map((item) => tileById.get(item.id) && (
               <div key={item.id} style={{ height: item.h * ROW_HEIGHT + (item.h - 1) * GAP }}>{renderTile(tileById.get(item.id)!)}</div>
             ))}
           </div>
@@ -540,7 +549,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
             >
               {/* The DOM follows the saved layout in reading order (row, then column), as the narrow layout does; it doesn't reorder during a
                   keyboard move, which would take focus off the handle. */}
-              {readingOrder(saved.current).map((item) => tileById.get(item.id) && (
+              {readingOrder(editing ? saved.current : shown).map((item) => tileById.get(item.id) && (
                 <div key={String(item.id)} data-title={tileById.get(item.id)!.title}
                   // Arrow keys move and resize only while the tile itself has focus, so they keep working inside its buttons and tables.
                   onKeyDown={(event) => (event.target as HTMLElement).classList.contains("rp-tile") && onHandleKey(event, item.id)}

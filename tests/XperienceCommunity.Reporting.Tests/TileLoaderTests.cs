@@ -20,7 +20,7 @@ public class TileLoaderTests
 
         var outcome = await harness.Load(permitted: false);
 
-        Assert.Equal(TileState.NoPermission, outcome.State);
+        Assert.Equal(TileState.NotFound, outcome.State);
         Assert.Null(outcome.Result);
         Assert.Equal(1, harness.Probe.Calls);
     }
@@ -48,7 +48,7 @@ public class TileLoaderTests
 
         var outcome = await harness.Load(viewable: [6]);
 
-        Assert.Equal(TileState.NoPermission, outcome.State);
+        Assert.Equal(TileState.NotFound, outcome.State);
         Assert.Null(outcome.Result);
     }
 
@@ -59,7 +59,7 @@ public class TileLoaderTests
         harness.Tiles.Add(1);
         harness.Probe.Workspaces = _ => [new(typeof(object), 5), new(typeof(object), 6)];
 
-        Assert.Equal(TileState.NoPermission, (await harness.Load(viewable: [5])).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [5])).State);
         Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5, 6])).State);
     }
 
@@ -73,7 +73,7 @@ public class TileLoaderTests
         harness.Probe.Workspaces = properties => [new(typeof(object), properties.Count)];
 
         Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 1, viewable: [5])).State);
-        Assert.Equal(TileState.NoPermission, (await harness.Load(tileId: 2, viewable: [5])).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(tileId: 2, viewable: [5])).State);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class TileLoaderTests
         harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Gone"]}""");
         harness.Source.Workspaces = [new(typeof(object), 5)];
 
-        Assert.Equal(TileState.NoPermission, (await harness.Load(viewable: [6])).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [6])).State);
         Assert.Equal(TileState.NeedsConfiguration, (await harness.Load(viewable: [5])).State);
     }
 

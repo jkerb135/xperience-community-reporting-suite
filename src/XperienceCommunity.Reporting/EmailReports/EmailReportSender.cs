@@ -117,7 +117,7 @@ internal sealed partial class EmailReportSender(
         var period = schedule.Period(schedule.LastDue(timeProvider.GetLocalNow().DateTime));
         return await Deliver(dashboard, user, period, filters, await Describe(filters, cancellationToken), EmailReportBody.Reason(null), LinkBase(), [], cancellationToken)
             ? null
-            : "No tile could be loaded, so nothing was sent.";
+            : "There is no tile to show you, so nothing was sent.";
     }
 
     /// <summary>Sends the due report of a subscription, once.</summary>
@@ -128,7 +128,7 @@ internal sealed partial class EmailReportSender(
     /// <param name="link">The start of the dashboard's address; null for none.</param>
     /// <param name="failedTiles">The tiles that failed to load in this run; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
-    /// <returns>False when the subscriber can't open the dashboard, has no address, the report was already sent, or no tile loaded.</returns>
+    /// <returns>False when the subscriber can't open the dashboard, has no address, the report was already sent, or no tile they may see loaded.</returns>
     private async Task<bool> Send(Subscription subscription, DateTime due, AudienceUser user, string reason, string? link,
         HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
@@ -181,7 +181,7 @@ internal sealed partial class EmailReportSender(
     /// <param name="link">The start of the dashboard's address; null for none.</param>
     /// <param name="failedTiles">The tiles that failed to load in this run, by period and filters; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
-    /// <returns>False, without an email, when no tile loaded.</returns>
+    /// <returns>False, without an email, when the user may see no tile or none loaded.</returns>
     private async Task<bool> Deliver(StoredDashboard dashboard, AudienceUser user, (DateOnly From, DateOnly To) period, IReadOnlyDictionary<string, string?> filters,
         IReadOnlyList<AppliedFilter> applied, string reason, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
@@ -197,6 +197,13 @@ internal sealed partial class EmailReportSender(
                 permission => Task.FromResult(audience.HasPermission(user.Id, permission)),
                 workspace => Task.FromResult(audience.CanView(user.Id, workspace)),
                 canUpdate: false, cancellationToken, withSettingsRules: false);
+
+            // Hidden from this reader, or removed during the run: the email says nothing about it.
+            if (outcome.State == TileState.NotFound)
+            {
+                continue;
+            }
+
             if (outcome.State == TileState.Error)
             {
                 failedTiles.Add(key);
@@ -253,12 +260,12 @@ internal sealed partial class EmailReportSender(
     [LoggerMessage(EventId = 30, EventName = "EMAIL_REPORT_FAILED", Level = LogLevel.Error, Message = "The email report of subscription {SubscriptionId} failed.")]
     private static partial void SendFailed(ILogger logger, Exception exception, int subscriptionId);
 
-    /// <summary>Logs a report that wasn't sent because none of its tiles loaded.</summary>
+    /// <summary>Logs a report that wasn't sent because its reader may see none of its tiles, or none loaded.</summary>
     /// <param name="logger">The logger.</param>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="userId">The user's ID.</param>
     [LoggerMessage(EventId = 31, EventName = "EMAIL_REPORT_EMPTY", Level = LogLevel.Error,
-        Message = "The email report of dashboard {DashboardId} for user {UserId} wasn't sent, because no tile loaded.")]
+        Message = "The email report of dashboard {DashboardId} for user {UserId} wasn't sent, because the user may see none of its tiles or none loaded.")]
     private static partial void NothingLoaded(ILogger logger, int dashboardId, int userId);
 
     /// <summary>Logs that the reports of this run have no link.</summary>

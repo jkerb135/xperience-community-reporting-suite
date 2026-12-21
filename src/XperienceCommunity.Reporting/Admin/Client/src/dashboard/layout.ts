@@ -135,6 +135,20 @@ export const step = (layout: readonly Place[], id: number, action: { readonly ki
 };
 
 /**
+ * Moves tiles up over the rows that hidden tiles leave empty. Rows without any tile, and the space beside a shown tile, stay. The server
+ * does the same for people who can't edit, because it doesn't tell them about hidden tiles.
+ * @param shown The places of the tiles to show.
+ * @param hidden The places of the hidden tiles.
+ * @returns The places of the shown tiles, in the same order.
+ */
+export const closeRows = (shown: readonly Place[], hidden: readonly Area[]): Place[] => {
+  const covers = (tiles: readonly Area[], row: number) => tiles.some((tile) => row >= tile.y && row < tile.y + tile.h);
+  const last = Math.max(0, ...hidden.map((tile) => tile.y + tile.h));
+  const empty = Array.from({ length: last }, (_, row) => row).filter((row) => covers(hidden, row) && !covers(shown, row));
+  return shown.map((tile) => ({ ...tile, y: tile.y - empty.filter((row) => row < tile.y).length }));
+};
+
+/**
  * Whether two layouts put every tile at the same place and size.
  * @param a One layout.
  * @param b The other layout.

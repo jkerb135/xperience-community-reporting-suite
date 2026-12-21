@@ -7,14 +7,11 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="ComponentIdentifier">The missing data source's or widget's identifier for users who can edit the dashboard; otherwise null.</param>
 internal sealed record TileOutcome(TileState State, ReportResult? Result, string? Message, string? ComponentIdentifier = null)
 {
-    /// <summary>Gets the outcome of a tile that isn't on the dashboard.</summary>
+    /// <summary>Gets the outcome of a tile that isn't on the dashboard, or that the user may not see.</summary>
     public static TileOutcome NotFound { get; } = new(TileState.NotFound, null, "This tile doesn't exist.");
 
     /// <summary>Gets the outcome of a data source or widget that doesn't work with the site's contact model.</summary>
     public static TileOutcome NotAvailable { get; } = new(TileState.NotAvailable, null, "Not available with this site's marketing setup.");
-
-    /// <summary>Gets the outcome of a user without the data source's or widget's permission.</summary>
-    public static TileOutcome NoPermission { get; } = new(TileState.NoPermission, null, "You don't have permission to see this report.");
 
     /// <summary>Gets the outcome of a tile whose settings or view can't be used, for users who can edit the dashboard.</summary>
     public static TileOutcome NeedsConfiguration { get; } = new(TileState.NeedsConfiguration, null, "Configure this tile.");

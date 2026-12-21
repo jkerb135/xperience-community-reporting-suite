@@ -33,6 +33,8 @@ export interface DashboardTile {
   readonly view: TileView | null;
   /** When the tile last changed, as an ISO date; a change after the properties dialog closes reloads the tile. */
   readonly lastModified: string;
+  /** The user may not see it: only edit mode shows it, as a box without data. The server sends such a tile only to editors. */
+  readonly isHidden: boolean;
 }
 
 /** A dashboard filter with its choices; "All" is added by the bar. */
@@ -66,7 +68,7 @@ export type ReportResult =
   | { readonly shape: "empty"; readonly message: string };
 
 /** The state the server gives a tile load. */
-export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "NoPermission" | "InvalidRequest" | "NeedsConfiguration" | "Error";
+export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "InvalidRequest" | "NeedsConfiguration" | "Error";
 
 /** The people who can open the dashboard but can't see some of its tiles. */
 export interface MissingAccessResult {

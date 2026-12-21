@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 
 using Microsoft.Extensions.Caching.Memory;
@@ -16,6 +17,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// </summary>
 /// <param name="tiles">Reads the stored tile.</param>
 /// <param name="registry">The registered data sources, widgets and filters.</param>
+/// <param name="visibility">Tells whether the user may see the tile.</param>
 /// <param name="services">The request's scope; creates data sources, widgets and filters.</param>
 /// <param name="cache">Holds results between loads.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
@@ -26,6 +28,7 @@ namespace XperienceCommunity.Reporting.Loading;
 internal sealed partial class TileLoader(
     ITileStore tiles,
     ReportRegistry registry,
+    TileVisibility visibility,
     IServiceProvider services,
     IMemoryCache cache,
     TimeProvider timeProvider,
@@ -35,9 +38,9 @@ internal sealed partial class TileLoader(
     ILogger<TileLoader> logger)
 {
     /// <summary>
-    /// Loads a tile. Refuses, in this order: a tile of another dashboard, an unregistered data source or widget, one that doesn't work with
-    /// the site's contact model, a user without its permission, an invalid range or filter value, and unreadable settings, settings that
-    /// fail their class's validation rules, or a view that no longer fits its source, and a user who can't view a workspace the tile reads from. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
+    /// Loads a tile. Refuses, in this order: a tile of another dashboard or one the user may not see, both as if it didn't exist, an unregistered
+    /// data source or widget, one that doesn't work with the site's contact model, an invalid range or filter value, and unreadable settings,
+    /// settings that fail their class's validation rules, or a view that no longer fits its source. Then serves the cached result, or queries under the tile timeout and caches a result within its shape's limits.
     /// A failure, timeout, refused answer or over-limit result is logged and becomes an error tile.
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
@@ -71,23 +74,28 @@ internal sealed partial class TileLoader(
             return TileOutcome.NotFound;
         }
 
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(options.Value.TileTimeout);
+
+        // Checked on every load and before the cache, because cached results are shared by every user. Comes before every other answer, so
+        // none of them tells that a hidden tile exists.
+        var (isVisible, visibilityFailure) = await visibility.Check(tile, hasPermission, canView, timeout.Token, cancellationToken);
+        if (!isVisible)
+        {
+            return TileOutcome.NotFound;
+        }
+
         if (registry.FindComponent(tile.ComponentIdentifier) is not { } component || component.Kind != tile.Kind)
         {
             // Only users who can edit the dashboard need the identifier, to find and remove the tile.
             return TileOutcome.Unregistered(canUpdate ? tile.ComponentIdentifier : null);
         }
 
-        // Read on every load. An unavailable source never runs a query, so this comes before the cache and the permission check.
+        // Read on every load. An unavailable source never runs a query, so this comes before the cache.
         var withCustomerDataPlatform = customerDataPlatform.IsEnabled;
         if (!component.IsAvailable(withCustomerDataPlatform))
         {
             return TileOutcome.NotAvailable;
-        }
-
-        // Checked on every load and before the cache, because cached results are shared by every user.
-        if (!await hasPermission(component.Permission))
-        {
-            return TileOutcome.NoPermission;
         }
 
         if (FindRangeProblem(from, to) is { } rangeProblem)
@@ -95,8 +103,6 @@ internal sealed partial class TileLoader(
             return TileOutcome.InvalidRequest(rangeProblem);
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.Value.TileTimeout);
         try
         {
             if (await SelectFilters(component, filterValues, timeout.Token) is not { } selected)
@@ -114,30 +120,19 @@ internal sealed partial class TileLoader(
                         || (withSettingsRules && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
-            // Also on every load and before the cache. When the workspaces can't be read, the load fails instead of giving a cached result.
-            // Comes before the refusal of the settings: a drop-down that hides what this user can't view makes good settings fail for them.
-            var instance = services.GetRequiredService(component.ComponentType);
-            try
-            {
-                foreach (var workspace in await TileWorkspaces.Get(instance, settings, timeout.Token).WaitAsync(timeout.Token))
-                {
-                    if (!await canView(workspace))
-                    {
-                        return TileOutcome.NoPermission;
-                    }
-                }
-            }
-            catch (Exception) when (needsConfiguration && !timeout.IsCancellationRequested)
-            {
-                // Code that names the workspaces may count on valid settings; the tile is refused below for the settings.
-            }
-
             if (needsConfiguration)
             {
                 return canUpdate ? TileOutcome.NeedsConfiguration : TileOutcome.Error;
             }
 
-            // Not keyed by user: the permission and workspace checks above already ran for this user.
+            // When the workspaces can't be read, the load fails instead of giving a cached result. Comes after the refusal of the settings,
+            // because code that names the workspaces may count on valid ones.
+            if (visibilityFailure is not null)
+            {
+                ExceptionDispatchInfo.Throw(visibilityFailure);
+            }
+
+            // Not keyed by user: the visibility check above already ran for this user.
             var key = new TileCacheKey(
                 component.Identifier,
                 component.SettingsType is null ? string.Empty : tile.Properties ?? string.Empty,
@@ -153,7 +148,7 @@ internal sealed partial class TileLoader(
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform);
-            var load = instance switch
+            var load = services.GetRequiredService(component.ComponentType) switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
                 var source => ReportViews.Run((ReportDataSource)source, component.Schema!, view!, settings, context, timeout.Token, exportRows + 1),

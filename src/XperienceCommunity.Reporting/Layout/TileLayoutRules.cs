@@ -108,6 +108,18 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         }
     }
 
+    /// <summary>Moves tiles up over the rows that hidden tiles leave empty. Rows without any tile, and the space beside a shown tile, stay.</summary>
+    /// <param name="shown">The places of the tiles to show.</param>
+    /// <param name="hidden">The places of the hidden tiles.</param>
+    /// <returns>The places of the shown tiles, in the same order.</returns>
+    public static IReadOnlyList<TilePlacement> CloseRows(IReadOnlyList<TilePlacement> shown, IEnumerable<TilePlacement> hidden)
+    {
+        static IEnumerable<int> Rows(IEnumerable<TilePlacement> places) => places.SelectMany(place => Enumerable.Range(place.Y, place.Height));
+
+        var empty = Rows(hidden).Except(Rows(shown)).ToArray();
+        return [.. shown.Select(place => place with { Y = place.Y - empty.Count(row => row < place.Y) })];
+    }
+
     /// <summary>Tells whether a tile lies inside the grid's columns and isn't too tall.</summary>
     /// <param name="tile">The tile's place.</param>
     /// <returns>True when it does.</returns>

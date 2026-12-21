@@ -39,14 +39,14 @@ export const MissingAccess = ({ tiles }: MissingAccessProps) => {
       <NotificationBarWarning
         actions={users && <span className="rp-access-open"><Button label="View users" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setOpen(true)} /></span>}
       >
-        {userCount === 1 ? "1 user doesn't" : `${userCount} users don't`} have permission to see all tiles on this dashboard.
+        Some tiles are hidden from {userCount === 1 ? "1 user" : `${userCount} users`} who can open this dashboard, because they don't have permission to see the data.
         {!users && " Someone who can open the Users application can see who."}
       </NotificationBarWarning>
       {users && (
-        <SidePanel headline="Users without access" size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: "Close" }} onClose={() => setOpen(false)}>
+        <SidePanel headline="Users who don't see every tile" size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: "Close" }} onClose={() => setOpen(false)}>
           {open && (
             <div ref={focusOnMount} tabIndex={-1} className="rp-access">
-              <p>These users can open the dashboard, but some tiles show them “You don't have permission to see this data”. An administrator can grant the missing permissions in Role management.</p>
+              <p>These users can open the dashboard, but these tiles are hidden from them. An administrator can grant the missing permissions in Role management.</p>
               {users.map((user, index) => (
                 <section key={index} aria-labelledby={`rp-access-${index}`}>
                   <h3 id={`rp-access-${index}`}>{user.name}</h3>

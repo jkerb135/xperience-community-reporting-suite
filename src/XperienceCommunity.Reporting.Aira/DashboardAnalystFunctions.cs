@@ -24,6 +24,7 @@ namespace XperienceCommunity.Reporting.Aira;
 /// <param name="access">Tells which dashboards the user can open.</param>
 /// <param name="store">Reads dashboards and tiles.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
+/// <param name="visibility">Tells which tiles the user may see.</param>
 /// <param name="loader">Loads tiles, with the same checks as the dashboard page.</param>
 /// <param name="assistant">Describes data sources and creates dashboards.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
@@ -36,6 +37,7 @@ internal sealed partial class DashboardAnalystFunctions(
     DashboardAccess access,
     ITileStore store,
     ReportRegistry registry,
+    TileVisibility visibility,
     TileLoader loader,
     ReportingAssistantFunctions assistant,
     CustomerDataPlatformDetector customerDataPlatform,
@@ -63,7 +65,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <summary>Answers a user without the permission a call needs.</summary>
     private const string NotAllowed = "The user doesn't have permission to do this.";
 
-    /// <summary>Lists the dashboards the user can open, with the tiles whose data source or widget the user may use.</summary>
+    /// <summary>Lists the dashboards the user can open, with the tiles the user may see and whose data source or widget works on this site.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>At most <see cref="MaxDashboards"/> dashboards; none for a user who can't open the application.</returns>
     public async Task<AnalystDashboards> ListDashboards(CancellationToken cancellationToken)
@@ -78,9 +80,9 @@ internal sealed partial class DashboardAnalystFunctions(
         foreach (var (dashboard, _) in visible.Take(MaxDashboards))
         {
             var tiles = new List<AnalystTile>();
-            foreach (var tile in await store.List(dashboard.Id, cancellationToken))
+            foreach (var (tile, isVisible) in await visibility.List(dashboard.Id, Has, workspacePermissions.CanView, cancellationToken))
             {
-                if (await FindUsable(tile) is { } component)
+                if (isVisible && FindUsable(tile) is { } component)
                 {
                     tiles.Add(new AnalystTile(tile.Placement.TileId, tile.Title, component.DisplayNameFor(customerDataPlatform.IsEnabled),
                         ReadView(tile)?.Kind?.ToString(), FindRefusal(tile, component) is null));
@@ -112,7 +114,7 @@ internal sealed partial class DashboardAnalystFunctions(
         }
 
         var outcome = await Load(tile, from, to, cancellationToken);
-        if (outcome.State is TileState.NoPermission or TileState.NotFound)
+        if (outcome.State is TileState.NotFound)
         {
             return new(MissingTile);
         }
@@ -244,7 +246,7 @@ internal sealed partial class DashboardAnalystFunctions(
         var outcome = await Load(copied, today, today, cancellationToken);
         if (outcome.State is not TileState.Loaded)
         {
-            return (null, null, outcome.State is TileState.NoPermission or TileState.NotFound ? MissingTile : $"It can't be copied: {outcome.Message}");
+            return (null, null, outcome.State is TileState.NotFound ? MissingTile : $"It can't be copied: {outcome.Message}");
         }
 
         var dashboard = await store.FindDashboard(copied.DashboardId, cancellationToken);
@@ -252,7 +254,7 @@ internal sealed partial class DashboardAnalystFunctions(
         return (tile.View is null ? copy : copy with { View = tile.View }, dashboard?.WorkspaceId, null);
     }
 
-    /// <summary>Finds a tile on a dashboard the user can open, whose data source or widget the user may use.</summary>
+    /// <summary>Finds a tile the user may see on a dashboard they can open, whose data source or widget works on this site.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The tile and its component; null when there is none for this user.</returns>
@@ -260,13 +262,14 @@ internal sealed partial class DashboardAnalystFunctions(
         await Has(SystemPermissions.VIEW)
         && await store.Find(tileId, cancellationToken) is { } tile
         && await access.Find(tile.DashboardId, cancellationToken) is not null
-        && await FindUsable(tile) is { } component ? (tile, component) : null;
+        && (await visibility.Check(tile, Has, workspacePermissions.CanView, cancellationToken, cancellationToken)).IsVisible
+        && FindUsable(tile) is { } component ? (tile, component) : null;
 
-    /// <summary>Finds a tile's data source or widget when the user may use it.</summary>
+    /// <summary>Finds a tile's data source or widget when it works with the site's contact model.</summary>
     /// <param name="tile">The tile.</param>
     /// <returns>The registration, or null.</returns>
-    private async Task<ReportComponentRegistration?> FindUsable(StoredTile tile) =>
-        registry.FindComponent(tile.ComponentIdentifier) is { } component && await component.IsUsable(customerDataPlatform.IsEnabled, Has) ? component : null;
+    private ReportComponentRegistration? FindUsable(StoredTile tile) =>
+        registry.FindComponent(tile.ComponentIdentifier) is { } component && component.IsAvailable(customerDataPlatform.IsEnabled) ? component : null;
 
     /// <summary>Decides whether a tile's data may go to the AI service: its developer allowed it, and it isn't a list of single records.</summary>
     /// <param name="tile">The tile.</param>
