@@ -37,7 +37,7 @@ Read and build dashboards in the **Dashboards** application.
 3. [SQL data sources](sql-data-sources.md): let the library write the SQL from expressions you declare.
 4. [Data source settings](data-source-settings.md): per-tile settings drawn with Kentico's form controls.
 5. [Personal data](personal-data.md): detail rows and the permissions that protect them.
-6. [Filters](filters.md): drop-downs in the dashboard's filter bar.
+6. [Filters](filters.md): drop-downs in the dashboard's Filters panel.
 7. [Custom widgets](custom-widgets.md): tiles that don't fit dimensions and measures.
 8. [Permissions in code](developer-permissions.md): gate a data source or widget behind a permission.
 9. [Customer Data Platform in code](developer-customer-data-platform.md): sources for sites with and without profiles.

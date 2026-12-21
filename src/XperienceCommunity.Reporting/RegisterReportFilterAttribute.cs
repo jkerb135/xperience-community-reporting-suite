@@ -3,7 +3,7 @@ using XperienceCommunity.Reporting.Registration;
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
-/// Registers a report filter, a drop-down in the dashboard's filter bar, under an identifier that widgets name in
+/// Registers a report filter, a drop-down in the dashboard's Filters panel, under an identifier that widgets name in
 /// <see cref="RegisterReportComponentAttribute.Filters"/>. Put it on an assembly marked <c>[assembly: AssemblyDiscoverable]</c>.
 /// </summary>
 /// <typeparam name="TFilter">The filter: a concrete <see cref="ReportFilter"/>.</typeparam>

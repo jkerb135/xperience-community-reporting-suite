@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add a drop-down to the dashboard's filter bar, such as a website channel or a payment method, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
+Add a drop-down to the dashboard's **Filters** side panel, such as a website channel or a payment method, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
 
 ## Register a filter
 
@@ -20,9 +20,9 @@ Add a drop-down to the dashboard's filter bar, such as a website channel or a pa
 `RegisterReportFilter<TFilter>(identifier, displayName)`:
 
 - `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
-- `displayName` is the drop-down's label in the filter bar.
+- `displayName` is the drop-down's label in the Filters panel.
 
-The filter appears in the filter bar of a dashboard when at least one of its tiles reads it. <!-- verify in WP-6b -->
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it. <!-- verify in WP-6b -->
 
 ## Give the options
 
@@ -30,7 +30,7 @@ Derive from `ReportFilter` and return the options:
 
 <!-- sample: Filters.cs#payment-method-filter -->
 ```csharp
-/// <summary>A drop-down in the dashboard's filter bar that narrows order tiles to one payment method.</summary>
+/// <summary>A drop-down in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
 /// <param name="paymentMethods">Reads the store's payment methods.</param>
 public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> paymentMethods) : ReportFilter
 {
@@ -53,7 +53,7 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 - A filter is a single-choice drop-down.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the filter bar is drawn, and on every tile load that has a value for the filter, to check the value. Keep it fast.
+`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the value. Keep it fast.
 
 ## Use it in a data source or widget
 

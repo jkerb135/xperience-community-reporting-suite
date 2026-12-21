@@ -56,16 +56,19 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 ## Filter the whole dashboard
 
-Next to the date range the bar shows a drop-down for each filter that at least one tile on the dashboard reads, for example **Country**. Filters come from developers; a dashboard without such tiles has no filter drop-downs.
+When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. Filters come from developers, for example **Country**; a dashboard without such tiles has no Filter button.
 
-1. Open the filter's drop-down.
-2. Choose a value. **All** removes the filter.
+1. Select **Filter**. The **Filters** side panel opens with a drop-down for each filter.
+2. Choose values. **All** removes a filter; **Clear all** sets every filter to **All**.
+3. Select **Apply**. **Cancel** closes the panel without changing anything.
+
+The button counts the filters in use, for example **Filter (1)**.
 
 Only the tiles that read the filter reload; the others keep their data.
 
 ### Not filtered by
 
-A tile whose data source doesn't read a filter ignores it. Such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
+A tile whose data source doesn't read a filter ignores it. While that filter is in use, such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
 
 **Not filtered by date** means the data source has no date to filter on: the tile shows the same data whatever range you choose.
 

@@ -25,13 +25,19 @@ const HINT_ID = "rp-keyboard-hint";
 const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: tile.y, w: tile.width, h: tile.height, minW: tile.minWidth, minH: tile.minHeight });
 
 /** The resize corner react-grid-layout draws on each tile: a labeled button that also takes Shift+arrow keys. */
-const ResizeHandle = forwardRef((props: Record<string, unknown>, ref: Ref<HTMLButtonElement>) => (
-  // react-grid-layout adds its class and pointer handlers; the label comes from the grid item's title.
-  <button {...props} ref={ref} type="button" className={`${String(props.className ?? "")} rp-rhandle`} aria-describedby={HINT_ID}
-    aria-label={`Resize ${String(props["data-title"] ?? "tile")}`}>
-    <Icon name="xp-resize" />
-  </button>
-));
+/** The edges and corners a tile can be resized from with the pointer. */
+const RESIZE_HANDLES = ["n", "e", "s", "w", "ne", "se", "sw", "nw"] as const;
+
+/** A pointer-only resize grip on one edge or corner; the keyboard resizes the focused tile with Shift + arrow keys instead. */
+const ResizeHandle = forwardRef<HTMLSpanElement, { readonly axis: string; readonly [prop: string]: unknown }>((props, ref) => {
+  const { axis, ...rest } = props;
+  // react-grid-layout adds its class and pointer handlers; only the bottom-right corner shows a visible grip.
+  return (
+    <span {...rest} ref={ref} aria-hidden="true" className={`${String(rest.className ?? "")} rp-rhandle rp-rh-${axis}`}>
+      {axis === "se" && <Icon name="xp-resize" />}
+    </span>
+  );
+});
 
 /**
  * The Dashboard page: the filter bar and the tile grid. Edit mode adds the Page Builder-style bars, moving and resizing by mouse and
@@ -60,7 +66,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
   const requests = useRef<Record<number, AbortController>>({});
-  const [editing, setEditing] = useState(false);
+  // Kentico mounts the template again when the properties dialog closes, so edit mode and the dialog's opener are kept per dashboard in sessionStorage.
+  const editKey = `${stateKey(props.dashboardId)}:editing`;
+  const openerKey = `${stateKey(props.dashboardId)}:opener`;
+  const [editing, setEditingState] = useState(() => props.canUpdate && sessionStorage.getItem(editKey) === "1");
   const [announcement, setAnnouncement] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [active, setActive] = useState<{ id: number; size: string | null } | null>(null);
@@ -68,6 +77,16 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [picker, setPicker] = useState<{ items: readonly PickerItem[] | null; error: string | null; busy: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ tile: DashboardTile; busy: boolean; error: string | null } | null>(null);
   const propertiesOf = useRef<number | null>(null);
+
+  /** Turns edit mode on or off and remembers it for this dashboard in the browser tab. */
+  const setEditing = (on: boolean) => {
+    if (on) {
+      sessionStorage.setItem(editKey, "1");
+    } else {
+      sessionStorage.removeItem(editKey);
+    }
+    setEditingState(on);
+  };
   const addButton = useRef<HTMLDivElement>(null);
   const { width, containerRef, mounted } = useContainerWidth();
   const narrow = mounted && width < NARROW;
@@ -103,6 +122,21 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   useEffect(() => {
     props.tiles.forEach((tile) => void loadTile(tile, viewRef.current));
+    // Mounted again after the properties dialog closed: focus goes back to the tile's properties button.
+    const opener = sessionStorage.getItem(openerKey);
+    if (opener !== null && location.pathname === basePath) {
+      sessionStorage.removeItem(openerKey);
+      // The grid draws its tiles once it knows its width, so focus is tried again for a few frames.
+      const focusOpener = (tries: number) => {
+        const target = document.querySelector<HTMLElement>(`[data-properties="${opener}"]`) ?? document.getElementById(`rp-tile-box-${opener}`);
+        if (target) {
+          target.focus();
+        } else if (tries > 0) {
+          requestAnimationFrame(() => focusOpener(tries - 1));
+        }
+      };
+      focusOpener(30);
+    }
     const pending = requests.current;
     return () => Object.values(pending).forEach((controller) => controller.abort());
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,6 +149,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       return;
     }
     propertiesOf.current = null;
+    sessionStorage.removeItem(openerKey);
     void (async () => {
       const answer = await executeCommand<{ tiles: DashboardTile[] }>("ListTiles").catch(() => undefined);
       if (answer) {
@@ -190,7 +225,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setAnnouncement(action.kind === "move" ? movedText(title, tile) : resizedText(title, tile));
   };
 
-  /** Saves an unfinished keyboard change when focus leaves the tile's handles. */
+  /** Saves an unfinished keyboard change when focus leaves the tile. */
   const onHandleBlur = () => {
     if (keyboardStart.current) {
       keyboardStart.current = null;
@@ -243,6 +278,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   const openProperties = (tile: DashboardTile) => {
     propertiesOf.current = tile.id;
+    sessionStorage.setItem(openerKey, String(tile.id));
     navigate(`${basePath}/${tile.id}`);
   };
 
@@ -255,7 +291,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       canUpdate={props.canUpdate}
       hints={[
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
-        ...props.filters.filter((filter) => !tile.filters.includes(filter.identifier)).map((filter) => `Not filtered by ${filter.displayName}`),
+        // Named only for filters in use, so the tile says which chosen filter it ignores.
+        ...props.filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
+          .map((filter) => `Not filtered by ${filter.displayName}`),
       ]}
       from={view.from}
       to={view.to}
@@ -294,19 +332,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         maxRangeDays={props.maxRangeDays}
         filters={props.filters}
         onRange={(next) => applyView(next, tiles)}
-        onFilter={(identifier, value) => {
-          const filters = { ...view.filters };
-          if (value === null) {
-            delete filters[identifier];
-          } else {
-            filters[identifier] = value;
-          }
-          applyView({ ...view, filters }, tiles.filter((tile) => tile.filters.includes(identifier)));
+        onFilters={(filters) => {
+          // Only tiles that read a filter whose value changed reload.
+          const changed = new Set([...Object.keys(filters), ...Object.keys(view.filters)].filter((id) => filters[id] !== view.filters[id]));
+          applyView({ ...view, filters: { ...filters } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
         }}
       />
       {movable && (
         <p id={HINT_ID} className="rp-hint">
-          <Icon name="xp-i-circle" /> To move a tile with the keyboard, focus its move handle and press the
+          <Icon name="xp-i-circle" /> To move a tile with the keyboard, focus the tile and press the
           <span className="rp-kbd">←</span> <span className="rp-kbd">↑</span> <span className="rp-kbd">→</span> <span className="rp-kbd">↓</span> keys.
           Press <span className="rp-kbd">Shift</span> + arrow keys to resize it. Press <span className="rp-kbd">Esc</span> to undo the keyboard change.
         </p>
@@ -349,7 +383,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
               compactor={noCompactor}
               gridConfig={{ cols: COLUMNS, rowHeight: ROW_HEIGHT, margin: [GAP, GAP], containerPadding: [0, 0] }}
               dragConfig={{ enabled: movable, handle: ".rp-move" }}
-              resizeConfig={{ enabled: movable, handles: ["se"], handleComponent: (_axis, ref) => <ResizeHandle ref={ref as Ref<HTMLButtonElement>} /> }}
+              resizeConfig={{ enabled: movable, handles: [...RESIZE_HANDLES], handleComponent: (axis, ref) => <ResizeHandle axis={axis} ref={ref as Ref<HTMLSpanElement>} /> }}
               onDragStart={(_, item) => item && setActive({ id: Number(item.i), size: null })}
               onDragStop={(_, __, item) => settle(item, false)}
               onResize={(_, __, item) => item && setActive({ id: Number(item.i), size: `${item.w} × ${item.h}` })}
@@ -359,8 +393,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
                   keyboard move, which would take focus off the handle. */}
               {readingOrder(saved.current).map((item) => tileById.get(item.id) && (
                 <div key={String(item.id)} data-title={tileById.get(item.id)!.title}
-                  onKeyDown={(event) => (event.target as HTMLElement).closest(".rp-move, .rp-rhandle") && onHandleKey(event, item.id)}
-                  onBlur={(event) => (event.target as HTMLElement).closest(".rp-move, .rp-rhandle") && onHandleBlur()}>
+                  // Arrow keys move and resize only while the tile itself has focus, so they keep working inside its buttons and tables.
+                  onKeyDown={(event) => (event.target as HTMLElement).classList.contains("rp-tile") && onHandleKey(event, item.id)}
+                  // A keyboard change is saved once focus leaves the tile, not when it moves to one of the tile's own buttons.
+                  onBlur={(event) => !event.currentTarget.contains(event.relatedTarget as Node | null) && onHandleBlur()}>
                   {renderTile(tileById.get(item.id)!)}
                 </div>
               ))}

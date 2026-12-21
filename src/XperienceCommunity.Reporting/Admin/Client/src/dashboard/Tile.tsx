@@ -112,16 +112,19 @@ export const Tile = (props: TileProps) => {
   return (
     <section
       id={`rp-tile-box-${tile.id}`}
-      tabIndex={-1}
+      // While tiles can be moved, the tile itself is the keyboard target for moving and resizing.
+      tabIndex={props.movable ? 0 : -1}
+      aria-describedby={props.movable ? props.hintId : undefined}
       className={`rp-tile${editing ? " rp-ed" : ""}${props.active ? " rp-active" : ""}${needsConfiguration ? " rp-needs" : ""}`}
       aria-labelledby={headingId}
     >
       {editing && (
         <div className="rp-pbbar">
           {props.movable && (
-            <button className="rp-ib rp-move" type="button" aria-label={`Move ${tile.title}`} aria-describedby={props.hintId}>
+            // A pointer-only drag grip: keyboard users move the focused tile with the arrow keys.
+            <span className="rp-ib rp-move" aria-hidden="true">
               <Icon name="xp-dots-vertical" />
-            </button>
+            </span>
           )}
           {/* A visual copy of the title; the tile's name comes from its h2. */}
           <span className="rp-t" title={tile.title} aria-hidden="true">{tile.title}</span>

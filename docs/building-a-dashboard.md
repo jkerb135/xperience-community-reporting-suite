@@ -22,12 +22,12 @@ In edit mode a tile at rest looks as it does when reading the dashboard. Point a
 
 | Part of the bar | What it does |
 |---|---|
-| Move handle (⋮) and title | Drag to move the tile; focus it to move the tile with the keyboard |
+| Drag grip (⋮) and title | Drag to move the tile |
 | **Properties** (cogwheel) | Opens the tile's properties dialog |
 | **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)) |
 | **Remove** (bin) | Removes the tile |
 
-The tile also gets an outline and a resize handle in its bottom-right corner.
+The tile also gets an outline and a resize grip in its bottom-right corner; every edge and corner of the tile can be dragged to resize it.
 
 ## Add a tile
 
@@ -83,7 +83,7 @@ A tile that was valid can become invalid later, for example when a developer add
 The grid has 12 columns. Tiles snap to whole cells.
 
 - **Move:** drag the tile by its purple bar. A dashed outline shows where it will land. Drop it there.
-- **Resize:** drag the handle in the tile's bottom-right corner. A dashed outline and a size readout such as "4 × 6" (columns × rows) show the new size.
+- **Resize:** drag any edge or corner of the tile. Dragging the top or left edge also moves the tile's top or left side. A dashed outline and a size readout such as "4 × 6" (columns × rows) show the new size.
 
 Rules while you move and resize:
 
@@ -91,16 +91,18 @@ Rules while you move and resize:
 - A tile can't be smaller than the minimum its developer set, 2 columns by 2 rows unless they chose otherwise.
 - Dropping a tile onto other tiles pushes them down. Tiles never move up on their own to fill a gap; gaps stay where you leave them.
 
-The new layout is saved when you drop the tile or let go of the resize handle. If the server refuses it, for example because another editor changed the dashboard at the same time, the tiles go back to the last saved layout and a message says why. <!-- verify in WP-6b -->
+The new layout is saved when you drop the tile or let go of the edge or corner. If the server refuses it, for example because another editor changed the dashboard at the same time, the tiles go back to the last saved layout and a message says why. <!-- verify in WP-6b -->
 
 ## Move and resize tiles with the keyboard
 
 Every move and resize can be done without a mouse, under the same rules.
 
-1. Press Tab until the focus is on the tile's move handle. The tile's bar appears.
+1. Press Tab until the focus is on the tile itself. The tile gets a focus outline and its bar appears.
 2. Press the arrow keys to move the tile one cell at a time.
 3. Press Shift and the arrow keys to resize it: Shift+→ makes it wider, Shift+↓ taller.
-4. Press Escape to cancel a move you haven't finished. <!-- verify in WP-6b -->
+4. Press Escape to undo the keyboard change.
+
+The change is saved when the focus leaves the tile. The arrow keys move the tile only while the tile itself has the focus, so they still work normally in its buttons and tables.
 
 A screen reader announces each change, for example "Moved Form submissions to column 5, row 3" or "Resized New contacts by country to 4 columns, 6 rows". A line above the grid reminds you of the keys: "To move a tile with the keyboard, focus its move handle and press the ← ↑ → ↓ keys. Press Shift + arrow keys to resize it."
 

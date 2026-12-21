@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { DateTimeRangeInput, Icon, MenuItem, NameToggleButtons, Select } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, DateTimeRangeInput, Icon, NameToggleButtons } from "@kentico/xperience-admin-components";
+import { FiltersPanel } from "./FiltersPanel.tsx";
 import { lengthOf, presetState, previousPeriod, rangeText, stepRange, toDate, toDay, type ViewState } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
@@ -10,16 +11,17 @@ interface FilterBarProps {
   readonly filters: readonly DashboardFilter[];
   /** A new range; every tile reloads. */
   readonly onRange: (state: ViewState) => void;
-  /** A filter's new value, or null for "All"; the tiles that read it reload. */
-  readonly onFilter: (identifier: string, value: string | null) => void;
+  /** The filters' new values by identifier ("All" is left out); the tiles that read a changed filter reload. */
+  readonly onFilters: (values: Readonly<Record<string, string>>) => void;
 }
 
 const PRESETS = [7, 30, 90] as const;
-const ALL = "";
 
-/** The dashboard's filter bar: range presets and Custom, stepping, the comparison period and one drop-down per dashboard filter. */
-export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilter }: FilterBarProps) => {
+/** The dashboard's filter bar: range presets and Custom, stepping, the comparison period, and a Filter button that opens the filters side panel. */
+export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilters }: FilterBarProps) => {
   const [custom, setCustom] = useState(state.preset === "custom");
+  const [draft, setDraft] = useState<Readonly<Record<string, string>> | undefined>(undefined);
+  const chosen = Object.keys(state.filters).length;
   const days = lengthOf(state.from, state.to);
   const previous = previousPeriod(state);
   const back = stepRange(state, -1, today);
@@ -65,17 +67,24 @@ export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilt
         </button>
       </div>
       <span className="rp-cmp">compared with previous period ({rangeText(previous.from, previous.to)})</span>
-      {filters.length > 0 && <span className="rp-fsep" aria-hidden="true" />}
-      {filters.map((filter) => (
-        <div key={filter.identifier} className="rp-filter">
-          <Select label={filter.displayName} value={state.filters[filter.identifier] ?? ALL} onChange={(value) => onFilter(filter.identifier, value ? value : null)}>
-            <MenuItem primaryLabel="All" value={ALL} selected={!state.filters[filter.identifier]} />
-            {filter.options.map((option) => (
-              <MenuItem key={option.value} primaryLabel={option.label} value={option.value} selected={state.filters[filter.identifier] === option.value} />
-            ))}
-          </Select>
+      {filters.length > 0 && (
+        <div className="rp-ftoggle">
+          {/* The label counts the filters in use, so a closed panel still shows that the dashboard is filtered. */}
+          <Button label={chosen > 0 ? `Filter (${chosen})` : "Filter"} icon="xp-funnel" color={ButtonColor.Secondary}
+            aria-expanded={draft !== undefined} onClick={() => setDraft({ ...state.filters })} />
         </div>
-      ))}
+      )}
+      <FiltersPanel
+        filters={filters}
+        draft={draft}
+        onChange={setDraft}
+        onClose={(apply) => {
+          if (apply && draft) {
+            onFilters(draft);
+          }
+          setDraft(undefined);
+        }}
+      />
     </div>
   );
 };

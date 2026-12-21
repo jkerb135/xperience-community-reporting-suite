@@ -17,7 +17,7 @@ using XperienceCommunity.Reporting;
 
 namespace DancingGoat.Reporting.Examples;
 
-/// <summary>A filter bar drop-down that narrows contact-based tiles to contacts of one country.</summary>
+/// <summary>A Filters panel drop-down that narrows contact-based tiles to contacts of one country.</summary>
 /// <param name="countries">Reads Kentico's countries.</param>
 public sealed class CountryFilter(IInfoProvider<CountryInfo> countries) : ReportFilter
 {

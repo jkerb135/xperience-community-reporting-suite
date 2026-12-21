@@ -29,7 +29,7 @@ using XperienceCommunity.Reporting.Views;
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
 /// <summary>
-/// One dashboard: its filter bar and tile grid, and in edit mode the layout, picker and tile commands. Every command reads the
+/// One dashboard: its range bar, Filters panel and tile grid, and in edit mode the layout, picker and tile commands. Every command reads the
 /// dashboard from the URL and checks its permission on the server.
 /// </summary>
 /// <param name="dashboards">Reads the dashboard.</param>
