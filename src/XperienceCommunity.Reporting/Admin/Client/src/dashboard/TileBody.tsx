@@ -131,7 +131,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
   const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row.label, index) }));
   const valueText = format(result.format);
   const total = parts.reduce((sum, part) => sum + part.value, 0);
-  const share = (value: number) => (total === 0 ? "" : formatValue(value / total, { kind: "Percent" }).replace(/\.\d+/, ""));
+  const share = (value: number) => (total === 0 ? "" : `${Math.round((value / total) * 100)}%`);
   const listed = parts.map((part) => `${part.label} ${valueText(part.value)}`).join(", ");
   if (asTable) {
     return (

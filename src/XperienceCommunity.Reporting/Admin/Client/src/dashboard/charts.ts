@@ -33,6 +33,8 @@ const resolve = (element: Element, color: string) =>
  */
 const rootIn = (element: HTMLElement) => {
   const root = am5.Root.new(element);
+  // Points are dated at midnight UTC; drawn in browser time they would show a day early west of it.
+  root.utc = true;
   const tokens = am5.Theme.new(root);
   tokens.rule("Label").setAll({ fill: resolve(element, "var(--color-text-low-emphasis)"), fontSize: 11, fontFamily: getComputedStyle(element).fontFamily });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -105,7 +107,7 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
   const xRenderer = am5xy.AxisRendererX.new(root, {});
   xRenderer.grid.template.set("forceHidden", true);
   xRenderer.labels.template.set("forceHidden", true);
-  const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, renderer: xRenderer }));
+  const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, extraMax: 0.15, renderer: xRenderer }));
   const series = chart.series.push(am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueXField: "value", categoryYField: "label" }));
   series.columns.template.setAll({ height: am5.percent(70), cornerRadiusTR: 4, cornerRadiusBR: 4, templateField: "columnSettings", tooltipText: "" });
   series.columns.template.adapters.add("tooltipText", (_, target) => {
@@ -142,7 +144,7 @@ export const drawDonut = (element: HTMLElement, parts: readonly PartData[], cent
     return row ? plain(`${row.label}: ${format(row.value)}`) : "";
   });
   series.children.push(am5.Label.new(root, {
-    text: plain(center), centerX: am5.p50, centerY: am5.p50, x: am5.p50, y: am5.p50, fontSize: 18, fontWeight: "700",
+    text: plain(center), centerX: am5.p50, centerY: am5.p50, fontSize: 18, fontWeight: "700",
     fill: resolve(element, "var(--color-text-default-on-light)"), populateText: false,
   }));
   series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color) } })));

@@ -339,11 +339,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         }}
       />
       {movable && (
-        <p id={HINT_ID} className="rp-hint">
+        <div id={HINT_ID} className="rp-hint">
           <Icon name="xp-i-circle" /> To move a tile with the keyboard, focus the tile and press the
           <span className="rp-kbd">←</span> <span className="rp-kbd">↑</span> <span className="rp-kbd">→</span> <span className="rp-kbd">↓</span> keys.
           Press <span className="rp-kbd">Shift</span> + arrow keys to resize it. Press <span className="rp-kbd">Esc</span> to undo the keyboard change.
-        </p>
+        </div>
       )}
       {narrow && props.canUpdate && (
         <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
