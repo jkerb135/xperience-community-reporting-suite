@@ -111,7 +111,7 @@ Check these before you commit it:
 - **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. Replace it with a lookup by code name.
 - **The workspace** is written as its code name. `Ensure` refuses the dashboard on a site without that workspace.
 - **Pages and content items** are stored by GUID, without a comment. A GUID stays the same when the item is moved with continuous integration or deployment, and differs when somebody creates the item again by hand.
-- **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered.
+- **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered. For a dashboard that only people in a view can open, it says that the code has no views, so it creates a dashboard for everyone with access to its workspace ([Views of a dashboard](dashboard-views.md#only-people-in-a-view)).
 
 `Ensure` never changes a dashboard that exists. New code reaches only sites that don't have the dashboard yet.
 

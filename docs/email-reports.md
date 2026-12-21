@@ -61,7 +61,7 @@ This needs the **Manage subscriptions** permission ([Permissions](permissions.md
 
 ## What the email shows
 
-The email starts with the dashboard's name, the days it covers and the filters you chose. The tiles follow in reading order. They are those of the saved dashboard, and for someone in a view only the tiles of that view, in its order (of the first one, when they are in several); changes an editor hasn't saved yet aren't in any email.
+The email starts with the dashboard's name, the days it covers and the filters you chose. The tiles follow in reading order. They are those of the saved dashboard, and for someone in a view only the tiles of that view, in its order (of the first one, when they are in several). Changes an editor hasn't saved yet aren't in any email. On a dashboard that only people in a view can open, a subscriber in no view gets nothing ([Views of a dashboard](dashboard-views.md#what-being-in-a-view-opens)).
 
 | Tile | In the email |
 |---|---|

@@ -48,7 +48,7 @@ Readers never see this message: a tile they may not see is left out of their das
 
 ![A tile in edit mode that says Hidden from you](assets/images/tile-messages/hidden-from-you.png)
 
-A tile shows when the person has the permission its data source or custom widget names, and **View** in every workspace its settings read, such as another team's forms. Without either, the tile says "You don't have permission to see this data. The tile shows only to people who have it." Nothing was loaded for you.
+A tile shows when the person has the permission its data source or custom widget names, and **View** in every workspace its settings read, such as another team's forms. Without either, the tile says "You don't have permission to see this data. The tile shows only to people who have it." Nothing was loaded for you. On a dashboard that only people in a view can open, it says "It shows to the people of the views it is in." in the second sentence ([Views of a dashboard](dashboard-views.md#what-being-in-a-view-opens)).
 
 - You can move, resize and remove the tile. You can't open its **Properties**, export it or see its data.
 - Outside edit mode it's left out for you too.

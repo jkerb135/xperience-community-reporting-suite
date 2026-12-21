@@ -46,6 +46,8 @@ An empty `Permission` stops the site at startup with "the permission is empty" (
 
 ## What is checked, and when
 
+A permission you declare always applies. Even on a dashboard that only people in a view can open, a person in a view needs the permission of a custom widget or data source; only the library's **Marketing data** and workspace checks are opened by being in a view ([Views of a dashboard › What being in a view opens](dashboard-views.md#what-being-in-a-view-opens)).
+
 | Where | Check |
 |---|---|
 | **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |

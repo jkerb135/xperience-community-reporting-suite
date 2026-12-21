@@ -46,7 +46,7 @@ A tile shows only to people who have the permission of its data source, and **Vi
 
 You can still move, resize and remove it, so that you don't break the layout of people who see it. Its bar has no **Properties** and no **Export CSV**, and it shows no data. Outside edit mode the tile is left out for you, as for everyone else without the permission ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)).
 
-For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
+On a dashboard that only people in a view can open, the second sentence reads "It shows to the people of the views it is in." For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
 
 ## Add a tile
 
