@@ -17,6 +17,9 @@ internal static class BuiltInTiles
     /// <summary>The heading of the tiles about orders.</summary>
     private const string Store = "Store";
 
+    /// <summary>The heading of the tiles about emails.</summary>
+    private const string Email = "Email";
+
     /// <summary>The number of new people, compared with the period before.</summary>
     public static readonly ReadyMadeTile NewContacts = new("XperienceReporting.NewContacts", Audience, "New contacts", ContactsSource.Identifier)
     {
@@ -161,6 +164,25 @@ internal static class BuiltInTiles
             Description = "The customers who ordered for the most money. All statuses.",
             View = ReportView.Table(["Customer"], ["OrderValue", "Orders"], topN: 50),
             Width = 6,
+            Height = 5,
+        },
+        new("XperienceReporting.EmailsSent", Email, "Emails sent", EmailsSource.Identifier)
+        {
+            Description = "Emails sent from your email channels, by day.",
+            View = ReportView.Line(["EmailsSent"]),
+            Width = 8,
+            Height = 4,
+        },
+        new("XperienceReporting.OpenRate", Email, "Open rate", EmailsSource.Identifier)
+        {
+            Description = "Delivered emails of this period that were opened, now or later.",
+            View = ReportView.Number("OpenRate", compare: true),
+        },
+        new("XperienceReporting.EmailResults", Email, "Email results", EmailsSource.Identifier)
+        {
+            Description = "What happened to the emails sent in this period.",
+            View = ReportView.Table(["Email"], ["EmailsSent", "OpenRate", "ClickRate", "Unsubscribed"], topN: 50),
+            Width = 8,
             Height = 5,
         },
     ];

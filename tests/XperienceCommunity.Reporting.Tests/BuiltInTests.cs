@@ -78,6 +78,7 @@ public class BuiltInTests
     [InlineData(FormSubmissionsSource.Identifier)]
     [InlineData(OrdersSource.Identifier, ReportingFilters.Country)]
     [InlineData(ProductsSoldSource.Identifier, ReportingFilters.Country)]
+    [InlineData(EmailsSource.Identifier, ReportingFilters.Channel)]
     public void Every_filter_a_source_declares_narrows_its_query(string source, params string[] filters)
     {
         _ = KenticoForms.Provider;
@@ -93,6 +94,7 @@ public class BuiltInTests
                 ContactsSource.Identifier => new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(true),
                 OrdersSource.Identifier => new OrdersSource(Options.Create(new ReportingOptions())).BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
                 ProductsSoldSource.Identifier => new ProductsSoldSource().BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
+                EmailsSource.Identifier => new EmailsSource().BuildQuery(Count("EmailsSent"), new EmailsSettings()).ToString(true),
                 _ => new ActivitiesSource(detector).BuildQuery(Count("Activities"), new ActivitiesSettings()).ToString(true),
             };
         }
