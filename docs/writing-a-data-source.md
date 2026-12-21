@@ -135,7 +135,7 @@ The library calls `Describe` while `AddXperienceReporting` runs, on an instance 
 
 ### Measures that can't be added up
 
-Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding. The [SQL data sources](sql-data-sources.md#declare-the-expressions) page declares two.
+Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding. If a [Number](views.md#number) tile asks for such a measure and the source answers with no value, such as an average of no rows, the tile says "No data for this range" and has no comparison, instead of showing 0. The [SQL data sources](sql-data-sources.md#declare-the-expressions) page declares two.
 
 ## Answer the query
 

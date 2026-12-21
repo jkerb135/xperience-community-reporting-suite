@@ -63,7 +63,7 @@ The data source has nothing for the range and filters you chose: no form was sub
 
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 
-A [Number](views.md#number) tile shows 0 rather than this message.
+A [Number](views.md#number) tile shows 0 rather than this message, unless its measure is an average: the average of nothing isn't 0, so it says "No data for this range".
 
 ## Configure this tile
 

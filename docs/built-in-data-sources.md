@@ -8,7 +8,7 @@ nav_order: 42
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Three data sources work on every site without a developer: **Contacts**, **Activities** and **Form submissions**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses all three.
+Five data sources work on every site without a developer: **Contacts**, **Activities**, **Form submissions**, **Orders** and **Products sold**. Find them in the **Add tile** dialog under **Build your own**, or start from a [ready-made tile](#ready-made-tiles). This page says what each one counts, what you can group it by, and what it doesn't include. A new installation's [first dashboard](dashboards.md#the-first-dashboard) uses the first three.
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
@@ -17,6 +17,8 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | [Contacts](#contacts) | Created | Country | New contacts | No | None |
 | [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Activity type, then Pages and Leave out my own sites, or Forms |
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
+| [Orders](#orders) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
+| [Products sold](#products-sold) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
 
@@ -37,8 +39,18 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Website | Activities by type | Every kind of activity by day |
 | Forms | Form submissions | Submissions by day |
 | Forms | Submissions by form | The 10 forms submitted most |
+| Store | Orders | The number of orders, compared with the previous period |
+| Store | Order value | What the orders add up to, compared with the previous period |
+| Store | Average order value | The average order, compared with the previous period |
+| Store | Order value over time | Order value by day |
+| Store | Orders by status | The orders of each status |
+| Store | Orders by country | The countries with the most orders |
+| Store | Top products | Units and sales of the 50 products ordered most |
+| Store | Top customers | Order value and orders of the 50 customers who ordered for the most |
 
-The Website tiles count tracked visitors only, so their figures can be lower than those of a web analytics tool. With Customer Data Platform the Audience tiles are named after profiles.
+The Website tiles count tracked visitors only, so their figures can be lower than those of a web analytics tool. With Customer Data Platform the Audience tiles are named after profiles. The Store tiles are offered on a site without a store too; there the numbers show 0 and the rest shows no data.
+
+![The Store dashboard: orders, order value, average order value, order value over time, orders by status, orders by country and top products](assets/images/built-in-data-sources/store.png)
 
 Developers can add tiles and remove these ([Ready-made tiles](ready-made-tiles.md)).
 {: .developer }
@@ -96,15 +108,50 @@ Counts the submissions stored for one form, or for all of them.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.
 
+## Orders
+
+Counts the orders of your store by the day they were placed.
+
+**All orders count by default, also those that aren't paid, failed or were canceled.** Xperience doesn't know which statuses mean "paid", so it can't leave them out for you. That is why the measure is called **Order value** and not revenue. To count only some orders, open the tile's **Properties** and choose **Order statuses**. Choose them on every tile that should follow the same rule. Leave it empty for all statuses.
+{: .warning }
+
+![The Properties panel of the Order value tile with two order statuses chosen](assets/images/built-in-data-sources/store-settings.png)
+
+- **Order value** is the grand total of the orders, with tax and shipping. **Tax** and **Shipping** show those two parts alone. **Average order value** is the average grand total of the orders. **Customers** counts each customer once per group, so the groups of a tile don't add up to the total.
+- Group or split by **Status**, **Payment method**, **Shipping method**, **Country** or **Customer**. **Country** is the country of the billing address. **Customer** is the name and the email address; a customer without a name shows the email address.
+- With the **Rows** view a tile lists each order: its date, number, customer, status, country and order value.
+- An order without a value, for example one without a payment method or a billing address, is counted under **(none)**.
+- An order without a total counts as 0 in sums, and is left out of the average. The average of no orders shows "No data for this range" instead of 0.
+- If a status you chose is deleted later, the tile asks to be configured ([Tile messages](tile-messages.md#configure-this-tile)).
+- Amounts are in the site's one currency ([Set the currency](#set-the-currency)).
+
+## Products sold
+
+Counts what people ordered: the items of the same orders as **Orders**, by the day of the order. It has the same **Order statuses** setting, and all statuses count until you choose some.
+
+- **Units** is the quantity ordered. **Sales** is what the items add up to after discounts, before tax and shipping. **Orders** counts the orders that hold the product, each once per group.
+- Group or split by **Product**, **SKU**, **Status** or **Country**.
+- A product counts by its SKU, under the latest name it was ordered with, so a renamed product stays one product. Two SKUs that share a name show the SKU after the name. An item without a SKU counts by its name.
+- It has no **Rows** view.
+- The assistant in the AIRA chat can read it, but not **Orders**, which holds customers' names and email addresses ([Asking AIRA about dashboards](aira-agent.md)).
+
+### Set the currency
+
+Xperience stores amounts without a currency, so the library can't know it. Tiles, exports and emails of **Orders** and **Products sold** show amounts in one currency for the whole site, **USD** unless a developer changes it. Nothing is converted. A data source of your developers' own states its own currency.
+
+A developer sets it with the `CurrencyCode` option: three letters, such as `EUR` ([Getting started › Options](getting-started.md#options)). A wrong value stops the site at startup.
+{: .developer }
+
 ## Filter by country or channel
 
-A dashboard with a **Contacts** or **Activities** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
+A dashboard with a **Contacts**, **Activities**, **Orders** or **Products sold** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
 
 | | Country | Channel |
 |---|---|---|
 | Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel |
 | Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
 | Form submissions | Not filtered | Not filtered |
+| Orders, Products sold | The country of the billing address | Not filtered: an order doesn't belong to a channel |
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
@@ -122,6 +169,8 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `NewContacts` | `ContactsSettings`, which is empty |
 | Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit`; `Pages`, the GUIDs of web pages; `LeaveOutOwnSites`; `Forms`, code names of forms |
 | Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Forms`, the forms' code names |
+| Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
+| Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 
 ### Related pages
 

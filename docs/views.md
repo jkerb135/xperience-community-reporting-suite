@@ -43,7 +43,7 @@ One measure as a big figure for the whole range.
 | **Measure** | The measure to show. Required. |
 | **Compare with previous period** | Also shows the change against the previous period, for example "↑ 12.4% vs previous period (1,142)" ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
 
-A range with no data shows 0.
+A range with no data shows 0. An average of nothing, such as the average order value of a range without orders, shows "No data for this range" instead, and has no comparison when the previous period has nothing to average.
 
 ![A Number tile with the change on the previous period](assets/images/views/number.png)
 

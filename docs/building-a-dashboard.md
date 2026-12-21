@@ -52,14 +52,14 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 
 1. In edit mode, select **Add tile**, the dashed strip below the last tile. On an empty dashboard the button is in the middle of the page. The **Add tile** dialog opens.
 2. Find what you want to show. Finished tiles come first:
-   - **Audience**, **Website**, **Forms** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
+   - **Audience**, **Website**, **Forms**, **Store** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
    - **Custom**: tiles your developers programmed for something special, such as a funnel. They have no view to choose.
    - **Build your own**: data you can show in any view that fits it. Choose one when no finished tile shows what you need.
 
    Type in **Search** to narrow the cards by name, description and heading.
 3. Select a card, then **Add tile**.
 
-![The Add tile dialog with ready-made tiles under Audience, Website and Forms](assets/images/building-a-dashboard/add-tile-dialog.png)
+![The Add tile dialog with ready-made tiles under Audience, Website, Forms and Store](assets/images/building-a-dashboard/add-tile-dialog.png)
 
 The tile goes to your unsaved copy; it is on the live dashboard once you save. It is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties.
 

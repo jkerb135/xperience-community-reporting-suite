@@ -25,6 +25,8 @@ For data in Kentico's database, declare a SQL expression per field and let the l
     AllowAssistant = true)]
 ```
 
+The library has its own **Orders** data source ([Data sources that come with the library](built-in-data-sources.md#orders)). This sample is for learning, and the two don't affect each other.
+
 The registration works as for any data source ([Writing a data source › Register it](writing-a-data-source.md#register-it)). This one also:
 
 - requires the **Marketing data** permission, the one the data sources that come with the library use ([Permissions in code](developer-permissions.md));

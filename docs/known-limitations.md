@@ -67,7 +67,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
 - **No filters.** AIRA reads tiles with every filter at **All**.
-- **The data sources that come with the library have a fixed setting.** Contacts and form submissions can be read, activities can't.
+- **The data sources that come with the library have a fixed setting.** Contacts, form submissions and products sold can be read, activities and orders can't.
 
 ## Widgets
 
