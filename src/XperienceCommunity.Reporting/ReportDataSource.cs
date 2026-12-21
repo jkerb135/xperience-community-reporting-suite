@@ -21,11 +21,26 @@ public abstract class ReportDataSource
     public virtual Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>([]);
 
+    /// <summary>
+    /// Names the workspaces the data source reads from. Called on every load, before the cache; a user who can't view all of them gets no data.
+    /// </summary>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The workspaces; none by default, so only the registration's permission is checked.</returns>
+    public virtual Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportWorkspace>>([]);
+
     /// <summary>Answers a query.</summary>
     /// <param name="query">What to read. Every identifier in it is one the source described or gave as a row column.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>Exactly the query's <see cref="ReportQuery.ResultColumns"/> and at most <see cref="ReportQuery.Limit"/> rows.</returns>
     public abstract Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken);
+
+    /// <summary>Names the workspaces for a tile's settings; a source without settings ignores them.</summary>
+    /// <param name="settings">The tile's settings object, or null for the defaults.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The workspaces.</returns>
+    internal virtual Task<IReadOnlyList<ReportWorkspace>> GetWorkspacesWithSettings(object? settings, CancellationToken cancellationToken) =>
+        GetWorkspaces(cancellationToken);
 
     /// <summary>Gives the row columns for a tile's settings; a source without settings ignores them.</summary>
     /// <param name="settings">The tile's settings object, or null for the defaults.</param>

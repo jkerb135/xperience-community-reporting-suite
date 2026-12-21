@@ -189,7 +189,7 @@ internal sealed class ReportingAssistantFunctions(
         foreach (var tile in await store.List(dashboard.Id, cancellationToken))
         {
             var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, from, to, new Dictionary<string, string?>(),
-                _ => Task.FromResult(true), canUpdate: true, cancellationToken);
+                _ => Task.FromResult(true), _ => Task.FromResult(true), canUpdate: true, cancellationToken);
             var (shape, count) = Measure(outcome.Result);
 
             // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.

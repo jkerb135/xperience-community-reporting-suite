@@ -39,6 +39,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="registry">The registered data sources, widgets and filters.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="permissions">Evaluates the user's permissions in the Dashboards application.</param>
+/// <param name="workspacePermissions">Evaluates the user's access to the workspaces tiles read from.</param>
 /// <param name="services">Creates the filters, to read their options.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="options">The longest range.</param>
@@ -51,6 +52,7 @@ internal sealed class DashboardPage(
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
+    IWorkspacePermissionEvaluator workspacePermissions,
     IServiceProvider services,
     TimeProvider timeProvider,
     IOptions<ReportingOptions> options) : Page<DashboardClientProperties>
@@ -106,7 +108,8 @@ internal sealed class DashboardPage(
             return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), "The range isn't a valid pair of dates.", null, null));
         }
 
-        var outcome = await loader.Load(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], Has, await Has(SystemPermissions.UPDATE), cancellationToken);
+        var outcome = await loader.Load(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], Has, workspacePermissions.CanView,
+            await Has(SystemPermissions.UPDATE), cancellationToken);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, ResultJson)));
     }

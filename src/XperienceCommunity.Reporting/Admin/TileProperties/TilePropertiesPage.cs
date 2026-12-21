@@ -33,6 +33,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="commands">Finds the tile and stores it after checking the user, the dashboard and the data source's or widget's permission.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on, for the data source's name.</param>
 /// <param name="permissions">Evaluates the Update permission and the data source's or widget's permission.</param>
+/// <param name="workspacePermissions">Evaluates the user's access to the workspaces the tile reads from.</param>
 /// <param name="links">Builds the dashboard's path.</param>
 /// <param name="services">Creates the data source, to read its detail columns.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
@@ -45,6 +46,7 @@ internal sealed class TilePropertiesPage(
     DashboardCommands commands,
     CustomerDataPlatformDetector customerDataPlatform,
     IUIPermissionEvaluator permissions,
+    IWorkspacePermissionEvaluator workspacePermissions,
     IPageLinkGenerator links,
     IServiceProvider services) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {
@@ -275,12 +277,21 @@ internal sealed class TilePropertiesPage(
     /// <summary>Reads the detail columns a Rows view of the data source shows with the stored settings.</summary>
     /// <param name="component">The data source.</param>
     /// <param name="settings">The stored settings.</param>
-    /// <returns>The columns; none when the data source fails to give them, so the dialog still opens.</returns>
+    /// <returns>The columns; none when the user can't view a workspace they come from, or the data source fails to give them, so the dialog still opens.</returns>
     private async Task<IReadOnlyList<ReportColumn>> RowColumns(ReportComponentRegistration component, object? settings)
     {
         try
         {
-            return await ((ReportDataSource)services.GetRequiredService(component.ComponentType)).GetRowColumnsWithSettings(settings, CancellationToken.None) ?? [];
+            var source = (ReportDataSource)services.GetRequiredService(component.ComponentType);
+            foreach (var workspace in await source.GetWorkspacesWithSettings(settings, CancellationToken.None))
+            {
+                if (!await workspacePermissions.CanView(workspace))
+                {
+                    return [];
+                }
+            }
+
+            return await source.GetRowColumnsWithSettings(settings, CancellationToken.None) ?? [];
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

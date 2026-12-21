@@ -65,6 +65,8 @@ Each data source and custom widget can require a permission of the **Dashboards*
 | Contacts (Profiles), Activities and Form submissions, which come with the library | **Marketing data** |
 | Your developers' data sources and widgets | **View** unless the developer chose another; ask them |
 
+A tile about a form can also require access to the form's workspace: the role needs **View** for the **Forms** application in that workspace. It depends on whether the developer built the data source to check it.
+
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. <!-- verify in WP-6b -->
 
 ## Audit of exports

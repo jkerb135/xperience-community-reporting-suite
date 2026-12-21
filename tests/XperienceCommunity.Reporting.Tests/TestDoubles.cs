@@ -248,9 +248,10 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="filters">The client's filter values; none when null.</param>
     /// <param name="permitted">Whether the user has the probes' permission.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true)
+        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null)
     {
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
@@ -260,6 +261,7 @@ internal sealed class LoaderHarness : IDisposable
             to ?? Today,
             filters ?? [],
             permission => Task.FromResult(permitted && permission == "Tests.Secret"),
+            workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None);
     }

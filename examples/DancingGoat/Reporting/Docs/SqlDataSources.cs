@@ -14,6 +14,7 @@ using CMS.OnlineForms;
 using DancingGoat.Reporting.Docs;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
 using XperienceCommunity.Reporting;
@@ -122,6 +123,15 @@ public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoPro
         FindFormClass(settings) is { } formClass ? $"{formClass.ClassTableName} f" : null;
     // docs:end form-entries-source
 
+    // docs:start form-entries-workspaces
+    /// <summary>Names the chosen form's workspace, so only users who can view its forms get data. Reads the database.</summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="cancellationToken">Not used: the form is read synchronously.</param>
+    /// <returns>The form's workspace; none when no form is chosen or the form was deleted.</returns>
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult(FindForm(settings).GetWorkspaces());
+    // docs:end form-entries-workspaces
+
     // docs:start form-entries-row-columns
     /// <summary>Gives the submission date and the chosen form's fields, at most 10 columns in all. Reads the database.</summary>
     /// <param name="settings">The tile's settings.</param>
@@ -146,7 +156,13 @@ public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoPro
     /// <param name="settings">The tile's settings.</param>
     /// <returns>The form's class, or null when no form is chosen or the form no longer exists.</returns>
     private DataClassInfo? FindFormClass(FormEntriesSettings settings) =>
-        string.IsNullOrEmpty(settings.FormName) || forms.Get(settings.FormName) is not { } form ? null : classes.Get(form.FormClassID);
+        FindForm(settings) is { } form ? classes.Get(form.FormClassID) : null;
+
+    /// <summary>Finds the chosen form. Reads the database.</summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The form, or null when no form is chosen or the form no longer exists.</returns>
+    private BizFormInfo? FindForm(FormEntriesSettings settings) =>
+        string.IsNullOrEmpty(settings.FormName) ? null : forms.Get(settings.FormName);
 }
 
 // docs:start form-entries-settings
@@ -159,14 +175,17 @@ public sealed class FormEntriesSettings : IReportSettings
     public string? FormName { get; set; }
 }
 
-/// <summary>Lists the site's Form Builder forms for the Form drop-down.</summary>
+/// <summary>Lists the Form Builder forms the user can view for the Form drop-down.</summary>
 /// <param name="forms">Reads Form Builder forms.</param>
-public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms) : IDropDownOptionsProvider
+/// <param name="users">Gives the signed-in user.</param>
+/// <param name="permissions">Evaluates the user's access to the forms' workspaces.</param>
+public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms, IAuthenticatedUserAccessor users, IWorkspacePermissionEvaluator permissions)
+    : IDropDownOptionsProvider
 {
     /// <summary>Gives one option per form, by display name. Reads the database.</summary>
     /// <returns>The options; the value is the form's code name.</returns>
     public async Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
-        (await forms.Get().OrderBy(nameof(BizFormInfo.FormDisplayName)).GetEnumerableTypedResultAsync())
+        (await forms.ListViewable(users, permissions))
             .Select(form => new DropDownOptionItem { Value = form.FormName, Text = form.FormDisplayName });
 }
 // docs:end form-entries-settings

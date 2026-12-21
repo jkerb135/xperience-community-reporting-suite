@@ -33,6 +33,9 @@ public sealed class WidgetProbe
     /// <summary>Gets the settings of the last load.</summary>
     public ProbeProperties? LastProperties { get; private set; }
 
+    /// <summary>Gets or sets the workspaces the widget names for its settings; none by default.</summary>
+    public Func<ProbeProperties, IReadOnlyList<ReportWorkspace>> Workspaces { get; set; } = _ => [];
+
     /// <summary>Gets or sets what a load returns.</summary>
     public Func<CancellationToken, Task<ReportResult>> Behavior { get; set; } =
         _ => Task.FromResult<ReportResult>(new KpiResult(1, null, ReportFormat.Number));
@@ -66,6 +69,10 @@ public sealed class ProbeProperties : IReportWidgetProperties
 public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbeProperties>
 {
     /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(ProbeProperties properties, CancellationToken cancellationToken) =>
+        Task.FromResult(probe.Workspaces(properties));
+
+    /// <inheritdoc />
     public override Task<ReportResult> Load(ReportContext context, ProbeProperties properties, CancellationToken cancellationToken) =>
         probe.Record(context, properties, cancellationToken);
 }
@@ -91,6 +98,9 @@ public sealed class SourceProbe
             }
         }
     }
+
+    /// <summary>Gets or sets the workspaces the source names; none by default.</summary>
+    public IReadOnlyList<ReportWorkspace> Workspaces { get; set; } = [];
 
     /// <summary>Gets or sets the answer to a query; by default no rows with the requested columns.</summary>
     public Func<ReportQuery, ReportRows> Behavior { get; set; } = query => new ReportRows(query.ResultColumns, []);
@@ -139,6 +149,9 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
     /// <inheritdoc />
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>([new("Email", "Email", ReportFormat.Text), new("Score", "Score", ReportFormat.Number)]);
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(CancellationToken cancellationToken) => Task.FromResult(probe.Workspaces);
 
     /// <inheritdoc />
     public override Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken) => probe.Record(query);

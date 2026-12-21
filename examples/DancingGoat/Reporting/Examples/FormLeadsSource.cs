@@ -11,7 +11,9 @@ using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Globalization;
+using CMS.OnlineForms;
 
+using DancingGoat.Reporting.Docs;
 using DancingGoat.Reporting.Examples;
 
 using Kentico.Xperience.Admin.Base;
@@ -35,7 +37,8 @@ namespace DancingGoat.Reporting.Examples;
 /// it before. Its settings show the Kentico form controls a data source can use.
 /// </summary>
 /// <param name="activities">Builds the repeat submitters' subquery.</param>
-public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities) : SqlReportDataSource<FormLeadsSettings>
+/// <param name="forms">Finds the chosen form's workspace.</param>
+public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInfoProvider<BizFormInfo> forms) : SqlReportDataSource<FormLeadsSettings>
 {
     /// <summary>Declares the activities with their contact and country, the measures and the detail rows.</summary>
     /// <param name="source">Collects the table and the fields.</param>
@@ -49,6 +52,13 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities) : Sq
         .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "Contacts", $"COUNT(DISTINCT a.{nameof(ActivityInfo.ActivityContactID)})", ReportFormat.Number, additive: false)
         .Rows();
+
+    /// <summary>Names the chosen form's workspace, so only users who can view its forms get data. Reads the database.</summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="cancellationToken">Not used: the form is read synchronously.</param>
+    /// <returns>The form's workspace; none when the form was deleted.</returns>
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormLeadsSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult(FormOptions.Find(forms, settings.Form).GetWorkspaces());
 
     /// <summary>Keeps the chosen form's submissions on the chosen channels, from repeat submitters when asked, in the selected country.</summary>
     /// <param name="where">Collects the conditions.</param>
