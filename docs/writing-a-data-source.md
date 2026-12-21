@@ -35,6 +35,7 @@ The attribute goes on an assembly marked `AssemblyDiscoverable` ([Getting starte
 | `MinWidth`, `MinHeight` | 2, 2 | The smallest tile, in grid columns and rows. |
 | `DefaultWidth`, `DefaultHeight` | 4, 3 | The size of a new tile; at most 12 columns and 24 rows, and not below the minimum. |
 | `Availability` | `ReportAvailability.Always` | Whether it works with Customer Data Platform, without it, or both ([Customer Data Platform in code](developer-customer-data-platform.md)). |
+| `AllowAssistant` | `false` | Whether an AI assistant may read its numbers and groups ([Asking AIRA about dashboards](aira-agent.md#choose-which-data-it-may-read)). No effect without the AIRA package. |
 | `CustomerDataPlatformDisplayName` | none | The name to show instead of `displayName` while Customer Data Platform is on. |
 
 ## Describe the fields

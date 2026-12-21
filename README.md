@@ -21,6 +21,7 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 - **Dashboards by email**: people subscribe to a dashboard and get its figures every day, week or month. Off by default.
 - **Permissions**: one permission per data source or widget, checked on every load.
 - **Customer Data Platform**: works with and without it.
+- **AIRA** (experimental, separate package): ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
 
 ## Requirements
 

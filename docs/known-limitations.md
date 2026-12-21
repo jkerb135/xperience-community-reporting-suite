@@ -58,6 +58,12 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **CSV only.** There's no Excel file and no choice of columns or separator. In countries where Excel expects semicolons, use its **Data › From Text/CSV** import.
 - **The row count of refused data isn't known.** The library stops reading one row past the limit, so the message says "more than".
 
+## AIRA
+
+- **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
+- **No filters.** AIRA reads tiles with every filter at **All**.
+- **The data sources that come with the library have a fixed setting.** Contacts and form submissions can be read, activities can't.
+
 ## Widgets
 
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.

@@ -27,7 +27,8 @@ using XperienceCommunity.Reporting;
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],
-    CacheMinutes = 15)]
+    CacheMinutes = 15,
+    AllowAssistant = true)]
 // docs:end orders-registration
 
 namespace DancingGoat.Reporting.Docs;

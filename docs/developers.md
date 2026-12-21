@@ -35,6 +35,8 @@ Install the package, register data sources, filters and custom widgets with asse
 | Create dashboards in code | [Provisioning dashboards › Define and create a dashboard](provisioning-dashboards.md#define-and-create-a-dashboard) |
 | Let a coding agent build and check dashboards on your local site | [Building dashboards with a coding agent](mcp-server.md) |
 | Turn a dashboard into C# | [Building dashboards with a coding agent › Take the dashboard to other sites](mcp-server.md#take-the-dashboard-to-other-sites) |
+| Let people ask AIRA about their dashboards (experimental) | [Asking AIRA about dashboards](aira-agent.md) |
+| Choose which data AIRA may read | [Asking AIRA about dashboards › Choose which data it may read](aira-agent.md#choose-which-data-it-may-read) |
 | Require a permission for a data source or widget | [Permissions in code › Require a permission](developer-permissions.md#require-a-permission) |
 | Add a permission of your own | [Permissions in code › Custom permissions](developer-permissions.md#custom-permissions) |
 | Support sites with and without Customer Data Platform | [Customer Data Platform in code](developer-customer-data-platform.md) |

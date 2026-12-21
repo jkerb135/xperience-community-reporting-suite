@@ -68,7 +68,8 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],
-    CacheMinutes = 15)]
+    CacheMinutes = 15,
+    AllowAssistant = true)]
 ```
 
 A filter named in `Filters` must be registered: a missing one stops the site at startup with "the filter '...' is not registered" ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).

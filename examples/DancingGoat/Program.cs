@@ -80,6 +80,7 @@ if (customerDataPlatform)
 builder.Services.AddVirtualInboxClient(builder.Configuration);
 builder.Services.AddXperienceReporting(options => options.EmailReports = builder.Environment.IsDevelopment());
 
+builder.Services.AddDashboardAnalyst();
 builder.AddReportingMcp();
 
 builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true);

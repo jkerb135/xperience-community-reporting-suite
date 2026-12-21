@@ -28,7 +28,8 @@ using XperienceCommunity.Reporting;
     IconName = Icons.Chain,
     Permission = ReportingPermissions.MarketingData,
     Filters = [CountryFilter.Identifier],
-    CacheMinutes = 5)]
+    CacheMinutes = 5,
+    AllowAssistant = true)]
 
 namespace DancingGoat.Reporting.Examples;
 

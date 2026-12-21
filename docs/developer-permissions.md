@@ -23,7 +23,8 @@ Set `Permission` on the registration. The **Orders** data source requires the **
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],
-    CacheMinutes = 15)]
+    CacheMinutes = 15,
+    AllowAssistant = true)]
 ```
 
 | Value | Who can use the data source or widget |

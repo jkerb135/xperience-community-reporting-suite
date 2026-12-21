@@ -68,6 +68,13 @@ public abstract class RegisterReportComponentAttribute : Attribute
     /// </summary>
     public ReportAvailability Availability { get; set; } = ReportAvailability.Always;
 
+    /// <summary>
+    /// Gets or sets whether an AI assistant in the administration, such as AIRA, may read its data; false by default. True lets the figures and
+    /// the values of every field it can group by leave the site for the AI service, so keep it false when a field holds names, email addresses
+    /// or text people typed. Single records are never read. Has no effect without an assistant package.
+    /// </summary>
+    public bool AllowAssistant { get; set; }
+
     /// <summary>Gets whether this registers a data source or a widget.</summary>
     internal abstract ReportComponentKind Kind { get; }
 

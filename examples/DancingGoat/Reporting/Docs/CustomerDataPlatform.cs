@@ -29,7 +29,8 @@ using XperienceCommunity.Reporting;
     "Custom activities",
     Description = "Activities of the site's custom activity types.",
     IconName = Icons.LogActivity,
-    Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+    Availability = ReportAvailability.WithoutCustomerDataPlatform,
+    AllowAssistant = true)]
 // docs:end custom-activities-registration
 
 namespace DancingGoat.Reporting.Docs;

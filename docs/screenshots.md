@@ -56,6 +56,8 @@ Common setup, unless a row says otherwise:
 | `assets/images/permissions/role-permissions.png` | Permissions › Give a role access to dashboards | **Role management**, a role with **View**, **Export** and **Marketing data**; the permission list open |
 | `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked |
 | `assets/images/email-reports/email-me.png` | Dashboards by email › Get a dashboard by email | **Email me** open on **Store performance** |
+| `assets/images/aira-agent/answer.png` | Asking AIRA about dashboards | AIRA open beside **Marketing overview**, after asking how many new contacts came last week, compared with the week before |
+| `assets/images/aira-agent/approve.png` | Asking AIRA about dashboards › Create a dashboard | After asking for a dashboard with two tiles; before **Allow** |
 
 ## Not taken yet
 

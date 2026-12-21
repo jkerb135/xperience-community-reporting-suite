@@ -78,6 +78,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A 
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
 | `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |
+| `AiraAgent.cs` | | [Asking AIRA about dashboards](aira-agent.md) |
 | `Testing.cs` | | [Testing](testing.md) |
 
 The form submissions data source isn't registered, because the library's own [Form submissions](built-in-data-sources.md#form-submissions) data source does the same.

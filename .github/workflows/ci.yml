@@ -28,6 +28,9 @@ jobs:
       - name: Restore dependencies of the MCP server (locked)
         run: dotnet restore src/XperienceCommunity.Reporting.Mcp --locked-mode
 
+      - name: Restore dependencies of the AIRA agent (locked)
+        run: dotnet restore src/XperienceCommunity.Reporting.Aira --locked-mode
+
       # The example site isn't locked: the .NET SDK adds a package whose version changes with every SDK update.
       - name: Restore dependencies of the example site
         run: dotnet restore XperienceCommunity.Reporting.slnx
@@ -63,6 +66,9 @@ jobs:
       - name: Install dependencies of the MCP server (locked)
         run: dotnet restore src/XperienceCommunity.Reporting.Mcp --locked-mode
 
+      - name: Install dependencies of the AIRA agent (locked)
+        run: dotnet restore src/XperienceCommunity.Reporting.Aira --locked-mode
+
       # The example site isn't locked: the .NET SDK adds a package whose version changes with every SDK update.
       - name: Install dependencies of the example site
         run: dotnet restore XperienceCommunity.Reporting.slnx
@@ -72,3 +78,23 @@ jobs:
 
       - name: Test Solution
         run: dotnet test XperienceCommunity.Reporting.slnx --configuration Release --no-build --no-restore
+
+  # Tells early that a new Xperience version breaks the AIRA agent, which uses Kentico internals. Never blocks a change.
+  aira_newest_xperience:
+    name: AIRA agent with the newest Xperience (may fail)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build against the newest Xperience
+        run: |
+          sed -i 's/VersionOverride="[^"]*"/VersionOverride="*"/' src/XperienceCommunity.Reporting.Aira/XperienceCommunity.Reporting.Aira.csproj
+          rm src/*/packages.lock.json
+          dotnet build src/XperienceCommunity.Reporting.Aira -p:CentralPackageFloatingVersionsEnabled=true
