@@ -20,7 +20,6 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [Not available with this site's marketing setup.](#not-available-with-this-sites-marketing-setup) | Remove the tile |
 | [This data source or widget is no longer available.](#this-data-source-or-widget-is-no-longer-available) | Ask a developer, or remove the tile |
 | [This tile doesn't exist.](#this-tile-doesnt-exist) | Reload the dashboard |
-| [You don't have permission to view personal data](#you-dont-have-permission-to-view-personal-data) | Ask for the permission, or show totals instead |
 | [The range or a filter value is refused](#the-range-or-a-filter-value-is-refused) | Choose another range or filter value |
 
 ## Loading
@@ -75,13 +74,6 @@ The data source or custom widget the tile was built from no longer exists on the
 ## This tile doesn't exist.
 
 Someone removed the tile, or the whole dashboard changed, after you opened it. Reload the dashboard.
-
-## You don't have permission to view personal data
-
-The tile shows detail rows ([Views › Rows](views.md#rows)) with personal data, such as names or email addresses, and your role doesn't have the **View personal data** permission. Nothing is loaded for you. <!-- verify in WP-6b -->
-
-- Ask an administrator for the permission ([Permissions › Personal data](permissions.md#personal-data)), or
-- if you can edit the dashboard, change the tile to a view of totals, such as a [Table](views.md#table).
 
 ## The range or a filter value is refused
 

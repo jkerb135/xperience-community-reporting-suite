@@ -6,14 +6,16 @@ namespace XperienceCommunity.Reporting;
 /// </summary>
 public sealed class ReportContext
 {
-    /// <summary>Creates a context and works out the previous period.</summary>
+    /// <summary>Creates a context and works out the previous period. The library creates the contexts of tiles; create one yourself to test a data source or widget.</summary>
     /// <param name="from">First day of the range, in the server's time zone.</param>
     /// <param name="to">Last day of the range; not before <paramref name="from"/>.</param>
     /// <param name="filters">Selected values of the filters it declared, by filter identifier; a filter left at "All" is absent.</param>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
-    /// <exception cref="ArgumentOutOfRangeException">When the previous period would start before <see cref="DateOnly.MinValue"/>.</exception>
-    internal ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, string> filters, bool customerDataPlatform)
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="to"/> is before <paramref name="from"/>, or the previous period would start before <see cref="DateOnly.MinValue"/>.</exception>
+    public ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, string> filters, bool customerDataPlatform)
     {
+        ArgumentNullException.ThrowIfNull(filters);
+        ArgumentOutOfRangeException.ThrowIfLessThan(to, from);
         From = from;
         To = to;
         Filters = filters;

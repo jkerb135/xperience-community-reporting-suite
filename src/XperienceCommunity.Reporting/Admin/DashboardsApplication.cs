@@ -26,9 +26,8 @@ namespace XperienceCommunity.Reporting.Admin;
 [UIPermission(SystemPermissions.CREATE)]
 [UIPermission(SystemPermissions.UPDATE)]
 [UIPermission(SystemPermissions.DELETE)]
+[UIPermission(ReportingPermissions.Export, "Export")]
 [UIPermission(ReportingPermissions.MarketingData, "Marketing data")]
-[UIPermission(ReportingPermissions.ViewPersonalData, "View personal data")]
-[UIPermission(ReportingPermissions.ExportPersonalData, "Export personal data")]
 public sealed class DashboardsApplication : ApplicationPage
 {
     /// <summary>The application identifier; role permissions are stored under it.</summary>

@@ -32,7 +32,7 @@ A data source offers its fields in three kinds, and the fields of each view only
 | Number, Table | A measure. Every data source has at least one. |
 | Line | A date |
 | Bar, Donut | A dimension or a date |
-| Rows | Detail rows, if the data source offers them, and the personal data permission when they contain personal data |
+| Rows | Detail rows, if the data source offers them |
 
 ## Number
 
@@ -118,7 +118,7 @@ The data source's detail rows, one row per record: for **Form submissions**, one
 
 - The columns are set by the data source, sometimes by its settings: the chosen form's fields, for example. You don't pick them.
 - A tile shows at most 10 columns.
-- Detail rows usually hold personal data, such as names and email addresses. The **Rows** view is offered only to roles with the permission to view personal data, and a tile showing such rows tells everyone else "You don't have permission to view personal data" ([Permissions › Personal data](permissions.md#personal-data)). <!-- verify in WP-6b -->
+- Detail rows can hold personal data, such as names and email addresses. Everyone who may use the data source sees them ([Permissions › Detail rows and personal data](permissions.md#detail-rows-and-personal-data)).
 
 ### Related pages
 

@@ -82,7 +82,7 @@ Every chart (Line, Bar and Donut) can show its data as a table instead.
 
 The table is also what [Export CSV](exporting.md) writes for a chart.
 
-Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A table that shows fewer rows than the data source holds says so under it, for example "Showing 10 of 50 rows. Export CSV for all." <!-- verify in WP-6b -->
+Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
 
 ## On a small screen
 

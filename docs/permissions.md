@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Control who can read dashboards, who can build them, and who can see and export personal data, with the **Dashboards** application's permissions in **Role management**. Every permission is checked on the server each time it matters, so a user can't get around a missing permission from the browser.
+Control who can read dashboards, who can build them, and who can export their data, with the **Dashboards** application's permissions in **Role management**. Every permission is checked on the server each time it matters, so a user can't get around a missing permission from the browser.
 
 ## Give a role access to dashboards
 
@@ -22,6 +22,7 @@ Control who can read dashboards, who can build them, and who can see and export 
 | **Create** | Create dashboards (**New dashboard**). |
 | **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove. |
 | **Delete** | Delete whole dashboards, with their tiles. |
+| **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
 
 There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)). **View** also lets people get those dashboards by email, where that is turned on ([Setting up email reports](email-reports-setup.md)). **View** alone gives no data: each tile also needs the permission of its data source ([Data source permissions](#data-source-permissions)).
 
@@ -31,7 +32,7 @@ Typical roles:
 |---|---|
 | Reads reports | View, Marketing data |
 | Builds dashboards | View, Create, Update, Delete, Marketing data |
-| Works with leads | The above, plus View personal data and Export personal data |
+| Works with leads | The above, plus Export |
 
 ## Keep a dashboard to one workspace
 
@@ -50,26 +51,6 @@ A workspace hides the dashboard, not its data. Someone who can't open it can sti
 
 Xperience doesn't let you delete a workspace that has dashboards. Delete the dashboards first, or move them.
 
-## Personal data
-
-This prerelease declares these permissions but doesn't check them yet; see [Known limitations](known-limitations.md).
-{: .warning }
-
-Totals, such as submissions per week, can't identify anyone. Detail rows can: a form submission holds a name and an email address. Two permissions of the **Dashboards** application protect them: <!-- verify in WP-6b -->
-
-| Permission | Lets the role |
-|---|---|
-| **View personal data** | Pick the [Rows](views.md#rows) view when a data source's rows contain personal data, and see such tiles. |
-| **Export personal data** | Export those rows to CSV. Requires **View personal data** too. |
-
-Without **View personal data**, the **Rows** view isn't offered, and a rows tile someone else built shows "You don't have permission to view personal data" without loading anything. Without **Export personal data**, the tile has no **Export CSV** button. Exports of totals need neither permission.
-
-The data source's developer decides which columns are personal data. Every detail column counts as personal unless the developer marks it otherwise.
-
-Developers mark columns with `ReportColumn.IsPersonalData`.
-[Personal data](personal-data.md)
-{: .developer }
-
 ## Data source permissions
 
 Each data source and custom widget can require a permission of the **Dashboards** application; without it a role can't use it:
@@ -84,6 +65,10 @@ Each data source and custom widget can require a permission of the **Dashboards*
 
 A tile about a form can also require access to the form's workspace: the role needs **View** for the **Forms** application in that workspace. It depends on whether the developer built the data source to check it.
 
+### Detail rows and personal data
+
+A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. There is no separate permission for that: as in Kentico's own applications, a role that may see the data source sees all of its data. Decide who sees personal data by granting the data source's permission, and who can take it out of Xperience with **Export**.
+
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. <!-- verify in WP-6b -->
 
 ## See who can't view a dashboard's tiles
@@ -96,20 +81,32 @@ When people can open a dashboard but not see all of its tiles, everyone who can 
 
 ## Audit of exports
 
-Every export, and every refused export, is written to the log with: <!-- verify in WP-6b -->
+Every export and every refused export is logged at the Information level under the category `XperienceCommunity.Reporting.Export.TileExporter`:
 
-- the user's ID;
-- the dashboard and the tile;
-- the data source's identifier;
-- the range;
-- the number of rows.
+| Event | Holds |
+|---|---|
+| `TILE_EXPORTED` | The user's ID, the dashboard's and the tile's ID, the data source's identifier, the range and the number of rows. |
+| `TILE_EXPORT_REFUSED` | The user's ID, the dashboard's and the tile's ID, and why. |
 
-Cell values are never written to the log, so the log holds no personal data from the export.
+The data itself is never logged. A user without the **Export** permission has no button, and a request made some other way is refused by Xperience before it reaches the library, so it isn't in this log.
 
-The log entries arrive with exporting; their category and level are described here then.
+Xperience's **Event log** application shows these entries only when the category is let through. A developer adds it in `appsettings.json`, next to the categories that are there already:
+
+```json
+{
+  "Logging": {
+    "XperienceEventLog": {
+      "LogLevel": {
+        "XperienceCommunity.Reporting.Export": "Information"
+      }
+    }
+  }
+}
+```
+
+Without it, the entries are only in the site's other logs, such as the console or your log service.
 
 ### Related pages
 
 - [Exporting](exporting.md)
-- [Personal data](personal-data.md)
 - [Permissions in code](developer-permissions.md)

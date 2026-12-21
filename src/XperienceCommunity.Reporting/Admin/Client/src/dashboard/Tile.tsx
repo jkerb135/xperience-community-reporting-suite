@@ -5,9 +5,6 @@ import { TileBody } from "./TileBody.tsx";
 import { TileDescription } from "./TileDescription.ts";
 import type { DashboardTile, LoadTileResult, ReportResult } from "./types.ts";
 
-/** Whether the Export CSV buttons are drawn; exporting arrives with the export command. */
-export const SHOW_EXPORT = false;
-
 /** Where a tile's load stands: running, failed in transit, or answered by the server. */
 export type TileLoad =
   | { readonly status: "loading" }
@@ -22,6 +19,7 @@ interface TileProps {
   /** Whether moving and resizing are on: edit mode on a wide enough canvas. */
   readonly movable: boolean;
   readonly canUpdate: boolean;
+  readonly canExport: boolean;
   /** "Not filtered by X" lines for the dashboard filters the tile doesn't read. */
   readonly hints: readonly string[];
   readonly from: string;
@@ -34,6 +32,8 @@ interface TileProps {
   /** The id of the keyboard hint that describes the move handle. */
   readonly hintId: string;
   readonly onRetry: () => void;
+  /** Downloads the tile as a CSV file; settles when done or refused. */
+  readonly onExport: () => Promise<void>;
   readonly onProperties: () => void;
   readonly onRemove: () => void;
 }
@@ -52,6 +52,7 @@ const State = ({ icon, tone, title, children, action, role }: { readonly icon?: 
 export const Tile = (props: TileProps) => {
   const { tile, load, editing, canUpdate } = props;
   const [asTable, setAsTable] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const headingId = `rp-tile-${tile.id}`;
   const descriptionId = `rp-tile-description-${tile.id}`;
   const result = load?.status === "done" ? load.result : null;
@@ -107,8 +108,17 @@ export const Tile = (props: TileProps) => {
       <Icon name="xp-table" />
     </button>
   );
-  const exportButton = SHOW_EXPORT && (
-    <button className="rp-ib" type="button" aria-label={`Export ${tile.title} as CSV`} title="Export CSV"><Icon name="xp-arrow-down-line" /></button>
+  const exportButton = props.canExport && result && result.shape !== "empty" && (
+    // aria-disabled instead of disabled keeps the focus on the button while the file is made.
+    <button className="rp-ib" type="button" aria-label={`Export ${tile.title} as CSV`} title="Export CSV" aria-disabled={exporting}
+      onClick={() => {
+        if (!exporting) {
+          setExporting(true);
+          void props.onExport().finally(() => setExporting(false));
+        }
+      }}>
+      <Icon name="xp-arrow-down-line" />
+    </button>
   );
 
   return (

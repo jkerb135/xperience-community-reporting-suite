@@ -25,13 +25,8 @@ public class SqlReportDataSourceTests
         IReadOnlyList<string>? columns = null, ReportSort? sort = null)
     {
         var source = new ContactSource();
-        var builder = new ReportDataSourceBuilder();
-        source.Describe(builder);
-        var problems = new List<string>();
-        var schema = builder.Build(problems);
-        Assert.Empty(problems);
         var context = new ReportContext(To.AddDays(-6), To, new Dictionary<string, string> { ["Tests.Channel"] = "filter-secret' OR 1=1--" }, false);
-        return (source, new ReportQuery(context, kind, groupBy, measures, columns ?? [], sort, 10, schema));
+        return (source, new ReportQuery(context, kind, groupBy, measures, columns ?? [], sort, 10));
     }
 
     [Theory]

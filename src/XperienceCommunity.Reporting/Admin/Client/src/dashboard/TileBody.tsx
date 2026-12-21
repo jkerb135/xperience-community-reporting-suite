@@ -86,7 +86,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
   }
 
   if (result.shape === "table") {
-    const footnote = tile.view?.kind === "Rows" ? `Showing ${result.rows.length} rows. Contains personal data.` : null;
+    const footnote = tile.view?.kind === "Rows" ? `Showing ${result.rows.length} rows.` : null;
     return (
       <>
         <DataTable

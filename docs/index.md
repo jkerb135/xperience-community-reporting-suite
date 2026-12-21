@@ -28,7 +28,7 @@ Read and build dashboards in the **Dashboards** application.
 
 ## Administrators
 
-1. [Permissions](permissions.md): who can view, build and delete dashboards, see personal data and export it.
+1. [Permissions](permissions.md): who can view, build and delete dashboards, see each data source and export.
 2. [Deployment](deployment.md): moving dashboards between environments.
 3. [Setting up email reports](email-reports-setup.md): turning them on, privacy and the scheduled task.
 
@@ -38,7 +38,7 @@ Read and build dashboards in the **Dashboards** application.
 2. [Writing a data source](writing-a-data-source.md): describe what marketers can pick and answer their queries.
 3. [SQL data sources](sql-data-sources.md): let the library write the SQL from expressions you declare.
 4. [Data source settings](data-source-settings.md): per-tile settings drawn with Kentico's form controls.
-5. [Personal data](personal-data.md): detail rows and the permissions that protect them.
+5. [Detail rows](detail-rows.md): show and export single records, and who sees them.
 6. [Filters](filters.md): drop-downs in the dashboard's Filters panel.
 7. [Custom widgets](custom-widgets.md): tiles that don't fit dimensions and measures.
 8. [Provisioning dashboards](provisioning-dashboards.md): create dashboards in code.

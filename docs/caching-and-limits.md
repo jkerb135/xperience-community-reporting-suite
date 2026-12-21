@@ -32,7 +32,7 @@ A cached result is reused only for the same:
 
 It isn't kept per user: the [permission](developer-permissions.md) is checked for each user before the cache is read, and every user allowed to see the tile gets the same result. Don't return results that depend on the user.
 
-Each application instance has its own cache. The cache isn't cleared when data changes; a result can be up to `CacheMinutes` old. Exports always run the query. <!-- verify in WP-6b -->
+Each application instance has its own cache. The cache isn't cleared when data changes; a result can be up to `CacheMinutes` old. Exports always run the query.
 
 ## Limits
 
@@ -47,7 +47,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 | Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
 | Table columns | 10 (`TableResult.MaxColumns`) | | The result is refused. |
 | Table and Rows rows | 1 to 500 (`TableResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
-| Export rows | 50,000 | `MaxExportRows`, when exporting arrives | The export is refused with the row count. <!-- verify in WP-6b --> |
+| Export rows | 50,000 | `ReportingOptions.MaxExportRows`, 1 to 500,000 | The export is refused; nothing is downloaded. |
 | Tile size | 12 columns wide, 24 rows high | | The layout is refused. |
 
 The timeout stops waiting even when your code ignores the cancellation token, but your query keeps running until it finishes. Pass the token on.

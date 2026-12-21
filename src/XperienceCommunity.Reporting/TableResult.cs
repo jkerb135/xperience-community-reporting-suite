@@ -21,16 +21,21 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
     public IReadOnlyList<IReadOnlyList<object?>> Rows { get; } = rows;
 
     /// <inheritdoc />
-    internal override string? FindLimitProblem(int rangeDays)
+    internal override string? FindLimitProblem(int rangeDays) => FindProblem(MaxRows);
+
+    /// <summary>Checks the columns, the number of rows and every cell.</summary>
+    /// <param name="maxRows">The most rows allowed.</param>
+    /// <returns>A description of the first problem, naming no data values; null when there is none.</returns>
+    internal string? FindProblem(int maxRows)
     {
         if (Columns is not { Count: > 0 and <= MaxColumns } || Columns.Any(column => column?.Header is null || column.Format is null))
         {
             return $"A table result needs 1 to {MaxColumns} columns, each with a header and a format.";
         }
 
-        if (Rows is null || Rows.Count > MaxRows)
+        if (Rows is null || Rows.Count > maxRows)
         {
-            return $"A table result holds at most {MaxRows} rows.";
+            return $"A table result holds at most {maxRows} rows.";
         }
 
         foreach (var row in Rows)

@@ -14,8 +14,6 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 | Feature | State | Until then |
 |---|---|---|
-| Personal data permissions | Columns are marked personal by default, but **View personal data** and **Export personal data** aren't checked yet. Any user with the data source's permission can see personal columns in a Rows view. | Require a narrow permission, such as one only lead managers have, on data sources that offer personal rows. |
-| Exporting | **Export CSV** and `MaxExportRows` aren't available yet. | Use **Show as table** to read the numbers. |
 | Data sources that come with the library | **Contacts** (**Profiles**), **Activities** and **Form submissions** aren't included yet. | Write your own; the [SQL data sources](sql-data-sources.md) page shows a form submissions data source. |
 | Custom permission sample | A verified sample of a page extender that adds a permission arrives with these pages' next update. | Use `ReportingPermissions.MarketingData` or the default. |
 
@@ -30,10 +28,10 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Data sources
 
-- **Describe runs once, without services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
+- **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the form submissions sample does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
-- **A query can't be built in a test.** `ReportQuery` and `ReportContext` have internal constructors, so unit tests can't call `Query` or `Load` directly ([Testing](testing.md)).
+- **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes.
 
 ## Permissions
@@ -54,6 +52,12 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters.
 - **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
 - **The wording and layout can't be changed**, and the link always uses `/admin`.
+
+## Exporting
+
+- **The whole file is in memory.** An export is made on the server and sent in one piece. 50,000 rows of four columns, 4.4 MB, took half a second on a development computer; test a higher `MaxExportRows` on your site first.
+- **CSV only.** There's no Excel file and no choice of columns or separator. In countries where Excel expects semicolons, use its **Data › From Text/CSV** import.
+- **The row count of refused data isn't known.** The library stops reading one row past the limit, so the message says "more than".
 
 ## Widgets
 

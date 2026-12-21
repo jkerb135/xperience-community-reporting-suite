@@ -96,9 +96,9 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(FormLeadsSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
-            new(nameof(ActivityInfo.ActivityCreated), "Submitted", ReportFormat.Text) { IsPersonalData = false },
-            new(nameof(ActivityInfo.ActivityURL), "Page", ReportFormat.Text) { IsPersonalData = false },
-            new(nameof(CountryInfo.CountryDisplayName), "Country", ReportFormat.Text) { IsPersonalData = false },
+            new(nameof(ActivityInfo.ActivityCreated), "Submitted", ReportFormat.Text),
+            new(nameof(ActivityInfo.ActivityURL), "Page", ReportFormat.Text),
+            new(nameof(CountryInfo.CountryDisplayName), "Country", ReportFormat.Text),
             new(nameof(ContactInfo.ContactEmail), "Contact email", ReportFormat.Text),
         ]);
 }

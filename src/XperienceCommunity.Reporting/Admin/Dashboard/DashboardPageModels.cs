@@ -23,6 +23,9 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets whether the user may edit the dashboard.</summary>
     public bool CanUpdate { get; set; }
 
+    /// <summary>Gets or sets whether the user can export the tiles they see.</summary>
+    public bool CanExport { get; set; }
+
     /// <summary>Gets or sets whether the user can get the dashboard by email.</summary>
     public bool CanEmail { get; set; }
 
@@ -107,6 +110,11 @@ internal sealed class LoadTileArguments
 /// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
 /// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
 internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result);
+
+/// <summary>A tile's exported file.</summary>
+/// <param name="FileName">The file's name; null when the export was refused.</param>
+/// <param name="Content">The file's text; null when the export was refused.</param>
+internal sealed record ExportTileResult(string? FileName, string? Content);
 
 /// <summary>Asks to replace the dashboard's layout.</summary>
 internal sealed class SaveLayoutArguments

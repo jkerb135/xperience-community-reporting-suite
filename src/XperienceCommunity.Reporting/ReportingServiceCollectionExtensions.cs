@@ -7,6 +7,7 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.EmailReports;
+using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -66,6 +67,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<ITileStore, TileStore>();
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileLoader>();
+        services.AddScoped<TileExporter>();
         services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardCommands>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();

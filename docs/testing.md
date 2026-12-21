@@ -8,7 +8,7 @@ nav_order: 120
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Catch a broken registration in a test run instead of at the site's startup: one call checks every data source, widget and filter registration, and runs every `Describe`, exactly as the site does. No database and no running site needed.
+Catch a broken registration in a test run instead of at the site's startup: one call checks every data source, widget and filter registration, and runs every `Describe`, exactly as the site does. No database and no running site needed. Then test the answers of a data source with queries of your own.
 
 ## Check the registrations
 
@@ -40,9 +40,47 @@ What it checks:
 - that every class is concrete and derives from the right base class;
 - every `Describe`: at most one time dimension, at least one measure, unique field identifiers, no text measures, SQL expressions and `From` for SQL data sources, valid currency codes.
 
-## Test queries against a database
+## Test a data source or widget
 
-`ReportQuery` and `ReportContext` have internal constructors, so a test can't call `Query` or `Load` directly with a context of its own. Test your data source's logic in plain methods it calls, and the data source itself on the site: add a tile of each view to a dashboard of a development database. <!-- verify in WP-6b -->
+`ReportContext` and `ReportQuery` have public constructors, so a test can ask your data source the question a tile would ask. For a widget, call `Load` with a `ReportContext` of your own. This check asks the sample **New customers** data source for January's customers by week:
+
+<!-- sample: Testing.cs#query-check -->
+```csharp
+/// <summary>Checks one answer of the New customers data source.</summary>
+public static class NewCustomersSourceCheck
+{
+    /// <summary>Asks for January's new customers by week, as a Line view does. Reads the database.</summary>
+    /// <param name="customers">Reads store customers.</param>
+    /// <param name="cancellationToken">Cancels reading.</param>
+    /// <exception cref="InvalidOperationException">When a row isn't in the range, or the rows aren't in order.</exception>
+    public static async Task Run(IInfoProvider<CustomerInfo> customers, CancellationToken cancellationToken)
+    {
+        var january = new ReportContext(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), new Dictionary<string, string>(), customerDataPlatform: false);
+        var query = new ReportQuery(january, ReportQueryKind.Aggregate, [new ReportGrouping("Created", ReportGrain.Week)], ["Customers"], [],
+            new ReportSort("Created", Descending: false), limit: 31);
+
+        var answer = await new NewCustomersSource(customers).Query(query, cancellationToken);
+
+        // January 1, 2026 is a Thursday, so the first week starts on December 29.
+        var weeks = answer.Rows.Select(row => (DateOnly)row[0]!).ToList();
+        if (weeks.Any(week => week < new DateOnly(2025, 12, 29) || week > january.To) || !weeks.SequenceEqual(weeks.Order()))
+        {
+            throw new InvalidOperationException("New customers answered with other weeks than January's, or out of order.");
+        }
+    }
+}
+```
+
+A data source that reads Kentico's database needs a test with Xperience running against a development database. One that reads something else, such as your own API client, can be tested with a fake of that.
+
+What the constructors take:
+
+| Type | Parameters |
+|---|---|
+| `ReportContext` | The first and last day, the selected filter values by filter identifier, and whether Customer Data Platform is on. The previous period is worked out from the range. |
+| `ReportQuery` | The context, `ReportQueryKind.Aggregate` or `Rows`, the groupings and measures (for `Aggregate`) or the columns (for `Rows`), the sort and the limit. |
+
+The library also refuses answers with other columns than `query.ResultColumns`, or with more rows than `query.Limit`. Check both when you build the rows yourself.
 
 ### Related pages
 

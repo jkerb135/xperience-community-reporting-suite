@@ -51,6 +51,8 @@ export interface DashboardProperties {
   /** Today on the server, "yyyy-MM-dd". */
   readonly today: string;
   readonly canUpdate: boolean;
+  /** Whether the user can export the tiles they see. */
+  readonly canExport: boolean;
   /** Whether the user can get the dashboard by email. */
   readonly canEmail: boolean;
   readonly tiles: readonly DashboardTile[];
@@ -86,6 +88,12 @@ export interface LoadTileResult {
   readonly message: string | null;
   readonly componentIdentifier: string | null;
   readonly result: string | null;
+}
+
+/** The ExportTile command's answer; both null when the export was refused. */
+export interface ExportTileResult {
+  readonly fileName: string | null;
+  readonly content: string | null;
 }
 
 /** A card of the Add tile dialog. */

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.EmailReports;
+using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -37,6 +38,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="access">Reads the dashboard when the user can open it.</param>
 /// <param name="tiles">Reads the dashboard's tiles.</param>
 /// <param name="loader">Loads one tile's data.</param>
+/// <param name="exporter">Exports one tile.</param>
 /// <param name="commands">Changes tiles.</param>
 /// <param name="registry">The registered data sources, widgets and filters.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
@@ -53,6 +55,7 @@ internal sealed partial class DashboardPage(
     DashboardAccess access,
     ITileStore tiles,
     TileLoader loader,
+    TileExporter exporter,
     DashboardCommands commands,
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
@@ -90,6 +93,7 @@ internal sealed partial class DashboardPage(
         properties.MaxRangeDays = options.Value.MaxRangeDays;
         properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         properties.CanUpdate = await Has(SystemPermissions.UPDATE);
+        properties.CanExport = await Has(ReportingPermissions.Export);
         properties.CanEmail = EmailSubscriptions.IsOn(options.Value, emails);
         properties.Tiles = [.. stored.Select(Describe)];
 
@@ -121,6 +125,25 @@ internal sealed partial class DashboardPage(
             await Has(SystemPermissions.UPDATE), cancellationToken);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, ResultJson)));
+    }
+
+    /// <summary>Exports one tile as a CSV file for the range and filter values, and logs who did.</summary>
+    /// <param name="arguments">The tile, range and filter values.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The file, or no file and a message that says why.</returns>
+    [PageCommand(Permission = ReportingPermissions.Export)]
+    public async Task<ICommandResponse<ExportTileResult>> ExportTile(LoadTileArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
+        {
+            return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage("The range isn't a valid pair of dates.");
+        }
+
+        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken);
+        var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
+        return export.Problem is null
+            ? response.AddSuccessMessage(export.Rows == 1 ? "Exported 1 row." : $"Exported {export.Rows.ToString("N0", CultureInfo.CurrentCulture)} rows.")
+            : response.AddErrorMessage(export.Problem);
     }
 
     /// <summary>Lists the dashboard's tiles as stored now, so the client can reload the tiles whose settings changed.</summary>

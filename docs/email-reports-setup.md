@@ -47,7 +47,7 @@ The administration has no list of subscriptions. To end someone's emails, remove
 An email leaves the administration and its permissions behind, so it holds less than the dashboard:
 
 - **Rows** tiles are never included, whatever their columns hold, and neither are tables from custom widgets.
-- Totals are included. A group's name can still identify someone if a data source lets marketers group by something personal, such as an email address. Developers shouldn't offer such a dimension ([Personal data](personal-data.md)).
+- Totals are included. A group's name can still identify someone if a data source lets marketers group by something personal, such as an email address. Developers shouldn't offer such a dimension ([Detail rows](detail-rows.md)).
 
 Keep in mind where the figures are stored:
 

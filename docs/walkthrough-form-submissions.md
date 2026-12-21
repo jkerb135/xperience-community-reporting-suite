@@ -18,8 +18,7 @@ Your role needs these permissions of the **Dashboards** application ([Permission
 |---|---|
 | View, Update | Opening a dashboard and adding tiles |
 | Marketing data | The Form submissions data source |
-| View personal data | The submissions as rows |
-| Export personal data | Exporting those rows |
+| Export | Downloading the rows |
 
 ## Count one form's submissions by week
 
@@ -63,19 +62,15 @@ The tile lists the newest 100 submissions: the date each was submitted, then the
 
 **Rows** needs one form: each form has its own fields, so **All forms** isn't allowed with this view, and the dialog says "Rows needs one form." until you choose one. <!-- verify in WP-6b -->
 
-If **Rows** isn't in the **View** list, your role doesn't have **View personal data** ([Tile messages › You don't have permission to view personal data](tile-messages.md#you-dont-have-permission-to-view-personal-data)).
-
 ## Export the submissions to Excel
 
-1. Point at the rows tile and select **Export CSV**.
-2. The **Export CSV** dialog warns that the file contains personal data and shows the number of rows and the file name, for example `marketing-overview-contact-us-submissions-2026-09-22-2026-12-20.csv`.
-3. Select **Export**. The file downloads.
-4. Open it in Excel. Names with accents read correctly.
+1. Point at the rows tile and select **Export CSV**. A file such as `marketing-overview-contact-us-submissions-2026-09-22-2026-12-20.csv` downloads.
+2. Open it in Excel. Names with accents read correctly.
 
-The file holds every submission in the 90 days, not only the 100 the tile shows, up to the export limit of 50,000 rows ([Exporting › The row limit](exporting.md#the-row-limit)). The export is recorded in the event log ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
+The file holds every submission in the 90 days, not only the 100 the tile shows, up to the export limit of 50,000 rows ([Exporting › The row limit](exporting.md#the-row-limit)). The export is logged ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
 
 ### Related pages
 
 - [Views](views.md)
 - [Exporting](exporting.md)
-- [Permissions › Personal data](permissions.md#personal-data)
+- [Permissions](permissions.md)
