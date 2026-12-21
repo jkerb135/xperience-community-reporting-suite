@@ -55,9 +55,26 @@ Users with the **Administrator** privilege level have every permission.
 
 ## Custom permissions
 
-To protect a data source with a permission of its own, such as "Revenue data", declare it on the Dashboards application with a page extender carrying Kentico's `UIPermission` attribute, then name it in the registration's `Permission`. The permission appears in **Role management** under the **Dashboards** application.
+To protect a data source with a permission of its own, such as "Revenue data", declare it on the Dashboards application with a page extender carrying Kentico's `UIPermission` attribute, register the extender with Kentico's `PageExtender` assembly attribute, then name the permission in the registration's `Permission`. The permission appears in **Role management** under the **Dashboards** application.
 
-A verified sample for this arrives with the next update of these pages. <!-- verify in WP-6b -->
+```csharp
+using Kentico.Xperience.Admin.Base;
+
+using XperienceCommunity.Reporting.Admin;
+
+// Kentico loads a page extender only when it is registered.
+[assembly: PageExtender(typeof(RevenuePermission))]
+
+/// <summary>Declares the "Revenue data" permission on the Dashboards application.</summary>
+[UIPermission(RevenuePermission.Name, "Revenue data")]
+public sealed class RevenuePermission : PageExtender<DashboardsApplication>
+{
+    /// <summary>The permission's name.</summary>
+    public const string Name = "Acme.RevenueData";
+}
+```
+
+Without the `PageExtender` registration the permission doesn't appear in Role management, and a data source that requires it can't be granted to anyone but administrators. The example site's `Reporting/Examples/SamplerPermission.cs` shows the same pattern.
 
 ### Related pages
 

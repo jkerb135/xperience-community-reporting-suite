@@ -80,7 +80,18 @@ The form submissions data source isn't registered, because the **Form submission
 
 The example project must be marked `AssemblyDiscoverable` for these registrations to appear in the **Add tile** dialog ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)). <!-- verify in WP-6b -->
 
-The Dancing Goat sample data has no store orders or customers, so **Orders**, **New customers** and **Carts and orders** show no data until you place orders on the site.
+## Sample data
+
+A new database has almost no visitor data, so most tiles show nothing. Fill it from **Sample data generator** under **Configuration** in the admin, in this order:
+
+1. **Generate digital marketing sample data** (Kentico's card): sample contacts with `@example.com` emails, plus page visits, form submission activities, email clicks and member registrations over the last 30 days.
+2. **Generate reporting sample data** (this site's card, `examples/DancingGoat/Reporting/SampleData/`): what the reporting examples read, spread over the last 180 days so the 7, 30 and 90 day ranges and their previous periods all have numbers:
+    - a country for every sample contact without one (USA, United Kingdom, Germany, Czech Republic, Canada or Australia), for the **Country** filter
+    - 1 to 3 **Coffee Samples** page visits for 60% of the sample contacts, for the **Coffee sampler funnel**
+    - up to 100 records in each form, each with its form submission activity on the Dancing Goat website channel; about one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**), and the Coffee sample list is sent only by Coffee Samples page visitors, after their first visit
+    - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers** and **Carts and orders**
+
+The second card needs the first card's contacts. Running it again tops up the form records and skips what it already made; it never deletes data. The customers have no member accounts, so **New customers** › **Has an account** shows only "No".
 
 ### Related pages
 

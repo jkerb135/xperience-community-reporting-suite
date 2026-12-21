@@ -2,7 +2,12 @@
 
 using Kentico.Xperience.Admin.Base;
 
+using DancingGoat.Reporting.Examples;
+
 using XperienceCommunity.Reporting.Admin;
+
+// Kentico loads a page extender only when it is registered.
+[assembly: PageExtender(typeof(SamplerPermission))]
 
 namespace DancingGoat.Reporting.Examples;
 
