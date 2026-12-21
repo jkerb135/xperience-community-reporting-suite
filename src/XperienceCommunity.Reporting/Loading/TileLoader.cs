@@ -61,7 +61,7 @@ internal sealed partial class TileLoader(
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public async Task<TileOutcome> Load(int dashboardId, int tileId, int userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
+    public async Task<TileOutcome> Load(int dashboardId, int tileId, int? userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
         Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
         int? exportRows = null, StoredTile? draft = null)
     {
@@ -81,7 +81,7 @@ internal sealed partial class TileLoader(
 
         // Checked on every load and before the cache, because cached results are shared by every user. Comes before every other answer, so
         // none of them tells that a hidden tile exists.
-        var (isVisible, isConsented, visibilityFailure) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken);
+        var (isVisible, hasOwnAccess, visibilityFailure) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken);
         if (!isVisible)
         {
             return TileOutcome.NotFound;
@@ -117,11 +117,11 @@ internal sealed partial class TileLoader(
 
             // A view that no longer fits its source (a field the developer removed), or settings that fail a rule added since they were
             // saved, are refused before any query. Settings never saved are checked at their defaults. The rules see the settings as the
-            // signed-in user's form would: a drop-down drops a choice the user may not view. Someone who sees the tile only because they were
-            // put in a view may lack that access, so the rules don't run for them.
+            // signed-in user's form would: a drop-down drops a choice the user may not view. Someone who sees the tile only because the
+            // dashboard shows it may lack that access, so the rules don't run for them.
             var needsConfiguration = (component.SettingsType is { } settingsType
                     && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
-                        || (withSettingsRules && !isConsented && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
+                        || (withSettingsRules && hasOwnAccess && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
             if (needsConfiguration)

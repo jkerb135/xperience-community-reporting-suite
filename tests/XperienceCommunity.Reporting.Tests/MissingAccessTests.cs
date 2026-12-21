@@ -12,17 +12,17 @@ public class MissingAccessTests
 {
     private const int Editor = 1;
 
-    /// <summary>A dashboard with two widget tiles, the first reading from workspace 5, and an editor who sees everything.</summary>
+    /// <summary>A dashboard for everyone with a tile that needs a developer's permission and one with marketing data of workspace 5, and an editor who sees everything.</summary>
     /// <param name="opensUsers">Whether the editor may open the Users application.</param>
     /// <returns>The harness.</returns>
     private static LoaderHarness WithTiles(bool opensUsers = true)
     {
         var harness = new LoaderHarness();
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
-        harness.Tiles.Add(1, properties: """{"count":5}""");
-        harness.Tiles.Add(2, properties: """{"count":0}""");
-        harness.Probe.Workspaces = properties => properties.Count == 0 ? [] : [new(typeof(object), properties.Count)];
-        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE, "Tests.Secret"], [5], opensUsers: opensUsers);
+        harness.Tiles.Add(1);
+        harness.Tiles.Add(2, widget: "Tests.Marketing");
+        harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
+        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE, "Tests.Secret"], opensUsers: opensUsers);
         return harness;
     }
 
@@ -38,39 +38,25 @@ public class MissingAccessTests
 
     // Bug: the warning and the tile load disagree about who gets data.
     [Theory]
-    [InlineData(true, new[] { 5 })]
-    [InlineData(true, new[] { 6 })]
-    [InlineData(false, new[] { 5 })]
-    [InlineData(false, new int[0])]
-    public async Task The_tiles_listed_for_a_user_are_those_that_refuse_to_load_for_them(bool permitted, int[] workspaces)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_tiles_listed_for_a_user_are_those_that_refuse_to_load_for_them(bool permitted)
     {
         using var harness = WithTiles();
-        harness.Audience.Add(2, "Reader", permitted ? [SystemPermissions.VIEW, "Tests.Secret"] : [SystemPermissions.VIEW], workspaces);
-        var titles = (await harness.Tiles.List(1, CancellationToken.None)).ToDictionary(tile => tile.Placement.TileId, tile => tile.Title);
+        harness.Audience.Add(2, "Reader", permitted ? [SystemPermissions.VIEW, "Tests.Secret"] : [SystemPermissions.VIEW]);
         var refused = new List<string>();
-        foreach (var (tileId, title) in titles)
+        foreach (var tile in await harness.Tiles.List(1, CancellationToken.None))
         {
-            if ((await harness.Load(tileId, permitted: permitted, viewable: workspaces)).State == TileState.NotFound)
+            if ((await harness.Load(tile.Placement.TileId, permitted: permitted)).State == TileState.NotFound)
             {
-                refused.Add(title);
+                refused.Add($"{tile.Title}: Tests.Secret");
             }
         }
 
         var result = await Find(harness);
 
-        Assert.Equal(refused, result.Users!.SelectMany(user => user.Tiles).Select(tile => tile.Title));
-    }
-
-    [Fact]
-    public async Task Each_tile_names_everything_the_user_is_missing()
-    {
-        using var harness = WithTiles();
-        harness.Audience.Add(2, "Reader", [SystemPermissions.VIEW]);
-
-        var user = Assert.Single((await Find(harness)).Users!);
-
-        Assert.Equal("Reader", user.Name);
-        Assert.Equal([["Tests.Secret", "workspace 5"], ["Tests.Secret"]], user.Tiles.Select(tile => tile.Missing.ToArray()));
+        Assert.Equal(permitted ? 0 : 1, refused.Count);
+        Assert.Equal(refused, result.Users!.SelectMany(user => user.Tiles).Select(tile => $"{tile.Title}: {tile.Missing}"));
     }
 
     // Bug: the warning is always on, so editors stop reading it.
@@ -109,18 +95,5 @@ public class MissingAccessTests
 
         Assert.Equal(count, result.UserCount);
         Assert.Equal(names, result.Users is not null);
-    }
-
-    [Fact]
-    public async Task A_tile_whose_workspaces_cannot_be_read_is_named_and_the_others_are_still_checked()
-    {
-        using var harness = WithTiles();
-        harness.Audience.Add(2, "Reader", [SystemPermissions.VIEW]);
-        harness.Probe.Workspaces = properties => properties.Count == 5 ? throw new InvalidOperationException("boom") : [];
-
-        var result = await Find(harness);
-
-        Assert.Single(result.UncheckedTiles);
-        Assert.Equal(2, Assert.Single(result.Users!).Tiles.Count);
     }
 }

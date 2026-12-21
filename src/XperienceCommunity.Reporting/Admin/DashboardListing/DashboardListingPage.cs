@@ -87,13 +87,13 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     public Task<INavigateResponse> Edit(int id) =>
         Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), id } })));
 
-    /// <summary>Deletes a dashboard the user can open; Kentico deletes its tiles with it, as they are its child objects.</summary>
+    /// <summary>Deletes a dashboard the user can see the whole of; Kentico deletes its tiles with it, as they are its child objects.</summary>
     /// <param name="id">The dashboard's ID.</param>
     /// <returns>The row action result that reloads the listing.</returns>
     [PageCommand(Permission = SystemPermissions.DELETE)]
     public override async Task<ICommandResponse<RowActionResult>> Delete(int id) =>
-        // No object has the ID 0, so a dashboard the user can't open gets the answer of a missing one.
-        await base.Delete(await access.Find(id, CancellationToken.None) is null ? 0 : id);
+        // No object has the ID 0, so a dashboard the user can't see the whole of gets the answer of a missing one.
+        await base.Delete(await access.FindWhole(id, CancellationToken.None) is null ? 0 : id);
 
     /// <summary>Moves a dashboard to another workspace, or shares it. Writes to the database.</summary>
     /// <param name="id">The dashboard's ID.</param>
@@ -102,7 +102,7 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<RowActionResult>> Move(int id, MoveDashboardModel model)
     {
-        if (await access.Find(id, CancellationToken.None) is null)
+        if (await access.FindWhole(id, CancellationToken.None) is null)
         {
             return ResponseFrom(new RowActionResult(reload: true)).AddErrorMessage(DashboardAccess.MissingMessage);
         }

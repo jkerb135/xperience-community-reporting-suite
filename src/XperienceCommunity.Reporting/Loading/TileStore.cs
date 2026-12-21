@@ -114,7 +114,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .Select(ToStored)];
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, bool viewsOnly, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
     {
         using var scope = new CMSTransactionScope();
         var guids = await Write(dashboardId, newTiles, cancellationToken);
@@ -125,6 +125,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             row.ViewName = view.Name;
             row.ViewOrder = order;
             row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
+            row.ViewIsRestricted = view.IsRestricted;
             row.ViewRoles = JsonSerializer.Serialize(view.Roles);
             row.ViewUsers = JsonSerializer.Serialize(view.Users);
             if (row.HasChanged)
@@ -140,7 +141,9 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
 
         if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
         {
-            dashboard.DashboardViewsOnly = viewsOnly;
+            dashboard.DashboardIsRestricted = audience.IsRestricted;
+            dashboard.DashboardRoles = JsonSerializer.Serialize(audience.Roles);
+            dashboard.DashboardUsers = JsonSerializer.Serialize(audience.Users);
 
             // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles or views alone.
             dashboard.DashboardLastModified = DateTime.Now;
@@ -166,7 +169,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .ToDictionary(tile => tile.TileGUID, tile => tile.TileID);
         return [.. rows.Select(row => new StoredView(row.ViewID, row.ViewName,
             [.. Read<ViewPlace>(row.ViewTiles).Where(place => ids.ContainsKey(place.Tile)).Select(place => new TilePlacement(ids[place.Tile], place.X, place.Y, place.Width, place.Height))],
-            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers)))];
+            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers), row.ViewIsRestricted))];
     }
 
     /// <inheritdoc />
@@ -264,7 +267,10 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <returns>The stored dashboard.</returns>
     private static StoredDashboard ToStored(DashboardInfo dashboard) =>
         new(dashboard.DashboardID, dashboard.DashboardName, dashboard.DashboardDisplayName, dashboard.DashboardDefaultRangeDays,
-            dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null, dashboard.DashboardViewsOnly);
+            dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null)
+        {
+            Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
+        };
 
     /// <summary>Maps a tile row to what the library reads.</summary>
     /// <param name="tile">The row.</param>

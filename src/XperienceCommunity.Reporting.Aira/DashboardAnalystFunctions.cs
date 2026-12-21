@@ -31,7 +31,6 @@ namespace XperienceCommunity.Reporting.Aira;
 /// <param name="permissions">Evaluates the permissions of the dashboards application.</param>
 /// <param name="workspacePermissions">Evaluates the user's access to workspaces.</param>
 /// <param name="users">Gives the signed-in user.</param>
-/// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="logger">Receives created dashboards, by ID.</param>
 internal sealed partial class DashboardAnalystFunctions(
     DashboardAccess access,
@@ -44,7 +43,6 @@ internal sealed partial class DashboardAnalystFunctions(
     IApplicationPermissionEvaluator permissions,
     IWorkspacePermissionEvaluator workspacePermissions,
     IAuthenticatedUserAccessor users,
-    TimeProvider timeProvider,
     ILogger<DashboardAnalystFunctions> logger)
 {
     /// <summary>The most dashboards listed at once.</summary>
@@ -80,7 +78,7 @@ internal sealed partial class DashboardAnalystFunctions(
         foreach (var (dashboard, _) in visible.Take(MaxDashboards))
         {
             var tiles = new List<AnalystTile>();
-            var shown = (await visibility.Arrange(dashboard.Id, await UserId(), Has, cancellationToken)).Tiles;
+            var shown = (await visibility.Arrange(dashboard.Id, await UserId(), Has, workspacePermissions.CanView, cancellationToken)).Tiles;
             foreach (var (tile, isVisible) in await visibility.List(shown, await UserId(), Has, workspacePermissions.CanView, cancellationToken))
             {
                 if (isVisible && FindUsable(tile) is { } component)
@@ -219,7 +217,7 @@ internal sealed partial class DashboardAnalystFunctions(
         return new(true, PathOf(dashboard.Id), null);
     }
 
-    /// <summary>Turns a wanted tile into one to store, when the user may add it or can see the tile it copies.</summary>
+    /// <summary>Turns a wanted tile into one to store, when the user may add it, or has the access to the data of the tile it copies.</summary>
     /// <param name="tile">The wanted tile.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The tile and the workspace of the copied tile's dashboard; or the problem.</returns>
@@ -233,6 +231,7 @@ internal sealed partial class DashboardAnalystFunctions(
         if (tile.CopyOfTileId is not { } tileId)
         {
             return registry.FindComponent(tile.Component!) is { } component && await component.IsUsable(customerDataPlatform.IsEnabled, Has)
+                && await CanPublish(new StoredTile(0, component.Kind, component.Identifier, null, null), cancellationToken)
                 ? (new AssistantTile { Component = component.Identifier, Title = tile.Title, View = tile.View }, null, null)
                 : (null, null, $"There is no data source or widget '{tile.Component}'.");
         }
@@ -242,23 +241,28 @@ internal sealed partial class DashboardAnalystFunctions(
             return (null, null, MissingTile);
         }
 
-        // A new dashboard has no views, so more people could open the copy than the original.
-        if (await store.FindDashboard(copied.DashboardId, cancellationToken) is not { ViewsOnly: false } dashboard)
+        // A new dashboard is for everyone, so more people could see the copy than the original.
+        if (await store.FindDashboard(copied.DashboardId, cancellationToken) is not { Audience.IsRestricted: false } dashboard)
         {
-            return (null, null, "It can't be copied, because only people in a view can open its dashboard.");
+            return (null, null, "It can't be copied, because only some people can see its dashboard.");
         }
 
-        // Loading is what checks the workspaces the tile reads from. A failed load may have failed before that check, so it is refused too.
-        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
-        var outcome = await Load(copied, today, today, cancellationToken);
-        if (outcome.State is not TileState.Loaded)
+        // Seeing a tile on a dashboard isn't enough to publish its data on another one.
+        if (!await CanPublish(copied, cancellationToken))
         {
-            return (null, null, outcome.State is TileState.NotFound ? MissingTile : $"It can't be copied: {outcome.Message}");
+            return (null, null, "It can't be copied, because the user doesn't have permission to see its data outside this dashboard.");
         }
 
         var copy = assistant.ToAssistant(copied) with { X = null, Y = null, Title = tile.Title };
         return (tile.View is null ? copy : copy with { View = tile.View }, dashboard.WorkspaceId, null);
     }
+
+    /// <summary>Tells whether the user has the access to a tile's data on their own, so they may show it to others.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>True when they do.</returns>
+    private async Task<bool> CanPublish(StoredTile tile, CancellationToken cancellationToken) =>
+        (await visibility.FindNotPublishable([tile], Has, workspacePermissions.CanView, cancellationToken)).Count == 0;
 
     /// <summary>Finds a tile the user may see on a dashboard they can open, whose data source or widget works on this site.</summary>
     /// <param name="tileId">The tile's ID.</param>

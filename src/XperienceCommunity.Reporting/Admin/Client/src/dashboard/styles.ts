@@ -9,8 +9,7 @@ export const STYLES = `
 .rp-head h1{margin:0;font-size:24px;line-height:32px;font-weight:700;flex:1 1 auto}
 .rp-actions{display:flex;gap:16px}
 .rp-views{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
-.rp-views-pick{min-width:260px}
-.rp-views-who{min-width:260px;margin-left:auto}
+.rp-views-pick{min-width:340px}
 .rp-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .rp-range{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500}
 .rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}

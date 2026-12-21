@@ -192,13 +192,14 @@ internal sealed partial class EmailReportSender(
         var blocks = new List<EmailReportBlock>();
         var failed = 0;
         Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(user.Id, permission));
-        foreach (var tile in (await visibility.Arrange(dashboard.Id, user.Id, Has, cancellationToken)).Tiles)
+        Task<bool> CanView(ReportWorkspace workspace) => Task.FromResult(audience.CanView(user.Id, workspace));
+        foreach (var tile in (await visibility.Arrange(dashboard.Id, user.Id, Has, CanView, cancellationToken)).Tiles)
         {
             var key = (tile.Placement.TileId, from, to, filterKey);
             var outcome = failedTiles.Contains(key) ? TileOutcome.Error : await loader.Load(
                 dashboard.Id, tile.Placement.TileId, user.Id, from, to, filters,
                 Has,
-                workspace => Task.FromResult(audience.CanView(user.Id, workspace)),
+                CanView,
                 canUpdate: false, cancellationToken, withSettingsRules: false);
 
             // Hidden from this reader, or removed during the run: the email says nothing about it.

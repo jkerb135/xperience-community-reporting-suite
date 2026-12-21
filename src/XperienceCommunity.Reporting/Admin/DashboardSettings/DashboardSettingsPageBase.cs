@@ -43,10 +43,10 @@ internal abstract class DashboardSettingsPageBase(
         }
         : new DashboardSettingsModel();
 
-    /// <summary>An edited dashboard must exist and the user must be able to open it. Kentico asks before every command too.</summary>
+    /// <summary>An edited dashboard must exist and the user must be able to see the whole of it. Kentico asks before every command too.</summary>
     /// <returns>Invalid otherwise, with the same message for both.</returns>
     public override async Task<PageValidationResult> ValidatePage() =>
-        DashboardId is { } id && await access.Find(id, CancellationToken.None) is null
+        DashboardId is { } id && await access.FindWhole(id, CancellationToken.None) is null
             ? new PageValidationResult { IsValid = false, ErrorMessageKey = DashboardAccess.MissingMessage }
             : new PageValidationResult { IsValid = true };
 

@@ -109,6 +109,14 @@ public class ViewInfo : AbstractInfo<ViewInfo, IInfoProvider<ViewInfo>>, IInfoWi
         set => SetValue(nameof(ViewTiles), value);
     }
 
+    /// <summary>Gets or sets whether only the roles and users can see the view, besides administrators. True for one saved before there was a choice.</summary>
+    [DatabaseField]
+    public virtual bool ViewIsRestricted
+    {
+        get => GetBooleanValue(nameof(ViewIsRestricted), true);
+        set => SetValue(nameof(ViewIsRestricted), value);
+    }
+
     /// <summary>Gets or sets the JSON array of the IDs of the roles it is for; empty for none.</summary>
     [DatabaseField]
     public virtual string ViewRoles

@@ -50,7 +50,7 @@ public class DashboardAccessTests
     /// <param name="type">The page's type.</param>
     /// <param name="id">The ID for every parameter of the URL.</param>
     /// <returns>The page's answer.</returns>
-    private static Task<PageValidationResult> Validate(IServiceProvider services, Type type, int id)
+    internal static Task<PageValidationResult> Validate(IServiceProvider services, Type type, int id)
     {
         var constructor = type.GetConstructors().Single();
         var page = constructor.Invoke([.. constructor.GetParameters().Select(parameter => services.GetService(parameter.ParameterType))]);

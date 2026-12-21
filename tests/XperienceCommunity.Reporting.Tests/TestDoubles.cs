@@ -27,7 +27,7 @@ internal sealed class FakeTiles : ITileStore
 {
     private readonly Dictionary<int, StoredTile> tiles = [];
 
-    /// <summary>Gets the stored dashboards; one the test adds needs an ID of its own.</summary>
+    /// <summary>Gets the stored dashboards; one the test adds needs an ID of its own. A test that only adds tiles gets a dashboard for everyone.</summary>
     public List<StoredDashboard> Dashboards { get; } = [];
 
     /// <summary>Gets the site's workspaces.</summary>
@@ -54,7 +54,8 @@ internal sealed class FakeTiles : ITileStore
 
     /// <inheritdoc />
     public Task<StoredDashboard?> FindDashboard(int dashboardId, CancellationToken cancellationToken) =>
-        Task.FromResult(Dashboards.Find(dashboard => dashboard.Id == dashboardId));
+        Task.FromResult(Dashboards.Find(dashboard => dashboard.Id == dashboardId)
+            ?? (tiles.Values.Any(tile => tile.DashboardId == dashboardId) ? new StoredDashboard(dashboardId, $"Tests.Dashboard{dashboardId}", "Dashboard", 30) : null));
 
     /// <inheritdoc />
     public Task<IReadOnlyList<StoredWorkspace>> ListWorkspaces(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<StoredWorkspace>>(Workspaces);
@@ -115,7 +116,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, bool viewsOnly, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -136,7 +137,7 @@ internal sealed class FakeTiles : ITileStore
 
         if (Dashboards.FindIndex(stored => stored.Id == dashboardId) is >= 0 and var index)
         {
-            Dashboards[index] = Dashboards[index] with { ViewsOnly = viewsOnly };
+            Dashboards[index] = Dashboards[index] with { Audience = audience };
         }
 
         var next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
@@ -527,10 +528,12 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="permitted">Whether the user has the probes' permission.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
+    /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null)
+        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false)
     {
+        var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
             dashboardId,
@@ -542,7 +545,8 @@ internal sealed class LoaderHarness : IDisposable
             permission => Task.FromResult(permitted && permission == "Tests.Secret"),
             workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
-            CancellationToken.None);
+            CancellationToken.None,
+            draft: draft);
     }
 
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>

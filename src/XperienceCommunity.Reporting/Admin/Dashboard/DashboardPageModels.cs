@@ -38,10 +38,10 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the ID of the view shown; 0 for the whole dashboard.</summary>
     public int ViewId { get; set; }
 
-    /// <summary>Gets or sets whether only the people of its views can open the dashboard; false for a user who can't edit it.</summary>
-    public bool ViewsOnly { get; set; }
+    /// <summary>Gets or sets the whole dashboard as the user can choose it; null when they can only see views.</summary>
+    public DashboardView? Whole { get; set; }
 
-    /// <summary>Gets or sets whether the user can choose who can open the dashboard and who a view is for.</summary>
+    /// <summary>Gets or sets whether the user can choose who can see the dashboard and its views.</summary>
     public bool CanManageAccess { get; set; }
 
     /// <summary>Gets or sets the dashboard with the user's unsaved changes; null when they have none.</summary>
@@ -104,25 +104,26 @@ internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 /// <param name="DraftSince">When the user last made a change that isn't saved, as a round-trip timestamp; null without unsaved changes.</param>
 /// <param name="Views">The views the user can choose, in their order.</param>
 /// <param name="ViewId">The ID of the view shown; 0 for the whole dashboard.</param>
-/// <param name="ViewsOnly">Whether only the people of its views can open the dashboard; false for a user who can't edit it.</param>
+/// <param name="Whole">The whole dashboard as the user can choose it; null when they can only see views.</param>
 internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince,
-    IReadOnlyList<DashboardView> Views, int ViewId, bool ViewsOnly);
+    IReadOnlyList<DashboardView> Views, int ViewId, DashboardView? Whole);
 
-/// <summary>A view as the page offers it.</summary>
-/// <param name="Id">The view's ID.</param>
+/// <summary>A view, or the whole dashboard, as the page offers it.</summary>
+/// <param name="Id">The view's ID; 0 for the whole dashboard.</param>
 /// <param name="Name">Its name.</param>
-/// <param name="TileIds">The IDs of its tiles; null for a user who can't edit the dashboard.</param>
-/// <param name="RoleIds">The IDs of the roles it is for; null for a user who can't choose people.</param>
-/// <param name="UserIds">The IDs of the users it is for; null for a user who can't choose people.</param>
-/// <param name="HasPeople">Whether it is for anyone.</param>
-internal sealed record DashboardView(int Id, string Name, IReadOnlyList<int>? TileIds, IReadOnlyList<int>? RoleIds, IReadOnlyList<int>? UserIds, bool HasPeople);
+/// <param name="TileIds">The IDs of its tiles; null for the whole dashboard, and for a user who can't edit it.</param>
+/// <param name="IsRestricted">Whether only the roles and users can see it; null for a user who can't choose people.</param>
+/// <param name="RoleIds">The IDs of the roles that can see it; null for a user who can't choose people.</param>
+/// <param name="UserIds">The IDs of the users who can see it; null for a user who can't choose people.</param>
+/// <param name="HasPeople">Whether anyone but administrators can see it.</param>
+internal sealed record DashboardView(int Id, string Name, IReadOnlyList<int>? TileIds, bool? IsRestricted, IReadOnlyList<int>? RoleIds, IReadOnlyList<int>? UserIds, bool HasPeople);
 
-/// <summary>A role or user a view can be for.</summary>
+/// <summary>A role or user who can be chosen to see a dashboard or view.</summary>
 /// <param name="Id">The ID.</param>
 /// <param name="Name">The name to show.</param>
 internal sealed record ViewPerson(int Id, string Name);
 
-/// <summary>Whom a view can be for.</summary>
+/// <summary>Who can be chosen to see a dashboard or view.</summary>
 /// <param name="Roles">The roles.</param>
 /// <param name="Users">The users.</param>
 internal sealed record ViewPeople(IReadOnlyList<ViewPerson> Roles, IReadOnlyList<ViewPerson> Users);
@@ -134,11 +135,17 @@ internal class ViewArguments
     public int ViewId { get; set; }
 }
 
-/// <summary>Asks to change who can open the dashboard.</summary>
-internal sealed class ViewsOnlyArguments
+/// <summary>Asks to change who can see the whole dashboard. What is null stays as it is.</summary>
+internal sealed class AudienceArguments
 {
-    /// <summary>Gets or sets whether only the people of its views can, besides administrators.</summary>
-    public bool ViewsOnly { get; set; }
+    /// <summary>Gets or sets whether only the roles and users can, besides administrators.</summary>
+    public bool? IsRestricted { get; set; }
+
+    /// <summary>Gets or sets the IDs of the roles.</summary>
+    public List<int>? RoleIds { get; set; }
+
+    /// <summary>Gets or sets the IDs of the users.</summary>
+    public List<int>? UserIds { get; set; }
 }
 
 /// <summary>Asks to add a view or change one. What is null stays as it is.</summary>
@@ -150,10 +157,13 @@ internal sealed class SaveViewArguments : ViewArguments
     /// <summary>Gets or sets the IDs of the tiles to show.</summary>
     public List<int>? TileIds { get; set; }
 
-    /// <summary>Gets or sets the IDs of the roles it is for.</summary>
+    /// <summary>Gets or sets whether only the roles and users can see it, besides administrators.</summary>
+    public bool? IsRestricted { get; set; }
+
+    /// <summary>Gets or sets the IDs of the roles that can see it.</summary>
     public List<int>? RoleIds { get; set; }
 
-    /// <summary>Gets or sets the IDs of the users it is for.</summary>
+    /// <summary>Gets or sets the IDs of the users who can see it.</summary>
     public List<int>? UserIds { get; set; }
 
     /// <summary>Gets or sets its place among the views, from 0.</summary>
@@ -166,8 +176,11 @@ internal sealed class SaveViewArguments : ViewArguments
 internal sealed record SaveViewResult(int ViewId, string? Message);
 
 /// <summary>Asks about the dashboard as saved, or as the user is editing it.</summary>
-internal class DraftArguments : ViewArguments
+internal class DraftArguments
 {
+    /// <summary>Gets or sets the view's ID, 0 for the whole dashboard; null for what the user starts on.</summary>
+    public int? ViewId { get; set; }
+
     /// <summary>Gets or sets whether the user's unsaved changes count.</summary>
     public bool Draft { get; set; }
 }
@@ -275,11 +288,10 @@ internal sealed record ChangeResult(bool Saved, string? Message);
 /// <summary>The people who can open the dashboard but can't see some of its tiles.</summary>
 /// <param name="UserCount">How many they are.</param>
 /// <param name="Users">Who they are, by name; null when the current user may not know.</param>
-/// <param name="UncheckedTiles">The titles of tiles whose workspaces couldn't be read.</param>
-internal sealed record MissingAccessResult(int UserCount, IReadOnlyList<MissingAccessUser>? Users, IReadOnlyList<string> UncheckedTiles)
+internal sealed record MissingAccessResult(int UserCount, IReadOnlyList<MissingAccessUser>? Users)
 {
     /// <summary>Gets the answer that shows nothing.</summary>
-    public static MissingAccessResult None { get; } = new(0, null, []);
+    public static MissingAccessResult None { get; } = new(0, null);
 }
 
 /// <summary>A user who can't see some tiles.</summary>
@@ -289,5 +301,5 @@ internal sealed record MissingAccessUser(string Name, IReadOnlyList<MissingAcces
 
 /// <summary>A tile a user can't see.</summary>
 /// <param name="Title">The tile's title.</param>
-/// <param name="Missing">The access the user is missing.</param>
-internal sealed record MissingAccessTile(string Title, IReadOnlyList<string> Missing);
+/// <param name="Missing">The permission the user is missing.</param>
+internal sealed record MissingAccessTile(string Title, string Missing);

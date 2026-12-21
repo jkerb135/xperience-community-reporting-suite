@@ -194,7 +194,7 @@ internal sealed class ReportingAssistantFunctions(
         var states = new List<AssistantTileState>();
         foreach (var tile in await store.List(dashboard.Id, cancellationToken))
         {
-            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, 0, from, to, new Dictionary<string, string?>(),
+            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, null, from, to, new Dictionary<string, string?>(),
                 _ => Task.FromResult(true), _ => Task.FromResult(true), canUpdate: true, cancellationToken);
             var (shape, count) = Measure(outcome.Result);
 
@@ -243,9 +243,9 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add("The dashboard's workspace was deleted, so the code creates a dashboard shared with everyone. Set another workspace.");
         }
 
-        if (dashboard.ViewsOnly)
+        if (dashboard.Audience.IsRestricted)
         {
-            problems.Add("Only people in a view can open this dashboard. The code has no views, so it creates a dashboard for everyone with access to its workspace.");
+            problems.Add("Only some people can see this dashboard. The code doesn't say who, so it creates one for everyone who can open Dashboards and has access to its workspace.");
         }
 
         problems.AddRange(provisioner.FindProblems(result, await store.ListWorkspaces(cancellationToken), index => $"'{tiles[index].Title}'"));

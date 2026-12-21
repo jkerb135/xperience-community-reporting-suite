@@ -25,7 +25,7 @@ public class TileLoaderTests
         Assert.Equal(1, harness.Probe.Calls);
     }
 
-    // Bug: the cache is shared by every user, so a form's totals reach people who can't open its workspace.
+    // Bug: the cache is shared by every user, so an editor who adds a tile gets a form's totals without access to its workspace.
     [Theory]
     [InlineData("widget")]
     [InlineData("data source")]
@@ -44,9 +44,9 @@ public class TileLoaderTests
             harness.Source.Workspaces = [new(typeof(object), 5)];
         }
 
-        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5])).State);
+        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5], unsaved: true)).State);
 
-        var outcome = await harness.Load(viewable: [6]);
+        var outcome = await harness.Load(viewable: [6], unsaved: true);
 
         Assert.Equal(TileState.NotFound, outcome.State);
         Assert.Null(outcome.Result);
@@ -59,8 +59,8 @@ public class TileLoaderTests
         harness.Tiles.Add(1);
         harness.Probe.Workspaces = _ => [new(typeof(object), 5), new(typeof(object), 6)];
 
-        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [5])).State);
-        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5, 6])).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [5], unsaved: true)).State);
+        Assert.Equal(TileState.Loaded, (await harness.Load(viewable: [5, 6], unsaved: true)).State);
     }
 
     // Bug: the workspace of the default settings is checked instead of the tile's own.
@@ -72,8 +72,8 @@ public class TileLoaderTests
         harness.Tiles.Add(2, properties: """{"count":6}""");
         harness.Probe.Workspaces = properties => [new(typeof(object), properties.Count)];
 
-        Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 1, viewable: [5])).State);
-        Assert.Equal(TileState.NotFound, (await harness.Load(tileId: 2, viewable: [5])).State);
+        Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 1, viewable: [5], unsaved: true)).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(tileId: 2, viewable: [5], unsaved: true)).State);
     }
 
     [Fact]
@@ -81,16 +81,16 @@ public class TileLoaderTests
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
-        await harness.Load();
+        await harness.Load(unsaved: true);
         harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
 
-        var outcome = await harness.Load();
+        var outcome = await harness.Load(unsaved: true);
 
         Assert.Equal(TileState.Error, outcome.State);
         Assert.Null(outcome.Result);
     }
 
-    // Bug: a working tile tells people without access to its workspace to configure it, because their drop-down doesn't offer the stored value.
+    // Bug: a tile tells an editor without access to its workspace to configure it, because their drop-down doesn't offer the value.
     [Fact]
     public async Task A_missing_workspace_is_reported_before_settings_that_are_refused()
     {
@@ -98,8 +98,8 @@ public class TileLoaderTests
         harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Gone"]}""");
         harness.Source.Workspaces = [new(typeof(object), 5)];
 
-        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [6])).State);
-        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load(viewable: [5])).State);
+        Assert.Equal(TileState.NotFound, (await harness.Load(viewable: [6], unsaved: true)).State);
+        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load(viewable: [5], unsaved: true)).State);
     }
 
     // Bug: a tile nobody configured yet shows an error, because the code that names its workspace can't work with its settings.
@@ -110,7 +110,7 @@ public class TileLoaderTests
         harness.Tiles.Add(1, properties: """{"count":"not a number"}""");
         harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
 
-        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load()).State);
+        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load(unsaved: true)).State);
     }
 
     [Fact]

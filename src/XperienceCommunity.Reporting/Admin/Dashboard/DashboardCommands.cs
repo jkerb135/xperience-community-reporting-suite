@@ -14,8 +14,8 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// the dashboard in the page's URL, so a direct call can't change what the page wouldn't let the user change.
 /// </summary>
 /// <param name="drafts">Keeps the unsaved changes.</param>
-/// <param name="access">Tells whether the user is in a view.</param>
-/// <param name="visibility">Tells which tiles the user may share.</param>
+/// <param name="access">Tells whether the user would still see the dashboard.</param>
+/// <param name="visibility">Tells which tiles the user may publish.</param>
 /// <param name="layoutRules">Checks a whole layout.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
@@ -51,13 +51,13 @@ internal sealed class DashboardCommands(
     /// <summary>Refuses to save over a dashboard somebody else saved since the user began to change it.</summary>
     internal const string ConflictMessage = "Someone else saved this dashboard after you started changing it.";
 
-    /// <summary>Refuses to save a draft after which the user couldn't open the dashboard anymore.</summary>
+    /// <summary>Refuses to save a draft after which the user couldn't edit the dashboard anymore.</summary>
     internal const string LockedOutMessage =
-        "Only people in a view can open this dashboard, and you aren't in one, so you would lose access to it. Add yourself to a view first.";
+        "You aren't among the roles and users who can see the whole dashboard, so you couldn't edit it anymore. Add yourself first.";
 
-    /// <summary>Refuses to save a draft that would change who can open the dashboard or who a view is for, from a user who may not choose that.</summary>
+    /// <summary>Refuses to save a draft that would change who can see the dashboard or a view, from a user who may not choose that.</summary>
     internal const string PeopleChangedMessage =
-        "Who can open this dashboard, or who its views are for, was changed since you started, and you don't have permission to choose that. Select Cancel to go on from the saved dashboard.";
+        "Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Cancel to go on from the saved dashboard.";
 
     /// <summary>
     /// Replaces the layout of a dashboard after checking all of it. A layout with any problem is refused whole, and so is one based on a
@@ -113,7 +113,7 @@ internal sealed class DashboardCommands(
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="replaceOthers">Whether to replace what somebody else saved since the changes began.</param>
-    /// <param name="canManageAccess">Whether the user may choose who can open the dashboard and who a view is for; without it a save that would change that is refused.</param>
+    /// <param name="canManageAccess">Whether the user may choose who can see the dashboard and its views; without it a save that would change that is refused.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
     /// <param name="cancellationToken">Cancels the reads and the writes.</param>
@@ -127,57 +127,52 @@ internal sealed class DashboardCommands(
         }
 
         var (problem, isConflict) = await drafts.Save(dashboardId, replaceOthers,
-            (draft, saved) => FindAccessProblem(draft, saved, canManageAccess, hasPermission, canView, cancellationToken), cancellationToken);
+            (draft, saved) => FindAccessProblem(dashboardId, draft, saved, canManageAccess, hasPermission, canView, cancellationToken), cancellationToken);
         return (isConflict ? ConflictMessage : problem, isConflict);
     }
 
     /// <summary>
-    /// Tells whether a draft would give people access the user may not give. On a dashboard only for the people of its views, being in a view
-    /// opens its tiles, so whatever a save newly opens to someone must be something the user may see on their own.
+    /// Tells whether a draft would give people access the user may not give. Whoever sees the dashboard or a view sees its tiles, so a tile
+    /// that is new, new to a view, or shows other data must be one whose data the user may see on their own.
     /// </summary>
+    /// <param name="dashboardId">The dashboard.</param>
     /// <param name="draft">The draft.</param>
     /// <param name="saved">The saved dashboard.</param>
-    /// <param name="canManageAccess">Whether the user may choose who can open the dashboard and who a view is for.</param>
+    /// <param name="canManageAccess">Whether the user may choose who can see the dashboard and its views.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>Why it can't be saved; null when it can.</returns>
-    private async Task<string?> FindAccessProblem(StoredDraft draft, StoredDraft saved, bool canManageAccess,
+    private async Task<string?> FindAccessProblem(int dashboardId, StoredDraft draft, StoredDraft saved, bool canManageAccess,
         Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
-        static string People(IEnumerable<StoredView> views) => JsonSerializer.Serialize(views
-            .Where(view => view.Roles.Count + view.Users.Count > 0)
+        // What only administrators can see gives nobody anything, so an editor may add a view and leave choosing its people to someone else.
+        static string Audiences(StoredDraft state) => JsonSerializer.Serialize(state.Views
             .OrderBy(view => view.Id)
-            .Select(view => new { view.Id, view.Roles, view.Users }));
+            .Select(view => (view.Id, view.Audience))
+            .Prepend((Id: 0, state.Audience))
+            .Where(sheet => sheet.Audience.HasPeople)
+            .Select(sheet => new { sheet.Id, sheet.Audience }));
 
-        if (!canManageAccess && (draft.ViewsOnly != saved.ViewsOnly || People(draft.Views) != People(saved.Views)))
+        if (!canManageAccess && Audiences(draft) != Audiences(saved))
         {
             return PeopleChangedMessage;
         }
 
-        if (!draft.ViewsOnly)
-        {
-            return null;
-        }
-
-        if (!await access.IsInView(draft.Views, cancellationToken))
+        if (!await access.WouldSeeWhole(dashboardId, draft.Audience, cancellationToken))
         {
             return LockedOutMessage;
         }
 
-        // What a view's people can see already stays theirs, so an editor who can't see such a tile can still arrange and save the rest.
-        bool IsShared(StoredTile tile, StoredView view) =>
-            saved.ViewsOnly
-            && saved.Views.FirstOrDefault(old => old.Id == view.Id) is { } before
-            && before.Shows(tile.Placement.TileId)
-            && !view.Roles.Except(before.Roles).Any()
-            && !view.Users.Except(before.Users).Any()
-            && saved.Tiles.Any(old => old.Placement.TileId == tile.Placement.TileId && old.HasSameData(tile));
-        StoredTile[] opened = [.. draft.Tiles.Where(tile => draft.Views.Any(view => view.Shows(tile.Placement.TileId) && !IsShared(tile, view)))];
-        var refused = await visibility.FindNotShareable(opened, hasPermission, canView, cancellationToken);
+        // What is published already stays so, so an editor without the access to such a tile's data can still arrange and save the rest.
+        bool IsPublished(StoredTile tile) =>
+            saved.Tiles.Any(old => old.Placement.TileId == tile.Placement.TileId && old.HasSameData(tile))
+            && draft.Views.Where(view => view.Shows(tile.Placement.TileId))
+                .All(view => saved.Views.Any(old => old.Id == view.Id && old.Shows(tile.Placement.TileId)));
+        var refused = await visibility.FindNotPublishable([.. draft.Tiles.Where(tile => !IsPublished(tile))], hasPermission, canView, cancellationToken);
         return refused.Count == 0
             ? null
-            : $"You can only share tiles whose data you can see yourself. Take these out of the views, or undo your changes to them: {string.Join(", ", refused.Select(tile => tile.Title))}.";
+            : $"You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them: {string.Join(", ", refused.Select(tile => tile.Title))}.";
     }
 
     /// <summary>

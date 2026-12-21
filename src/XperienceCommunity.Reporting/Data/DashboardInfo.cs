@@ -31,7 +31,7 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
     /// <summary>Date range, in days, a dashboard opens with unless it was set otherwise.</summary>
     public const int DefaultRangeDays = 30;
 
-    /// <summary>Type information. Serialized by continuous integration with its tiles, because dashboards are configuration that moves between environments.</summary>
+    /// <summary>Type information. Serialized by continuous integration with its tiles, because dashboards are configuration that moves between environments. The people who can see it are left out, because roles and users differ between environments.</summary>
     public static readonly ObjectTypeInfo TYPEINFO = new(
         typeof(IInfoProvider<DashboardInfo>),
         OBJECT_TYPE,
@@ -46,6 +46,7 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         null)
     {
         ContinuousIntegrationSettings = { Enabled = true },
+        SerializationSettings = { ExcludedFieldNames = { nameof(DashboardRoles), nameof(DashboardUsers) } },
         LogEvents = true,
         TouchCacheDependencies = true,
         SupportsInvalidation = true,
@@ -128,12 +129,28 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         set => SetValue(nameof(DashboardWorkspaceID), value, 0);
     }
 
-    /// <summary>Gets or sets whether only the people of its views can open the dashboard, besides administrators.</summary>
+    /// <summary>Gets or sets whether only the roles and users can see the whole dashboard, besides administrators. False until somebody chooses.</summary>
     [DatabaseField]
-    public virtual bool DashboardViewsOnly
+    public virtual bool DashboardIsRestricted
     {
-        get => GetBooleanValue(nameof(DashboardViewsOnly), false);
-        set => SetValue(nameof(DashboardViewsOnly), value);
+        get => GetBooleanValue(nameof(DashboardIsRestricted), false);
+        set => SetValue(nameof(DashboardIsRestricted), value);
+    }
+
+    /// <summary>Gets or sets the JSON array of the IDs of the roles that can see the whole dashboard; empty for none.</summary>
+    [DatabaseField]
+    public virtual string DashboardRoles
+    {
+        get => GetStringValue(nameof(DashboardRoles), string.Empty);
+        set => SetValue(nameof(DashboardRoles), value, string.Empty);
+    }
+
+    /// <summary>Gets or sets the JSON array of the IDs of the users who can see the whole dashboard; empty for none.</summary>
+    [DatabaseField]
+    public virtual string DashboardUsers
+    {
+        get => GetStringValue(nameof(DashboardUsers), string.Empty);
+        set => SetValue(nameof(DashboardUsers), value, string.Empty);
     }
 
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>

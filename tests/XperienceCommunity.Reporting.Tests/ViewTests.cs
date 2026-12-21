@@ -19,12 +19,13 @@ public class ViewTests
     /// <summary>
     /// Dashboard 1 with open tiles 10, 20 and 30 one below the other, and tile 40 that needs a permission. View 1 is for the sales role and has
     /// tiles 30 and 10, in that order; view 2 is for the seller by name and has tile 20; view 3 is for somebody else and has tile 40.
+    /// Only the editor can see the whole dashboard.
     /// </summary>
     /// <returns>The harness, with the seller signed in, who may do everything but edit.</returns>
     private static async Task<LoaderHarness> WithViews()
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30) { Audience = new SheetAudience(true, [], [Editor]) });
         foreach (var id in new[] { 10, 20, 30 })
         {
             harness.Tiles.Add(id, widget: "Tests.Open");
@@ -74,7 +75,7 @@ public class ViewTests
     /// <param name="viewId">The view asked for.</param>
     /// <param name="draft">Whether unsaved changes count.</param>
     /// <returns>What the page gets.</returns>
-    private static async Task<TileListResult> Read(LoaderHarness harness, int viewId = 0, bool draft = false) =>
+    private static async Task<TileListResult> Read(LoaderHarness harness, int? viewId = null, bool draft = false) =>
         (await OnPage(harness, page => page.ListTiles(new DraftArguments { ViewId = viewId, Draft = draft }, CancellationToken.None))).Result;
 
     /// <summary>Adds or changes a view as the signed-in user.</summary>
@@ -125,11 +126,28 @@ public class ViewTests
         Assert.Equal((1, 2), (foreign.ViewId, foreign.Tiles.Count));
     }
 
+    // Bugs: having a view still takes the whole dashboard away from its people, or they don't start on their view.
+    [Fact]
+    public async Task Someone_with_a_view_of_an_unrestricted_dashboard_starts_on_it_and_can_choose_the_whole()
+    {
+        using var harness = await WithViews();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Audience = SheetAudience.Everyone };
+        harness.Tiles.Views[1] = [new(4, "For everyone", [new(10, 0, 0, 12, 3)], [], [], IsRestricted: false), .. harness.Tiles.Views[1]];
+
+        var start = await Read(harness);
+        var whole = await Read(harness, 0);
+
+        Assert.Equal((1, true), (start.ViewId, start.Whole is not null));
+        Assert.Equal(["For everyone", "Sales", "Personal"], start.Views.Select(view => view.Name));
+        Assert.Equal((0, 4), (whole.ViewId, whole.Tiles.Count));
+    }
+
     // Bug: adding the first view locks out, or narrows the dashboard for, everyone it doesn't name.
     [Fact]
     public async Task Someone_in_no_view_gets_the_whole_dashboard()
     {
         using var harness = await WithViews();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Audience = SheetAudience.Everyone };
         SignIn(harness, 50);
 
         var read = await Read(harness, 3);

@@ -63,6 +63,7 @@ public class ReadyMadeTileTests
             options.ReadyMadeTiles.Add(Sample);
             options.ReadyMadeTiles.Add(widget);
         });
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
 
         var (stored, _) = await Add(harness, Sample.Identifier);
         var (addedWidget, _) = await Add(harness, widget.Identifier);
@@ -83,6 +84,7 @@ public class ReadyMadeTileTests
     {
         _ = KenticoForms.Provider;
         using var harness = new LoaderHarness { CustomerDataPlatform = customerDataPlatform };
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
 
         var offered = await Offered(harness);
 

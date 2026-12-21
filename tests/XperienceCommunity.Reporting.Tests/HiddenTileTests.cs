@@ -17,10 +17,9 @@ public class HiddenTileTests
     private const string Secret = "Salaries by person";
 
     /// <summary>
-    /// Dashboard 1 with an open tile in rows 0 to 2, a tile in rows 4 to 6 that needs a permission and reads from workspace 5, and an open tile in
-    /// rows 8 to 10.
+    /// Dashboard 1 with an open tile in rows 0 to 2, a tile in rows 4 to 6 that needs a developer's permission, and an open tile in rows 8 to 10.
     /// </summary>
-    /// <returns>The harness, with a user who may do everything but edit and can view no workspace.</returns>
+    /// <returns>The harness, with a user who may neither edit nor see the second tile.</returns>
     private static async Task<LoaderHarness> WithHiddenTile()
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
@@ -30,8 +29,7 @@ public class HiddenTileTests
         harness.Tiles.Add(30, widget: "Tests.Open");
         await harness.Tiles.SaveLayout(1, [new(10, 0, 0, 4, 3), new(20, 0, 4, 4, 3), new(30, 0, 8, 4, 3)], CancellationToken.None);
         await harness.Tiles.SaveProperties(20, Secret, null, null, null, CancellationToken.None);
-        harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
-        harness.Permissions.Denied.Add(SystemPermissions.UPDATE);
+        harness.Permissions.Denied.UnionWith([SystemPermissions.UPDATE, "Tests.Secret"]);
         return harness;
     }
 
@@ -47,24 +45,15 @@ public class HiddenTileTests
     }
 
     // Bug: the tile is hidden only in the browser, or something else on the page gives it away.
-    [Theory]
-    [InlineData("permission")]
-    [InlineData("workspace")]
-    public async Task The_page_tells_a_viewer_nothing_about_a_hidden_tile(string missing)
+    [Fact]
+    public async Task The_page_tells_a_viewer_nothing_about_a_hidden_tile()
     {
         using var harness = await WithHiddenTile();
-        harness.Permissions.Viewable.Add((typeof(object), 5));
+        harness.Permissions.Denied.Remove("Tests.Secret");
         var (opened, _) = await Open(harness);
         Assert.Contains(opened.Tiles, tile => tile.Title == Secret);
         Assert.Single(opened.Filters);
-        if (missing == "permission")
-        {
-            harness.Permissions.Denied.Add("Tests.Secret");
-        }
-        else
-        {
-            harness.Permissions.Viewable.Clear();
-        }
+        harness.Permissions.Denied.Add("Tests.Secret");
 
         var (hidden, later) = await Open(harness);
 
@@ -94,7 +83,7 @@ public class HiddenTileTests
     public async Task An_editor_gets_hidden_tiles_marked_and_every_tile_at_its_stored_place()
     {
         using var harness = await WithHiddenTile();
-        harness.Permissions.Denied.Clear();
+        harness.Permissions.Denied.Remove(SystemPermissions.UPDATE);
 
         var (opened, _) = await Open(harness);
 
@@ -117,23 +106,22 @@ public class HiddenTileTests
         else
         {
             harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Count"]}""", component);
-            harness.Source.Workspaces = [new(typeof(object), 5)];
         }
 
         DateOnly? from = badRange ? LoaderHarness.Today.AddYears(-50) : null;
 
-        Assert.Equal(await harness.Load(tileId: 1000, from: from), await harness.Load(tileId: 1, from: from));
-        Assert.NotEqual(await harness.Load(tileId: 1000, from: from), await harness.Load(tileId: 1, from: from, viewable: [5]));
+        Assert.Equal(await harness.Load(tileId: 1000, from: from, permitted: false), await harness.Load(tileId: 1, from: from, permitted: false));
+        Assert.NotEqual(await harness.Load(tileId: 1000, from: from), await harness.Load(tileId: 1, from: from));
     }
 
     [Fact]
     public async Task Exporting_a_hidden_tile_is_answered_like_one_that_does_not_exist()
     {
         using var harness = await WithHiddenTile();
-        var missing = await harness.Export(ReportingPermissions.Export, "Tests.Secret");
+        var missing = await harness.Export(ReportingPermissions.Export);
         harness.Tiles.Add(1);
 
-        Assert.Equal(missing, await harness.Export(ReportingPermissions.Export, "Tests.Secret"));
+        Assert.Equal(missing, await harness.Export(ReportingPermissions.Export));
     }
 
     // Bug: the form for an email offers, or takes, a filter that only a hidden tile reads.
@@ -142,7 +130,7 @@ public class HiddenTileTests
     {
         using var harness = await WithHiddenTile();
         harness.Audience.Add(1, "Reader", [SystemPermissions.VIEW], email: "reader@example.com");
-        harness.Audience.Add(2, "Analyst", [SystemPermissions.VIEW, "Tests.Secret"], [5], email: "analyst@example.com");
+        harness.Audience.Add(2, "Analyst", [SystemPermissions.VIEW, "Tests.Secret"], email: "analyst@example.com");
         using var scope = harness.Services.CreateScope();
         var subscriptions = scope.ServiceProvider.GetRequiredService<EmailSubscriptions>();
         SubscriptionRequest Request(int id) => new() { Recipients = [id], IsNew = true, Frequency = "Daily", Hour = 8, Filters = { ["Tests.Channel"] = "web" } };
@@ -153,17 +141,23 @@ public class HiddenTileTests
         Assert.Null(await subscriptions.Save(1, 2, canManage: false, Request(2), CancellationToken.None));
     }
 
-    // Bug: one tile whose workspaces can't be read stops the whole dashboard, or quietly disappears for everyone.
+    // Bug: one tile whose workspaces can't be read stops the editor's whole page, or quietly disappears from it.
     [Fact]
-    public async Task A_tile_that_cannot_be_checked_stays_and_gives_no_data()
+    public async Task An_added_tile_that_cannot_be_checked_stays_and_gives_no_data()
     {
         using var harness = await WithHiddenTile();
+        harness.Permissions.Denied.Clear();
+        using var scope = harness.Services.CreateScope();
+        var page = ActivatorUtilities.CreateInstance<DashboardPage>(scope.ServiceProvider);
+        page.DashboardId = 1;
+        var added = (await page.AddTile(new AddTileArguments { Identifier = "Tests.Probe" }, CancellationToken.None)).Result.Tile!.Id;
         harness.Probe.Workspaces = _ => throw new InvalidOperationException("boom");
 
-        var (opened, _) = await Open(harness);
+        var read = (await page.ListTiles(new DraftArguments { Draft = true }, CancellationToken.None)).Result;
 
-        Assert.Equal([10, 20, 30], opened.Tiles.Select(tile => tile.Id));
-        Assert.Equal(TileState.Error, (await harness.Load(tileId: 20)).State);
+        Assert.Equal([added, 10, 20, 30], read.Tiles.Select(tile => tile.Id).Order());
+        var load = new LoadTileArguments { TileId = added, From = "2026-06-01", To = "2026-06-15", Draft = true };
+        Assert.Equal(nameof(TileState.Error), (await page.LoadTile(load, CancellationToken.None)).Result.State);
     }
 
     // Bugs: a gap an editor left on purpose closes too, or a tile moves into one beside it.

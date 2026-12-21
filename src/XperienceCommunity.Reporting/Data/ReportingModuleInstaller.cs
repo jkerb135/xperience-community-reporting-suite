@@ -120,7 +120,9 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DashboardInfo.DashboardDefaultRangeDays), FieldDataType.Integer, defaultValue: DashboardInfo.DefaultRangeDays.ToString(CultureInfo.InvariantCulture));
         Add(form, nameof(DashboardInfo.DashboardLastModified), FieldDataType.DateTime);
         Add(form, nameof(DashboardInfo.DashboardWorkspaceID), FieldDataType.Integer, allowEmpty: true);
-        Add(form, nameof(DashboardInfo.DashboardViewsOnly), FieldDataType.Boolean, defaultValue: "false");
+        Add(form, nameof(DashboardInfo.DashboardIsRestricted), FieldDataType.Boolean, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardRoles), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardUsers), FieldDataType.LongText, allowEmpty: true);
         return form;
     }
 
@@ -175,8 +177,8 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
         Add(form, nameof(DraftInfo.DraftOriginalViews), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftViews), FieldDataType.LongText, allowEmpty: true);
-        Add(form, nameof(DraftInfo.DraftOriginalViewsOnly), FieldDataType.Boolean, defaultValue: "false");
-        Add(form, nameof(DraftInfo.DraftViewsOnly), FieldDataType.Boolean, defaultValue: "false");
+        Add(form, nameof(DraftInfo.DraftOriginalAudience), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftAudience), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
         return form;
     }
@@ -191,6 +193,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(ViewInfo.ViewName), FieldDataType.Text, ViewInfo.NameMaxLength);
         Add(form, nameof(ViewInfo.ViewOrder), FieldDataType.Integer);
         Add(form, nameof(ViewInfo.ViewTiles), FieldDataType.LongText);
+        Add(form, nameof(ViewInfo.ViewIsRestricted), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewRoles), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewUsers), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewLastModified), FieldDataType.DateTime);

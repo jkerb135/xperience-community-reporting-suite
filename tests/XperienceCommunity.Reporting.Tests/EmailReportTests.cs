@@ -95,7 +95,6 @@ public class EmailReportTests
         harness.Tiles.Add(2, widget: "Tests.Open");
         Subscribe(harness, 1, workspaces: [5]);
         Subscribe(harness, 2, permissions: [SystemPermissions.VIEW], workspaces: [5]);
-        Subscribe(harness, 3, workspaces: []);
         harness.Tiles.Add(3, dashboardId: 2);
         Subscribe(harness, 4, permissions: [SystemPermissions.VIEW], workspaces: [5], dashboardId: 2);
 
@@ -104,11 +103,8 @@ public class EmailReportTests
         var bodies = harness.Emails.Queue.ToDictionary(email => email.Recipients, email => email.Body + email.PlainTextBody);
         Assert.Contains("731", bodies[Address(1)]);
         Assert.Contains("Form totals", bodies[Address(1)]);
-        Assert.All([bodies[Address(2)], bodies[Address(3)]], body =>
-        {
-            Assert.DoesNotContain("731", body);
-            Assert.DoesNotContain("Form totals", body);
-        });
+        Assert.DoesNotContain("731", bodies[Address(2)]);
+        Assert.DoesNotContain("Form totals", bodies[Address(2)]);
         Assert.DoesNotContain(Address(4), bodies.Keys);
     }
 

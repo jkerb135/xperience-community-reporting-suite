@@ -61,9 +61,9 @@ export interface DashboardProperties {
   readonly views: readonly DashboardView[];
   /** The view shown; 0 for the whole dashboard. */
   readonly viewId: number;
-  /** Whether only the people of its views can open the dashboard; false for a user who can't edit it. */
-  readonly viewsOnly: boolean;
-  /** Whether the user can choose who can open the dashboard and who a view is for. */
+  /** The whole dashboard as the user can choose it; null when they can only see views. */
+  readonly whole: DashboardView | null;
+  /** Whether the user can choose who can see the dashboard and its views. */
   readonly canManageAccess: boolean;
   /** The dashboard with the user's unsaved changes; null when they have none. */
   readonly draft: TileList | null;
@@ -79,25 +79,26 @@ export interface TileList {
   readonly views: readonly DashboardView[];
   /** The view shown; 0 for the whole dashboard. */
   readonly viewId: number;
-  /** Whether only the people of its views can open the dashboard; false for a user who can't edit it. */
-  readonly viewsOnly: boolean;
+  /** The whole dashboard as the user can choose it; null when they can only see views. */
+  readonly whole: DashboardView | null;
 }
 
-/** A selection of the dashboard's tiles for some people, in an arrangement of its own. */
+/** A selection of the dashboard's tiles in an arrangement of its own, or the whole dashboard. */
 export interface DashboardView {
-  /** Negative for one that isn't saved yet. */
+  /** 0 for the whole dashboard; negative for a view that isn't saved yet. */
   readonly id: number;
   readonly name: string;
-  /** Null for a user who can't edit the dashboard. */
+  /** Null for the whole dashboard, and for a user who can't edit it. */
   readonly tileIds: readonly number[] | null;
-  /** Null for a user who can't choose people. */
+  /** Whether only the roles and users can see it; null, as they are, for a user who can't choose people. */
+  readonly isRestricted: boolean | null;
   readonly roleIds: readonly number[] | null;
   readonly userIds: readonly number[] | null;
-  /** Whether it is for anyone. */
+  /** Whether anyone but administrators can see it. */
   readonly hasPeople: boolean;
 }
 
-/** Whom a view can be for. */
+/** Who can be chosen to see the dashboard or a view. */
 export interface ViewPeople {
   readonly roles: readonly { readonly id: number; readonly name: string }[];
   readonly users: readonly { readonly id: number; readonly name: string }[];
@@ -135,10 +136,8 @@ export interface MissingAccessResult {
   /** Who they are and what they miss; null when the current user may not know. */
   readonly users: readonly {
     readonly name: string;
-    readonly tiles: readonly { readonly title: string; readonly missing: readonly string[] }[];
+    readonly tiles: readonly { readonly title: string; readonly missing: string }[];
   }[] | null;
-  /** Titles of tiles whose workspaces couldn't be read. */
-  readonly uncheckedTiles: readonly string[];
 }
 
 /** The LoadTile command's answer; the result is JSON so its shape survives the admin's serializer. */

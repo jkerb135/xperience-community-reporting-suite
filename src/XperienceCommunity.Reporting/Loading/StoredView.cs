@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using XperienceCommunity.Reporting.Layout;
 
 namespace XperienceCommunity.Reporting.Loading;
@@ -6,15 +8,14 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="Id">The view's ID; negative for one that isn't saved yet.</param>
 /// <param name="Name">The name its people see when they have more than one.</param>
 /// <param name="Places">The tiles it shows, by the ID in each place, and where.</param>
-/// <param name="Roles">The IDs of the roles it is for. A role that no longer exists has no effect.</param>
-/// <param name="Users">The IDs of the users it is for. A user who no longer exists has no effect.</param>
-internal sealed record StoredView(int Id, string Name, IReadOnlyList<TilePlacement> Places, IReadOnlyList<int> Roles, IReadOnlyList<int> Users)
+/// <param name="Roles">The IDs of the roles that can see it; empty when it isn't restricted.</param>
+/// <param name="Users">The IDs of the users who can see it; empty when it isn't restricted.</param>
+/// <param name="IsRestricted">Whether only the roles and users can see it.</param>
+internal sealed record StoredView(int Id, string Name, IReadOnlyList<TilePlacement> Places, IReadOnlyList<int> Roles, IReadOnlyList<int> Users, bool IsRestricted = true)
 {
-    /// <summary>Tells whether the view is for a person, by name or through a role.</summary>
-    /// <param name="userId">The person's ID.</param>
-    /// <param name="roles">The IDs of the person's roles.</param>
-    /// <returns>True when it is; never for a view without people.</returns>
-    public bool IsFor(int userId, IReadOnlyCollection<int> roles) => Users.Contains(userId) || Roles.Any(roles.Contains);
+    /// <summary>Gets who can see it.</summary>
+    [JsonIgnore]
+    public SheetAudience Audience => new(IsRestricted, Roles, Users);
 
     /// <summary>Tells whether the view shows a tile.</summary>
     /// <param name="tileId">The tile's ID.</param>

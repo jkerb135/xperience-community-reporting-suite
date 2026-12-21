@@ -307,7 +307,7 @@ internal sealed class TilePropertiesPage(
     }
 
     /// <summary>
-    /// Reads the tile once per request: it must be on the dashboard of the URL, which the user can open, with a registered data source or
+    /// Reads the tile once per request: it must be on the dashboard of the URL, which the user can see the whole of, with a registered data source or
     /// widget that works with the site's contact model and whose permission the user has.
     /// </summary>
     /// <returns>The tile, its data source or widget and its stored settings; null when it can't be edited.</returns>
@@ -319,7 +319,7 @@ internal sealed class TilePropertiesPage(
         }
 
         loaded = true;
-        if (await access.Find(DashboardId, CancellationToken.None) is null)
+        if (await access.FindWhole(DashboardId, CancellationToken.None) is null)
         {
             return null;
         }

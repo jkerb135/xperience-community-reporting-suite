@@ -32,14 +32,12 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     public async Task<IReadOnlyList<StoredView>> ReadViews(int dashboardId, CancellationToken cancellationToken) =>
         (await drafts.Find(dashboardId, await UserId(), cancellationToken))?.Views ?? await tiles.ListViews(dashboardId, cancellationToken);
 
-    /// <summary>Tells who can open the dashboard as the user is editing it.</summary>
+    /// <summary>Reads who can see the whole dashboard as the user is editing it.</summary>
     /// <param name="dashboardId">The dashboard, which the user can open.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <returns>True when only the people of its views can.</returns>
-    public async Task<bool> ReadViewsOnly(int dashboardId, CancellationToken cancellationToken) =>
-        await drafts.Find(dashboardId, await UserId(), cancellationToken) is { } draft
-            ? draft.ViewsOnly
-            : await tiles.FindDashboard(dashboardId, cancellationToken) is { ViewsOnly: true };
+    /// <returns>The draft's audience, or the saved one when the user has no unsaved changes.</returns>
+    public async Task<SheetAudience> ReadAudience(int dashboardId, CancellationToken cancellationToken) =>
+        (await drafts.Find(dashboardId, await UserId(), cancellationToken))?.Audience ?? await SavedAudience(dashboardId, cancellationToken);
 
     /// <summary>Changes the tiles of the user's draft, which starts from the saved dashboard when there is none. A tile that is gone leaves every view.</summary>
     /// <param name="dashboardId">The dashboard, which the user can edit.</param>
@@ -60,12 +58,12 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     public Task ChangeViews(int dashboardId, Func<IReadOnlyList<StoredView>, IEnumerable<StoredView>> change, CancellationToken cancellationToken) =>
         Change(dashboardId, draft => draft with { Views = [.. change(draft.Views)] }, cancellationToken);
 
-    /// <summary>Changes who can open the dashboard in the user's draft, which starts from the saved dashboard when there is none.</summary>
+    /// <summary>Changes who can see the whole dashboard in the user's draft, which starts from the saved dashboard when there is none.</summary>
     /// <param name="dashboardId">The dashboard, which the user can edit.</param>
-    /// <param name="viewsOnly">Whether only the people of its views can.</param>
+    /// <param name="audience">Who can.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
-    public Task ChangeViewsOnly(int dashboardId, bool viewsOnly, CancellationToken cancellationToken) =>
-        Change(dashboardId, draft => draft with { ViewsOnly = viewsOnly }, cancellationToken);
+    public Task ChangeAudience(int dashboardId, SheetAudience audience, CancellationToken cancellationToken) =>
+        Change(dashboardId, draft => draft with { Audience = audience }, cancellationToken);
 
     /// <summary>Makes the user's draft the dashboard everyone sees, and deletes the draft. Does nothing without unsaved changes.</summary>
     /// <param name="dashboardId">The dashboard, which the user can edit.</param>
@@ -90,7 +88,7 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
         }
 
         if (!replaceOthers
-            && (saved.ViewsOnly != draft.OriginalViewsOnly
+            && (JsonSerializer.Serialize(saved.Audience) != JsonSerializer.Serialize(draft.OriginalAudience)
                 || !saved.Tiles.ToHashSet().SetEquals(draft.Original)
                 || JsonSerializer.Serialize(saved.Views) != JsonSerializer.Serialize(draft.OriginalViews)))
         {
@@ -98,7 +96,7 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
         }
 
         // In this order, so a failure in between leaves the changes in the draft instead of losing them.
-        await tiles.ReplaceTiles(dashboardId, draft.Tiles, draft.Views, draft.ViewsOnly, cancellationToken);
+        await tiles.ReplaceTiles(dashboardId, draft.Tiles, draft.Views, draft.Audience, cancellationToken);
         await drafts.Remove(dashboardId, userId, cancellationToken);
         return (null, false);
     }
@@ -127,9 +125,16 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     {
         var saved = await tiles.List(dashboardId, cancellationToken);
         var views = await tiles.ListViews(dashboardId, cancellationToken);
-        var viewsOnly = await tiles.FindDashboard(dashboardId, cancellationToken) is { ViewsOnly: true };
-        return new StoredDraft(saved, saved, DateTime.Now) { OriginalViews = views, Views = views, OriginalViewsOnly = viewsOnly, ViewsOnly = viewsOnly };
+        var audience = await SavedAudience(dashboardId, cancellationToken);
+        return new StoredDraft(saved, saved, DateTime.Now) { OriginalViews = views, Views = views, OriginalAudience = audience, Audience = audience };
     }
+
+    /// <summary>Reads who can see the whole dashboard as saved.</summary>
+    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The audience; everyone when the dashboard is gone, which nobody can open.</returns>
+    private async Task<SheetAudience> SavedAudience(int dashboardId, CancellationToken cancellationToken) =>
+        (await tiles.FindDashboard(dashboardId, cancellationToken))?.Audience ?? SheetAudience.Everyone;
 
     /// <summary>Takes tiles that are gone out of a view and closes the rows they leave empty.</summary>
     /// <param name="view">The view.</param>
