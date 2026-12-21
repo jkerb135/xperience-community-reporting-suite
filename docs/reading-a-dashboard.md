@@ -94,6 +94,16 @@ The table is also what [Export CSV](exporting.md) writes for a chart.
 
 Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
 
+## Hidden tiles
+
+A tile shows only to people who have the permission its data source or widget names, and **View** in every workspace its settings read. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing.
+
+- Rows left empty close up, so the tiles below move up. An empty space beside a tile you can see stays as it is.
+- A filter used only by tiles you can't see isn't offered in **Filter**.
+- When no tile is left, the dashboard says "There are no tiles for you on this dashboard".
+
+If a dashboard seems to lack a tile a colleague has, ask an administrator whether your role has the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)). Editors see such tiles in edit mode as [Hidden from you](tile-messages.md#hidden-from-you).
+
 ## On a small screen
 
 When the dashboard is narrower than 900 pixels, the menus beside it not counted, for example on a tablet or in a narrow window:

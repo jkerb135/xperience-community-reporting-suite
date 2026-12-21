@@ -8,7 +8,7 @@ nav_order: 40
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Give a data source settings that marketers set per tile, such as which order status or which form to count. Write a class with Kentico's form component attributes; the tile's properties dialog draws it with the administration's own controls, runs its validation rules and visibility conditions, and stores the values with the tile. Your `Query` or `Where` receives them typed.
+Give a data source settings that marketers set per tile, such as which order status or which form to count. Write a class with Kentico's form component attributes; the tile's properties panel draws it with the administration's own controls, runs its validation rules and visibility conditions, and stores the values with the tile. Your `Query` or `Where` receives them typed.
 
 ## Write the settings class
 
@@ -66,7 +66,7 @@ Use it as the type argument of the data source's base class, `ReportDataSource<O
 
 ### Where they appear
 
-In the properties dialog, the settings come after **Title**, **Description**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
+In the properties panel, the settings come after **Title**, **Description**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
 
 A custom widget's properties are written the same way, implementing `IReportWidgetProperties` ([Custom widgets](custom-widgets.md)).
 
@@ -95,7 +95,7 @@ A hidden field's rules don't run: the `RequiredValidationRule` of **Minimum gran
 
 ## How it looks
 
-![The Orders settings in the properties dialog, with Minimum grand total shown while Only large orders is checked](assets/images/data-source-settings/orders-settings.png)
+![The Orders settings in the properties panel, with Minimum grand total shown while Only large orders is checked](assets/images/data-source-settings/orders-settings.png)
 
 ## What is checked on save and on load
 
@@ -103,7 +103,7 @@ Settings are checked twice, by Kentico's form engine on the server, the same way
 
 | When | What happens when a rule fails |
 |---|---|
-| The marketer selects **Apply** | The dialog stays open with the message under the field; nothing is saved. Rules that Kentico can also check in the browser, such as a required field, show their message earlier and keep **Apply** unavailable. |
+| The marketer selects **Apply** | The panel stays open with the message under the field; nothing is saved. Rules that Kentico can also check in the browser, such as a required field, show their message earlier and keep **Apply** unavailable. |
 | Every time the tile loads | The tile shows "Configure this tile" to editors and an error to everyone else, and no query runs ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)). |
 
 The check on load catches settings that were valid when saved but no longer are: you added a rule, or stored JSON no longer reads into the class. Settings a tile never saved are checked at the class's defaults, so a required field without a default makes a new tile ask for configuration before it runs any query.

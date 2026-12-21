@@ -36,7 +36,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Show measures grouped in a table | [Views › Table](views.md#table) |
 | Show the detail rows behind the numbers | [Views › Rows](views.md#rows) |
 | Set a data source's own settings, such as which form | [Building a dashboard › Set the data source's own settings](building-a-dashboard.md#set-the-data-sources-own-settings) |
-| Understand a red message under a field in the properties dialog | [Building a dashboard › Validation messages](building-a-dashboard.md#validation-messages) |
+| Understand a red message under a field in the properties panel | [Building a dashboard › Validation messages](building-a-dashboard.md#validation-messages) |
 | Move or resize a tile with the mouse | [Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse) |
 | Move or resize a tile with the keyboard | [Building a dashboard › Move and resize tiles with the keyboard](building-a-dashboard.md#move-and-resize-tiles-with-the-keyboard) |
 | Remove a tile | [Building a dashboard › Remove a tile](building-a-dashboard.md#remove-a-tile) |

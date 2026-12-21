@@ -90,7 +90,7 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
 ```
 
 - `Load(context, properties, cancellationToken)` receives the range, the previous period, the selected filter values and whether Customer Data Platform is on ([Report context](report-context.md)), and the tile's properties.
-- The properties class implements `IReportWidgetProperties` and is written like [data source settings](data-source-settings.md): form component attributes, validation rules, visibility conditions, defaults from property initializers. Its fields follow **Title** in the properties dialog.
+- The properties class implements `IReportWidgetProperties` and is written like [data source settings](data-source-settings.md): form component attributes, validation rules, visibility conditions, defaults from property initializers. Its fields follow **Title** in the properties panel.
 - A widget without properties derives from `ReportWidget` and overrides `Load(context, cancellationToken)` ([Report context](report-context.md) shows one).
 - The widget is created through dependency injection, scoped to the request.
 - Pass `cancellationToken` to every call that takes one; it's canceled at the tile's timeout.

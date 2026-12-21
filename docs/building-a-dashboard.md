@@ -23,13 +23,23 @@ In edit mode a tile at rest looks as it does when reading the dashboard. Point a
 | Part of the bar | What it does |
 |---|---|
 | Drag grip (⋮) and title | Drag to move the tile |
-| **Properties** (cogwheel) | Opens the tile's properties dialog |
+| **Properties** (cogwheel) | Opens the tile's properties panel |
 | **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)) |
 | **Remove** (bin) | Removes the tile |
 
-![Edit mode with the bar of the Submissions by form tile](assets/images/building-a-dashboard/edit-mode.png)
+![Edit mode with the bar of the Submissions by form tile, white icons on purple](assets/images/building-a-dashboard/edit-mode.png)
 
 The tile also gets an outline and a resize grip in its bottom-right corner; every edge and corner of the tile can be dragged to resize it.
+
+### Tiles hidden from you
+
+A tile shows only to people who have the permission of its data source, and **View** in every workspace its settings read, such as a form's workspace ([Permissions › Data source permissions](permissions.md#data-source-permissions)). In edit mode you may meet a tile you lack that for. It shows **Hidden from you** and "You don't have permission to see this data. The tile shows only to people who have it."
+
+![A tile in edit mode that says Hidden from you](assets/images/tile-messages/hidden-from-you.png)
+
+You can still move, resize and remove it, so that you don't break the layout of people who see it. Its bar has no **Properties** and no **Export CSV**, and it shows no data. Outside edit mode the tile is left out for you, as for everyone else without the permission ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)).
+
+For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
 
 ## Add a tile
 
@@ -55,11 +65,11 @@ To get a card that isn't there, ask a developer ([Ready-made tiles](ready-made-t
 
 ## Set a tile's properties
 
-The properties dialog opens when you select **Properties** on a tile's bar. It's titled with the tile's title, for example "New contacts properties", and ends with **Cancel** and **Apply**.
+The properties panel opens on the right when you select **Properties** on a tile's bar. The dashboard stays visible beside it. The panel is titled with the tile's title, for example "New contacts properties", has a close cross (x) at the top, and ends with **Apply**. There's no **Cancel** button.
 
-![The properties dialog of a New contacts tile with title, description, view and measure](assets/images/building-a-dashboard/properties-dialog.png)
+![The properties panel of a New contacts tile, open beside the dashboard, with title, description, view and measure](assets/images/building-a-dashboard/properties-panel.png)
 
-For a data source tile the dialog asks, in this order:
+For a data source tile the panel asks, in this order:
 
 1. **Title**: the tile's heading. Required.
 2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
@@ -67,9 +77,9 @@ For a data source tile the dialog asks, in this order:
 4. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
 5. The data source's own settings, under a heading with the data source's name, if it has any.
 
-For a custom widget the dialog asks for the **Title** and **Description** and then the widget's own properties; there's no **View**.
+For a custom widget the panel asks for the **Title** and **Description** and then the widget's own properties; there's no **View**.
 
-Select **Apply**. If everything is valid, the dialog closes, the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. **Cancel**, the close button and Escape close the dialog without changing the tile.
+Select **Apply**. If everything is valid, the panel closes, the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. The close cross and Escape close the panel without changing the tile. If you changed a field first, the panel asks "You have unsaved changes"; choose **Discard** to close it anyway, or **Cancel** to go back to the panel.
 
 ## Set the data source's own settings
 
@@ -81,7 +91,7 @@ What each setting means is up to the data source. Its label and tooltip are the 
 
 ### Validation messages
 
-Fields are checked as you fill them in. A field that fails shows a message in red below it, and **Apply** stays unavailable until every field is valid. The server checks all of them again when you select **Apply**; if it finds a problem, the dialog stays open and nothing is saved. For example:
+Fields are checked as you fill them in. A field that fails shows a message in red below it, and **Apply** stays unavailable until every field is valid. The server checks all of them again when you select **Apply**; if it finds a problem, the panel stays open and nothing is saved. For example:
 
 - "Choose a form." under the **Form** of the example site's **Form leads** tile left empty;
 - "Enter the smallest grand total to count." under an empty **Minimum grand total** of an **Orders** tile;

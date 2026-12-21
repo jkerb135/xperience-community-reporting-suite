@@ -91,7 +91,7 @@ Counts the submissions stored for one form, or for all of them.
 
 - **Forms** in the tile's settings picks one or more forms. Leave it empty for all of them. Group or split by **Form** to compare them.
 - With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With several forms, or all of them, it lists the date and the form's name, because every form has its own fields.
-- The tile shows only for people who can view the forms it reads: **View** for the **Forms** application, in the form's workspace. With several forms that means the workspace of each; with none chosen, every workspace that has a form; someone who can view only some of them sees "You don't have permission to see this data".
+- The tile shows only for people who can view the forms it reads: **View** for the **Forms** application, in the form's workspace. With several forms that means the workspace of each; with none chosen, every workspace that has a form; someone who can view only some of them doesn't see the tile ([Permissions › What a person without the permission sees](permissions.md#what-a-person-without-the-permission-sees)).
 - Submissions that were deleted no longer count, and a tile whose settings name a deleted form asks to be configured.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.

@@ -24,7 +24,7 @@ The list shows, for each dashboard:
 | Column | Shows |
 |---|---|
 | Name | The dashboard's name |
-| Tiles | How many tiles the dashboard has |
+| Tiles | How many tiles the dashboard has. Shown only to people with the **Update** permission, because the number includes tiles hidden from other people |
 | Default range | The date range the dashboard opens with: 7, 30 or 90 days |
 | Last modified | When the dashboard or one of its tiles was last changed |
 

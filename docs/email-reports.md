@@ -55,7 +55,7 @@ This needs the **Manage subscriptions** permission ([Permissions](permissions.md
 2. Set the rest as for yourself and select **Save**.
 
 - The list offers people who can open the dashboard, have an email address and don't get it yet. You can't add an address outside the administration.
-- Each person gets the figures **they** are allowed to see, which can be fewer than yours.
+- Each person gets the figures **they** are allowed to see, which can be fewer than yours: each email leaves out the tiles that person may not see.
 - Their emails say that you subscribed them, and they can change or end the subscription themselves.
 - "Gets no email" under a name says why nothing is sent, such as "Can't open this dashboard" or "No email address".
 
@@ -70,7 +70,7 @@ The email starts with the dashboard's name, the days it covers and the filters y
 | **Bar**, **Donut**, **Table** | A table of the first 10 rows |
 | **Rows**, and tables of custom widgets | "Open the dashboard to see this." |
 
-- You get what you're allowed to see at the moment it's sent. A tile you have no permission for says so, as on the dashboard.
+- You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."
 - "Not filtered by Country." under a tile means its data can't be filtered that way, so its figures cover everything ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
 - "(no longer available)" next to a filter means the value you chose doesn't exist anymore. Tiles that use the filter show a message instead of figures. Choose another value in the panel.
 - If you lose access to the dashboard, the emails stop.

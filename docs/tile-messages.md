@@ -14,7 +14,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 |---|---|
 | [Loading](#loading) | Wait |
 | [This tile couldn't load](#this-tile-couldnt-load) | Try again or shorten the range; then ask an administrator |
-| [You don't have permission to see this data](#you-dont-have-permission-to-see-this-data) | Ask for the data source's permission |
+| [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave it |
 | [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
@@ -42,11 +42,20 @@ The application log names the data source and the tile ID of every failed load, 
 [Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)
 {: .developer }
 
-## You don't have permission to see this data
+## Hidden from you
 
-![A tile that says you don't have permission, and to ask for access to Contacts](assets/images/tile-messages/no-permission.png)
+Readers never see this message: a tile they may not see is left out of their dashboard, with its title. Only people who can edit the dashboard meet it, and only in edit mode, so they know the tile exists and can move, resize or remove it.
 
-Each data source and custom widget can require a permission, and your role doesn't have the one this tile needs, or the tile reads from a workspace you can't view, such as another team's forms. Nothing was loaded for you; people with the permission see the tile's data. Ask an administrator for the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
+![A tile in edit mode that says Hidden from you](assets/images/tile-messages/hidden-from-you.png)
+
+A tile shows when the person has the permission its data source or custom widget names, and **View** in every workspace its settings read, such as another team's forms. Without either, the tile says "You don't have permission to see this data. The tile shows only to people who have it." Nothing was loaded for you.
+
+- You can move, resize and remove the tile. You can't open its **Properties**, export it or see its data.
+- Outside edit mode it's left out for you too.
+- For people who have the permission, the tile shows as usual.
+- Ask an administrator for the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)), or leave it if you shouldn't see that data.
+
+When no tile is left for a reader, the dashboard says "There are no tiles for you on this dashboard" ([Reading a dashboard › Hidden tiles](reading-a-dashboard.md#hidden-tiles)).
 
 ## No data for this range
 
@@ -81,7 +90,7 @@ The data source or custom widget the tile was built from no longer exists on the
 ![A tile whose data source is gone, with its identifier and Remove tile](assets/images/tile-messages/no-longer-available.png)
 
 - People who can edit the dashboard also see the data source's identifier, for example `DancingGoat.EmailStatistics`. Give it to a developer if the data source should come back; otherwise remove the tile.
-- Everyone else sees only the message.
+- Everyone else sees only the message. The tile isn't hidden from anyone, because without the data source the library can't tell which permission it needs.
 
 ## This dashboard has no tiles yet
 

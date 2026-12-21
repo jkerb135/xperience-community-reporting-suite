@@ -59,7 +59,7 @@ Xperience doesn't let you delete a workspace that has dashboards. Delete the das
 Each data source and custom widget can require a permission of the **Dashboards** application; without it a role can't use it:
 
 - it isn't offered in the **Add tile** dialog;
-- its tiles show "You don't have permission to see this data" and load nothing, even when another user's result is cached.
+- its tiles are left out of the dashboard for them, with the title, and load nothing, even when another user's result is cached ([What a person without the permission sees](#what-a-person-without-the-permission-sees)).
 
 | Data sources | Permission they require |
 |---|---|
@@ -76,11 +76,27 @@ A [Rows](views.md#rows) tile can show personal data, such as the names and email
 
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. In the example site, **Coffee sampler data** is one.
 
+### What a person without the permission sees
+
+A tile shows when the person has the permission its data source or widget names, and **View** in every workspace its settings read.
+
+- **Readers.** The server doesn't send the tile, its title or its ID. Rows left empty close up; an empty space beside a visible tile stays, so put tiles meant for one audience in rows of their own. Filters used only by hidden tiles aren't offered. If nothing is left, the page says "There are no tiles for you on this dashboard".
+- **People with Update.** In edit mode they see a box, **Hidden from you**, and can move, resize and remove the tile, but not open its **Properties**, export it or see its data ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)). Outside edit mode it's hidden for them too.
+- **Dashboards listing.** The **Tiles** count column shows only to people with **Update**, because the number includes tiles hidden from the reader.
+- **Email.** Each person's email leaves out the tiles they may not see ([Dashboards by email](email-reports.md#what-the-email-shows)).
+- **AIRA.** The agent doesn't list or read tiles the person may not see ([Asking AIRA about dashboards](aira-agent.md)).
+- **Data source no longer registered.** The tile still shows, with its title and "This data source is no longer available", because the permission it needed is unknown ([Tile messages](tile-messages.md#this-data-source-is-no-longer-available)).
+
 ## See who can't view a dashboard's tiles
 
-When people can open a dashboard but not see all of its tiles, everyone who can edit it sees a warning with their number, such as "3 users don't have permission to see all tiles on this dashboard." Select **View users** to list each user, the tiles they can't see, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
+When people can open a dashboard but not see all of its tiles, everyone who can edit it sees a warning bar with their number: "Some tiles are hidden from 3 users who can open this dashboard, because they don't have permission to see the data." With one person it says "1 user".
 
-- The **View users** button appears only for people who can open the **Users** application. Other editors see the number without names.
+![The warning bar above a dashboard with the View users button](assets/images/permissions/missing-access.png)
+
+Select **View users** to open the **Users who don't see every tile** panel. It lists each user, the tiles hidden from them, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
+
+- The **View users** button appears only for people who can open the **Users** application. Other editors see the number, and the line "Someone who can open the Users application can see who."
+- Under the list the panel names tiles whose workspace access couldn't be checked, if there are any: "Workspace access couldn't be checked for: ...".
 - Administrators see every tile, and people without the application's **View** permission can't open the dashboard, so neither is counted. People who can't view the dashboard's workspace aren't counted either.
 - The warning is updated when a tile is added, removed or saved. After changing a role, reload the dashboard.
 

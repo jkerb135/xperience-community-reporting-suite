@@ -42,13 +42,14 @@ The permissions the application declares, as constants of `ReportingPermissions`
 | Export | `ReportingPermissions.Export` (`"XperienceReporting.Export"`) | Export |
 | Manage subscriptions | `ReportingPermissions.ManageSubscriptions` (`"XperienceReporting.ManageSubscriptions"`) | Manage subscriptions |
 
-An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles show "You don't have permission" to everyone. Use the constants.
+An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles are hidden from everyone but administrators. Use the constants.
 
 ## What is checked, and when
 
 | Where | Check |
 |---|---|
 | **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
+| Opening a dashboard | A tile whose permission or workspaces the user lacks isn't sent at all. A tile whose data source or widget is no longer registered is sent, because its permission is unknown. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
 | Every tile load, for data in a workspace | The user can view every workspace the tile reads from ([Workspaces](#workspaces)). Checked before the cache too. |
 | Export | The **Export** permission, then everything a tile load checks. The query always runs again; the cache is neither read nor written. |
@@ -69,7 +70,7 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
     Task.FromResult(FindForm(settings).GetWorkspaces());
 ```
 
-Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile shows "You don't have permission to see this data" and loads nothing. If `GetWorkspaces` fails, the tile shows an error.
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile is left out for that user: the server doesn't send it, its title or its ID. People with **Update** see it in edit mode as "Hidden from you", and can move, resize and remove it. If `GetWorkspaces` fails, the tile shows an error.
 
 The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
 

@@ -29,12 +29,12 @@ Common setup, unless a row says otherwise:
 | `assets/images/reading-a-dashboard/filter-bar.png` | Reading a dashboard › Filter the whole dashboard | **Store performance**; **Filter** selected |
 | `assets/images/reading-a-dashboard/show-as-table.png` | Reading a dashboard › See a chart's numbers as a table | **New contacts by week** switched to **Show as table** |
 | `assets/images/reading-a-dashboard/small-screen.png` | Reading a dashboard › On a small screen | **Marketing overview**, window 390 pixels wide |
-| `assets/images/building-a-dashboard/edit-mode.png` | Building a dashboard › Edit mode | **Edit dashboard** selected; pointer over **Submissions by form** |
+| `assets/images/building-a-dashboard/edit-mode.png` | Building a dashboard › Edit mode | **Edit dashboard** selected; pointer over **Submissions by form**, so its bar (white icons on purple) shows. Nobody lacks access to a tile, so no warning bar above the tiles |
 | `assets/images/building-a-dashboard/add-tile-dialog.png` | Building a dashboard › Add a tile | Edit mode; **Add tile** open |
-| `assets/images/building-a-dashboard/properties-dialog.png` | Building a dashboard › Set a tile's properties | Edit mode; **Properties** of **New contacts** |
-| `assets/images/building-a-dashboard/data-source-settings.png` | Building a dashboard › Set the data source's own settings | **Properties** of a **Form submissions** tile; **Forms** list open |
-| `assets/images/building-a-dashboard/validation-messages.png` | Building a dashboard › Validation messages | **Properties** of **Revenue** (**Orders**); **Only large orders** checked, a number typed in **Minimum grand total** and deleted again |
-| `assets/images/building-a-dashboard/resize-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging the corner of **Submissions by form**, mouse held down |
+| `assets/images/building-a-dashboard/properties-panel.png` | Building a dashboard › Set a tile's properties | Edit mode; **Properties** of **New contacts**. The whole window: the side panel on the right, the dashboard beside it. **Description** empty |
+| `assets/images/building-a-dashboard/data-source-settings.png` | Building a dashboard › Set the data source's own settings | **Properties** of a **Form submissions** tile (Line, title **Contact Us submissions by week**); **Forms** list open. The whole window with the panel |
+| `assets/images/building-a-dashboard/validation-messages.png` | Building a dashboard › Validation messages | **Properties** of **Revenue** (**Orders**); **Only large orders** checked, a number typed in **Minimum grand total** and deleted again. The side panel only, cut out at its edges; browser window 1,150 pixels high so the panel fits |
+| `assets/images/building-a-dashboard/resize-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging the corner of **Submissions by form**, mouse held down; bar with white icons |
 | `assets/images/building-a-dashboard/move-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging **Top pages**, mouse held down |
 | `assets/images/views/number.png` | Views › Number | **New contacts** tile, compare on, properties closed |
 | `assets/images/views/line.png` | Views › Line | **New contacts by week**, range 90 days |
@@ -47,17 +47,18 @@ Common setup, unless a row says otherwise:
 | `assets/images/walkthrough-form-submissions/by-week.png` | Walkthrough › Count one form's submissions by week | **Contact Us submissions by week**, range **90 days** |
 | `assets/images/walkthrough-form-submissions/export.png` | Walkthrough › Export the submissions to Excel | **Export CSV** on the rows tile; after the download |
 | `assets/images/tile-messages/could-not-load.png` | Tile messages › This tile couldn't load | The **Slow sample** widget after its time limit |
-| `assets/images/tile-messages/no-permission.png` | Tile messages › You don't have permission to see this data | Signed in with a role that has **View** but not **Marketing data** |
+| `assets/images/tile-messages/hidden-from-you.png` | Tile messages › Hidden from you; Building a dashboard › Tiles hidden from you | Signed in with a role that has **View** and **Update** but not **Marketing data**; **Edit dashboard** selected; pointer over **New contacts**. Cut out the tile, with its bar |
 | `assets/images/tile-messages/no-data.png` | Tile messages › No data for this range | A **Custom activities** tile in a range without any |
 | `assets/images/tile-messages/configure-this-tile.png` | Tile messages › Configure this tile | An **Orders** tile without a view; signed in as an editor |
 | `assets/images/tile-messages/not-available.png` | Tile messages › Not available with this site's marketing setup | Customer Data Platform on; a **Custom activities** tile |
 | `assets/images/tile-messages/no-longer-available.png` | Tile messages › This data source is no longer available | A tile whose data source is no longer registered; signed in as an editor |
 | `assets/images/customer-data-platform/add-tile-profiles.png` | Customer Data Platform › What isn't available | Customer Data Platform on; **Add tile** open |
 | `assets/images/permissions/role-permissions.png` | Permissions › Give a role access to dashboards | **Role management**, a role with **View**, **Export** and **Marketing data**; the permission list open |
-| `assets/images/built-in-data-sources/pages.png` | Data sources that come with the library › Compare specific pages | **Properties** of an **Activities** tile; type **Page visit**, pages **Home** and **Coffee samples** |
+| `assets/images/permissions/missing-access.png` | Permissions › See who can't view a dashboard's tiles | As an administrator, a dashboard that a user without **Marketing data** can open; the warning bar and its **View users** button, cut out |
+| `assets/images/built-in-data-sources/pages.png` | Data sources that come with the library › Compare specific pages | **Properties** of an **Activities** tile; type **Page visit**, pages **Home** and **Coffee samples**; tile titled **Visits by page**; panel scrolled to the end, cut out |
 | `assets/images/built-in-data-sources/visits-by-page.png` | Data sources that come with the library › Compare specific pages | The same tile, range **90 days** |
 | `assets/images/built-in-data-sources/filters.png` | Data sources that come with the library › Filter by country or channel | **Marketing overview**; **Filter** selected, **Country** Germany and **Channel** Dancing Goat Pages chosen, not applied |
-| `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked |
+| `assets/images/data-source-settings/orders-settings.png` | Data source settings › Write the settings class | **Properties** of **Revenue**; **Only large orders** checked. The side panel only, cut out; window 1,150 pixels high |
 | `assets/images/email-reports/add-subscription.png` | Dashboards by email › Get a dashboard by email | **Store performance**, **Subscriptions**; **Add subscription** open as an administrator, two people chosen |
 | `assets/images/email-reports/subscriptions.png` | Dashboards by email › Subscribe your colleagues | The same page with three subscriptions |
 | `assets/images/aira-agent/answer.png` | Asking AIRA about dashboards | AIRA open beside **Marketing overview**, after asking how many new contacts came last week, compared with the week before |
