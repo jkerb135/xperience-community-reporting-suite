@@ -181,7 +181,7 @@ public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms, IAuthe
 }
 ```
 
-The data source also overrides `GetWorkspaces`, so only people who can view the form's workspace see its tiles, and the drop-down offers only those forms ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
+The data source also overrides `GetWorkspaces`, so only people who can view the form's workspace can add its tiles or change their form, and the drop-down offers only those forms ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
 
 `From(TSettings)` runs for every query, so it may read the database. Return only names you looked up yourself, never text from the settings.
 

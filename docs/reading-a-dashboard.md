@@ -96,9 +96,9 @@ Wide tables scroll sideways inside their tile, and every table scrolls down; cel
 
 ## Views of a dashboard
 
-An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). If you are in one or more views, you see only their tiles, in their arrangement, and you start on the first of them. When you are in more than one, a **View** drop-down above the date range lets you switch. If you are in no view, you see the whole dashboard. Date range, filters and exports work the same in every view, and a tile in your view that you lack the permission for is still hidden from you.
+An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). You can switch between everything you may see: the whole dashboard and the views open to you. A **View** drop-down above the date range appears when there is more than one. You start on the first view that lists you, otherwise on the whole dashboard, otherwise on the first view you can see. Date range, filters and exports work the same in every view, and a tile that needs a permission you lack is still hidden from you.
 
-People with **Update** start on the whole dashboard, and the drop-down lists **Whole dashboard** and every view.
+People who can edit the dashboard start on the whole dashboard, and the drop-down lists **Whole dashboard** and every view. If you can see nothing of a dashboard, it isn't in your list and its link says "This dashboard no longer exists."
 
 ## Hidden tiles
 

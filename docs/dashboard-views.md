@@ -8,20 +8,20 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Show each group of people only the tiles meant for them, in an arrangement of its own, from one master dashboard. You need the application's **Update** permission to make views, and **Manage access** to choose who a view is for. Don't confuse this with the [views of a tile](views.md), such as Number or Line.
+Show each group of people only the tiles meant for them, in an arrangement of its own, from one master dashboard. You need the application's **Update** permission to make views, and **Manage access** to choose who can see them. Don't confuse this with the [views of a tile](views.md), such as Number or Line.
 
 ![The New view panel with a name, tiles and a role chosen](assets/images/dashboard-views/new-view.png)
 
 ## How views work
 
-A view is a named selection of the dashboard's tiles, for roles, users or both, with its own layout.
+A view is a named selection of the dashboard's tiles, with its own layout and its own setting for [who can see it](#who-can-see-this).
 
 - The dashboard stays the master. Titles, data and settings belong to the tile, not to the view. If you open **Properties** from a view and change a tile, it changes everywhere.
-- People who are in one or more views get only the tiles of those views. That holds on the page and in exports. Email reports, and the tiles AIRA lists, follow the first of their views.
-- They start on the first of their views, in the order you set. A **View** drop-down appears for them when they are in more than one.
-- People who are in no view see the whole dashboard, unless the dashboard is open [only to people in a view](#only-people-in-a-view).
-- On a dashboard open to everyone with access, people with **Update** always see everything. They start on the whole dashboard and can open every view, so they aren't listed under **Users**.
-- Unless the dashboard is open [only to people in a view](#only-people-in-a-view), a view does not grant access to data. A tile still needs the permission of its data source and **View** in the workspaces it reads ([Permissions › Data source permissions](permissions.md#data-source-permissions)). A tile someone may not see stays hidden from them, even when it is in their view.
+- Someone switches between everything they may see: the whole dashboard and the views that are open to them. The **View** drop-down appears when there is more than one choice.
+- They start on the first view that lists them, by user or by role, in the order you set. If no view lists them, they start on the whole dashboard, and if they can't see that, on the first view they can see.
+- A view does not keep people to it. To keep people to their view, restrict the whole dashboard to the people who may see all of it ([Who can see this](#who-can-see-this)).
+- People with **Update** who can see the whole dashboard see every view and start on the whole dashboard.
+- Seeing a view is enough to see the data of its saved tiles. See [What seeing a dashboard opens](#what-seeing-a-dashboard-opens).
 
 ## Make a view
 
@@ -33,14 +33,15 @@ A view is a named selection of the dashboard's tiles, for roles, users or both, 
    |---|---|
    | **Name** | Required. Names must be different within a dashboard. |
    | **Tiles** | The tiles the view shows. Choose at least one. |
-   | **Roles** | Everyone in these roles gets the view. |
-   | **Users** | These people get the view. People who can edit the dashboard aren't listed. |
-   | **Order** | Where the view comes in the list, such as "2 of 2". Someone in more than one view starts on the first of them. Shown when there is more than one view. |
+   | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**. |
+   | **Roles** | Everyone in these roles can see the view. Shown with **Only these roles and users**. |
+   | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. Shown with **Only these roles and users**. |
+   | **Order** | Where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. Shown when there is more than one view. |
 
 4. Select **Apply**. **Apply** stays unavailable until the view has a name and a tile.
 5. Select **Save** in the header when you are done.
 
-The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Choose **Roles** and **Users** only if you have **Manage access**. Without roles or users, the view is only for people who can edit the dashboard, and the drop-down says "(for nobody yet)" beside its name.
+The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Choose who can see the view only if you have **Manage access**. A new view by someone with it starts as **Everyone with View**. A view added without it is for administrators only until someone with **Manage access** chooses, and the drop-down says "(administrators only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is for administrators only too.
 
 Everything you do with views goes to your own unsaved copy, like any change in edit mode. **Save** and **Cancel** cover it ([Building a dashboard › Save or cancel your changes](building-a-dashboard.md#save-or-cancel-your-changes)).
 
@@ -61,8 +62,8 @@ Move and resize them as usual ([Building a dashboard › Move and resize tiles w
 Choose the view and select **View settings**. The panel has the same fields, with **Apply** and **Delete view**.
 
 - You can rename a view, choose its tiles and arrange it with **Update** alone.
-- **Manage access** is needed to choose its people, and to delete a view that has people.
-- Saving is refused if who the views are for changed since you started and you don't have **Manage access**. The message says to select **Cancel** and go on from the saved dashboard.
+- **Manage access** is needed to change who can see it, and to delete a view that anyone but administrators can see.
+- Saving is refused if who can see the dashboard or its views changed since you started and you don't have **Manage access**. The message says to select **Cancel** and go on from the saved dashboard.
 
 ## Tiles in no view
 
@@ -70,51 +71,67 @@ A tile you add to the dashboard is in no view until you choose it. While a dashb
 
 ![The whole dashboard in edit mode, with In no view under the tiles that no view contains](assets/images/dashboard-views/in-no-view.png)
 
-Someone who is in a view never sees a tile that is in none of theirs, unless they can edit the dashboard. Removing a tile from the dashboard removes it from every view.
+Someone who can see only a view never sees a tile that is in none of the views they can see. Removing a tile from the dashboard removes it from every view.
 
-## Only people in a view
+## Who can see this
 
-By default **Everyone with access** can open the dashboard, and people in no view see all of it. In edit mode, a drop-down on the right of the **View** row, **Who can open this dashboard**, lets you choose **Only people in a view** instead.
+The whole dashboard and every view each have one setting, **Who can see this**:
 
-![The edit-mode header with Who can open this dashboard set to Only people in a view](assets/images/dashboard-views/who-can-open.png)
+| Choice | Who sees it |
+|---|---|
+| **Everyone with View** (default) | Everyone with the **View** permission of the **Dashboards** application. If the dashboard belongs to a workspace, they also need access to that workspace: **View** in the **Content hub** or **Forms** application there. |
+| **Only these roles and users** | The roles and users you choose, and administrators. Workspace access doesn't matter for them. They still need **View** for **Dashboards**. |
 
-The choice takes effect on **Save**, like every other change. It needs the **Manage access** permission: without it the drop-down is disabled, and a save that would change it is refused.
+**Only these roles and users** with nobody chosen means administrators only.
 
-With **Only people in a view**:
+Every dashboard starts as **Everyone with View**. Until you restrict it, its data shows to every role with **View**, also contact details in a [Rows](views.md#rows) tile. Restrict the dashboard, or the views, before you give **View** to a wider group.
 
-- Only the people of its views, by role or by user, and administrators can open the dashboard. Everyone still needs the **View** permission of the **Dashboards** application.
-- Anyone else doesn't see it in the list, and its address says "This dashboard no longer exists." That includes editors who are in no view.
-- In the **Users** list of a view, editors are listed too, because they also have to be in a view to open the dashboard. Once in one, they still get the whole dashboard and every view. Administrators aren't, because they can open every dashboard.
+### Choose who can see it
 
-![The panel of a view on a dashboard that only people in a view can open](assets/images/dashboard-views/view-panel-views-only.png)
+You need **Manage access**.
 
-### What being in a view opens
+1. Select **Edit dashboard**.
+2. On the whole dashboard, select **Who can see this** in the header. The panel **Who can see the whole dashboard** opens. For a view, choose the view and select **View settings**, or use **New view**.
+3. Choose **Everyone with View** or **Only these roles and users**. With the second, choose **Roles** and **Users**.
+4. Select **Apply**, then **Save**. Like every change in edit mode, it takes effect on **Save**.
 
-Being in a view opens its tiles without the **Marketing data** permission, and without access to the workspaces the tiles read or to the dashboard's workspace. Choosing people here is the consent that lets them see this data.
+![The Who can see the whole dashboard panel with Only these roles and users and a role chosen](assets/images/dashboard-views/who-can-see-this.png)
 
-- A permission a developer declared for a custom widget or data source still has to be granted ([Permissions in code](developer-permissions.md#what-is-checked-and-when)).
-- Tiles outside the person's views stay closed, unless an editor has the tile's own permissions.
-- **Export** still needs the **Export** permission.
-- Emails follow the same rule: a subscriber in no view gets nothing, and someone in a view gets that view's tiles.
-- In edit mode a tile you can't see yourself says **Hidden from you** and "You don't have permission to see this data. It shows to the people of the views it is in." ([Tile messages](tile-messages.md#hidden-from-you)).
+Someone who can see nothing of a dashboard can't open it and doesn't see it in the list. Its link says "This dashboard no longer exists."
+
+### Edit rights
+
+Editing a dashboard, including its **General** page, moving it and deleting it, needs the matching permission (**Update**, **Delete**) and seeing the whole dashboard. Someone with **Update** who can only see a view is a viewer there. People who can edit see every view and start on the whole dashboard.
+
+### What seeing a dashboard opens
+
+Seeing a dashboard or a view is enough to see the data of its saved tiles. Choosing who can see it is the consent to show them this data.
+
+- Viewers don't need **Marketing data**, nor **View** in the workspaces a tile reads, such as **Forms**.
+- A permission a developer declared on a data source or widget (anything except **Marketing data**) is still needed, and the tile stays hidden without it ([Permissions in code](developer-permissions.md#what-is-checked-and-when)).
+- **Export** is still needed to export.
+- Emails follow the same rules, from the view the person starts on.
+- A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 
 ### What you can share
 
-You can only share what you can see through your own permissions. Being in a view yourself doesn't count. **Save** is refused with "You can only share tiles whose data you can see yourself. Take these out of the views, or undo your changes to them:" and the tiles' titles. This applies when you switch to **Only people in a view**, add a tile to a view, change a tile's data, or add people to a view. What was shared before doesn't block other changes.
+Marketing data and workspace access are needed to add a tile, to change its data in **Properties**, and to put it on another view. **Save** is refused otherwise with "You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them:" and the tiles' titles. What is published already never blocks saving other changes.
 
-You also can't lock yourself out. If you aren't an administrator and aren't in a view, **Save** is refused with "Only people in a view can open this dashboard, and you aren't in one, so you would lose access to it. Add yourself to a view first."
+You also can't lock yourself out. If a save would leave you unable to see the whole dashboard, **Save** is refused with "You aren't among the roles and users who can see the whole dashboard, so you couldn't edit it anymore. Add yourself first."
+
+In edit mode a tile you can't see yourself says **Hidden from you** ([Tile messages](tile-messages.md#hidden-from-you)). You meet it for a tile with a developer's permission, or for your own unsaved tile whose data you can't see.
 
 ## When roles, users or views go away
 
-If a role or a user is deleted, or a view is deleted, the people who were in it see the whole dashboard again, unless they are in another view. On a dashboard that only people in a view can open, they can't open it at all. Check who is left before you delete a view or a role.
+If a role or a user is deleted, the people who were listed lose what only that listing gave them. If a view is deleted, its viewers go on with the whole dashboard or the other views they can see. If nobody is left on a restricted dashboard, only administrators see it. Check who is left before you delete a view or a role.
 
 ## Views and other pages
 
-- **Warning for editors.** "Some tiles are hidden from N users" counts only tiles in a person's own views ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)).
+- **Warning for editors.** "Some tiles are hidden from N users" counts only tiles with a permission a developer declared, and only for the people who can see them ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)).
 - **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard.
-- **Continuous integration.** Views and their tiles, and the choice **Only people in a view**, move between environments, their people don't. Choose roles and users again on each environment ([Deployment](deployment.md)).
-- **AIRA.** It lists the dashboard by the same rule, and refuses to copy a tile from a dashboard that only people in a view can open ([Asking AIRA about dashboards](aira-agent.md)).
-- **MCP server and C# export.** They don't show or create views, and the code for such a dashboard opens it to everyone with access to its workspace. Replacing a dashboard through the MCP server keeps its views. A tile stays in them when its data source and title are the same ([Building dashboards with a coding agent](mcp-server.md)).
+- **Continuous integration.** Views and their tiles, and the choice **Only these roles and users**, move between environments, their people don't. A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
+- **AIRA.** It lists what the person can see, and refuses to copy a tile from a restricted dashboard, or one whose data the person couldn't see on their own ([Asking AIRA about dashboards](aira-agent.md)).
+- **MCP server and C# export.** They don't show or create views, and the code for a restricted dashboard doesn't say who can see it, so it creates one for everyone who can open Dashboards and has access to its workspace. Replacing a dashboard through the MCP server keeps its views. A tile stays in them when its data source and title are the same ([Building dashboards with a coding agent](mcp-server.md)).
 
 ### Related pages
 

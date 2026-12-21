@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. A change one editor makes is what everyone sees next.
+Find, create, rename, move and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -34,7 +34,7 @@ If you can view workspaces, a switcher at the top of the page lists them. **All 
 
 Content hub and Forms remember the same choice: after you pick a workspace here, they open on it too. After **All dashboards** they open on your first workspace.
 
-The list leaves out the dashboards of workspaces you can't view. If a dashboard you expect is missing, or its link says "This dashboard no longer exists", ask an administrator whether it belongs to such a workspace ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)).
+The list leaves out the dashboards of workspaces you can't view, and those restricted to roles and users you aren't among. If a dashboard you expect is missing, or its link says "This dashboard no longer exists", ask an administrator whether it belongs to such a workspace or is restricted ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)).
 
 ## Find a dashboard
 
@@ -95,7 +95,7 @@ You need the application's **Update** permission.
 2. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
 3. Select **Move**.
 
-Moving a dashboard into a workspace hides it from everyone who can't view that workspace. Moving it to **Shared** shows it to everyone who can open Dashboards.
+Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this**. Moving it to **Shared** shows it to everyone who can open Dashboards.
 
 ## Delete a dashboard
 

@@ -40,13 +40,13 @@ The tile also gets an outline and a resize grip in its bottom-right corner; ever
 
 ### Tiles hidden from you
 
-A tile shows only to people who have the permission of its data source, and **View** in every workspace its settings read, such as a form's workspace ([Permissions › Data source permissions](permissions.md#data-source-permissions)). In edit mode you may meet a tile you lack that for. It shows **Hidden from you** and "You don't have permission to see this data. The tile shows only to people who have it."
+A tile shows only to people who can see the dashboard or view it is on and who have the permission a developer declared for its data source or widget ([Permissions › Data source permissions](permissions.md#data-source-permissions)). In edit mode you may meet a tile you lack that for, or your own unsaved tile whose data you can't see. It shows **Hidden from you** and "You don't have permission to see this data. The tile shows only to people who have it."
 
 ![A tile in edit mode that says Hidden from you](assets/images/tile-messages/hidden-from-you.png)
 
 You can still move, resize and remove it, so that you don't break the layout of people who see it. Its bar has no **Properties** and no **Export CSV**, and it shows no data. Outside edit mode the tile is left out for you, as for everyone else without the permission ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)).
 
-On a dashboard that only people in a view can open, the second sentence reads "It shows to the people of the views it is in." For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
+For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
 
 ## Add a tile
 

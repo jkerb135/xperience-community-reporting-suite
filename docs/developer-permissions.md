@@ -46,14 +46,14 @@ An empty `Permission` stops the site at startup with "the permission is empty" (
 
 ## What is checked, and when
 
-A permission you declare always applies. Even on a dashboard that only people in a view can open, a person in a view needs the permission of a custom widget or data source; only the library's **Marketing data** and workspace checks are opened by being in a view ([Views of a dashboard › What being in a view opens](dashboard-views.md#what-being-in-a-view-opens)).
+A permission you declare always applies when someone views a tile, except **Marketing data**: whoever can see a dashboard or view sees its saved tiles without it ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)). **Marketing data** and the workspaces below are needed to add a tile, to change its data and to put it on another view.
 
 | Where | Check |
 |---|---|
 | **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
-| Opening a dashboard | A tile whose permission or workspaces the user lacks isn't sent at all. A tile whose data source or widget is no longer registered is sent, because its permission is unknown. |
+| Opening a dashboard | A tile whose permission (not **Marketing data**) the user lacks isn't sent at all. A tile whose data source or widget is no longer registered is sent, because its permission is unknown. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
-| Every tile load, for data in a workspace | The user can view every workspace the tile reads from ([Workspaces](#workspaces)). Checked before the cache too. |
+| Saving a dashboard | The author can view every workspace a new or changed tile reads from ([Workspaces](#workspaces)), and has **Marketing data** for the library's data sources. |
 | Export | The **Export** permission, then everything a tile load checks. The query always runs again; the cache is neither read nor written. |
 
 Users with the **Administrator** privilege level have every permission.
@@ -72,7 +72,7 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
     Task.FromResult(FindForm(settings).GetWorkspaces());
 ```
 
-Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named; otherwise the tile is left out for that user: the server doesn't send it, its title or its ID. People with **Update** see it in edit mode as "Hidden from you", and can move, resize and remove it. If `GetWorkspaces` fails, the tile shows an error.
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile doesn't need it: whoever can see the dashboard or view sees the tile. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
 
 The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
 

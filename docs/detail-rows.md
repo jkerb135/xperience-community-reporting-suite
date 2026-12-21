@@ -75,7 +75,7 @@ public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(FormEntriesSetti
 A form submission holds a name and an email address. The library has no separate permission for personal data: as in Kentico's own applications, whoever may see the data sees all of it. The access to your data source is what protects it:
 
 - Register the data source with a `Permission` that only the right roles have ([Permissions in code](developer-permissions.md)).
-- When the records belong to a workspace, such as a form's submissions, name it in `GetWorkspaces`, so that a role needs **View** there too ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
+- When the records belong to a workspace, such as a form's submissions, name it in `GetWorkspaces`, so that adding or changing the tile needs **View** there too ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
 - Return only the columns marketers need.
 
 People with the **Export** permission can download the rows they see. Every export is logged with the user, tile, range and row count, never the values ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
