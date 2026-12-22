@@ -25,8 +25,10 @@ export interface DashboardTile {
   readonly height: number;
   readonly minWidth: number;
   readonly minHeight: number;
-  /** Identifiers of the dashboard filters the tile reads. */
+  /** Identifiers of the dashboard filters that reach the tile: it reads them and doesn't ignore them or use values of its own. */
   readonly filters: readonly string[];
+  /** The filters the tile always uses the same values of, with what it says about each. */
+  readonly fixedFilters: readonly { readonly identifier: string; readonly text: string }[];
   readonly filteredByDate: boolean;
   /** The data source's or widget's display name; null when it's no longer registered. */
   readonly componentName: string | null;

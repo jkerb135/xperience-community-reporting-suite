@@ -717,7 +717,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
-        ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier))
+        ...tile.fixedFilters.map((filter) => filter.text),
+        ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier)
+          && !tile.fixedFilters.some((fixed) => fixed.identifier === filter.identifier))
           .map((filter) => `Not filtered by ${filter.displayName}`),
       ]}
       from={view.from}

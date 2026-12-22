@@ -50,6 +50,38 @@ internal sealed class FilterChoices(IServiceProvider services)
             .Select(value => options.FirstOrDefault(option => option.Value == value) ?? new ReportFilterOption(value, GoneLabel))];
     }
 
+    /// <summary>Tells whether a person may store values in a rule of a view or a tile.</summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="values">The values.</param>
+    /// <param name="stored">The values the rule already has, which stay even when the person isn't offered them.</param>
+    /// <param name="context">The person.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>False when one of the values is neither offered nor stored.</returns>
+    public async Task<bool> CanStore(ReportFilterRegistration filter, IReadOnlyList<string> values, IReadOnlyList<string>? stored, ReportFilterContext context,
+        CancellationToken cancellationToken) =>
+        !values.Except((await List(filter, context, cancellationToken)).Select(option => option.Value).Concat(stored ?? []), StringComparer.Ordinal).Any();
+
+    /// <summary>Says which values a tile always uses, for the filters it has fixed values for.</summary>
+    /// <param name="read">The filters the tile reads.</param>
+    /// <param name="tile">The tile.</param>
+    /// <param name="view">The view it is on, whose locks can leave fewer values; null for the whole dashboard.</param>
+    /// <param name="context">The person, who is told only the values they may see.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>A text such as "Always filtered by Country: Germany" by filter identifier.</returns>
+    public async Task<IReadOnlyDictionary<string, string>> DescribeFixed(IEnumerable<ReportFilterRegistration> read, StoredTile tile, StoredView? view, ReportFilterContext context,
+        CancellationToken cancellationToken)
+    {
+        var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var filter in read.Where(filter => tile.FindFilter(filter.Identifier)?.Mode == TileFilterMode.Fixed))
+        {
+            var values = FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), null, view, tile).Values ?? [];
+            var names = (await Name(filter, values, context, cancellationToken)).Select(option => option.Label);
+            texts[filter.Identifier] = $"Always filtered by {filter.DisplayName}: {string.Join(", ", names.DefaultIfEmpty("none available to you"))}";
+        }
+
+        return texts;
+    }
+
     /// <summary>Sorts values and keeps each once, so the same choice always finds the same cached result.</summary>
     /// <param name="values">The values.</param>
     /// <returns>The sorted values.</returns>

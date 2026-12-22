@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin.TileProperties;
+using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Tests;
 
@@ -75,6 +76,15 @@ public class SettingsFormTests
 
         Assert.Equal(expected, (await harness.Load(tileId: 1, canUpdate: canUpdate)).State);
         Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 2, canUpdate: canUpdate)).State);
+    }
+
+    // Bug: a setting whose choice no longer exists counts as valid, so the tile shows wrong numbers instead of asking to be configured.
+    [Fact]
+    public async Task A_setting_with_a_choice_that_no_longer_exists_is_invalid()
+    {
+        var items = await new ContentStatusOptions().GetSelectedItemsAsync(["Published", "Gone"], CancellationToken.None);
+
+        Assert.Equal([true, false], items.Select(item => item.IsValid));
     }
 
     // Bug: a saved selection comes back empty or changed after the settings are stored as JSON.

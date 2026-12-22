@@ -144,6 +144,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(TileInfo.TileHeight), FieldDataType.Integer);
         Add(form, nameof(TileInfo.TileView), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileProperties), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TileInfo.TileFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileLastModified), FieldDataType.DateTime);
         return form;
     }

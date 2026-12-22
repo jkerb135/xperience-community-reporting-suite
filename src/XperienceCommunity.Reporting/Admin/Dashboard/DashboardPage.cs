@@ -46,6 +46,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="workspacePermissions">Evaluates the user's access to the workspaces tiles read from.</param>
 /// <param name="users">Gives the signed-in user.</param>
 /// <param name="filters">Reads the dashboard's filters.</param>
+/// <param name="filterChoices">Names the values tiles always use.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="services">Creates what finds missing access.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
@@ -65,6 +66,7 @@ internal sealed partial class DashboardPage(
     WorkspaceAccess workspacePermissions,
     IAuthenticatedUserAccessor users,
     DashboardFilters filters,
+    FilterChoices filterChoices,
     TileFilters tileFilters,
     IServiceProvider services,
     TimeProvider timeProvider,
@@ -204,7 +206,7 @@ internal sealed partial class DashboardPage(
     {
         TilePlacement? place = arguments.Place is { } wanted ? new TilePlacement(0, wanted.X, wanted.Y, wanted.Width, wanted.Height) : null;
         var (tile, problem) = await commands.AddTile(DashboardId, await CanUpdate(cancellationToken), arguments.Identifier, place, Has, cancellationToken, arguments.ReadyMade);
-        return ResponseFrom(new AddTileResult(tile is null ? null : Describe(tile, tile.Placement, isHidden: false), problem));
+        return ResponseFrom(new AddTileResult(tile is null ? null : await Describe(tile, tile.Placement, isHidden: false, null, cancellationToken), problem));
     }
 
     /// <summary>Removes a tile from the user's draft.</summary>
@@ -326,7 +328,7 @@ internal sealed partial class DashboardPage(
                 canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => new ViewFilterArguments { IsLocked = rule.Value.Mode == ViewFilterMode.Locked, Values = [.. rule.Value.Values] }) : null);
 
         var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
-        return new TileListResult(Describe(stored, view, canUpdate),
+        return new TileListResult(await Describe(stored, view, canUpdate, cancellationToken),
             await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), await UserId(), workspacePermissions.CanView, cancellationToken, view),
             since?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(item => Offer(item, item.Audience))],
@@ -379,17 +381,30 @@ internal sealed partial class DashboardPage(
     /// <param name="stored">Every tile of the dashboard, and whether the user may see it.</param>
     /// <param name="view">The view they are on; null for the whole dashboard.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="cancellationToken">Cancels naming filter values.</param>
     /// <returns>The tiles without their data.</returns>
-    private IReadOnlyList<DashboardTile> Describe(IReadOnlyList<(StoredTile Tile, bool IsVisible)> stored, StoredView? view, bool canUpdate)
+    private async Task<IReadOnlyList<DashboardTile>> Describe(IReadOnlyList<(StoredTile Tile, bool IsVisible)> stored, StoredView? view, bool canUpdate,
+        CancellationToken cancellationToken)
     {
+        var described = new List<DashboardTile>();
         if (canUpdate)
         {
-            return [.. stored.Select(item => Describe(item.Tile, item.Tile.Placement, !item.IsVisible, view))];
+            foreach (var (tile, isVisible) in stored)
+            {
+                described.Add(await Describe(tile, tile.Placement, !isVisible, view, cancellationToken));
+            }
+
+            return described;
         }
 
         StoredTile[] shown = [.. stored.Where(item => item.IsVisible).Select(item => item.Tile)];
         var places = TileLayoutRules.CloseRows([.. shown.Select(tile => tile.Placement)], stored.Where(item => !item.IsVisible).Select(item => item.Tile.Placement));
-        return [.. shown.Zip(places, (tile, place) => Describe(tile, place, isHidden: false, view))];
+        foreach (var (tile, place) in shown.Zip(places))
+        {
+            described.Add(await Describe(tile, place, isHidden: false, view, cancellationToken));
+        }
+
+        return described;
     }
 
     /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
@@ -397,8 +412,9 @@ internal sealed partial class DashboardPage(
     /// <param name="place">Where the client shows it.</param>
     /// <param name="isHidden">Whether the user may not see its data.</param>
     /// <param name="shownOn">The view it is on; null for the whole dashboard.</param>
+    /// <param name="cancellationToken">Cancels naming filter values.</param>
     /// <returns>The tile without its data.</returns>
-    private DashboardTile Describe(StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn = null)
+    private async Task<DashboardTile> Describe(StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn, CancellationToken cancellationToken)
     {
         var component = registry.FindComponent(tile.ComponentIdentifier) is { } found && found.Kind == tile.Kind ? found : null;
         var schema = component?.Schema;
@@ -415,7 +431,10 @@ internal sealed partial class DashboardPage(
         string version = tile.LastModified.ToString("O", CultureInfo.InvariantCulture)
             + (rules.TrueForAll(rule => rule is null) ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
-            [.. filters.Select(filter => filter.Identifier)], schema is null || schema.TimeDimension is not null,
+            [.. tileFilters.Reaching(tile, shownOn).Select(filter => filter.Identifier)],
+            isHidden ? [] : [.. (await filterChoices.DescribeFixed(filters, tile, shownOn, new ReportFilterContext(await UserId(), workspacePermissions.CanView), cancellationToken))
+                .Select(text => new DashboardFixedFilter(text.Key, text.Value))],
+            schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
             version, isHidden);
     }

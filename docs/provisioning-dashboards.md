@@ -74,6 +74,9 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `Width`, `Height` | | The size in columns and rows, at least the registration's `MinWidth` and `MinHeight`, at most 12 columns and 24 rows. |
 | `View` | null | How a data source tile shows its data. Without one, the tile says "Configure this tile" until a marketer picks a view. Leave it null for a custom widget. |
 | `Properties` | null | An instance of the data source's [settings class](data-source-settings.md) or the [widget's properties class](custom-widgets.md). Null uses its defaults. |
+| `Filters` | empty | What the tile does with [dashboard filters](filters.md) instead of following them: an `IReadOnlyDictionary<string, TileFilter>` keyed by filter identifier. |
+
+A `TileFilter` is `TileFilter.Ignored`, which shows all data, or `TileFilter.Fixed(params string[] values)`, which always uses those values. For example, `Filters = new Dictionary<string, TileFilter> { [ReportingFilters.Country] = TileFilter.Ignored }` keeps a total beside filtered tiles. Fixed values are the `Value`s of the filter's options, often IDs, which differ between databases; `Ensure` doesn't check that they exist. A view's lock and a person's limit still apply ([what the tile then shows](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
 
 Settings hold what the form control stores, not what it shows. A drop-down stores the option's value: if your options provider gives form IDs, look the ID up and set that.
 
@@ -118,6 +121,7 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - a data source or custom widget that isn't registered;
 - a view the data source can't show, such as an unknown measure, a Line without a time dimension or Rows without detail rows, and any view on a custom widget;
 - `Properties` of a type other than the component's own class;
+- a rule in `Filters` for a filter the data source or widget doesn't declare, or `TileFilter.Fixed` without values;
 - tiles that overlap, lie outside the grid or are smaller than the component allows.
 
 A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).

@@ -197,6 +197,19 @@ public sealed class DashboardProvisioner
                 : $"The properties of '{component.Identifier}' must be of type {component.SettingsType.FullName}, not {properties.GetType().FullName}.";
         }
 
+        foreach (var (identifier, filter) in tile.Filters ?? new Dictionary<string, TileFilter>())
+        {
+            if (!component.Filters.Any(declared => string.Equals(declared.Identifier, identifier, StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"'{component.Identifier}' doesn't read a filter '{identifier}'.";
+            }
+
+            if (filter.Rule is { Mode: TileFilterMode.Fixed, Values.Count: 0 })
+            {
+                return $"The filter '{identifier}' needs at least one fixed value.";
+            }
+        }
+
         return tile.View is null ? null
             : component.Schema is null ? $"'{component.Identifier}' is a custom widget, which has no view."
             : ReportViews.FindProblem(tile.View.View, component.Schema);
@@ -214,6 +227,7 @@ public sealed class DashboardProvisioner
         {
             Title = tile.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(tile.Description) ? null : tile.Description.Trim(),
+            Filters = FilterRules.Write((tile.Filters ?? new Dictionary<string, TileFilter>()).ToDictionary(filter => filter.Key, filter => filter.Value.Rule)),
             Placement = new TilePlacement(0, tile.X, tile.Y, tile.Width, tile.Height),
         };
     }

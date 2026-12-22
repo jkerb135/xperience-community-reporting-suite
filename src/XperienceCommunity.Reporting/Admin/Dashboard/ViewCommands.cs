@@ -148,8 +148,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
                 return (rules, $"Choose at least one value for the filter “{filter.DisplayName}”, or leave it open.");
             }
 
-            var options = (await choices.List(filter, person, cancellationToken)).Select(option => option.Value);
-            if (values.Except(options.Concat(existing?.FindFilter(identifier)?.Values ?? []), StringComparer.Ordinal).Any())
+            if (!await choices.CanStore(filter, values, existing?.FindFilter(identifier)?.Values, person, cancellationToken))
             {
                 return (rules, $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.");
             }

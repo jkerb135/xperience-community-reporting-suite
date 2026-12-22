@@ -392,13 +392,26 @@ public class EmailReportTests
         Assert.Equal(["web"], harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
     }
 
-    // Bug: a subscription saved with a value for a filter that is now hidden can't be changed, since the form has no choices to clear it.
-    [Fact]
-    public async Task A_subscription_with_a_value_for_a_hidden_filter_can_still_be_changed_and_keeps_it()
+    // Bug: a subscription saved with a value for a filter that is now hidden, or that every tile now ignores, can't be changed, since the form has no
+    // choices to clear it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_subscription_with_a_value_for_a_filter_no_longer_offered_can_still_be_changed_and_keeps_it(bool hidden)
     {
         using var harness = WithDashboards();
-        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
         harness.Tiles.Add(1);
+        if (hidden)
+        {
+            harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        }
+        else
+        {
+            string? ignoring = FilterRules.Write(new Dictionary<string, TileFilterRule> { ["Tests.Channel"] = new(TileFilterMode.Ignore, []) });
+            var tile = (await harness.Tiles.Find(1, CancellationToken.None))! with { Filters = ignoring };
+            await harness.Tiles.ReplaceTiles(1, [tile], [], SheetAudience.Everyone, CancellationToken.None);
+        }
+
         harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
         var choice = Weekly(1).New();
         choice.Filters["Tests.Channel"] = ["web"];

@@ -1,6 +1,7 @@
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
@@ -26,7 +27,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
 /// The tile properties panel: the title and description, for a data source tile the view and the fields that view uses, then the settings class of the
-/// data source or the properties class of the custom widget, built by Kentico's form engine with its own components, rules, visibility
+/// data source or the properties class of the custom widget, and what the tile does with each dashboard filter, built by Kentico's form engine with its own components, rules, visibility
 /// conditions and categories. Saving runs Kentico's server-side rules, checks the view against the data source, and stores both as JSON.
 /// </summary>
 /// <param name="formItems">Builds form items from the model and from the settings class.</param>
@@ -37,6 +38,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="permissions">Evaluates the Update permission and the data source's or widget's permission.</param>
 /// <param name="workspacePermissions">Evaluates the user's access to the workspaces the tile reads from.</param>
 /// <param name="links">Builds the dashboard's path.</param>
+/// <param name="users">Gives the signed-in user, whose filter values can be chosen.</param>
 /// <param name="services">Creates the data source, to read its detail columns.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
 [UIPageLocation(PageLocationEnum.SidePanel)]
@@ -51,6 +53,7 @@ internal sealed class TilePropertiesPage(
     IUIPermissionEvaluator permissions,
     WorkspaceAccess workspacePermissions,
     IPageLinkGenerator links,
+    IAuthenticatedUserAccessor users,
     IServiceProvider services) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {
     /// <summary>Shown when the tile isn't on the dashboard, or its data source or widget is gone, unavailable or not permitted.</summary>
@@ -125,12 +128,28 @@ internal sealed class TilePropertiesPage(
         var component = current.Component;
         if (component.Kind == ReportComponentKind.Widget)
         {
-            // A custom widget has a title, a description and its own properties, no view.
-            items = [.. items.Where(item => item is IFormComponent { Name: nameof(TilePropertiesModel.TileTitle) or nameof(TilePropertiesModel.TileDescription) })];
+            // A custom widget has a title, a description, filters and its own properties, no view.
+            items = [.. items.Where(item => item is IFormComponent
+            {
+                Name: nameof(TilePropertiesModel.TileTitle) or nameof(TilePropertiesModel.TileDescription)
+                    or nameof(TilePropertiesModel.TileIgnoredFilters) or nameof(TilePropertiesModel.TileFixedValues)
+            })];
         }
         else
         {
             await ConfigureViewFields(items.OfType<IFormComponent>().ToDictionary(field => field.Name), component, current.Settings);
+        }
+
+        var filterFields = items.OfType<GeneralSelectorComponent>()
+            .Where(field => field.Name is nameof(TilePropertiesModel.TileIgnoredFilters) or nameof(TilePropertiesModel.TileFixedValues)).ToList();
+        foreach (var field in filterFields)
+        {
+            var options = field.Name == nameof(TilePropertiesModel.TileIgnoredFilters) ? typeof(TileFilterOptions<>) : typeof(TileFilterValueOptions<>);
+            field.Properties.DataProviderType = options.MakeGenericType(component.ComponentType);
+            if (component.Filters.Count == 0)
+            {
+                items.Remove(field);
+            }
         }
 
         settingsFields = [];
@@ -170,6 +189,12 @@ internal sealed class TilePropertiesPage(
         var settingsNames = settingsFields.Select(field => field.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         BindComponentsToModel(Model, [.. items.OfType<IFormComponent>().Where(field => !settingsNames.Contains(field.Name))]);
 
+        var (rules, rulesProblem) = Model.ToFilterRules(current.Component.Filters);
+        if (rulesProblem is not null)
+        {
+            return await Refuse(items, rulesProblem);
+        }
+
         string? viewJson = null;
         if (current.Component.Kind == ReportComponentKind.DataSource)
         {
@@ -197,7 +222,8 @@ internal sealed class TilePropertiesPage(
         }
 
         if (await commands.SaveProperties(DashboardId, await Has(SystemPermissions.UPDATE), TileId, Has, Model.TileTitle, Model.TileDescription, viewJson,
-                settingsJson, CancellationToken.None) is { } refused)
+                settingsJson, CancellationToken.None, new TileFilterChange(rules, new ReportFilterContext((await users.Get())?.UserID ?? 0, workspacePermissions.CanView)))
+            is { } refused)
         {
             return await Refuse(items, refused);
         }
@@ -334,7 +360,10 @@ internal sealed class TilePropertiesPage(
         }
 
         ReportViews.TryRead(tile.View, out var view);
-        model = TilePropertiesModel.From(tile.Title, tile.Description, view);
+        model = TilePropertiesModel.From(tile.Title, tile.Description, view, component.Filters
+            .Select(filter => (filter.Identifier, Rule: tile.FindFilter(filter.Identifier)))
+            .Where(filter => filter.Rule is not null)
+            .ToDictionary(filter => filter.Identifier, filter => filter.Rule!));
 
         // Settings that can't be read open at their defaults, so the editor can fix them.
         object? settings = null;

@@ -168,6 +168,14 @@ public class TileInfo : AbstractInfo<TileInfo, IInfoProvider<TileInfo>>, IInfoWi
         set => SetValue(nameof(TileProperties), value);
     }
 
+    /// <summary>Gets or sets the JSON of what the tile does with dashboard filters instead of following them; null or empty when it follows all of them.</summary>
+    [DatabaseField]
+    public virtual string? TileFilters
+    {
+        get => GetStringValue(nameof(TileFilters), null);
+        set => SetValue(nameof(TileFilters), value);
+    }
+
     /// <summary>Gets or sets when the tile was last saved; set by the system on every save.</summary>
     [DatabaseField]
     public virtual DateTime TileLastModified

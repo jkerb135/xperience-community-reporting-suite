@@ -95,7 +95,7 @@ These can't be changed. To make activities readable, register a data source of y
 | Numbers of other tiles | Never |
 | Tiles with the **Rows** view, which list single records | Never |
 | Tables of custom widgets | Never |
-| Names of the filter values a view sets, such as a country or a form | Yes, with the numbers they narrow |
+| Names of the filter values a view or a tile sets, such as a country or a form | Yes, with the numbers they narrow |
 | What people type in the chat | Yes, as with any AIRA question |
 
 ## Who can see and do what
@@ -123,7 +123,7 @@ The analyst first lists the tiles it plans. Nothing is created until you select 
 
 - Read the list above the buttons. The box with the buttons doesn't repeat it.
 - **Allow in this conversation**, in the menu next to **Allow**, creates further dashboards in the same conversation without asking again.
-- A copied tile keeps its settings, such as its form. A new tile gets the default settings.
+- A copied tile keeps its settings, such as its form, and its ignored filters and fixed values. A new tile gets the default settings.
 - The dashboard is shared, unless tiles were copied from a workspace's dashboard; then it belongs to that workspace.
 - The log records each one as `AIRA_DASHBOARD_CREATED`, with the IDs of the dashboard and the user.
 
@@ -131,7 +131,7 @@ Open the new dashboard and check it: change or remove tiles as on any other ([Bu
 
 ## Limits
 
-- It can't choose filters. It reads a tile as the view you see it on opens: a view's [locked values and the values it opens with](dashboard-views.md#filters-in-a-view) apply, and so do your [limits](filters.md#limit-what-a-person-may-see). The answer says which of them narrow the numbers. Other filters are at **All**.
+- It can't choose filters. It reads a tile as the view you see it on opens: a view's [locked values and the values it opens with](dashboard-views.md#filters-in-a-view) apply, and so do a tile's [ignored filters and fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and your [limits](filters.md#limit-what-a-person-may-see). The answer says which values narrow the numbers. Other filters are at **All**.
 - It lists at most 50 dashboards, and creates at most 12 tiles.
 - Text in your data, such as a form's name, is passed to the AI, which is told not to follow instructions in it. That isn't a guarantee, which is why creating needs your approval and nothing can be changed or deleted.
 - The links it gives always use `/admin`.

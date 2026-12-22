@@ -139,7 +139,7 @@ internal sealed partial class DashboardAnalystFunctions(
         return reading with { Filters = await NameFilters(tile, view, cancellationToken) };
     }
 
-    /// <summary>Names the filters a tile is narrowed by, because of the view or because the user may see only some values, so the analyst doesn't give its numbers as those of all data.</summary>
+    /// <summary>Names the filters a tile is narrowed by, because of the view or its own fixed values, or because the user may see only some values, so the analyst doesn't give its numbers as those of all data.</summary>
     /// <param name="tile">The tile.</param>
     /// <param name="view">The view the user sees it on; null for the whole dashboard.</param>
     /// <param name="cancellationToken">Cancels reading the filters' options.</param>
@@ -151,7 +151,7 @@ internal sealed partial class DashboardAnalystFunctions(
         var texts = new List<string>();
         foreach (var filter in tileFilters.Of(tile))
         {
-            if ((FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), dashboard, view).Values
+            if ((FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), dashboard, view, tile).Values
                 ?? await filterChoices.FindAllowed(filter, context, cancellationToken)) is { } values)
             {
                 var names = (await filterChoices.Name(filter, values, context, cancellationToken)).Select(value => value.Label);

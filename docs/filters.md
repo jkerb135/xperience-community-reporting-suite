@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
+Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it, unless the tile [has its own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Write one filter class, register it once, and name it in each registration that should follow it.
 
 ## Register a filter
 
@@ -22,7 +22,7 @@ Add a list of choices to the dashboard's **Filters** side panel, such as website
 - `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the label of the filter's choices in the Filters panel.
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it and the dashboard doesn't [hide it](dashboards.md#hide-filters). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side.
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or a view locks it, and the dashboard doesn't [hide it](dashboards.md#hide-filters) (a view's lock shows it even then). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side.
 
 ### Filters that come with the library
 
@@ -66,7 +66,7 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 - A person can check one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view sets. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
+`GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view or a tile sets, and to list the values in a tile's **Fixed filter values**. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
 
 ## What people see
 
@@ -94,7 +94,7 @@ A filter whose choices are the same for everyone ignores the context, as `Paymen
 
 To name the values a [view](dashboard-views.md#filters-in-a-view) sets, the library calls `GetOptions` with a context whose `CanView` answers `true` for every workspace, because the view shows its values to all its people. `UserId` is still that person's. A value `GetOptions` doesn't return is named "(no longer available)".
 
-A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. A view's own values aren't checked. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
+A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
 
 ## Limit what a person may see
 
@@ -157,7 +157,7 @@ The library calls `GetAllowedValues` on every load of a tile that reads the filt
 - At **All**, `ReportContext.Filters` holds the allowed values, so whatever applies the filter keeps only that data.
 - While the dashboard [hides](dashboards.md#hide-filters) the filter, the limit still applies.
 - The Filters panel and the subscription panel offer only the filter's options that are also allowed. A chosen value that isn't is refused when a tile loads.
-- Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, only the allowed ones remain.
+- Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, and of a tile's fixed values, only the allowed ones remain.
 - When none remains, or the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
 - Limited results are cached apart from unlimited ones, because the values are part of the cache key.
 
@@ -206,7 +206,7 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
 
 A filter named in `Filters` must be registered: a missing one stops the site at startup with "the filter '...' is not registered" ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).
 
-A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
+A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)). Editors can also set a single tile to ignore a declared filter or to use fixed values of it, with no code on your side ([in the properties panel](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or with [`TileDefinition.Filters`](provisioning-dashboards.md#define-and-create-a-dashboard) in code).
 
 A filter can also be set from a chart: an SQL data source or a row source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
@@ -283,7 +283,8 @@ For a filter a tile doesn't read:
 - the value isn't in `ReportContext.Filters`;
 - the value isn't part of the tile's cache key;
 - the tile says "Not filtered by" and the filter's name while the filter is set;
-- the filter isn't offered on a dashboard where no tile reads it.
+- the filter isn't offered on a dashboard where no tile reads it;
+- a tile's rule to ignore the filter or fix its values has no effect.
 
 Custom widgets read every filter their registration names.
 
@@ -303,6 +304,8 @@ What you can rely on:
 | The reader selects one or more values | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
 | A filter `ReadsFilter` returns `false` for | Has no entry for it. |
+| A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | As for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
+| A filter the tile has fixed values for | Has the tile's values, less those a limit doesn't allow, and under a view's lock only those in both. When none remains, your code isn't asked. They aren't checked against `GetOptions`. |
 | A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, the same as for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
 
 Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.

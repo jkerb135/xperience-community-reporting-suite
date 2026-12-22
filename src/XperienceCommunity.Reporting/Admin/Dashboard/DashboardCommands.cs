@@ -20,6 +20,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="options">The ready-made tiles.</param>
+/// <param name="choices">Tells which filter values the user may choose.</param>
 internal sealed class DashboardCommands(
     DashboardDrafts drafts,
     DashboardAccess access,
@@ -27,7 +28,8 @@ internal sealed class DashboardCommands(
     TileLayoutRules layoutRules,
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
-    IOptions<ReportingOptions> options)
+    IOptions<ReportingOptions> options,
+    FilterChoices choices)
 {
     /// <summary>Refuses a change from a user without the Update permission.</summary>
     internal const string NoUpdateMessage = "You don't have permission to edit this dashboard.";
@@ -324,7 +326,7 @@ internal sealed class DashboardCommands(
             : (null, null, NotEditableMessage);
     }
 
-    /// <summary>Stores a tile's title, description, view and settings, already checked by the properties form.</summary>
+    /// <summary>Stores a tile's title, description, view and settings, already checked by the properties form, and its filter rules, checked here.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="tileId">The tile's ID, from the URL.</param>
@@ -334,14 +336,42 @@ internal sealed class DashboardCommands(
     /// <param name="view">The view JSON; null for a widget.</param>
     /// <param name="properties">The settings or properties JSON; null when it has none.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <param name="filters">The rules for the filters the data source or widget declares, and the user who sets them; null leaves the tile's rules as they are.</param>
     /// <returns>Why it was refused; null when it was saved.</returns>
     public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, Func<string, Task<bool>> hasPermission, string title,
-        string? description, string? view, string? properties, CancellationToken cancellationToken)
+        string? description, string? view, string? properties, CancellationToken cancellationToken, TileFilterChange? filters = null)
     {
         ArgumentNullException.ThrowIfNull(title);
-        if ((await FindEditable(dashboardId, canUpdate, tileId, hasPermission, cancellationToken)).Problem is { } problem)
+        var (edited, component, problem) = await FindEditable(dashboardId, canUpdate, tileId, hasPermission, cancellationToken);
+        if (edited is null || component is null)
         {
             return problem;
+        }
+
+        // A rule for a filter that is no longer registered stays, so the tile doesn't change when the filter comes back.
+        var rules = FilterRules.Read(edited.Filters).Where(rule => filters is null || !component.Filters.Any(filter => string.Equals(filter.Identifier, rule.Key, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary();
+        foreach (var (identifier, rule) in filters?.Rules ?? new Dictionary<string, TileFilterRule>())
+        {
+            if (component.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)
+            {
+                return "One of the filters no longer exists. Close this panel and try again.";
+            }
+
+            if (rule.Mode == TileFilterMode.Fixed)
+            {
+                if (rule.Values.Count == 0)
+                {
+                    return $"Choose at least one value for the filter “{filter.DisplayName}”, or let the tile follow the dashboard.";
+                }
+
+                if (!await choices.CanStore(filter, rule.Values, edited.FindFilter(identifier)?.Values, filters!.Person, cancellationToken))
+                {
+                    return $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.";
+                }
+            }
+
+            rules[filter.Identifier] = rule;
         }
 
         await drafts.Change(dashboardId, all => all.Select(tile => tile.Placement.TileId != tileId ? tile : tile with
@@ -350,6 +380,7 @@ internal sealed class DashboardCommands(
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
             View = view,
             Properties = properties,
+            Filters = FilterRules.Write(rules),
             LastModified = DateTime.Now,
         }), cancellationToken);
         return null;
@@ -363,3 +394,8 @@ internal sealed class DashboardCommands(
     public async Task<StoredTile?> Find(int dashboardId, int tileId, CancellationToken cancellationToken) =>
         (await drafts.Read(dashboardId, cancellationToken)).Tiles.FirstOrDefault(tile => tile.Placement.TileId == tileId);
 }
+
+/// <summary>New filter rules of a tile.</summary>
+/// <param name="Rules">The rules by filter identifier; a filter the tile follows has none.</param>
+/// <param name="Person">The user who sets them. A value they can't choose is refused, unless the tile already has it for that filter.</param>
+internal sealed record TileFilterChange(IReadOnlyDictionary<string, TileFilterRule> Rules, ReportFilterContext Person);

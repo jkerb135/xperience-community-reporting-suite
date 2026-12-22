@@ -212,18 +212,19 @@ internal sealed class EmailSubscriptions(
         return string.IsNullOrWhiteSpace(user.Email) ? "No email address" : null;
     }
 
-    /// <summary>Reads the filters the signed-in user may choose: those of the tiles they see.</summary>
+    /// <summary>Reads the filters of the tiles the signed-in user sees.</summary>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="userId">The signed-in user.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <param name="withUnoffered">Whether to include those the user can't choose, because the dashboard hides them or every tile ignores them.</param>
     /// <returns>The filters with their choices.</returns>
-    private async Task<IReadOnlyList<DashboardFilter>> OfferedFilters(int dashboardId, int userId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<DashboardFilter>> OfferedFilters(int dashboardId, int userId, CancellationToken cancellationToken, bool withUnoffered = false)
     {
         Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(userId, permission));
         Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(userId, workspace);
         var shown = (await visibility.Arrange(dashboardId, userId, Has, CanView, cancellationToken)).Tiles;
         var tiles = await visibility.List(shown, userId, Has, CanView, cancellationToken);
-        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), userId, CanView, cancellationToken);
+        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), userId, CanView, cancellationToken, withHidden: withUnoffered);
     }
 
     /// <summary>Checks the schedule and filters the client sent.</summary>
@@ -252,16 +253,17 @@ internal sealed class EmailSubscriptions(
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
         foreach (var (identifier, chosen) in (request.Filters ?? []).Where(filter => filter.Value is { Count: > 0 }))
         {
-            // Values of a filter the dashboard hides can't be changed in the panel: kept as they were, unused until the filter is shown again,
-            // when the tile loader checks them against the person's choices.
-            if (dashboard?.Hides(identifier) == true)
+            bool IsIt(DashboardFilter filter) => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase);
+            if (offered.FirstOrDefault(IsIt) is not { } filter)
             {
-                values[identifier] = chosen;
-                continue;
-            }
+                // Values of a filter the dashboard hides or every tile ignores can't be changed in the panel: kept as they were, unused until the
+                // filter is offered again, when the tile loader checks them against the person's choices.
+                if (dashboard?.Hides(identifier) == true || (await OfferedFilters(dashboardId, userId, cancellationToken, withUnoffered: true)).Any(IsIt))
+                {
+                    values[identifier] = chosen;
+                    continue;
+                }
 
-            if (offered.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)
-            {
                 return (null, values, "This dashboard no longer has one of the chosen filters. Reload the page and try again.");
             }
 

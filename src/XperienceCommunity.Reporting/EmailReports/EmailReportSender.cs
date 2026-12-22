@@ -173,7 +173,7 @@ internal sealed partial class EmailReportSender(
         var (tiles, sheets, viewId) = await visibility.Arrange(dashboard.Id, user.Id, permission => Task.FromResult(audience.HasPermission(user.Id, permission)),
             context.CanView, cancellationToken);
         var view = sheets.Views.FirstOrDefault(view => view.Id == viewId);
-        var ruled = tiles.SelectMany(tileFilters.Of).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
+        var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, view)).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
         var applied = new List<AppliedFilter>();
         foreach (string identifier in filters.Keys.Concat(ruled).Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -193,7 +193,7 @@ internal sealed partial class EmailReportSender(
             applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier, string.Join(", ", named.DefaultIfEmpty("None available to you"))));
         }
 
-        return new ReportContent(tiles, viewId, applied);
+        return new ReportContent(tiles, view, applied);
     }
 
     /// <summary>Loads the tiles with a user's access, writes the email and puts it into the queue.</summary>
@@ -218,12 +218,12 @@ internal sealed partial class EmailReportSender(
         Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(user.Id, workspace);
         foreach (var tile in content.Tiles)
         {
-            var key = (tile.Placement.TileId, content.ViewId, from, to, filterKey);
+            var key = (tile.Placement.TileId, content.View?.Id ?? 0, from, to, filterKey);
             var outcome = failedTiles.Contains(key) ? TileOutcome.Error : await loader.Load(
                 dashboard.Id, tile.Placement.TileId, user.Id, from, to, filters,
                 Has,
                 CanView,
-                canUpdate: false, cancellationToken, withSettingsRules: false, viewId: content.ViewId);
+                canUpdate: false, cancellationToken, withSettingsRules: false, viewId: content.View?.Id ?? 0);
 
             // Hidden from this reader, or removed during the run: the email says nothing about it.
             if (outcome.State == TileState.NotFound)
@@ -240,10 +240,16 @@ internal sealed partial class EmailReportSender(
             var component = registry.FindComponent(tile.ComponentIdentifier);
             var block = EmailReportBlock.For(tile, outcome, component);
 
-            // The email names its filters once, at the top, so a loaded tile that ignores one says so.
-            var ignored = content.Applied.Where(filter => outcome.State == TileState.Loaded
-                && !tileFilters.Of(tile).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
-            blocks.Add(block with { Notes = [.. block.Notes, .. ignored.Select(filter => $"Not filtered by {filter.Name}.")] });
+            if (outcome.State == TileState.Loaded)
+            {
+                // The email names its filters once, at the top, so a tile that ignores one or has values of its own says so.
+                var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, new ReportFilterContext(user.Id, CanView), cancellationToken);
+                var ignored = content.Applied.Where(filter => !own.ContainsKey(filter.Identifier)
+                    && !tileFilters.Reaching(tile, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
+                block = block with { Notes = [.. block.Notes, .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => $"Not filtered by {filter.Name}.")] };
+            }
+
+            blocks.Add(block);
         }
 
         if (failed == blocks.Count)
@@ -309,7 +315,7 @@ internal sealed partial class EmailReportSender(
 
     /// <summary>What an email shows of a dashboard.</summary>
     /// <param name="Tiles">The tiles in reading order.</param>
-    /// <param name="ViewId">The view they are on; 0 for the whole dashboard.</param>
+    /// <param name="View">The view they are on; null for the whole dashboard.</param>
     /// <param name="Applied">The filters in use.</param>
-    private sealed record ReportContent(IReadOnlyList<StoredTile> Tiles, int ViewId, IReadOnlyList<AppliedFilter> Applied);
+    private sealed record ReportContent(IReadOnlyList<StoredTile> Tiles, StoredView? View, IReadOnlyList<AppliedFilter> Applied);
 }

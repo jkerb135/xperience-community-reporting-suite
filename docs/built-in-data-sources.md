@@ -252,7 +252,7 @@ These match, because both read the same records by the same rule:
 
 ## Filter by country, channel or form
 
-A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read:
+A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read, or every tile [ignores them or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values):
 
 | | Country | Channel | Form |
 |---|---|---|---|

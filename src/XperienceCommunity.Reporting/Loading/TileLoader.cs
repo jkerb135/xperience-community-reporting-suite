@@ -52,7 +52,7 @@ internal sealed partial class TileLoader(
     /// <param name="userId">The user the tile is loaded for; decides which views are theirs.</param>
     /// <param name="from">First day of the range, from the client.</param>
     /// <param name="to">Last day of the range, from the client.</param>
-    /// <param name="filterValues">Chosen filter values from the client, by filter identifier: an empty list for "All", nothing for a filter left as the view sets it. Values of filters the tile doesn't read, the dashboard hides or the view locks are ignored.</param>
+    /// <param name="filterValues">Chosen filter values from the client, by filter identifier: an empty list for "All", nothing for a filter left as the view sets it. Values of filters the tile doesn't follow, the dashboard hides or the view locks are ignored.</param>
     /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
     /// <param name="canView">Tells whether the current user may view the data of a workspace.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
@@ -117,7 +117,7 @@ internal sealed partial class TileLoader(
             var read = tileFilters.Of(component, tile.Properties);
             var dashboard = read.Count == 0 ? null : await tiles.FindDashboard(dashboardId, timeout.Token);
             openView = draft is null ? openView : draftView;
-            if (await SelectFilters(read, filterValues, dashboard, openView, userId, canView, timeout.Token) is not { } selected)
+            if (await SelectFilters(tile, read, filterValues, dashboard, openView, userId, canView, timeout.Token) is not { } selected)
             {
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
@@ -241,9 +241,10 @@ internal sealed partial class TileLoader(
 
     /// <summary>
     /// Works out the values of the filters a tile reads. What the user chose is checked against the options the filter offers them and the
-    /// view's preset. A view's own values aren't, because a view shows its data to its people. Last, only the values the user is limited to
+    /// view's preset. The values of the view and the tile aren't, because a dashboard shows its data to its people. Last, only the values the user is limited to
     /// remain, if they are.
     /// </summary>
+    /// <param name="tile">The tile.</param>
     /// <param name="read">The filters the tile reads.</param>
     /// <param name="filterValues">The client's values by filter identifier.</param>
     /// <param name="dashboard">The dashboard; null when it is gone.</param>
@@ -255,14 +256,14 @@ internal sealed partial class TileLoader(
     /// The selected values by filter identifier, sorted and once each, without filters that narrow nothing. An empty list means the user may see
     /// none of the filter's values. Null when a value is not one of the user's options.
     /// </returns>
-    private async Task<Dictionary<string, IReadOnlyList<string>>?> SelectFilters(IReadOnlyList<ReportFilterRegistration> read, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
-        StoredDashboard? dashboard, StoredView? view, int? userId, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, IReadOnlyList<string>>?> SelectFilters(StoredTile tile, IReadOnlyList<ReportFilterRegistration> read,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues, StoredDashboard? dashboard, StoredView? view, int? userId, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
         var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         var context = new ReportFilterContext(userId ?? 0, canView);
         foreach (var filter in read)
         {
-            var (values, isChosen) = FilterRules.Apply(filter.Identifier, filterValues, dashboard, view);
+            var (values, isChosen) = FilterRules.Apply(filter.Identifier, filterValues, dashboard, view, tile);
             if (isChosen && values is not null)
             {
                 var options = (await filterChoices.List(filter, context, cancellationToken)).Select(option => option.Value);
@@ -312,7 +313,8 @@ internal sealed partial class TileLoader(
 
     /// <summary>
     /// Keeps a result's links from chart items only while the dashboard offers their filter: the tile reads it, the dashboard doesn't hide it and
-    /// the view doesn't lock it. Otherwise a click would set a filter that changes nothing.
+    /// the view doesn't lock it. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
+    /// click still filters the other tiles.
     /// </summary>
     /// <param name="result">The result, possibly shared through the cache; it isn't changed.</param>
     /// <param name="read">The filters the tile reads.</param>

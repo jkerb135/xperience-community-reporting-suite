@@ -84,7 +84,7 @@ A [Number](views.md#number) tile shows 0 rather than this message, unless its me
 
 ## None of this data is available to you
 
-Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by, or none of the values [your view](dashboard-views.md#filters-in-a-view) sets. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
+Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by, or none of the values [your view](dashboard-views.md#filters-in-a-view) sets. It also shows when a tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and the values your view locks have none in common. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
 
 ## Configure this tile
 

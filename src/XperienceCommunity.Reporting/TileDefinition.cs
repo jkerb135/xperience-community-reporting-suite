@@ -21,6 +21,12 @@ public sealed record TileDefinition(string ComponentIdentifier, string Title, in
     public ReportView? View { get; init; }
 
     /// <summary>
+    /// Gets what the tile does with dashboard filters instead of following them, by the identifier of a filter its data source or widget
+    /// declares; empty when it follows all of them.
+    /// </summary>
+    public IReadOnlyDictionary<string, TileFilter> Filters { get; init; } = new Dictionary<string, TileFilter>();
+
+    /// <summary>
     /// Gets the data source's settings or the widget's properties, an instance of the component's own settings or properties class;
     /// null for its defaults.
     /// </summary>

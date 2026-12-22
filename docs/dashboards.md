@@ -89,7 +89,7 @@ The change applies to everyone who opens the dashboard from then on. Tiles, thei
 
 ## Hide filters
 
-Take a filter off a dashboard when its readers shouldn't narrow the figures by it, for example because it only fits one of the tiles. You need the application's **Update** permission.
+Take a filter off a dashboard when its readers shouldn't narrow the figures by it, for example because it only fits one of the tiles. To change what a single tile does, use its [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) instead. You need the application's **Update** permission.
 
 1. Open the dashboard and select **General** in the menu on the right.
 2. Under **Hidden filters**, choose the filters to hide. The field is empty (**None**) by default.
@@ -104,10 +104,10 @@ The change applies when you select **Save** on **General**. It isn't part of the
 For a hidden filter:
 
 - the **Filters** panel doesn't offer it, to anyone or in any view;
-- tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view);
+- tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view), and on tiles with [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it;
 - dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
 
-Hiding a filter doesn't restrict what people can see: apart from a view's lock and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
+Hiding a filter doesn't restrict what people can see: apart from a view's lock, a tile's fixed values and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
 
 [Clone](#clone-a-dashboard) copies the hidden filters. Dashboards saved through the MCP server or AIRA keep theirs, and a [provisioned](provisioning-dashboards.md) dashboard definition doesn't include them.
 
@@ -134,7 +134,7 @@ You need the application's **Create** permission, and must see the whole dashboa
 
 The list reloads with the message "Dashboard cloned." The copy is made from the saved dashboard and gets:
 
-- every tile, with its data source or widget, title, description, view, settings, place and size;
+- every tile, with its data source or widget, title, description, view, settings, ignored filters and fixed values, place and size;
 - the default range;
 - the hidden filters;
 - who can open it: **Everyone with View**, or only the same roles and users;

@@ -58,14 +58,20 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <param name="Height">The height in rows.</param>
 /// <param name="MinWidth">The smallest width in columns.</param>
 /// <param name="MinHeight">The smallest height in rows.</param>
-/// <param name="Filters">The identifiers of the filters it reads.</param>
+/// <param name="Filters">The identifiers of the filters that reach it: those it reads, less those it ignores or has fixed values for.</param>
+/// <param name="FixedFilters">What it says about each filter it has fixed values for; empty for a hidden tile.</param>
 /// <param name="FilteredByDate">False for a data source without a time dimension, which ignores the range.</param>
 /// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
 /// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
 /// <param name="Version">Changes with the tile's settings, and with the view's rules for the filters it reads: then its data has to load again.</param>
 /// <param name="IsHidden">True for a tile only the user's edit mode shows, because they may not see its data.</param>
 internal sealed record DashboardTile(int Id, string Title, string? Description, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
-    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string Version, bool IsHidden);
+    IReadOnlyList<string> Filters, IReadOnlyList<DashboardFixedFilter> FixedFilters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string Version, bool IsHidden);
+
+/// <summary>A filter a tile always uses the same values of.</summary>
+/// <param name="Identifier">The filter's identifier.</param>
+/// <param name="Text">What the tile says about it, with the values the user may see.</param>
+internal sealed record DashboardFixedFilter(string Identifier, string Text);
 
 /// <summary>The parts of a tile's view its footnotes mention.</summary>
 /// <param name="Kind">The view: Number, Line, Bar, Donut, Map, Table or Rows.</param>

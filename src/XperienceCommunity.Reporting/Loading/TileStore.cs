@@ -276,6 +276,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.TileHeight = tile.Placement.Height;
         row.TileView = tile.View;
         row.TileProperties = tile.Properties;
+        row.TileFilters = tile.Filters;
     }
 
     /// <summary>Copies a view to its row, with its tiles by GUID.</summary>
@@ -313,6 +314,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         {
             Title = tile.TileTitle,
             Description = tile.TileDescription,
+            Filters = string.IsNullOrEmpty(tile.TileFilters) ? null : tile.TileFilters,
             Placement = new TilePlacement(tile.TileID, tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight),
             LastModified = tile.TileLastModified,
         };

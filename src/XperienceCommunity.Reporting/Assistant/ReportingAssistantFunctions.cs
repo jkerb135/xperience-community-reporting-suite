@@ -312,11 +312,25 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add($"Tile '{tile.Title}': its settings can't be read and were left out.");
         }
 
+        var filters = new Dictionary<string, TileFilter>();
+        foreach (var (identifier, rule) in FilterRules.Read(tile.Filters))
+        {
+            if (component?.Filters.Any(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) == true)
+            {
+                filters[identifier] = new TileFilter(rule);
+            }
+            else
+            {
+                problems.Add($"Tile '{tile.Title}': its data source or widget no longer reads the filter '{identifier}', so the tile's rule for it was left out.");
+            }
+        }
+
         return new TileDefinition(tile.ComponentIdentifier, tile.Title, tile.Placement.X, tile.Placement.Y, tile.Placement.Width, tile.Placement.Height)
         {
             Description = tile.Description,
             View = view,
             Properties = properties,
+            Filters = filters,
         };
     }
 
@@ -431,11 +445,25 @@ internal sealed class ReportingAssistantFunctions(
             }
         }
 
+        var filters = new Dictionary<string, TileFilter>();
+        foreach (var (identifier, rule) in tile.Filters ?? new Dictionary<string, AssistantTileFilter>())
+        {
+            if (Parse<TileFilterMode>(rule?.Mode) is { } mode)
+            {
+                filters[identifier] = mode == TileFilterMode.Fixed ? TileFilter.Fixed([.. rule!.Values ?? []]) : TileFilter.Ignored;
+            }
+            else
+            {
+                problems.Add($"There is no filter mode '{rule?.Mode}'. The modes are: {string.Join(", ", Enum.GetValues<TileFilterMode>().Select(Name))}.");
+            }
+        }
+
         return (new TileDefinition(tile.Component ?? string.Empty, tile.Title ?? string.Empty, place.X, place.Y, place.Width, place.Height)
         {
             Description = tile.Description,
             View = view is null ? null : new ReportView(view),
             Properties = properties,
+            Filters = filters,
         }, problems);
     }
 
@@ -510,6 +538,9 @@ internal sealed class ReportingAssistantFunctions(
                 }
                 : null,
             Settings = json,
+            Filters = FilterRules.Read(tile.Filters) is { Count: > 0 } rules
+                ? rules.ToDictionary(rule => rule.Key, rule => new AssistantTileFilter { Mode = Name(rule.Value.Mode), Values = rule.Value.Values })
+                : null,
         };
     }
 

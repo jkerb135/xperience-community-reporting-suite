@@ -103,13 +103,24 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 - The tools don't show or create views of a dashboard. Replacing a dashboard keeps its views; a tile stays in them when its data source and title are the same ([Views of a dashboard](dashboard-views.md)).
 - There is no tool to delete a dashboard. Delete it in the admin.
 
+### Filter rules of a tile
+
+A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"Acme.Country": {"mode": "fixed", "values": ["5"]}}`. `list_components` lists the identifiers each data source and widget declares.
+
+| `mode` | The tile | `values` |
+|---|---|---|
+| `ignore` | Shows all data, whatever people choose. | Left out |
+| `fixed` | Always uses the values. | At least one, as the filter's options have them |
+
+A tile without `filters` follows the dashboard, so a replaced dashboard keeps its rules only when the agent sends them back, as `get_dashboard` gives them. A rule for a filter the component no longer declares is left out, and listed as a problem ([what the rules do](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
+
 ## Take the dashboard to other sites
 
 A dashboard the agent saves is only in your local database. Ask for its code when you are happy with it. `get_dashboard_code` returns a C# file with one class, whose `Create` method gives a `DashboardDefinition`; pass that to `DashboardProvisioner.Ensure` ([Provisioning dashboards](provisioning-dashboards.md)).
 
 Check these before you commit it:
 
-- **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. Replace it with a lookup by code name.
+- **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. A tile's fixed filter values that are numbers get a comment too, without a name. Replace it with a lookup by code name.
 - **The workspace** is written as its code name. `Ensure` refuses the dashboard on a site without that workspace.
 - **Pages and content items** are stored by GUID, without a comment. A GUID stays the same when the item is moved with continuous integration or deployment, and differs when somebody creates the item again by hand.
 - **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered. For a restricted dashboard it says "Only some people can see this dashboard. The code doesn't say who, so it creates one for everyone who can open Dashboards and has access to its workspace." ([Views of a dashboard](dashboard-views.md#who-can-see-this)).

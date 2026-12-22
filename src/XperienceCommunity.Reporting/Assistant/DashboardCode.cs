@@ -110,7 +110,7 @@ internal sealed class DashboardCode
         const string Indent = "            ";
         body.Append(CultureInfo.InvariantCulture,
             $"{Indent}new({Text(tile.ComponentIdentifier)}, {Text(tile.Title)}, {tile.X}, {tile.Y}, {tile.Width}, {tile.Height})");
-        if (tile.Description is null && tile.View is null && tile.Properties is null)
+        if (tile.Description is null && tile.View is null && tile.Properties is null && tile.Filters.Count == 0)
         {
             body.Append(",\n");
             return;
@@ -132,7 +132,34 @@ internal sealed class DashboardCode
             WriteProperties(body, properties, $"{Indent}    ", findNote);
         }
 
+        if (tile.Filters.Count > 0)
+        {
+            WriteFilters(body, tile.Filters, $"{Indent}    ");
+        }
+
         body.Append(CultureInfo.InvariantCulture, $"{Indent}}},\n");
+    }
+
+    /// <summary>Appends what a tile does with dashboard filters, one per line.</summary>
+    /// <param name="body">Receives the lines.</param>
+    /// <param name="filters">The rules by filter identifier.</param>
+    /// <param name="indent">The indentation of the first line.</param>
+    private void WriteFilters(StringBuilder body, IReadOnlyDictionary<string, TileFilter> filters, string indent)
+    {
+        body.Append(CultureInfo.InvariantCulture, $"{indent}Filters = new {Name(typeof(Dictionary<string, TileFilter>))}\n{indent}{{\n");
+        foreach (var (identifier, filter) in filters)
+        {
+            bool isFixed = filter.Rule.Mode == TileFilterMode.Fixed;
+            if (isFixed && filter.Rule.Values.Any(value => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _)))
+            {
+                body.Append(CultureInfo.InvariantCulture, $"{indent}    // The values may be IDs in the database this code came from. Look them up on the site instead.\n");
+            }
+
+            string rule = isFixed ? $"{nameof(TileFilter.Fixed)}({string.Join(", ", filter.Rule.Values.Select(Text))})" : nameof(TileFilter.Ignored);
+            body.Append(CultureInfo.InvariantCulture, $"{indent}    [{Text(identifier)}] = {Name(typeof(TileFilter))}.{rule},\n");
+        }
+
+        body.Append(CultureInfo.InvariantCulture, $"{indent}}},\n");
     }
 
     /// <summary>Appends a tile's settings, one per line.</summary>

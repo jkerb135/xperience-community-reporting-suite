@@ -78,6 +78,15 @@ internal sealed class ReportRegistry
     /// <returns>The registration, or null when nothing is registered under it.</returns>
     public ReportComponentRegistration? FindComponent(string identifier) => components.GetValueOrDefault(identifier);
 
+    /// <summary>
+    /// Lists the filters a data source or widget class reads. For a class registered more than once, those of all its registrations, because a
+    /// settings form knows only the class.
+    /// </summary>
+    /// <param name="componentType">The class.</param>
+    /// <returns>The filters, each once; none for a class that isn't registered.</returns>
+    public IEnumerable<ReportFilterRegistration> FiltersOf(Type componentType) =>
+        components.Values.Where(component => component.ComponentType == componentType).SelectMany(component => component.Filters).Distinct();
+
     /// <summary>Lists what the picker offers: data sources and widgets that work with the site's contact model and whose permission the user has.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>

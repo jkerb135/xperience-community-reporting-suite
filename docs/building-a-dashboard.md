@@ -82,9 +82,10 @@ For a data source tile the panel asks, in this order:
 2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
 3. **View**: how the tile shows the data. Only the views this data source supports are offered; [**Map**](views.md#map) appears for data sources that have countries.
 4. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
-5. The data source's own settings, under a heading with the data source's name, if it has any.
+5. **Ignored filters** and **Fixed filter values**, if the data source has [dashboard filters](#keep-a-tile-out-of-a-filter-or-fix-its-values).
+6. The data source's own settings, under a heading with the data source's name, if it has any.
 
-For a custom widget the panel asks for the **Title** and **Description** and then the widget's own properties; there's no **View**.
+For a custom widget the panel asks for the **Title** and **Description**, the two filter fields if the widget has filters, and then the widget's own properties; there's no **View**.
 
 Select **Apply**. If everything is valid, the panel closes, a message says "Applied. Others see the change once you save the dashboard.", the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. The close cross and Escape close the panel without changing the tile. If you changed a field first, the panel asks "You have unsaved changes"; choose **Discard** to close it anyway, or **Cancel** to go back to the panel.
 
@@ -109,6 +110,29 @@ Fields are checked as you fill them in. A field that fails shows a message in re
 The wording comes from the developer of the data source, so it names what to fix. Required fields are marked with an asterisk (*).
 
 A tile that was valid can become invalid later, for example when a developer adds a rule or removes a field the tile used. It then shows **Configure this tile** instead of its data; open its properties, fill in what is missing, and apply ([Tile messages › Configure this tile](tile-messages.md#configure-this-tile)).
+
+## Keep a tile out of a filter or fix its values
+
+A tile normally follows the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard). Two optional fields in its properties change that. They appear when the tile's data source or widget has filters.
+
+| Field | What the tile does | Under its title |
+|---|---|---|
+| **Ignored filters** | Shows all data, whatever people choose in these filters. | **Not filtered by Country**, while the filter is in use |
+| **Fixed filter values** | Always uses the values you choose, such as "Country: Germany", whatever people choose. | **Always filtered by Country: Germany**, always |
+
+For example:
+
+- **A company total.** Add a second revenue tile, choose **Country** under **Ignored filters**, and title it "Revenue, all countries". It stays as a total beside the tiles that follow the filter.
+- **Germany against France.** Add two tiles with the same view, and fix one to "Country: Germany" and the other to "Country: France".
+
+Choose the values, then select **Apply**, and **Save** in the header. The same filter can't be in both fields: **Apply** then says "The tile can't both ignore the filter “Country” and always use values of it. Remove one of the two."
+
+- **Fixed filter values** offers the values you may choose yourself. A value the tile already has stays when someone who isn't offered it applies the panel. One that no longer exists shows as its ID and "(no longer available)".
+- A view that [locks the filter](dashboard-views.md#filters-in-a-view) also narrows a tile that ignores it. A tile with fixed values then shows only the values that are in both. If there are none, it says "None of this data is available to you."
+- A dashboard that [hides](dashboards.md#hide-filters) the filter doesn't change a tile's fixed values.
+- When every tile ignores a filter or has fixed values for it, the **Filters** panel doesn't offer it.
+- A tile's settings can leave out a filter its data source has, such as **Form** on an **Activities** tile that doesn't count only form submissions. A rule for that filter then has no effect.
+- Neither field is a permission. Anyone with **Update** can change it, and people may see the other data elsewhere.
 
 ## Move and resize tiles with the mouse
 

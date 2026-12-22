@@ -21,7 +21,7 @@ interface TileProps {
   readonly movable: boolean;
   readonly canUpdate: boolean;
   readonly canExport: boolean;
-  /** "Not filtered by X" lines for the dashboard filters the tile doesn't read. */
+  /** Lines such as "Not filtered by X" for the dashboard filters the tile doesn't follow. */
   readonly hints: readonly string[];
   readonly from: string;
   readonly to: string;

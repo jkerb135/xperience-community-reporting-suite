@@ -17,15 +17,23 @@ internal sealed record StoredTile(int DashboardId, ReportComponentKind Kind, str
     /// <summary>Gets the plain text shown under the title; null for none.</summary>
     public string? Description { get; init; }
 
+    /// <summary>Gets the JSON of the tile's rules for dashboard filters; null when it follows all of them.</summary>
+    public string? Filters { get; init; }
+
     /// <summary>Gets the tile's ID and place on the grid.</summary>
     public TilePlacement Placement { get; init; } = new(0, 0, 0, 1, 1);
 
     /// <summary>Gets when the tile was last saved, in the server's time zone.</summary>
     public DateTime LastModified { get; init; }
 
+    /// <summary>Finds the tile's rule for a filter.</summary>
+    /// <param name="identifier">The filter's identifier; its case doesn't matter.</param>
+    /// <returns>The rule; null when the tile follows the dashboard.</returns>
+    public TileFilterRule? FindFilter(string identifier) => FilterRules.Read(Filters).GetValueOrDefault(identifier);
+
     /// <summary>Tells whether two tiles show the same data in the same way, whatever their titles and places.</summary>
     /// <param name="other">The other tile.</param>
     /// <returns>True when they do.</returns>
     public bool HasSameData(StoredTile other) =>
-        (Kind, ComponentIdentifier, View, Properties) == (other.Kind, other.ComponentIdentifier, other.View, other.Properties);
+        (Kind, ComponentIdentifier, View, Properties, Filters) == (other.Kind, other.ComponentIdentifier, other.View, other.Properties, other.Filters);
 }

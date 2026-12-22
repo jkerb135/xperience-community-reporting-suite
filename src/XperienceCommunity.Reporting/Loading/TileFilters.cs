@@ -15,6 +15,12 @@ internal sealed class TileFilters(ReportRegistry registry, IServiceProvider serv
     public IReadOnlyList<ReportFilterRegistration> Of(StoredTile tile) =>
         registry.FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind ? Of(component, tile.Properties) : [];
 
+    /// <summary>Lists the filters whose dashboard or view value reaches a stored tile: those it reads, less those it ignores or has fixed values for.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="view">The view it is on; null for the whole dashboard.</param>
+    /// <returns>The filters.</returns>
+    public IEnumerable<ReportFilterRegistration> Reaching(StoredTile tile, StoredView? view) => Of(tile).Where(filter => FilterRules.Reaches(filter.Identifier, tile, view));
+
     /// <summary>Lists the filters a tile of a data source or widget reads with its settings.</summary>
     /// <param name="component">The data source or widget.</param>
     /// <param name="properties">The tile's settings JSON; null for the defaults.</param>

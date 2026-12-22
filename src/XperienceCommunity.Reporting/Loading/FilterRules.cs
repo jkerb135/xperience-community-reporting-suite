@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace XperienceCommunity.Reporting.Loading;
@@ -18,25 +19,70 @@ internal enum ViewFilterMode
 /// <param name="Values">The filter's values; at least one.</param>
 internal sealed record ViewFilterRule([property: JsonPropertyName("mode")] ViewFilterMode Mode, [property: JsonPropertyName("values")] IReadOnlyList<string> Values);
 
-/// <summary>Works out which values a filter has, from what a person chose, the dashboard and the view. The only place that decides their order.</summary>
+/// <summary>What a tile does with a dashboard filter instead of following it.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TileFilterMode>))]
+internal enum TileFilterMode
+{
+    /// <summary>The tile shows all data, whatever people choose.</summary>
+    Ignore,
+
+    /// <summary>The tile always uses its own values, whatever people choose.</summary>
+    Fixed,
+}
+
+/// <summary>A tile's rule for one dashboard filter. A tile without a rule follows the dashboard.</summary>
+/// <param name="Mode">What the tile does.</param>
+/// <param name="Values">The filter's values; at least one for <see cref="TileFilterMode.Fixed"/>, none otherwise.</param>
+internal sealed record TileFilterRule([property: JsonPropertyName("mode")] TileFilterMode Mode, [property: JsonPropertyName("values")] IReadOnlyList<string> Values);
+
+/// <summary>Works out which values a filter has, from what a person chose, the dashboard, the view and the tile. The only place that decides their order.</summary>
 internal static class FilterRules
 {
+    /// <summary>Reads the rules a tile stores.</summary>
+    /// <param name="json">The JSON <see cref="Write"/> gave; null or empty for none.</param>
+    /// <returns>The rules by filter identifier, whose case doesn't matter.</returns>
+    /// <exception cref="JsonException">When the JSON was damaged outside the library, so that loading fails instead of showing more than it should.</exception>
+    public static IReadOnlyDictionary<string, TileFilterRule> Read(string? json) =>
+        new Dictionary<string, TileFilterRule>(string.IsNullOrEmpty(json) ? [] : JsonSerializer.Deserialize<Dictionary<string, TileFilterRule>>(json) ?? [], StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Writes the rules of a tile, always in the same order, so equal rules give equal text.</summary>
+    /// <param name="rules">The rules by filter identifier.</param>
+    /// <returns>The JSON; null for no rules.</returns>
+    public static string? Write(IReadOnlyDictionary<string, TileFilterRule> rules) =>
+        rules.Count == 0 ? null : JsonSerializer.Serialize(new SortedDictionary<string, TileFilterRule>(rules.ToDictionary(), StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Tells whether the dashboard's or view's value of a filter reaches a tile: it has no rule of its own, or the view locks the filter.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <param name="tile">The tile.</param>
+    /// <param name="view">The view; null for the whole dashboard.</param>
+    /// <returns>True when it does.</returns>
+    public static bool Reaches(string identifier, StoredTile tile, StoredView? view) =>
+        tile.FindFilter(identifier) is null || view?.FindFilter(identifier)?.Mode == ViewFilterMode.Locked;
+
     /// <summary>
-    /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard hides. Otherwise a hidden filter is
-    /// at "All", and what the person chose comes before the view's preset. What the person is limited to isn't applied here.
+    /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard hides or the tile ignores; a tile with
+    /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a hidden filter is at "All", and what the person
+    /// chose comes before the view's preset. What the person is limited to isn't applied here.
     /// </summary>
     /// <param name="identifier">The filter's identifier.</param>
     /// <param name="chosen">The chosen values by filter identifier: an empty list for "All", nothing for a filter the person left as it was.</param>
     /// <param name="dashboard">The dashboard; null when it is gone.</param>
     /// <param name="view">The view; null for the whole dashboard.</param>
-    /// <returns>The values, null for "All"; and whether the person chose them, so they still have to be checked.</returns>
+    /// <param name="tile">The tile; null for what the dashboard as a whole is at.</param>
+    /// <returns>The values, null for "All" and empty for none; and whether the person chose them, so they still have to be checked.</returns>
     public static (IReadOnlyList<string>? Values, bool IsChosen) Apply(string identifier, IReadOnlyDictionary<string, IReadOnlyList<string>> chosen,
-        StoredDashboard? dashboard, StoredView? view)
+        StoredDashboard? dashboard, StoredView? view, StoredTile? tile = null)
     {
         var rule = view?.FindFilter(identifier);
+        var own = tile?.FindFilter(identifier);
         if (rule?.Mode == ViewFilterMode.Locked)
         {
-            return (rule.Values, false);
+            return (own?.Mode == TileFilterMode.Fixed ? [.. own.Values.Intersect(rule.Values, StringComparer.Ordinal)] : rule.Values, false);
+        }
+
+        if (own is not null)
+        {
+            return (own.Mode == TileFilterMode.Fixed ? own.Values : null, false);
         }
 
         if (dashboard?.Hides(identifier) == true)

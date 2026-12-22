@@ -51,6 +51,10 @@ public static class TestsEveryViewDashboard
             new("Tests.Source", "Rows", 0, 10, 4, 4)
             {
                 View = ReportView.Rows(sortBy: "Name", sortDescending: false, topN: 20),
+                Filters = new Dictionary<string, TileFilter>
+                {
+                    ["Tests.Channel"] = TileFilter.Ignored,
+                },
             },
             new("Tests.EverySetting", "Every setting", 4, 10, 8, 4)
             {
@@ -74,6 +78,11 @@ public static class TestsEveryViewDashboard
             new("Tests.Source", "Map", 0, 14, 6, 4)
             {
                 View = ReportView.Map("Country", "Count"),
+                Filters = new Dictionary<string, TileFilter>
+                {
+                    // The values may be IDs in the database this code came from. Look them up on the site instead.
+                    ["Tests.Channel"] = TileFilter.Fixed("5", "web"),
+                },
             },
         ])
         {

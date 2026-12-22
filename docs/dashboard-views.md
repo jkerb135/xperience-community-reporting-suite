@@ -82,6 +82,7 @@ For the last two, check at least one of the values the filter offers you. Then s
 - A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
 - The whole dashboard has no filter settings of its own.
 - The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
+- A tile with its own [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) doesn't follow what a view opens with. A lock still reaches it. So a filter that every tile ignores or fixes is still listed here, though the **Filters** panel offers it only in a view that locks it.
 
 ### What people see
 
@@ -96,17 +97,18 @@ For the last two, check at least one of the values the filter offers you. Then s
 
 For each filter, the first of these that applies counts:
 
-1. The view's locked values, also when the dashboard hides the filter.
-2. **All**, when the dashboard hides the filter.
-3. What the reader chose, including **All**. In an email, that is what the subscription saved.
-4. The values the view opens with.
-5. **All**.
+1. The view's locked values, also when the dashboard hides the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
+2. The tile's [own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values): its fixed values, or **All** when it ignores the filter.
+3. **All**, when the dashboard hides the filter.
+4. What the reader chose, including **All**. In an email, that is what the subscription saved.
+5. The values the view opens with.
+6. **All**.
 
 Last, a developer's [limit](filters.md#limit-what-a-person-may-see) keeps only the values the reader may see. If none is left, the tile says [None of this data is available to you](tile-messages.md#none-of-this-data-is-available-to-you). It never falls back to **All**.
 
 ### A lock is not a permission
 
-A lock narrows what one view shows. Someone who can also see the whole dashboard, or another view, sees all the data there. To keep data from people, [restrict](#who-can-see-this) the whole dashboard and let them see only views that are locked, or have a developer add a [filter limit](filters.md#limit-what-a-person-may-see) or a [permission](developer-permissions.md#require-a-permission). And check that every tile in the view reads the locked filter.
+A lock narrows what one view shows. Someone who can also see the whole dashboard, or another view, sees all the data there. To keep data from people, [restrict](#who-can-see-this) the whole dashboard and let them see only views that are locked, or have a developer add a [filter limit](filters.md#limit-what-a-person-may-see) or a [permission](developer-permissions.md#require-a-permission). And check that every tile in the view reads the locked filter. A tile's ignored filters and fixed values aren't a permission either.
 
 ## Tiles in no view
 
@@ -171,7 +173,7 @@ If a role or a user is deleted, the people who were listed lose what only that l
 ## Views and other pages
 
 - **Warning for editors.** "Some tiles are hidden from N users" counts only tiles with a permission a developer declared, and only for the people who can see them ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)).
-- **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard. Their filter settings are in its `ViewFilters` column, which the site adds when it starts.
+- **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard. Their filter settings are in its `ViewFilters` column, and each tile's [own filter rules](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) in the `TileFilters` column of `XperienceReporting_Tile`. The site adds both columns when it starts.
 - **Clone.** A [copy of the dashboard](dashboards.md#clone-a-dashboard) gets the views with their filter settings.
 - **Continuous integration.** Views, their tiles and filter settings, and the choice **Only these roles and users**, move between environments, their people don't. Filter values move as stored, such as a country's or a channel's ID ([Deployment](deployment.md#what-to-check-after-the-move)). A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
 - **AIRA.** It lists what the person can see, and refuses to copy a tile from a restricted dashboard, or one whose data the person couldn't see on their own ([Asking AIRA about dashboards](aira-agent.md)).
