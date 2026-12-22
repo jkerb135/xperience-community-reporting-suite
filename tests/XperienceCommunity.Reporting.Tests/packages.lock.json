@@ -1317,6 +1317,13 @@
           "Kentico.Xperience.Admin": "[32.0.2, )"
         }
       },
+      "xperiencecommunity.reporting.aira": {
+        "type": "Project",
+        "dependencies": {
+          "Kentico.Xperience.Admin": "[32.0.2, 32.1.0)",
+          "XperienceCommunity.Reporting": "[0.1.0-preview.1, )"
+        }
+      },
       "xperiencecommunity.reporting.mcp": {
         "type": "Project",
         "dependencies": {

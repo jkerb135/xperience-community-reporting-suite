@@ -3,6 +3,7 @@ using CMS.Core;
 using CMS.DataEngine;
 using CMS.EmailEngine;
 using CMS.Membership;
+using CMS.Membership.Internal;
 
 using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
@@ -277,7 +278,7 @@ internal sealed class FakeChannels : IChannelAccess
 }
 
 /// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>
-internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator
+internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator, IApplicationPermissionEvaluator
 {
     /// <summary>Gets the applications and workspace IDs the user has the View permission for.</summary>
     public HashSet<(Type Application, int WorkspaceId)> Viewable { get; } = [];
@@ -287,6 +288,9 @@ internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermis
 
     /// <inheritdoc />
     public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(!Denied.Contains(permission)));
+
+    /// <inheritdoc />
+    public bool Evaluate(ApplicationPermissionEvaluationContext context) => !Denied.Contains(context.PermissionName);
 
     /// <inheritdoc />
     public Task<WorkspacePermissionEvaluationResult> Evaluate(string permission, Type applicationType, int workspaceId) =>
@@ -470,6 +474,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
+        services.AddSingleton<IApplicationPermissionEvaluator>(Permissions);
         services.AddSingleton<IChannelAccess>(Channels);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);

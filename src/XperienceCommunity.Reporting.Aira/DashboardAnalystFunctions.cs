@@ -305,9 +305,9 @@ internal sealed partial class DashboardAnalystFunctions(
 
     /// <summary>Finds a tile's data source or widget when it works with the site's contact model.</summary>
     /// <param name="tile">The tile.</param>
-    /// <returns>The registration, or null.</returns>
+    /// <returns>The registration; null also when the identifier is now registered as the other kind, whose permission nobody checked for this tile.</returns>
     private ReportComponentRegistration? FindUsable(StoredTile tile) =>
-        registry.FindComponent(tile.ComponentIdentifier) is { } component && component.IsAvailable(customerDataPlatform.IsEnabled) ? component : null;
+        registry.FindFor(tile) is { } component && component.IsAvailable(customerDataPlatform.IsEnabled) ? component : null;
 
     /// <summary>Decides whether a tile's data may go to the AI service: its developer allowed it, and it isn't a list of single records.</summary>
     /// <param name="tile">The tile.</param>
