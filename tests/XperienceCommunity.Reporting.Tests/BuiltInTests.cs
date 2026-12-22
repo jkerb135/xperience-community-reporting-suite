@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -46,6 +47,30 @@ public class BuiltInTests
 
         Assert.Equal(isEnabled, contacts.Contains("OM_ProfileReference", StringComparison.Ordinal));
         Assert.Equal(isEnabled, activities.Contains("OM_ProfileReference", StringComparison.Ordinal));
+    }
+
+    // Bugs: a line of new contacts, unique contacts or customers leaves out the days without any; a line of average order values or open rates drops to 0.
+    [Theory]
+    [InlineData(ContactsSource.Identifier, "NewContacts", "5|0")]
+    [InlineData(ActivitiesSource.Identifier, "Contacts", "5|0")]
+    [InlineData(OrdersSource.Identifier, "Customers", "5|0")]
+    [InlineData(ProductsSoldSource.Identifier, "Orders", "5|0")]
+    [InlineData(OrdersSource.Identifier, "AverageOrderValue", "5")]
+    [InlineData(EmailsSource.Identifier, "OpenRate", "5")]
+    public async Task An_empty_day_is_zero_for_built_in_distinct_counts_and_a_gap_for_averages_and_rates(string source, string measure, string expected)
+    {
+        using var harness = new LoaderHarness();
+        var schema = harness.Services.GetRequiredService<ReportRegistry>().FindComponent(source)!.Schema!;
+        var day = new DateOnly(2026, 6, 8);
+        var probe = new SourceProbe();
+        probe.AnswerWith([day, 5]);
+        var view = new TileView { Kind = ReportViewKind.Line, Measures = [measure] };
+
+        var result = await ReportViews.Run(new ProbeSource(probe), schema, view, null,
+            new ReportContext(day, day.AddDays(1), new Dictionary<string, IReadOnlyList<string>>(), customerDataPlatform: false), CancellationToken.None);
+
+        var points = Assert.Single(Assert.IsType<SeriesResult>(result).Series).Points;
+        Assert.Equal(expected, string.Join("|", points.Select(point => point.Value)));
     }
 
     // Bug: chosen pages or forms are lost when the tile is stored, don't narrow the count, or empty a tile of another activity type.

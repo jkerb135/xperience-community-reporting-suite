@@ -33,7 +33,7 @@ public sealed class WebsiteVisitorsSource(AnalyticsClient analytics) : ReportDat
     public override void Describe(ReportDataSourceBuilder source) => source
         .TimeDimension("date", "Date")
         .Dimension("channel", "Channel")
-        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false);
+        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Passes a tile's grouping, order and limit on to the service. Calls the service once.</summary>
     /// <param name="query">What the tile shows.</param>

@@ -226,7 +226,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder CountDistinct<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column)
         where TInfo : BaseInfo, new() =>
-        Measure(identifier, displayName, $"COUNT(DISTINCT {Columns.Of(column)})", ReportFormat.Number, additive: false);
+        Measure(identifier, displayName, $"COUNT(DISTINCT {Columns.Of(column)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Declares the total of a column, whose groups add up.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
@@ -346,10 +346,15 @@ public sealed class SqlReportDataSourceBuilder
     /// <param name="sql">The aggregate expression, for example <c>COUNT(*)</c>.</param>
     /// <param name="format">How its values show; not <see cref="ReportFormat.Text"/>.</param>
     /// <param name="additive">False when values of groups can't be summed, as with <c>COUNT(DISTINCT …)</c>.</param>
+    /// <param name="zeroWhenEmpty">
+    /// True when the value of nothing is 0, as with distinct counts, so a line shows 0 for days without data; false when there is no value then,
+    /// as with averages and rates, so the line has a gap. Null for the same as <paramref name="additive"/>.
+    /// </param>
     /// <returns>The builder.</returns>
-    public SqlReportDataSourceBuilder Measure(string identifier, string displayName, string sql, ReportFormat format, bool additive = true)
+    public SqlReportDataSourceBuilder Measure(string identifier, string displayName, string sql, ReportFormat format, bool additive = true,
+        bool? zeroWhenEmpty = null)
     {
-        inner.Add(new(identifier, displayName, ReportFieldKind.Measure, Format: format, Additive: additive, Sql: sql));
+        inner.Add(new(identifier, displayName, ReportFieldKind.Measure, Format: format, Additive: additive, ZeroWhenEmpty: zeroWhenEmpty ?? additive, Sql: sql));
         return this;
     }
 

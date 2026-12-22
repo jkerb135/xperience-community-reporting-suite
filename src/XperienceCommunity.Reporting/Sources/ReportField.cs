@@ -7,6 +7,7 @@ namespace XperienceCommunity.Reporting.Sources;
 /// <param name="DimensionType">The kind of a dimension's values.</param>
 /// <param name="Format">A measure's format; null for other fields.</param>
 /// <param name="Additive">Whether a measure's values can be summed across groups, which "Other" needs.</param>
+/// <param name="ZeroWhenEmpty">Whether a measure of nothing is 0, as for counts and sums, rather than no value, as for averages and rates.</param>
 /// <param name="Labels">Maps a dimension's non-null raw values to labels; null to show them as they are.</param>
 /// <param name="Sql">The SQL expression of a field of an SQL data source; null for other sources.</param>
 /// <param name="Filter">The identifier of the dashboard filter a dimension's values stand for; null when it links to none.</param>
@@ -20,6 +21,7 @@ internal sealed record ReportField(
     ReportDimensionType DimensionType = ReportDimensionType.Text,
     ReportFormat? Format = null,
     bool Additive = true,
+    bool ZeroWhenEmpty = true,
     Func<object, string>? Labels = null,
     string? Sql = null,
     string? Filter = null,

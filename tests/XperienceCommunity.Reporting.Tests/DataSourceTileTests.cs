@@ -210,7 +210,7 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Line","measures":["Count"]}""", "06-08=5|06-09=0|06-10=7|06-11=0")]
     [InlineData("""{"kind":"Line","measures":["Unique"]}""", "06-08=5|06-10=7")]
     [InlineData("""{"kind":"Line","measures":["Count"],"grain":"Week"}""", "06-08=12")]
-    public async Task A_line_shows_empty_days_as_zero_only_for_measures_that_add_up(string view, string expected)
+    public async Task A_line_shows_empty_days_as_zero_unless_the_measure_has_no_value_then(string view, string expected)
     {
         using var harness = new LoaderHarness();
         harness.Tiles.AddSource(1, view);

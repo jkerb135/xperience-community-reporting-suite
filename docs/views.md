@@ -60,7 +60,7 @@ Measures over time, one line per measure.
 
 - Weeks start on Monday, and each point sits on its week's Monday. Months start on the first day of the month.
 - A week or month that the range only partly covers is a partial point; the line to the last one is dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
-- A day, week or month without data shows as 0 for measures that add up, such as a count of orders or their revenue. For averages, rates and distinct counts the line breaks instead, because an average of nothing isn't 0; **Show as table** shows "–" there.
+- A day, week or month without data shows as 0 for counts and sums, such as orders, revenue or new contacts. For averages and rates the line breaks instead, because an average of nothing isn't 0; **Show as table** shows "–" there.
 - When the measures have different units, for example a count and an amount of money, the axis uses the unit of the first measure. Put such measures on separate tiles.
 
 ![A Line tile by week](assets/images/views/line.png)

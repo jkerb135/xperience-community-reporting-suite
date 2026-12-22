@@ -52,7 +52,7 @@ internal sealed class ProductsSoldSource : SqlReportDataSource<OrdersSettings>
         .FilterBy(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .Measure("Units", "Units", $"SUM(i.{nameof(OrderItemInfo.OrderItemQuantity)})", ReportFormat.Number)
         .Measure("Sales", "Sales", $"SUM(i.{nameof(OrderItemInfo.OrderItemTotalPrice)})", ReportFormat.SiteCurrency)
-        .Measure("Orders", "Orders", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false);
+        .Measure("Orders", "Orders", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Keeps the items of orders with the chosen statuses.</summary>
     /// <param name="where">Collects the conditions.</param>

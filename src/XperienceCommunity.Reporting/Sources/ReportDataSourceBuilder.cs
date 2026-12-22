@@ -89,9 +89,13 @@ public sealed class ReportDataSourceBuilder
     /// <param name="displayName">The name marketers see.</param>
     /// <param name="format">How its values show; not <see cref="ReportFormat.Text"/>.</param>
     /// <param name="additive">False when values of groups can't be summed, as with distinct counts; such a measure gets no "Other" group.</param>
+    /// <param name="zeroWhenEmpty">
+    /// True when the value of nothing is 0, as with distinct counts, so a line shows 0 for days without data; false when there is no value then,
+    /// as with averages and rates, so the line has a gap. Null for the same as <paramref name="additive"/>.
+    /// </param>
     /// <returns>The builder.</returns>
-    public ReportDataSourceBuilder Measure(string identifier, string displayName, ReportFormat format, bool additive = true) =>
-        Add(new(identifier, displayName, ReportFieldKind.Measure, Format: format, Additive: additive));
+    public ReportDataSourceBuilder Measure(string identifier, string displayName, ReportFormat format, bool additive = true, bool? zeroWhenEmpty = null) =>
+        Add(new(identifier, displayName, ReportFieldKind.Measure, Format: format, Additive: additive, ZeroWhenEmpty: zeroWhenEmpty ?? additive));
 
     /// <summary>Offers the Rows view, whose columns come from <see cref="ReportDataSource.GetRowColumns"/>.</summary>
     /// <returns>The builder.</returns>
