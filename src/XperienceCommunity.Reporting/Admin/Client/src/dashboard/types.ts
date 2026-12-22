@@ -122,7 +122,7 @@ export interface SaveDraftResult {
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
   | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
-  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null }[]; readonly format: ReportFormat; readonly filter?: string | null }
+  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null }[]; readonly format: ReportFormat; readonly grain: "Day" | "Week" | "Month"; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";
     readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly countryCode?: string | null }[];

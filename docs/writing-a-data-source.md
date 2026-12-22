@@ -20,6 +20,8 @@ A data source tells the library what marketers can measure and group by, and giv
 
 An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
 
+A [custom widget](custom-widgets.md) can shape rows the same way with [`ReportData`](custom-widgets.md#shape-rows-with-reportdata), when you choose the view and marketers don't.
+
 A row source holds all the rows of a tile in memory, so prefer SQL for large Kentico tables. `TRow` can be any class: an Info object, a content type's class or your own record. `TSettings` is the class of the [settings](data-source-settings.md) marketers edit per tile. A source without settings still names one, an empty class that implements `IReportSettings`, such as the example site's `NoReportSettings`. The library doesn't include such a class.
 
 ## Register it

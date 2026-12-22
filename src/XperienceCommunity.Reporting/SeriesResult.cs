@@ -1,6 +1,6 @@
 namespace XperienceCommunity.Reporting;
 
-/// <summary>1 to <see cref="MaxSeries"/> named series of daily values, shown as a line chart by day.</summary>
+/// <summary>1 to <see cref="MaxSeries"/> named series of values over time, shown as a line chart by day, week or month.</summary>
 /// <param name="series">The series; each has at most one point per day of the range.</param>
 /// <param name="format">How the values show; not <see cref="ReportFormat.Text"/>.</param>
 public sealed class SeriesResult(IReadOnlyList<ReportSeries> series, ReportFormat format) : ReportResult
@@ -13,6 +13,12 @@ public sealed class SeriesResult(IReadOnlyList<ReportSeries> series, ReportForma
 
     /// <summary>Gets how the values show.</summary>
     public ReportFormat Format { get; } = format;
+
+    /// <summary>
+    /// Gets or sets the period each point stands for; a day by default. A week's point has the date of its Monday and a month's the date of its
+    /// first day. The chart joins only points of neighboring periods, so set it when the points aren't daily.
+    /// </summary>
+    public ReportGrain Grain { get; init; }
 
     /// <summary>
     /// Gets or sets the identifier of the dashboard filter that the series' <c>FilterValue</c> belong to; clicking an item with a value sets that

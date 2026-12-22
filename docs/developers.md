@@ -34,6 +34,7 @@ Install the package, register data sources, filters and custom widgets with asse
 | Add a filter to the dashboard's Filters panel | [Filters › Register a filter](filters.md#register-a-filter) |
 | Apply a filter in a data source or widget | [Filters › Apply the filter](filters.md#apply-the-filter) |
 | Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |
+| Group, bucket and total the rows a widget loaded | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |
 | Offer finished tiles in the **Add tile** dialog | [Ready-made tiles › Add a ready-made tile](ready-made-tiles.md#add-a-ready-made-tile) |
 | Create dashboards in code | [Provisioning dashboards › Define and create a dashboard](provisioning-dashboards.md#define-and-create-a-dashboard) |

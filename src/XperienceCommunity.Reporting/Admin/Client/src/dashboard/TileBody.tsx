@@ -174,7 +174,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   }
 
   if (result.shape === "series") {
-    const grain = tile.view?.grain ?? "Day";
+    const { grain } = result;
     const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line.name, index), points: line.points, filterValue: link ? line.filterValue : null }));
     const days = [...new Set(result.series.flatMap((line) => line.points.map((point) => point.day)))].sort();
     if (asTable) {

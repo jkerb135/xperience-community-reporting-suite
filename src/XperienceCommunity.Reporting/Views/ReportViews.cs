@@ -178,9 +178,9 @@ internal static class ReportViews
                 var time = schema.TimeDimension!;
                 int days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
-                return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult(
-                    [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)))],
-                    measures[0].Format!);
+                var perMeasure = measures.Select((measure, index) =>
+                    new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)));
+                return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult([.. perMeasure], measures[0].Format!) { Grain = view.Grain };
 
             case ReportViewKind.Bar or ReportViewKind.Donut:
                 // Folding needs every group; without it the source cuts at top N itself.
@@ -330,7 +330,7 @@ internal static class ReportViews
             series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)));
         }
 
-        return new SeriesResult(series, measure.Format!) { Filter = split.Filter };
+        return new SeriesResult(series, measure.Format!) { Filter = split.Filter, Grain = grain };
     }
 
     /// <summary>

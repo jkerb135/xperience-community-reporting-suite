@@ -51,6 +51,7 @@ Developers add data by registering classes; marketers then build tiles from them
 | `FilterBy` | Narrows an SQL or row data source to the values chosen in a filter ([Filters](filters.md#apply-the-filter)) |
 | `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, slice or line sets the filter |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
+| `ReportData` | Shapes the rows a custom widget loaded into a result, as a row source would ([Custom widgets](custom-widgets.md#shape-rows-with-reportdata)) |
 | `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing ([Filters](filters.md)) |
 | Dashboards in code | Dashboards declared in C# and created at startup ([Provisioning dashboards](provisioning-dashboards.md)) |
 

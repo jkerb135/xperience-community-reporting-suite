@@ -81,6 +81,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Widgets
 
+- **`ReportData` can't detect a `FilterBy` whose filter the registration doesn't name.** A custom widget gets only the values of the filters in its registration's `Filters`, and nothing compares the two, at startup or on load. The tile stays unfiltered without a warning. Name every filter of a `FilterBy` in `Filters`.
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.
 
 ### Related pages

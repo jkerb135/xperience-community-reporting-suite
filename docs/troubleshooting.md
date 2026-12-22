@@ -120,6 +120,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension, also from a row source's `date` function. |
 | `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
 | `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
+| `The description of the rows isn't valid: ...` | A widget's `ReportData.From` got a description without a measure or with another problem; the message lists them, worded as in [Description problems](#description-problems). Fix the declarations ([Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata)). |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
 | `The query names a grouping the data source doesn't describe.` (or `a measure`, `a column`) | A row source received a query for a field it didn't describe, or its `GetRowColumns` returned a column that `Describe` didn't declare with `Column`. |
 | `The query sorts by a column it doesn't return.` | As above. |

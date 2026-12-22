@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -161,6 +163,42 @@ public class RowReportDataSourceTests
 
         Assert.Equal(headers, string.Join(",", table.Columns.Select(column => column.Header)));
         Assert.Equal(expected, Text(table));
+    }
+
+    // Bugs: a custom widget and a data source tile show different numbers for the same rows, range and filter values; a widget's weekly points are drawn as days.
+    [Theory]
+    [InlineData("""{"kind":"Number","measures":["Sales"],"compare":true}""")]
+    [InlineData("""{"kind":"Line","measures":["Sales","Average"],"grain":"Week"}""")]
+    [InlineData("""{"kind":"Line","measures":["Buyers"],"splitBy":"Channel","grain":"Week"}""")]
+    [InlineData("""{"kind":"Bar","measures":["Revenue"],"groupBy":["Product"],"topN":5,"other":true}""")]
+    [InlineData("""{"kind":"Donut","measures":["Sales"],"groupBy":["Product"],"topN":5}""")]
+    [InlineData("""{"kind":"Map","measures":["Sales"],"groupBy":["Country"]}""")]
+    [InlineData("""{"kind":"Table","measures":["Sales"],"groupBy":["Product","At"],"grain":"Month"}""")]
+    [InlineData("""{"kind":"Rows","sortBy":"Amount"}""")]
+    public async Task A_widget_that_shapes_its_rows_gives_the_same_result_as_a_source_with_those_rows(string view)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view, "Tests.Sales");
+        var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
+        harness.Sales.Sales =
+        [
+            .. Enumerable.Range(0, 7).Select(index => new Sale(today.AddDays(-index), $"P{index}", index, $"buyer {index}", "web", "DE")),
+            new(today, "p1", 10, "ann", "shop"),
+            new(today, "Hidden", 99, "ann", "phone"),
+            new(today.AddDays(-9), "P1", 5, "ann", "web"),
+            new(null, "No date", 7, "ann", "web"),
+        ];
+        Dictionary<string, IReadOnlyList<string>> filters = new() { ["Tests.Channel"] = ["web", "shop"] };
+
+        var tile = await harness.Load(filters: filters);
+        Assert.True(ReportViews.TryRead(view, out var read));
+        var widget = ReportData.From(harness.Sales.Sales, new SalesSource(harness.Sales).Describe)
+            .Show(new ReportView(read!), new ReportContext(LoaderHarness.Today.AddDays(-6), LoaderHarness.Today, filters, customerDataPlatform: false));
+
+        Assert.Equal(TileState.Loaded, tile.State);
+        Assert.IsNotType<EmptyReportResult>(widget);
+        Assert.Equal(read!.Grain, widget is SeriesResult lines ? lines.Grain : read.Grain);
+        Assert.Equal(JsonSerializer.Serialize(tile.Result), JsonSerializer.Serialize(widget));
     }
 
     /// <summary>Writes a result on one line.</summary>

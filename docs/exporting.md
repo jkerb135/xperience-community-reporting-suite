@@ -23,7 +23,7 @@ You can export every tile that shows data. The file holds the tile's data for th
 |---|---|
 | Number | The figure, and the previous period's when the tile compares them. |
 | Line, Bar, Donut, Map, Funnel | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. |
-| Table, Rows | Every row for the range and filters, not only the first ones the tile shows. |
+| Table, Rows | Every row for the range and filters, not only the first ones the tile shows. A tile of a [custom widget](custom-widgets.md) exports the rows it shows. |
 
 - Column headers are the names you see on the tile, such as "Country" and "New contacts".
 - Numbers are written in full, without currency signs or thousands separators, so a spreadsheet can calculate with them. The header names the currency, for example "Revenue (USD)", and durations are in seconds.
@@ -35,7 +35,7 @@ A [Rows](views.md#rows) tile can hold personal data, such as the names and email
 
 ## The row limit
 
-An export holds at most 50,000 rows, unless a developer set another limit. When the data has more, nothing is downloaded and a message says so: "This tile has more than 50,000 rows for this range, the most one export can hold. Choose a shorter range or a filter and try again." The export is never cut off silently: a file you get always holds every row.
+An export holds at most 50,000 rows, unless a developer set another limit. When the data has more, nothing is downloaded and a message says so: "This tile has more than 50,000 rows for this range, the most one export can hold. Choose a shorter range or a filter and try again." The export of a data source's tile is never cut off silently: a file you get always holds every row.
 
 ## Open the file in Excel
 

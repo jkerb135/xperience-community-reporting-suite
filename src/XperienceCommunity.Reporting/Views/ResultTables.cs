@@ -26,7 +26,7 @@ internal static class ResultTables
                 return new([new(tile.Title, number.Format)], [[number.Value]]);
 
             case SeriesResult lines:
-                string header = view?.Grain switch { ReportGrain.Week => "Week of", ReportGrain.Month => "Month of", ReportGrain.Day or null or _ => "Day" };
+                string header = lines.Grain switch { ReportGrain.Week => "Week of", ReportGrain.Month => "Month of", ReportGrain.Day or _ => "Day" };
                 var values = lines.Series.Select(line => line.Points.GroupBy(point => point.Day).ToDictionary(points => points.Key, points => points.Last().Value)).ToList();
                 return new(
                     [new(header, ReportFormat.Text), .. lines.Series.Select(line => new ReportTableColumn(line.Name, lines.Format))],
