@@ -113,8 +113,24 @@ export const STYLES = `
 .rp-subs .rp-dt td{height:52px}
 .rp-subs-problem{display:block;font-size:13px;color:var(--color-text-low-emphasis)}
 .rp-people{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
-.rp-people legend{padding:0;margin-bottom:8px;font-weight:700}
-.rp-choices{max-height:264px;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:8px}
+.rp-people legend{padding:0;margin-bottom:8px;font-size:14px;line-height:16px;color:var(--color-text-low-emphasis)}
+/* multi-select, in the look of the ones in Kentico's forms */
+.rp-ms{font-size:14px;line-height:16px}
+.rp-ms label{display:block;margin-bottom:8px;color:var(--color-text-low-emphasis)}
+.rp-ms-control{min-height:40px;border:1px solid var(--color-input-border);border-radius:20px;background:var(--color-input-background);cursor:pointer}
+.rp-ms-control:hover,.rp-ms-focused{border-color:var(--color-border-hover)}
+.rp-ms-focused{box-shadow:0 0 0 1px var(--color-border-hover)}
+.rp-ms-values{gap:4px;padding:3px 8px 3px 16px}
+.rp-ms-values:has(.rp-ms-tag){padding-left:4px}
+.rp-ms-tag{max-width:100%;min-width:0}
+.rp-ms-none{color:var(--color-text-low-emphasis)}
+.rp-ms-buttons{gap:16px;padding-right:16px;font-size:16px}
+.rp-ms-menu{margin:4px 0;border-radius:4px;background:var(--color-paper-background);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 4px 11px rgba(0,0,0,.1);overflow:hidden;z-index:2}
+.rp-ms-option{display:flex!important;align-items:center;gap:8px;padding:10px 16px 10px 12px;overflow-wrap:anywhere;cursor:pointer}
+.rp-ms-active{background:var(--color-background-highlighted, #f4f2ff)}
+.rp-ms-chosen{color:var(--color-product);font-weight:500}
+.rp-ms-check{flex:none;width:16px;font-size:16px}
+.rp-ms-empty{padding:12px 16px;color:var(--color-text-low-emphasis)}
 /* picker */
 .rp-pick{display:flex;flex-direction:column;gap:20px}
 .rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}

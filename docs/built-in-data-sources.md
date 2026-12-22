@@ -264,13 +264,13 @@ A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders*
 | Content items | Not filtered | Not filtered | Not filtered |
 | Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel | Not filtered |
 
-Check one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
+Choose one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
 
 The **Form** filter lists, by name, the forms of the workspaces where you have **View** for the **Forms** application. In a dashboard email, the access of the person who gets it counts. A [view can set a form](dashboard-views.md#filters-in-a-view) for people who aren't offered it.
 
-![The Filters panel with checkboxes for three forms under Form](assets/images/built-in-data-sources/form-filter.png)
+![The Filters panel with three forms chosen under Form](assets/images/built-in-data-sources/form-filter.png)
 
-![The Filters panel with a country and a channel checked](assets/images/built-in-data-sources/filters.png)
+![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
 - A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
