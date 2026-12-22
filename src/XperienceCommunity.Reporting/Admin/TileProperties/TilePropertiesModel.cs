@@ -1,12 +1,14 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
 
 /// <summary>
-/// A tile's title, description and view as the properties panel edits them. Each view field is shown only for the views that use it; the choices
+/// A tile's title, description, view and filter rules as the properties panel edits them. Each view field is shown only for the views that use it; the choices
 /// of the drop-downs and selectors come from the data source's description when the form is built. Names start with "Tile" so they
 /// don't meet the settings class's own fields in the same form.
 /// </summary>
@@ -28,7 +30,7 @@ internal sealed class TilePropertiesModel
     [RequiredValidationRule]
     public string? TileView { get; set; }
 
-    /// <summary>Gets or sets the one measure of a Number, Bar or Donut view.</summary>
+    /// <summary>Gets or sets the one measure of a Number, Bar, Donut or Map view.</summary>
     [DropDownComponent(Label = "Measure", Order = 6)]
     [RequiredValidationRule]
     public string? TileMeasure { get; set; }
@@ -42,6 +44,11 @@ internal sealed class TilePropertiesModel
     [DropDownComponent(Label = "Group by", Order = 4)]
     [RequiredValidationRule]
     public string? TileGroupBy { get; set; }
+
+    /// <summary>Gets or sets the dimension that holds countries a Map view shows.</summary>
+    [DropDownComponent(Label = "Countries", Order = 4)]
+    [RequiredValidationRule]
+    public string? TileMapBy { get; set; }
 
     /// <summary>Gets or sets the fields a Table view groups by.</summary>
     [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "Group by", MaximumItems = 2, ExplanationText = "Up to 2.", Order = 4)]
@@ -93,14 +100,37 @@ internal sealed class TilePropertiesModel
     [CheckBoxComponent(Label = "Compare with previous period", Order = 12)]
     public bool TileCompare { get; set; }
 
+    /// <summary>Gets or sets the identifiers of the dashboard filters the tile ignores.</summary>
+    [GeneralSelectorComponent(typeof(TileFilterOptions<ReportDataSource>), Label = "Ignored filters",
+        ExplanationText = "The tile shows all data, whatever people choose in these dashboard filters.", Order = 13)]
+    public IEnumerable<string> TileIgnoredFilters { get; set; } = [];
+
+    /// <summary>Gets or sets the values the tile always uses, each as <see cref="FixedValue"/> gives it.</summary>
+    [GeneralSelectorComponent(typeof(TileFilterValueOptions<ReportDataSource>), Label = "Fixed filter values",
+        ExplanationText = "The tile always uses these values, whatever people choose in their dashboard filters.", Order = 14)]
+    public IEnumerable<string> TileFixedValues { get; set; } = [];
+
+    /// <summary>Gives the text <see cref="TileFixedValues"/> holds for a value.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <param name="value">The filter's value.</param>
+    /// <returns>The text.</returns>
+    public static string FixedValue(string identifier, string value) => $"{identifier}|{value}";
+
     /// <summary>Fills the fields from a stored view; fields the view's kind doesn't use keep their defaults or take its values.</summary>
     /// <param name="title">The tile's title.</param>
     /// <param name="description">The tile's description, or null for none.</param>
     /// <param name="view">The stored view, or null for a tile never configured.</param>
+    /// <param name="filters">The tile's rules by the identifier of a filter its data source or widget declares.</param>
     /// <returns>The model.</returns>
-    public static TilePropertiesModel From(string title, string? description, TileView? view)
+    public static TilePropertiesModel From(string title, string? description, TileView? view, IReadOnlyDictionary<string, TileFilterRule> filters)
     {
-        var model = new TilePropertiesModel { TileTitle = title, TileDescription = description };
+        var model = new TilePropertiesModel
+        {
+            TileTitle = title,
+            TileDescription = description,
+            TileIgnoredFilters = [.. filters.Where(filter => filter.Value.Mode == TileFilterMode.Ignore).Select(filter => filter.Key)],
+            TileFixedValues = [.. filters.SelectMany(filter => filter.Value.Values, (filter, value) => FixedValue(filter.Key, value))],
+        };
         if (view?.Kind is not { } kind)
         {
             return model;
@@ -109,7 +139,7 @@ internal sealed class TilePropertiesModel
         model.TileView = kind.ToString();
         model.TileMeasure = view.Measures.FirstOrDefault();
         model.TileMeasures = view.Measures;
-        model.TileGroupBy = view.GroupBy.FirstOrDefault();
+        model.TileGroupBy = model.TileMapBy = view.GroupBy.FirstOrDefault();
         model.TileGroupings = view.GroupBy;
         model.TileSplitBy = view.SplitBy;
         model.TileGrain = view.Grain.ToString();
@@ -130,11 +160,37 @@ internal sealed class TilePropertiesModel
                 break;
             case ReportViewKind.Number:
             case ReportViewKind.Line:
+            case ReportViewKind.Map:
             default:
                 break;
         }
 
         return model;
+    }
+
+    /// <summary>Builds the tile's filter rules.</summary>
+    /// <param name="filters">The filters its data source or widget declares.</param>
+    /// <returns>The rules by filter identifier, or why there can't be such rules.</returns>
+    public (IReadOnlyDictionary<string, TileFilterRule> Rules, string? Problem) ToFilterRules(IReadOnlyList<ReportFilterRegistration> filters)
+    {
+        var rules = new Dictionary<string, TileFilterRule>();
+        foreach (var filter in filters)
+        {
+            string start = FixedValue(filter.Identifier, string.Empty);
+            var values = FilterChoices.InOrder(TileFixedValues.Where(value => value.StartsWith(start, StringComparison.OrdinalIgnoreCase)).Select(value => value[start.Length..]));
+            bool isIgnored = TileIgnoredFilters.Contains(filter.Identifier, StringComparer.OrdinalIgnoreCase);
+            if (isIgnored && values.Count > 0)
+            {
+                return (rules, $"The tile can't both ignore the filter “{filter.DisplayName}” and always use values of it. Remove one of the two.");
+            }
+
+            if (isIgnored || values.Count > 0)
+            {
+                rules[filter.Identifier] = new TileFilterRule(isIgnored ? TileFilterMode.Ignore : TileFilterMode.Fixed, values);
+            }
+        }
+
+        return (rules, null);
     }
 
     /// <summary>Builds the view from the fields its kind uses.</summary>
@@ -152,14 +208,15 @@ internal sealed class TilePropertiesModel
             Measures = kind switch
             {
                 ReportViewKind.Line or ReportViewKind.Table => [.. TileMeasures],
-                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut when !string.IsNullOrEmpty(TileMeasure) => [TileMeasure],
-                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Rows or _ => [],
+                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map when !string.IsNullOrEmpty(TileMeasure) => [TileMeasure],
+                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or ReportViewKind.Rows or _ => [],
             },
             GroupBy = kind switch
             {
                 ReportViewKind.Bar or ReportViewKind.Donut when !string.IsNullOrEmpty(TileGroupBy) => [TileGroupBy],
+                ReportViewKind.Map when !string.IsNullOrEmpty(TileMapBy) => [TileMapBy],
                 ReportViewKind.Table => [.. TileGroupings],
-                ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Rows or _ => [],
+                ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Rows or _ => [],
             },
             SplitBy = kind == ReportViewKind.Line && !string.IsNullOrEmpty(TileSplitBy) ? TileSplitBy : null,
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
@@ -168,14 +225,14 @@ internal sealed class TilePropertiesModel
                 ReportViewKind.Bar or ReportViewKind.Donut => TileTopGroups,
                 ReportViewKind.Table => TileTopRows,
                 ReportViewKind.Rows => TileTopDetailRows,
-                ReportViewKind.Number or ReportViewKind.Line or _ => new TileView().TopN,
+                ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Map or _ => new TileView().TopN,
             },
             Other = kind is ReportViewKind.Bar or ReportViewKind.Donut && TileOther,
             SortBy = kind switch
             {
                 ReportViewKind.Table when !string.IsNullOrEmpty(TileSortBy) => TileSortBy,
                 ReportViewKind.Rows when !string.IsNullOrEmpty(TileRowsSortBy) => TileRowsSortBy,
-                ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or _ => null,
+                ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
             },
             SortDescending = TileSortDescending,
             Compare = kind == ReportViewKind.Number && TileCompare,

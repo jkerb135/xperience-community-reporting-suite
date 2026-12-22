@@ -21,6 +21,7 @@ namespace XperienceCommunity.Reporting.Registration;
 /// <param name="ComponentType">The concrete type, resolved from dependency injection.</param>
 /// <param name="SettingsType">The settings or properties type; null when it has none.</param>
 /// <param name="Schema">A data source's description; null for a widget.</param>
+/// <param name="Extenders">A data source's extenders, in the order they run.</param>
 internal sealed record ReportComponentRegistration(
     ReportComponentKind Kind,
     string Identifier,
@@ -39,8 +40,12 @@ internal sealed record ReportComponentRegistration(
     bool AllowAssistant,
     Type ComponentType,
     Type? SettingsType,
-    ReportSourceSchema? Schema)
+    ReportSourceSchema? Schema,
+    IReadOnlyList<ReportDataSourceExtenderRegistration> Extenders)
 {
+    /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
+    public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];
+
     /// <summary>Tells whether it works with the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>True when its tiles may load.</returns>
@@ -57,6 +62,12 @@ internal sealed record ReportComponentRegistration(
     /// <returns>True when the user may add it, see its data and edit its tiles.</returns>
     public async Task<bool> IsUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission) =>
         IsAvailable(customerDataPlatform) && await hasPermission(Permission);
+
+    /// <summary>Finds a filter it reads by identifier, ignoring case.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <returns>The filter, or null when it doesn't declare one with that identifier.</returns>
+    public ReportFilterRegistration? FindFilter(string identifier) =>
+        Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Gives the name to show for the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>

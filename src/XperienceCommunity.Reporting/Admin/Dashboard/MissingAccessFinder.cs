@@ -29,8 +29,8 @@ internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry regis
         }
 
         var needs = (draft?.Tiles ?? await tiles.List(dashboardId, cancellationToken))
-            .Select(tile => (Tile: tile, Component: registry.FindComponent(tile.ComponentIdentifier)))
-            .Where(item => item.Component is { } component && component.Kind == item.Tile.Kind && component.IsAvailable(customerDataPlatform.IsEnabled)
+            .Select(tile => (Tile: tile, Component: registry.FindFor(tile)))
+            .Where(item => item.Component is { } component && component.IsAvailable(customerDataPlatform.IsEnabled)
                 && TileVisibility.IsDeveloperPermission(component.Permission))
             .Select(item => (item.Tile, item.Component!.Permission))
             .ToList();

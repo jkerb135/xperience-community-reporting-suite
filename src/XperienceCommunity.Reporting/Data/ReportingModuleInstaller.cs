@@ -123,6 +123,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DashboardInfo.DashboardIsRestricted), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardRoles), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardUsers), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardHiddenFilters), FieldDataType.LongText, allowEmpty: true);
         return form;
     }
 
@@ -143,6 +144,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(TileInfo.TileHeight), FieldDataType.Integer);
         Add(form, nameof(TileInfo.TileView), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileProperties), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TileInfo.TileFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(TileInfo.TileLastModified), FieldDataType.DateTime);
         return form;
     }
@@ -196,6 +198,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(ViewInfo.ViewIsRestricted), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewRoles), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewUsers), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(ViewInfo.ViewFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewLastModified), FieldDataType.DateTime);
         return form;
     }

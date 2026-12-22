@@ -1,11 +1,15 @@
+import type { DashboardFilter } from "./types.ts";
+
+/** The chosen values per filter identifier; an empty list is "All", and a filter left as the view sets it is absent. */
+export type FilterValues = Readonly<Record<string, readonly string[]>>;
+
 /** The dashboard's date range and filter choices, kept per dashboard for the browser tab. Days are "yyyy-MM-dd". */
 export interface ViewState {
   /** The preset length in days, or "custom" for a range picked in the calendar. */
   readonly preset: number | "custom";
   readonly from: string;
   readonly to: string;
-  /** Chosen value per filter identifier; a filter left on "All" is absent. */
-  readonly filters: Readonly<Record<string, string>>;
+  readonly filters: FilterValues;
 }
 
 const DAY_MS = 86_400_000;
@@ -46,7 +50,7 @@ export const lengthOf = (from: string, to: string) => Math.round((toDate(to).get
  * @param today Today.
  * @returns The state with no filters chosen.
  */
-export const presetState = (days: number, today: string, filters: Readonly<Record<string, string>> = {}): ViewState =>
+export const presetState = (days: number, today: string, filters: FilterValues = {}): ViewState =>
   ({ preset: days, from: addDays(today, 1 - days), to: today, filters });
 
 /**
@@ -83,7 +87,7 @@ export const rangeText = (from: string, to: string) =>
 
 /**
  * Reads the state saved for a dashboard in this tab, refusing one that no longer fits: a range past today, longer than the
- * maximum, or a filter value no longer offered.
+ * maximum, or filter values no longer offered.
  * @param saved The saved JSON, or null.
  * @param today Today.
  * @param maxDays The longest range allowed.
@@ -97,12 +101,88 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
     if (!state || !isDay(state.from) || !isDay(state.to) || state.to > today || state.from > state.to || lengthOf(state.from, state.to) > maxDays) {
       return null;
     }
-    const filters = Object.fromEntries(Object.entries(state.filters ?? {}).filter(([id, value]) => offered[id]?.includes(value)));
+    const filters = Object.fromEntries(Object.entries(state.filters ?? {})
+      .filter(([, values]) => Array.isArray(values))
+      .map(([id, values]) => [id, values.filter((value) => offered[id]?.includes(value)), values.length] as const)
+      // Without any of its values left, the filter goes back to how the view sets it; one chosen as "All" stays "All".
+      .filter(([, values, before]) => values.length > 0 || before === 0)
+      .map(([id, values]) => [id, values]));
     return { preset: state.preset === "custom" || [7, 30, 90].includes(state.preset) ? state.preset : "custom", from: state.from, to: state.to, filters };
   } catch {
     return null;
   }
 };
+
+/**
+ * The values each offered filter has now: those the view locks, those chosen, or those the view opens with.
+ * @param chosen The chosen values.
+ * @param filters The filters the page offers.
+ * @returns The values in use by filter identifier; a filter on "All" is absent.
+ */
+export const valuesInUse = (chosen: FilterValues, filters: readonly DashboardFilter[]): FilterValues =>
+  Object.fromEntries(filters
+    .map(({ identifier, rule }) => [identifier, (rule?.isLocked ? undefined : chosen[identifier]) ?? rule?.values.map((option) => option.value) ?? []] as const)
+    .filter(([, values]) => values.length > 0));
+
+/**
+ * The choices to keep and send after the values in use were changed. A filter that has what the view opens with isn't sent, so it follows the
+ * view, and "All" is sent when the view opens with something else. Choices for filters the page doesn't offer, or the view locks, stay for
+ * the other views.
+ * @param wanted The new values in use; a filter that is absent is on "All".
+ * @param filters The filters the page offers.
+ * @param before The choices so far.
+ * @returns The new choices.
+ */
+export const choicesFor = (wanted: FilterValues, filters: readonly DashboardFilter[], before: FilterValues): FilterValues => {
+  const next = { ...before };
+  for (const { identifier, rule } of filters.filter((filter) => !filter.rule?.isLocked)) {
+    const values = wanted[identifier] ?? [];
+    const opensWith = rule?.values.map((option) => option.value) ?? [];
+    // A view that opens with values this user may not see shows no data, which "All" isn't.
+    if (values.length === opensWith.length && values.every((value) => opensWith.includes(value)) && !(rule && opensWith.length === 0)) {
+      delete next[identifier];
+    } else {
+      next[identifier] = values;
+    }
+  }
+  return next;
+};
+
+/**
+ * The choices that don't carry over to another view: those for a filter it opens with values of its own, or with a value it doesn't offer.
+ * @param chosen The choices so far.
+ * @param filters The filters of the view being opened.
+ * @returns The identifiers of the filters whose choice goes.
+ */
+export const droppedOnOpen = (chosen: FilterValues, filters: readonly DashboardFilter[]) =>
+  filters.filter(({ identifier, rule, options }) => chosen[identifier] && !rule?.isLocked
+    && (rule || chosen[identifier]!.some((value) => !options.some((option) => option.value === value)))).map((filter) => filter.identifier);
+
+/**
+ * The filter values after a chart item was selected: its value alone, or "All" when only that was in use. Other filters keep their values.
+ * @param filters The chosen values now.
+ * @param filter The identifier of the filter the item stands for.
+ * @param value The item's value of that filter.
+ * @returns The new choices.
+ */
+export const selectLinked = (filters: FilterValues, filter: string, value: string): FilterValues => {
+  const { [filter]: chosen, ...rest } = filters;
+  return chosen?.length === 1 && chosen[0] === value ? rest : { ...rest, [filter]: [value] };
+};
+
+/**
+ * Names the filter values in use.
+ * @param values The values by filter identifier.
+ * @param filters The filters the dashboard offers; values of any other, such as a hidden one, aren't used and aren't named.
+ * @returns One text per filter in use, such as "Country: France, Germany". A value that no longer exists shows as stored.
+ */
+export const filterTexts = (values: FilterValues, filters: readonly DashboardFilter[]) =>
+  filters.flatMap((filter) => {
+    // The view's values come with their labels, because the filter may not offer them to this user.
+    const known = [...filter.options, ...filter.rule?.values ?? []];
+    const names = values[filter.identifier]?.map((value) => known.find((option) => option.value === value)?.label ?? value);
+    return names ? [`${filter.displayName}: ${names.join(", ")}`] : [];
+  });
 
 /**
  * The sessionStorage key of a dashboard's state; state lives per tab and never in the URL.

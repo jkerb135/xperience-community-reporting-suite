@@ -1,3 +1,6 @@
+/** The period each point of a chart over time stands for. */
+export type Grain = "Day" | "Week" | "Month";
+
 /** How a value shows: a number, a fraction as a percentage, seconds as a duration, an amount in a currency, or text. */
 export interface ReportFormat {
   readonly kind: "Number" | "Percent" | "Duration" | "Currency" | "Text";
@@ -6,8 +9,8 @@ export interface ReportFormat {
 
 /** A tile's view as the dashboard needs it for footnotes; null for widgets and unreadable views. */
 export interface TileView {
-  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Table" | "Rows";
-  readonly grain: "Day" | "Week" | "Month";
+  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Map" | "Table" | "Rows";
+  readonly grain: Grain;
   readonly topN: number;
   readonly other: boolean;
   readonly groupBy: string | null;
@@ -25,14 +28,16 @@ export interface DashboardTile {
   readonly height: number;
   readonly minWidth: number;
   readonly minHeight: number;
-  /** Identifiers of the dashboard filters the tile reads. */
+  /** Identifiers of the dashboard filters that reach the tile: it reads them and doesn't ignore them or use values of its own. */
   readonly filters: readonly string[];
+  /** The filters the tile always uses the same values of, with what it says about each. */
+  readonly fixedFilters: readonly { readonly identifier: string; readonly text: string }[];
   readonly filteredByDate: boolean;
   /** The data source's or widget's display name; null when it's no longer registered. */
   readonly componentName: string | null;
   readonly view: TileView | null;
-  /** When the tile last changed, as an ISO date; a change after the properties panel closes reloads the tile. */
-  readonly lastModified: string;
+  /** Changes with the tile's settings and with the view's rules for its filters; the tile then loads again. */
+  readonly version: string;
   /** The user may not see it: only edit mode shows it, as a box without data. The server sends such a tile only to editors. */
   readonly isHidden: boolean;
 }
@@ -41,8 +46,21 @@ export interface DashboardTile {
 export interface DashboardFilter {
   readonly identifier: string;
   readonly displayName: string;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly options: readonly FilterOption[];
+  /** What the view shown does with it; null when it is open. */
+  readonly rule: { readonly isLocked: boolean; readonly values: readonly FilterOption[] } | null;
+  /** The dashboard hides it; only listed where the rules of a view are set. */
+  readonly isHidden: boolean;
 }
+
+/** One value of a filter. */
+export interface FilterOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** A view's rules by filter identifier: it opens with the values or, locked, shows only them. A filter without one is open. */
+export type ViewFilters = Readonly<Record<string, { readonly isLocked: boolean; readonly values: readonly string[] }>>;
 
 /** What the server passes to the Dashboard template. */
 export interface DashboardProperties {
@@ -96,6 +114,8 @@ export interface DashboardView {
   readonly userIds: readonly number[] | null;
   /** Whether anyone but administrators can see it. */
   readonly hasPeople: boolean;
+  /** Null for the whole dashboard, and for a user who can't edit it. */
+  readonly filters: ViewFilters | null;
 }
 
 /** Who can be chosen to see the dashboard or a view. */
@@ -122,10 +142,18 @@ export interface SaveDraftResult {
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
   | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
-  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[] }[]; readonly format: ReportFormat }
-  | { readonly shape: "breakdown"; readonly rows: readonly { readonly label: string; readonly value: number }[]; readonly format: ReportFormat; readonly display: "Bar" | "Donut" }
+  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
+  | {
+    readonly shape: "breakdown";
+    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null }[];
+    readonly format: ReportFormat;
+    readonly display: "Bar" | "Donut" | "Map" | "Funnel";
+    /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
+    readonly total?: number | null;
+    readonly filter?: string | null;
+  }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
-  | { readonly shape: "empty"; readonly message: string };
+  | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean };
 
 /** The state the server gives a tile load. */
 export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "InvalidRequest" | "NeedsConfiguration" | "Error";
@@ -179,7 +207,7 @@ interface SubscriptionChoice {
   /** The hour on the server, 0 to 23. */
   readonly hour: number;
   /** The chosen values by filter identifier; "All" is left out. */
-  readonly filters: Readonly<Record<string, string>>;
+  readonly filters: Readonly<Record<string, readonly string[]>>;
 }
 
 /** What the panel sends to add subscriptions or change one. */

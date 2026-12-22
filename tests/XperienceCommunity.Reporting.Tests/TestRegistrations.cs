@@ -12,11 +12,17 @@ using XperienceCommunity.Reporting.Tests;
     MinWidth = 3,
     MinHeight = 2)]
 [assembly: RegisterReportWidget<ProbeWidget>("Tests.Marketing", "Marketing", Permission = ReportingPermissions.MarketingData)]
+[assembly: RegisterReportWidget<ProbeWidget>("Tests.ProbeWithoutFilters", "Probe without filters", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.Source", "Source", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithoutCdp", "Without Customer Data Platform", Permission = "Tests.Secret",
-    Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+    Filters = ["Tests.Channel"], Availability = ReportAvailability.WithoutCustomerDataPlatform)]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithCdp", "With Customer Data Platform", Permission = "Tests.Secret",
-    Availability = ReportAvailability.WithCustomerDataPlatform)]
+    Filters = ["Tests.Channel"], Availability = ReportAvailability.WithCustomerDataPlatform)]
+[assembly: RegisterReportDataSource<SalesSource>("Tests.Sales", "Sales", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
+[assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
+[assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
+[assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
+[assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -100,6 +106,9 @@ public sealed class SourceProbe
         }
     }
 
+    /// <summary>Gets or sets the settings <see cref="CityLimitExtender"/> received last.</summary>
+    public CityLimitSettings? LastCityLimit { get; set; }
+
     /// <summary>Gets or sets the workspaces the source names; none by default.</summary>
     public IReadOnlyList<ReportWorkspace> Workspaces { get; set; } = [];
 
@@ -133,20 +142,25 @@ public sealed class SourceProbe
 
 /// <summary>
 /// A data source of contacts by day, country and channel, with an additive count and a non-additive distinct count, whose answers the test
-/// sets through <see cref="SourceProbe"/>.
+/// sets through <see cref="SourceProbe"/>. Its channel stands for the Tests.Channel filter, so a channel grouping also asks for the filter value;
+/// its country can be shown on a map, so a Map view also asks for the country code.
 /// </summary>
 /// <param name="probe">The test's probe.</param>
 public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
 {
     /// <inheritdoc />
-    public override void Describe(ReportDataSourceBuilder source) => source
-        .TimeDimension("Day", "Day")
-        .Dimension("Country", "Country")
-        .Dimension("Channel", "Channel")
-        .Measure("Count", "Contacts", ReportFormat.Number)
-        .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
-        .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
-        .Rows();
+    public override void Describe(ReportDataSourceBuilder source)
+    {
+        source.TimeDimension("Day", "Day")
+            .Dimension("Country", "Country");
+        source.MapLastDimension("CountryCode");
+        source.Dimension("Channel", "Channel");
+        source.LinkLastDimension("Tests.Channel", "ChannelCodeName");
+        source.Measure("Count", "Contacts", ReportFormat.Number)
+            .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
+            .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
+            .Rows();
+    }
 
     /// <inheritdoc />
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>
@@ -159,19 +173,137 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
     public override Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken) => probe.Record(query);
 }
 
-/// <summary>A filter with fixed channel options.</summary>
-public sealed class ChannelFilter : ReportFilter
+/// <summary>One row of <see cref="SalesSource"/>.</summary>
+/// <param name="At">When it was sold; null when unknown.</param>
+/// <param name="Product">The product, or null.</param>
+/// <param name="Amount">The amount, or null.</param>
+/// <param name="Buyer">The buyer's name.</param>
+/// <param name="Channel">The channel's code name, or null.</param>
+/// <param name="Country">The country's two-letter code, or null.</param>
+public sealed record Sale(DateTime? At, string? Product, decimal? Amount = null, string Buyer = "", string? Channel = null, string? Country = null);
+
+/// <summary>Holds the rows <see cref="SalesSource"/> loads and counts its loads.</summary>
+public sealed class SalesProbe
+{
+    private int loads;
+
+    /// <summary>Gets how many times the source loaded rows.</summary>
+    public int Loads => loads;
+
+    /// <summary>Gets or sets every row the source returns, whatever the range and filters.</summary>
+    public IReadOnlyList<Sale> Sales { get; set; } = [];
+
+    /// <summary>Records one load.</summary>
+    /// <returns>The rows.</returns>
+    internal Task<IEnumerable<Sale>> Record()
+    {
+        Interlocked.Increment(ref loads);
+        return Task.FromResult<IEnumerable<Sale>>(Sales);
+    }
+}
+
+/// <summary>A row source with every kind of field, whose rows the test sets through <see cref="SalesProbe"/>.</summary>
+/// <param name="probe">The test's probe.</param>
+public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, NoSettings>
 {
     /// <inheritdoc />
-    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ReportFilterOption>>([new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret")]);
+    public override void Describe(RowReportDataSourceBuilder<Sale> source) => source
+        .TimeDimension("At", "Sold", sale => sale.At)
+        .Dimension("Product", "Product", sale => sale.Product)
+        .Dimension("Channel", "Channel", sale => sale.Channel == "web" ? "Website" : sale.Channel).LinksTo("Tests.Channel", sale => sale.Channel)
+        .Dimension("Country", "Country", sale => sale.Country == "DE" ? "Germany" : sale.Country).OnMap(sale => sale.Country)
+        .FilterBy("Tests.Channel", sale => sale.Channel)
+        .Count("Sales", "Sales")
+        .CountDistinct("Buyers", "Buyers", sale => sale.Buyer)
+        .Sum("Revenue", "Revenue", sale => sale.Amount, ReportFormat.Number)
+        .Average("Average", "Average sale", sale => sale.Amount, ReportFormat.Number)
+        .Measure("PerBuyer", "Sales per buyer", sales => sales.Count == 0 ? null : (decimal)sales.Count / sales.Select(sale => sale.Buyer).Distinct().Count(), ReportFormat.Number, additive: false)
+        .Column("Buyer", "Buyer", sale => sale.Buyer)
+        .Column("Amount", "Amount", sale => sale.Amount, ReportFormat.Number);
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record();
+}
+
+/// <summary>One row of <see cref="ArticleSource"/>.</summary>
+/// <param name="Id">The article's ID; IDs 1 and 2 share the label "News".</param>
+/// <param name="Author">The author's name.</param>
+/// <param name="Regions">The regions it is tagged with.</param>
+public sealed record Article(int Id, string Author, params string[] Regions);
+
+/// <summary>Holds the rows <see cref="ArticleSource"/> loads.</summary>
+public sealed class ArticleProbe
+{
+    /// <summary>Gets or sets every row the source returns.</summary>
+    public IReadOnlyList<Article> Articles { get; set; } = [];
+}
+
+/// <summary>Settings of <see cref="ArticleSource"/>.</summary>
+public sealed class ArticleSettings : IReportSettings
+{
+    /// <summary>Gets or sets whether the Rows view shows only the author.</summary>
+    public bool OnlyAuthors { get; set; }
+}
+
+/// <summary>A row source that uses the extension points: labels, its own filter rule, its own row limit, and columns that depend on the settings.</summary>
+/// <param name="probe">The test's probe.</param>
+public sealed class ArticleSource(ArticleProbe probe) : RowReportDataSource<Article, ArticleSettings>
+{
+    /// <summary>Gets a limit far below the default.</summary>
+    public override int MaxRows => 3;
+
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<Article> source) => source
+        .Dimension("Article", "Article", article => article.Id, ReportDimensionType.Number, id => id is 1 or 2 ? "News" : $"Article {id}")
+        .FilterBy("Tests.Region", (article, regions) => article.Regions.Any(regions.Contains))
+        .Count("Articles", "Articles")
+        .Column("Id", "ID", article => article.Id, ReportFormat.Number)
+        .Column("Author", "Author", article => article.Author);
+
+    /// <inheritdoc />
+    public override async Task<IReadOnlyList<ReportColumn>> GetRowColumns(ArticleSettings settings, CancellationToken cancellationToken) =>
+        [.. (await base.GetRowColumns(settings, cancellationToken)).Where(column => !settings.OnlyAuthors || column.Identifier == "Author")];
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<Article>> Load(ReportContext context, ArticleSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IEnumerable<Article>>(probe.Articles);
+}
+
+/// <summary>Holds the channels each person is limited to.</summary>
+public sealed class LimitProbe
+{
+    /// <summary>Gets or sets what gives the allowed channels of a user ID; null for no limit.</summary>
+    public Func<int, IReadOnlyList<string>?> Channels { get; set; } = _ => null;
+}
+
+/// <summary>A filter with fixed channel options, plus "team" for a person who can view workspace <see cref="TeamWorkspace"/>.</summary>
+/// <param name="limits">The test's limits.</param>
+public class ChannelFilter(LimitProbe limits) : ReportFilter
+{
+    /// <summary>The workspace whose viewers get the "team" option.</summary>
+    public const int TeamWorkspace = 9;
+
+    /// <inheritdoc />
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
+        [new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret"),
+            .. await context.CanView(new ReportWorkspace(typeof(ChannelFilter), TeamWorkspace)) ? [new ReportFilterOption("team", "Team")] : Array.Empty<ReportFilterOption>()];
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken) =>
+        Task.FromResult(limits.Channels(context.UserId));
+}
+
+/// <summary>A site's own version of <see cref="ChannelFilter"/>.</summary>
+/// <param name="limits">The test's limits.</param>
+public sealed class DerivedChannelFilter(LimitProbe limits) : ChannelFilter(limits)
+{
 }
 
 /// <summary>A filter with fixed region options.</summary>
 public sealed class RegionFilter : ReportFilter
 {
     /// <inheritdoc />
-    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportFilterOption>>([new("eu", "Europe"), new("us", "United States")]);
 }
 

@@ -16,9 +16,9 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 
 | Object type | Holds |
 |---|---|
-| `xperiencereporting.dashboard` | A dashboard: its code name, name, default range and workspace |
-| `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view and settings |
-| `xperiencereporting.view` | A [view of the dashboard](dashboard-views.md), as a child of it: its name, order, tiles and their arrangement. Not the roles and users it is for |
+| `xperiencereporting.dashboard` | A dashboard: its code name, name, default range, hidden filters and workspace |
+| `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view, settings and filter rules |
+| `xperiencereporting.view` | A [view of the dashboard](dashboard-views.md), as a child of it: its name, order, tiles, their arrangement and filter settings. Not the roles and users it is for |
 
 1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved with **Save**. Unsaved changes in edit mode aren't written, and the drafts that hold them aren't part of continuous integration. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
 2. Commit the files under `xperiencereporting.dashboard`, `xperiencereporting.tile` and `xperiencereporting.view` with the rest of your changes.
@@ -33,6 +33,8 @@ A tile is a child of its dashboard: it's serialized, restored and deleted togeth
 - **The code must match.** A tile stores the identifier of its data source or widget, not the code. Deploy the site's code with the dashboards; a tile whose data source isn't on the target shows "This data source is no longer available" ([Tile messages](tile-messages.md#this-data-source-is-no-longer-available)).
 - **The same marketing setup.** A data source made only for sites with, or without, Customer Data Platform shows "Not available with this site's marketing setup" on a site with the other setup.
 - **Settings that point at objects by ID.** Some settings store the database ID of an object, such as a payment method chosen in a selector. IDs can differ between environments, so check such tiles on the target and set them again if they point at the wrong object. Settings that store code names, such as the form of a **Form submissions** tile, move safely.
+- **Filter settings of views.** A [view's filter values](dashboard-views.md#filters-in-a-view) are moved as stored: the ID of a country or a channel, the code name of a form. Where an ID means another object on the target, or none, the view shows the wrong data or no data, so open each such view there and choose again.
+- **Fixed filter values of tiles.** A tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) are moved as stored too, so check them the same way.
 - **The workspace must exist.** A dashboard that belongs to a workspace is stored with the workspace's name. On a site without that workspace the restore reports an error for the dashboard and its tiles, leaves them out and goes on with the rest; it never shares the dashboard instead. Create the workspace on the target, or include `cms.workspace` in the repository, together with `cms.contentfolder`, which Kentico requires for new workspaces.
 - **Permissions.** Roles and their permissions are separate objects; grant the **Dashboards** permissions on the target as well ([Permissions](permissions.md)).
 - **Email reports.** Subscriptions don't travel with continuous integration. A database copy does carry them, so leave the option `EmailReports` off everywhere but production ([Setting up email reports](email-reports-setup.md#turn-them-on)).

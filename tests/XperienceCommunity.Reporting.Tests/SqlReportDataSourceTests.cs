@@ -1,4 +1,6 @@
+using CMS.ContactManagement;
 using CMS.DataEngine;
+using CMS.Globalization;
 
 using XperienceCommunity.Reporting.Views;
 
@@ -7,24 +9,17 @@ namespace XperienceCommunity.Reporting.Tests;
 /// <summary>The queries an SQL data source builds, read as text without a database, and the C# time buckets that match them.</summary>
 public class SqlReportDataSourceTests
 {
-    /// <summary>Starts Kentico's services once, which DataQuery needs to write its text; no database connection is opened.</summary>
-    private static readonly Lazy<bool> kentico = new(() =>
-    {
-        CMSApplication.PreInit(true);
-        return true;
-    });
-
     private static readonly DateOnly to = new(2026, 6, 14);
 
     /// <summary>Starts Kentico's services.</summary>
-    public SqlReportDataSourceTests() => _ = kentico.Value;
+    public SqlReportDataSourceTests() => KenticoText.Start();
 
     /// <summary>Builds a query of <see cref="ContactSource"/> with a channel filter value.</summary>
     private static (ContactSource Source, ReportQuery Query) Query(ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
         IReadOnlyList<string>? columns = null, ReportSort? sort = null)
     {
         var source = new ContactSource();
-        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, string> { ["Tests.Channel"] = "filter-secret' OR 1=1--" }, false);
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["filter-secret' OR 1=1--"] }, false);
         return (source, new ReportQuery(context, kind, groupBy, measures, columns ?? [], sort, 10));
     }
 
@@ -47,6 +42,34 @@ public class SqlReportDataSourceTests
         Assert.Contains("setting-secret", values);
         Assert.Contains(to.AddDays(-6).ToDateTime(TimeOnly.MinValue), values);
         Assert.Contains(to.AddDays(1).ToDateTime(TimeOnly.MinValue), values);
+    }
+
+    // Bug: only the first of several chosen values narrows the query, or a quote in one ends the SQL string.
+    [Fact]
+    public void Every_chosen_filter_value_reaches_the_query_as_an_escaped_text()
+    {
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["web", "x' OR 1=1--"] }, false);
+        var query = new ReportQuery(context, ReportQueryKind.Aggregate, [], ["Contacts"], [], null, 10);
+
+        string text = new ContactSource().BuildQuery(query, new ContactSettings()).ToString(true);
+
+        Assert.Contains("c.ContactChannel", text, StringComparison.Ordinal);
+        Assert.Contains("'web'", text, StringComparison.Ordinal);
+        Assert.Contains("'x'' OR 1=1--'", text, StringComparison.Ordinal);
+    }
+
+    // Bug: a typed join or column comes out with the wrong table, alias or ON clause, so tiles count the wrong rows or fail to load.
+    [Theory]
+    [InlineData(ReportGrain.Day)]
+    [InlineData(null)]
+    public void A_typed_description_writes_the_same_query_as_its_SQL_text(ReportGrain? grain)
+    {
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>>(), false);
+        IReadOnlyList<ReportGrouping> groupBy = grain is { } time ? [new("Created", time)] : [new("Country", null)];
+        var query = new ReportQuery(context, ReportQueryKind.Aggregate, groupBy, ["Contacts", "People", "Score", "AverageScore"], [], null, 10);
+
+        Assert.Equal(new TextCountrySource().BuildQuery(query, new ContactSettings()).ToString(true),
+            new TypedCountrySource().BuildQuery(query, new ContactSettings()).ToString(true));
     }
 
     [Fact]
@@ -121,15 +144,38 @@ public sealed class ContactSource : SqlReportDataSource<ContactSettings>
         .TimeDimension("Created", "Created", "c.ContactCreated")
         .Dimension("Country", "Country", "c.ContactCountryID", ReportDimensionType.Number)
         .Measure("Contacts", "Contacts", "COUNT(*)", ReportFormat.Number)
+        .FilterBy("Tests.Channel", "c.ContactChannel")
         .Rows();
 
     /// <inheritdoc />
-    public override void Where(WhereCondition where, ReportQuery query, ContactSettings settings)
-    {
-        where.WhereEquals("c.ContactSegment", settings.Segment);
-        if (query.Context.Filters.TryGetValue("Tests.Channel", out string? channel))
-        {
-            where.WhereEquals("c.ContactChannel", channel);
-        }
-    }
+    public override void Where(WhereCondition where, ReportQuery query, ContactSettings settings) => where.WhereEquals("c.ContactSegment", settings.Segment);
+}
+
+/// <summary>Contacts by country, declared as SQL text.</summary>
+public sealed class TextCountrySource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From("OM_Contact c LEFT JOIN CMS_Country co ON co.CountryID = c.ContactCountryID")
+        .TimeDimension("Created", "Created", "c.ContactCreated")
+        .Dimension("Country", "Country", "co.CountryDisplayName")
+        .Measure("Contacts", "Contacts", "COUNT(*)", ReportFormat.Number)
+        .Measure("People", "People", "COUNT(DISTINCT c.ContactGUID)", ReportFormat.Number, additive: false)
+        .Measure("Score", "Score", "SUM(c.ContactCountryID)", ReportFormat.Number)
+        .Measure("AverageScore", "Average score", "AVG(CAST(c.ContactCountryID AS decimal(38, 6)))", ReportFormat.Number, additive: false);
+}
+
+/// <summary>The same contacts by country, declared through Info classes.</summary>
+public sealed class TypedCountrySource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<ContactInfo>("c")
+        .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
+        .TimeDimension<ContactInfo>("Created", "Created", c => c.ContactCreated)
+        .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .Count("Contacts", "Contacts")
+        .CountDistinct<ContactInfo>("People", "People", c => c.ContactGUID)
+        .Sum<ContactInfo>("Score", "Score", c => c.ContactCountryID, ReportFormat.Number)
+        .Average<ContactInfo>("AverageScore", "Average score", c => c.ContactCountryID, ReportFormat.Number);
 }

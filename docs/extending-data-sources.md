@@ -1,0 +1,239 @@
+---
+title: Extending a data source
+parent: Developers
+nav_order: 35
+---
+
+# Extending a data source
+
+> **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
+
+Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** to **Contacts** and leaves your own company's people out of its tiles.
+
+## Extend or write your own
+
+| Extend the data source when | [Write your own](writing-a-data-source.md) when |
+|---|---|
+| Marketers should find the new field in the data source they already use, next to its other fields. | The figures are about something else, or a row of the data means something else. |
+| Every tile of it should follow an extra condition, or marketers should choose one per tile with a [setting](#add-settings). | A condition of the data source has to be removed or loosened. |
+| The new data is for the same people as the data source's own. | The new data needs a stricter permission, or AIRA may read the data source but must not read your data. |
+| The data source is an [SQL data source](sql-data-sources.md). | It is a row source or answers queries itself. |
+
+An extender only adds. The data source's own fields, tables, permission, settings and conditions stay as they are.
+
+## Add fields and a measure to Orders
+
+An extender has two parts: the registration and the class.
+
+### Register the extender
+
+<!-- sample: DataSourceExtenders.cs#returning-customers-registration -->
+```csharp
+[assembly: RegisterReportDataSourceExtender<ReturningCustomersExtender>("DancingGoat.ReturningCustomers", "XperienceReporting.Orders")]
+```
+
+The first argument is the extender's identifier: a valid code name, unique among extenders. The second is the identifier of the data source to extend ([Use them in code](built-in-data-sources.md#use-them-in-code) lists the library's).
+
+Put the attribute in an assembly marked `AssemblyDiscoverable`, as for a data source ([Getting started](getting-started.md#mark-the-assembly-with-your-data-sources)). Attributes in other assemblies are ignored without an error. You don't register the class for dependency injection; `AddXperienceReporting` does it, with a scoped lifetime.
+
+The attribute also has two properties:
+
+| Property | Default | What it does |
+|---|---|---|
+| `Filters` | Empty | Identifiers of registered [filters](filters.md) that tiles follow because of this extender ([Add a filter](#add-a-filter)). |
+| `Order` | 0 | When the extender runs among the data source's extenders ([Several extenders](#several-extenders)). |
+
+### Describe what you add
+
+<!-- sample: DataSourceExtenders.cs#returning-customers-extender -->
+```csharp
+/// <summary>Lets Orders tiles tell a customer's first order from the later ones, and count only one of the two.</summary>
+public sealed class ReturningCustomersExtender : SqlReportDataSourceExtender<ReturningCustomersSettings>
+{
+    /// <summary>Counts the customer's earlier orders beside each order, and adds a field and a measure from the count.</summary>
+    /// <param name="source">The Orders data source.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .Join("OUTER APPLY (SELECT COUNT(*) AS Orders FROM Commerce_Order previous"
+            + $" WHERE previous.OrderCustomerID = {source.Columns.Of<OrderInfo>(order => order.OrderCustomerID)}"
+            + $" AND previous.OrderID < {source.Columns.Of<OrderInfo>(order => order.OrderID)}) dancingGoatEarlier")
+        .Dimension("CustomerType", "New or returning", "CASE WHEN dancingGoatEarlier.Orders = 0 THEN 'First order' ELSE 'Returning customer' END")
+        .Measure("RepeatOrders", "Repeat orders", "SUM(CASE WHEN dancingGoatEarlier.Orders > 0 THEN 1 ELSE 0 END)", ReportFormat.Number);
+
+    /// <summary>Keeps the orders the tile asks for.</summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="columns">Not used.</param>
+    /// <param name="query">Not used.</param>
+    /// <param name="settings">The tile's settings of this extender.</param>
+    public override void Where(WhereCondition where, SqlReportColumns columns, ReportQuery query, ReturningCustomersSettings settings)
+    {
+        if (settings.CustomerType == ReturningCustomersSettings.First)
+        {
+            where.WhereEquals("dancingGoatEarlier.Orders", 0);
+        }
+        else if (settings.CustomerType == ReturningCustomersSettings.Returning)
+        {
+            where.WhereGreaterThan("dancingGoatEarlier.Orders", 0);
+        }
+    }
+}
+```
+
+Marketers now find **New or returning** among the fields of **Orders** and **Repeat orders** among its measures. They come after the data source's own.
+
+- `source.Columns.Of<OrderInfo>(...)` writes a column with the alias the data source reads orders through, here `o.OrderCustomerID`. You don't need to know the alias.
+- `Join(string)` adds a join, written with its keyword, after the data source's tables. `OUTER APPLY` with `COUNT(*)` gives one row for every order, so no order is counted twice.
+- `Dimension` and `Measure` take SQL text and can use the alias of your join.
+- An order counts as a repeat order when the same customer has an order with a lower ID, whatever its status or date. An order without a customer counts as a first order.
+- `Where` keeps the orders the tile's setting asks for ([Add settings](#add-settings)).
+
+`Describe` takes the same [builder](sql-data-sources.md#declare-the-expressions) as a data source, apart from `From` and `Rows`.
+
+## Add settings
+
+To let marketers choose something per tile, derive from `SqlReportDataSourceExtender<TSettings>`, as `ReturningCustomersExtender` above does, and override the `Where` that receives the settings. The settings class is written like a [data source's settings class](data-source-settings.md#write-the-settings-class):
+
+<!-- sample: DataSourceExtenders.cs#returning-customers-settings -->
+```csharp
+/// <summary>What <see cref="ReturningCustomersExtender"/> adds to the settings of an Orders tile.</summary>
+public sealed class ReturningCustomersSettings : IReportSettings
+{
+    /// <summary>The value for first orders.</summary>
+    public const string First = "first";
+
+    /// <summary>The value for later orders.</summary>
+    public const string Returning = "returning";
+
+    /// <summary>Gets or sets which orders count; empty for all of them.</summary>
+    [DropDownComponent(Label = "New or returning customers", Options = ";All orders\r\nfirst;First orders\r\nreturning;Orders of returning customers")]
+    public string CustomerType { get; set; } = string.Empty;
+}
+```
+
+An **Orders** tile now has **New or returning customers** in its properties panel. `Where` receives the chosen value, typed, and narrows the tile. Settings can change conditions only: `Describe` doesn't receive them, so the fields are the same for every tile.
+
+| What | How it works |
+|---|---|
+| Place in the panel | After the data source's own settings, under the same heading. Put a `FormCategory` attribute on your class to give its settings a heading of their own. `Order` places a setting among those of your class; it doesn't move it above the data source's settings. |
+| Storage | Per tile, together with the data source's settings. |
+| Tiles that already exist | They use the defaults of your properties. Make the default change nothing, as the empty **All orders** does, so that adding the extender doesn't change what tiles show. A required setting without a default makes existing tiles ask to be configured. |
+| Validation | Kentico's [validation rules](data-source-settings.md#validation-rules) and [visibility conditions](data-source-settings.md#visibility-conditions) work, and are [checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) like those of a data source. |
+| Names | A setting's name, ignoring case, must differ from those of the data source and of its other extenders, or the site stops at startup. |
+| A shared class | Two extenders of one data source may use the same settings class on purpose. Its settings show once, and both extenders get the same values. |
+| Removing the extender | Its settings are ignored, and the tiles keep loading. A tile whose view uses one of its fields still asks to be configured ([Remove an extender](#remove-an-extender)). |
+
+In code, set them with `ExtenderProperties`, both for [dashboards created in code](provisioning-dashboards.md#define-and-create-a-dashboard) and for [ready-made tiles](ready-made-tiles.md#add-a-ready-made-tile).
+
+## Add a column and a condition to Contacts
+
+This extender adds a column of the contact to **Contacts** and narrows every Contacts tile.
+
+<!-- sample: DataSourceExtenders.cs#contact-details-registration -->
+```csharp
+[assembly: RegisterReportDataSourceExtender<ContactDetailsExtender>("DancingGoat.ContactDetails", "XperienceReporting.Contacts")]
+```
+
+<!-- sample: DataSourceExtenders.cs#contact-details-extender -->
+```csharp
+/// <summary>Adds the job title to Contacts tiles, and leaves the company's own people out of all of them.</summary>
+public sealed class ContactDetailsExtender : SqlReportDataSourceExtender
+{
+    /// <summary>Adds the job title, by the name of its column.</summary>
+    /// <param name="source">The Contacts data source.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle");
+
+    /// <summary>Keeps contacts without an email address, and those whose address isn't the company's.</summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="columns">Writes the columns of the contact.</param>
+    /// <param name="query">Not used.</param>
+    public override void Where(WhereCondition where, SqlReportColumns columns, ReportQuery query)
+    {
+        string email = columns.Of<ContactInfo>(contact => contact.ContactEmail);
+        where.WhereNull(email).Or().WhereNotEndsWith(email, "@dancinggoat.example");
+    }
+}
+```
+
+### Name a column by text
+
+`Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle")` names the column as text. That is how you reach a field added to a class in the administration, which has no property. `ContactJobTitle` is a standard column used here as an example; put your field's column name in its place.
+
+- The name is letters, digits and underscores, and doesn't start with a digit. SQL text is refused.
+- For a measure, a time dimension or a condition, write the column with `source.Columns.Of<ContactInfo>("...")` or `columns.Of<ContactInfo>("...")`.
+- Startup doesn't check that the column exists. A wrong name, or a field that an environment doesn't have yet, fails when a tile queries it.
+
+### Narrow every tile
+
+`Where` adds conditions to every query of the data source: every tile, its previous period, its detail rows and its export. Each extender's conditions are joined with `AND` to the data source's conditions and to the other extenders', so an `OR` inside yours can't let in rows that the others leave out.
+
+The `IS NULL` part matters. Anonymous contacts have no email address, and in SQL a comparison with NULL, `NOT LIKE` included, isn't true. Without `WhereNull`, the condition would remove every anonymous contact along with your own people.
+
+Pass values through the condition's `Where...` methods, such as `WhereEquals` and `WhereNotEndsWith`, so they can't become SQL ([Why values can't inject SQL](sql-data-sources.md#why-values-cant-inject-sql)).
+
+### Use a service in a condition
+
+`Where` runs on an instance from dependency injection, so the extender's constructor can take services. `Describe` can't use them: at startup it runs on an instance created without its constructor, so it must use only the builder and static data.
+
+Results are [cached](caching-and-limits.md#the-result-cache) for all users together. Don't make a condition depend on who is looking; to limit what each person sees, use a [filter limit](filters.md#limit-what-a-person-may-see). A value your service gives can also stay in cached results for the data source's `CacheMinutes`.
+
+## What you can read in the library's data sources
+
+`Columns.Of<TInfo>` works with the Info classes a data source declares, with `From<TInfo>`, `Join`, `LeftJoin` or `Reads<TInfo>`. These are the ones in the library:
+
+| Data source identifier | Info classes | Notes |
+|---|---|---|
+| `XperienceReporting.Contacts` | `ContactInfo`, `CountryInfo` | |
+| `XperienceReporting.Activities` | `ActivityInfo`, `ActivityTypeInfo`, `ChannelInfo`, `BizFormInfo` | The form is matched only for form submissions, so its columns are NULL for other activities. |
+| `XperienceReporting.ContentItems` | `ContentItemLanguageMetadataInfo`, `ContentItemInfo`, `DataClassInfo`, `ChannelInfo`, `ContentLanguageInfo`, `ContentWorkflowStepInfo`, `UserInfo` | A row is one item in one language. |
+| `XperienceReporting.Orders` | `OrderInfo`, `OrderStatusInfo`, `CountryInfo`, `CustomerInfo` | `CountryInfo` is the country of the billing address. |
+| `XperienceReporting.ProductsSold` | `OrderInfo`, `OrderStatusInfo`, `CountryInfo`, `OrderItemInfo` | A row is one item of an order, so a column of the order repeats for each of its items. |
+| `XperienceReporting.Emails` | `EmailConfigurationInfo` | Only `EmailConfigurationID` and `EmailConfigurationPurpose` can be read. A row is one email sent to one recipient. |
+| `XperienceReporting.Members` | `MemberInfo` | |
+| `XperienceReporting.FormSubmissions` | None | Its rows have the alias `s`, with the columns `FormInserted`, `XperienceReportingForm` (the form's name) and `XperienceReportingFormCodeName`. Write them in SQL text, such as `s.FormInserted`. |
+
+For another package's data source, or your own, use the classes its `Describe` declares.
+
+To read a table that isn't listed, join it. With a typed join, such as `LeftJoin<ContactInfo, TInfo>(alias, fromColumn, column)` on **Contacts**, `Columns.Of<TInfo>` then works for the new class. Each class can be declared only once across the data source and all its extenders. To read a table again, or one without an Info class, use `Join(string)`.
+
+## Add a filter
+
+To make tiles follow a registered [filter](filters.md) that the data source doesn't read yet:
+
+1. Name it in the registration's `Filters`, such as `Filters = [ReportingFilters.Channel]`.
+2. Apply it: call `FilterBy` in the extender's `Describe`, with what the filter's values are compared with, or read `query.Context.Filters` in the extender's `Where` ([Filters › Read the selected values](filters.md#read-the-selected-values)).
+
+A filter in `Filters` with neither `FilterBy` nor an overridden `Where` stops the site at startup. As with a data source, startup can't look inside `Where`: once you override it, make sure it handles every filter you named without a `FilterBy`.
+
+Tiles of the data source then follow the filter, as they follow the data source's own. The data source's [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) isn't asked about a filter an extender added. A dimension your extender adds can also link to a filter the data source reads, with `LinksTo` right after it, or show on a map, with `OnMap`. You can't link or map the data source's own dimensions.
+
+## Several extenders
+
+A data source can have several extenders, from your site and from packages. They run by `Order`, lowest first, then by identifier, ignoring case. Their fields appear in that order, and an extender can use the joins of those that ran before it. One class can also be registered for several data sources, with a different identifier each time.
+
+## Rules and limits
+
+| Rule | What it means for you |
+|---|---|
+| Only SQL data sources can be extended. | Extending a row source, a data source that answers queries itself, or a widget stops the site at startup. |
+| An extender only adds. | Calling `From` or `Rows` stops the site at startup, and so does a field identifier the data source or another extender already declared, ignoring case, or a second time dimension. |
+| Conditions are joined with `AND`. | They can only leave rows out. |
+| A join must match at most one row for each row of the data source. | Otherwise counts and sums grow. For a one-to-many table, use `OUTER APPLY` with `TOP 1` or with an aggregate. `Join<TFrom, TInfo>` is an inner join, which also drops rows without a match; `LeftJoin` keeps them. |
+| Aliases are shared by the whole query. | Start your join aliases with your own name, such as `dancingGoatEarlier`, so they don't clash with the data source's or another extender's. |
+| Rows views select columns by plain name. | A joined table with a column named like one of the data source's row columns makes its Rows view fail. In a derived table or `APPLY`, select only the columns you need, under names of your own. |
+| An extender adds no columns to Rows views. | Its joins and conditions still apply to them. |
+| The data source's permission and `AllowAssistant` cover what you add. | Everyone who can see its tiles can see your fields, and where the data source allows it, [AIRA](aira-agent.md) can read them. Never add data that needs a stricter permission; write a separate data source for it. |
+| A time dimension can be added to a data source that has none, such as **Content items**. | Its existing tiles then follow the date range. |
+
+Startup checks the registration and what `Describe` declares, not the SQL itself. A wrong column name or join fails when a tile loads ([Troubleshooting](troubleshooting.md#when-a-tile-fails)).
+
+## Remove an extender
+
+When you remove an extender, or one of its fields, tiles whose view uses the field ask to be configured. Its settings, conditions and filters are gone too, so other tiles of the data source show figures that are no longer narrowed by them.
+
+### Related pages
+
+- [SQL data sources](sql-data-sources.md)
+- [Data source settings](data-source-settings.md)
+- [Data sources that come with the library](built-in-data-sources.md)
+- [Writing a data source](writing-a-data-source.md)
+- [Filters](filters.md)

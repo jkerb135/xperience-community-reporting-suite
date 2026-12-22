@@ -52,6 +52,22 @@ internal sealed record AssistantTile
     /// <summary>Gets the settings as a JSON object.</summary>
     [Description("Settings as a JSON object keyed by the names get_component_settings gives. Settings left out keep their defaults. Leave out when the component has none.")]
     public JsonElement? Settings { get; init; }
+
+    /// <summary>Gets what the tile does with dashboard filters instead of following them.</summary>
+    [Description("Only for filters the tile must not follow: a JSON object keyed by filter identifier, one of the filters list_components gives for the component. Leave out to follow the dashboard's filters.")]
+    public IReadOnlyDictionary<string, AssistantTileFilter>? Filters { get; init; }
+}
+
+/// <summary>What a tile does with one dashboard filter, as an assistant reads and saves it.</summary>
+internal sealed record AssistantTileFilter
+{
+    /// <summary>Gets the name of the rule's mode.</summary>
+    [Description("Required. ignore: the tile shows all data, whatever people choose. fixed: the tile always uses the values.")]
+    public string? Mode { get; init; }
+
+    /// <summary>Gets the values a fixed filter uses.</summary>
+    [Description("For fixed: at least one value of the filter, as its options have them, often IDs. Leave out for ignore.")]
+    public IReadOnlyList<string>? Values { get; init; }
 }
 
 /// <summary>A data source tile's view as an assistant reads and saves it.</summary>

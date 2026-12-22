@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
+Find, create, rename, move, clone, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -42,13 +42,13 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name and default range. Without the application's **Update** permission there is only the dashboard, and no menu.
+If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range and [hidden filters](#hide-filters). Without the application's **Update** permission there is only the dashboard, and no menu.
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview**, with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
+On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
 
 | Tile | View |
 |---|---|
@@ -87,6 +87,30 @@ You need the application's **Update** permission.
 
 The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change.
 
+## Hide filters
+
+Take a filter off a dashboard when its readers shouldn't narrow the figures by it, for example because it only fits one of the tiles. To change what a single tile does, use its [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) instead. You need the application's **Update** permission.
+
+1. Open the dashboard and select **General** in the menu on the right.
+2. Under **Hidden filters**, choose the filters to hide. The field is empty (**None**) by default.
+3. Save.
+
+![The dashboard's General settings with Payment method under Hidden filters](assets/images/dashboards/hidden-filters.png)
+
+The field lists the filters that a saved tile of the dashboard reads, and those already hidden. To hide the filter of a tile you just added, save the dashboard first. The **New dashboard** form doesn't have the field, because a new dashboard has no tiles.
+
+The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Cancel** in edit mode doesn't undo it.
+
+For a hidden filter:
+
+- the **Filters** panel doesn't offer it, to anyone or in any view;
+- tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view), and on tiles with [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it;
+- dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
+
+Hiding a filter doesn't restrict what people can see: apart from a view's lock, a tile's fixed values and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
+
+[Clone](#clone-a-dashboard) copies the hidden filters. Dashboards saved through the MCP server or AIRA keep theirs, and a [provisioned](provisioning-dashboards.md) dashboard definition doesn't include them.
+
 ## Move a dashboard to another workspace
 
 You need the application's **Update** permission.
@@ -97,11 +121,64 @@ You need the application's **Update** permission.
 
 Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this**. Moving it to **Shared** shows it to everyone who can open Dashboards.
 
+## Clone a dashboard
+
+You need the application's **Create** permission, and must see the whole dashboard: one with tiles hidden from you answers "This dashboard no longer exists."
+
+1. In the list, select the **Clone** action (page) on the dashboard's row.
+2. Enter a **Name**, or leave it empty to use the dashboard's name followed by "(copy)", cut to 200 characters.
+3. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
+4. Select **Clone**.
+
+![The Clone dashboard dialog with an empty name and the workspace Shared](assets/images/dashboards/clone.png)
+
+The list reloads with the message "Dashboard cloned." The copy is made from the saved dashboard and gets:
+
+- every tile, with its data source or widget, title, description, view, settings, ignored filters and fixed values, place and size;
+- the default range;
+- the hidden filters;
+- who can open it: **Everyone with View**, or only the same roles and users;
+- the views, with their names, order, layouts, filter settings and people.
+
+It doesn't get the email subscriptions, so nobody gets a second email they didn't ask for, or anyone's unsaved changes. Kentico makes it a code name of its own from its name.
+
+Changing who can see the copy needs **Update** and **Manage access** ([Views of a dashboard](dashboard-views.md#who-can-see-this)). If saving the copy fails, no part of it is left.
+
+## Print a dashboard
+
+Anyone who can open a dashboard can print it or save it as a PDF.
+
+1. Open the dashboard, and choose the view, date range and filters you want on paper.
+2. Select **Print**, next to **Filter** at the right of the filter bar. A dashboard without filters has **Print** too.
+3. Wait while **Preparing to print…** shows. The page waits until every tile has loaded, failed or found no data, for at most 30 seconds, after which it prints what has loaded. It then gives the charts a few seconds to draw and opens the browser's print dialog.
+4. Print, or choose **Save as PDF** in the dialog for a PDF file.
+
+Closing the dialog returns you to the dashboard. **Print** isn't shown in edit mode, so unsaved changes are never printed.
+
+![The printed Store performance dashboard: its name, the date range and print time, and the first two rows of tiles](assets/images/dashboards/print.png)
+
+The printout shows the dashboard as you see it: the same view, tiles, date range and filters. Printing reads nothing new from the server. It leaves out the Kentico menu, AIRA and the tiles' buttons. Under the dashboard's name it lists:
+
+- the view, if the dashboard has [views](dashboard-views.md);
+- the date range, and the period it's compared with;
+- every filter that is set, with its label and every chosen value;
+- how many tiles couldn't load, if any;
+- when it was printed. It doesn't say who printed it.
+
+On paper:
+
+- Tiles print in reading order, row by row and left to right, and keep their share of the width.
+- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated.
+- A chart switched to [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) prints as its table, and can continue over pages like other tables.
+- Pages are landscape. Chrome and Edge don't offer portrait, because the page asks for landscape.
+
+To get the numbers as a file instead, see [Exporting](exporting.md).
+
 ## Delete a dashboard
 
 You need the application's **Delete** permission.
 
-1. In the list, select the **Delete** action (bin) on the dashboard's row.
+1. In the list, open **More actions** (three dots) on the dashboard's row and select **Delete** (bin).
 2. Confirm.
 
 The dashboard and all its tiles are deleted, for everyone. The data the tiles showed isn't touched: a tile only reads data, it never stores any.
@@ -110,4 +187,5 @@ The dashboard and all its tiles are deleted, for everyone. The data the tiles sh
 
 - [Reading a dashboard](reading-a-dashboard.md)
 - [Building a dashboard](building-a-dashboard.md)
+- [Exporting](exporting.md)
 - [Permissions](permissions.md)

@@ -20,6 +20,8 @@ public class DataSourceTileTests
     [InlineData("""{"kind":""", true, "NeedsConfiguration")]
     [InlineData(null, true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "Error")]
+    [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Channel"]}""", true, "NeedsConfiguration")]
     public async Task A_view_that_no_longer_fits_its_source_asks_for_configuration_without_querying(string? view, bool canUpdate, string state)
     {
         using var harness = new LoaderHarness();
@@ -74,6 +76,55 @@ public class DataSourceTileTests
         Assert.Equal(expected, string.Join("|", breakdown.Rows.Select(row => $"{row.Label}={row.Value}")));
     }
 
+    // Bug: a filter value paired with the wrong label makes a click filter the page to another channel than the one clicked.
+    [Theory]
+    [InlineData("Bar")]
+    [InlineData("Line")]
+    public async Task Each_bar_or_line_of_a_linked_dimension_carries_its_own_filter_value_and_none_carries_none(string kind)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, kind == "Bar"
+            ? """{"kind":"Bar","measures":["Count"],"groupBy":["Channel"],"topN":5,"other":true}"""
+            : """{"kind":"Line","measures":["Count"],"splitBy":"Channel"}""");
+        // Two channels share the name "D"; they stay two items, told apart by their values.
+        object?[][] rows = [["Web", "web", 9], [null, null, 7], ["Email", "email", 5], ["F", "f", 1], ["D", "e", 2], ["D", "d", 3], ["C", "c", 4]];
+        harness.Source.AnswerWith(kind == "Bar" ? rows : [.. rows.Select(row => (object?[])[monday, .. row])]);
+
+        var outcome = await harness.Load(from: monday);
+
+        var links = outcome.Result switch
+        {
+            BreakdownResult breakdown => (breakdown.Filter, breakdown.Rows.Select(row => $"{row.Label}={row.FilterValue}")),
+            SeriesResult series => (series.Filter, series.Series.Select(line => $"{line.Name}={line.FilterValue}")),
+            _ => throw new InvalidOperationException("Not a chart."),
+        };
+        Assert.Equal("Tests.Channel", links.Filter);
+        Assert.Equal("Web=web|(none)=|Email=email|C=c|D (d)=d|Other=", string.Join("|", links.Item2));
+    }
+
+    // Bug: the map cuts at the bar chart's top N, or drops the groups without a country, so its countries add up to less than the tile's total;
+    // or adds up unique contacts across those groups, counting people twice.
+    [Theory]
+    [InlineData("Count", "No country=6")]
+    [InlineData("Unique", "(none)=4|Atlantis=2")]
+    public async Task A_map_shows_every_country_and_keeps_the_groups_without_one_added_up_only_when_they_add_up(string measure, string unplaced)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Map","measures":["{{measure}}"],"groupBy":["Country"]}""");
+        var countries = Enumerable.Range(0, 60).Select(index => (object?[])[$"Country {index}", $"{(char)('A' + (index / 26))}{(char)('A' + (index % 26))}", 10 + index]);
+
+        // "XX1" isn't a country code, so Atlantis can't be placed on the map.
+        harness.Source.AnswerWith([.. countries, ["Germany", "de", 5], [null, null, 4], ["Atlantis", "XX1", 2]]);
+
+        var map = Assert.IsType<BreakdownResult>((await harness.Load()).Result);
+
+        Assert.Equal(BreakdownDisplay.Map, map.Display);
+        Assert.Equal(61, map.Rows.Count(row => row.CountryCode is not null));
+        Assert.Contains(map.Rows, row => row is { Label: "Germany", CountryCode: "DE" });
+        Assert.Equal(unplaced, string.Join("|", map.Rows.Where(row => row.CountryCode is null).Select(row => $"{row.Label}={row.Value}")));
+        Assert.Equal(Enumerable.Range(10, 60).Sum() + 5 + 4 + 2, map.Rows.Sum(row => row.Value));
+    }
+
     [Theory]
     [InlineData("Count", "A|B|C|D|E|Other")]
     [InlineData("Unique", "A|B|C|D|E")]
@@ -92,6 +143,11 @@ public class DataSourceTileTests
             [monday.AddDays(3), "F", 25],
             [monday, "G", 3], [monday.AddDays(1), "G", 2]);
 
+        // Unique counts don't add up over days, so the source is also asked for each group's value over the whole range.
+        var days = harness.Source.Behavior;
+        harness.Source.Behavior = query => query.GroupBy.Count == 2 ? days(query)
+            : new ReportRows(query.ResultColumns, [.. new object?[][] { ["A", 70], ["B", 60], ["C", 50], ["D", 40], ["E", 30], ["F", 25], ["G", 5] }.Take(query.Limit)]);
+
         var outcome = await harness.Load(from: monday);
 
         var series = Assert.IsType<SeriesResult>(outcome.Result).Series;
@@ -100,6 +156,53 @@ public class DataSourceTileTests
         {
             Assert.Equal(30, series[^1].Points.Sum(point => point.Value));
         }
+    }
+
+    // Bug: a group of the data that happens to be called "Other" is drawn and explained as the rest of the groups.
+    [Fact]
+    public async Task Only_the_row_that_adds_up_the_rest_is_marked_as_the_rest()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":5,"other":true}""");
+        harness.Source.AnswerWith(["Other", 60], ["B", 50], ["C", 40], ["D", 30], ["E", 20], ["F", 10]);
+
+        var rows = Assert.IsType<BreakdownResult>((await harness.Load()).Result).Rows;
+
+        Assert.Equal([("Other", false), ("Other", true)], rows.Where(row => row.Label == "Other").Select(row => (row.Label, row.IsOther)));
+    }
+
+    // Bug: averages are ranked by adding up their days, so a group with few days loses its line to groups with lower averages.
+    [Fact]
+    public async Task A_split_line_of_an_average_keeps_the_group_with_the_highest_average_over_the_range()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Line","measures":["Unique"],"splitBy":"Country"}""");
+        string[] steady = ["B", "C", "D", "E", "F"];
+        object?[][] days = [[monday, "A", 100], .. steady.SelectMany(group => Enumerable.Range(0, 7).Select(day => (object?[])[monday.AddDays(day), group, 20]))];
+        object?[][] range = [["A", 100], .. steady.Select(group => (object?[])[group, 20])];
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, [.. (query.GroupBy.Count == 2 ? days : range).Take(query.Limit)]);
+
+        var outcome = await harness.Load(from: monday);
+
+        Assert.Equal("A|B|C|D|E", string.Join("|", Assert.IsType<SeriesResult>(outcome.Result).Series.Select(line => line.Name)));
+    }
+
+    // Bug: a donut that leaves groups out shows shares of the groups it kept as if they were shares of everything, or a donut of unique
+    // contacts adds up its groups and counts people twice.
+    [Theory]
+    [InlineData("Count", false, 280)]
+    [InlineData("Count", true, 280)]
+    [InlineData("Unique", false, null)]
+    public async Task A_donuts_total_counts_every_group_and_is_missing_when_the_groups_do_not_add_up(string measure, bool other, int? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Donut","measures":["{{measure}}"],"groupBy":["Country"],"topN":5,"other":{{(other ? "true" : "false")}}}""");
+        object?[][] groups = [["A", 70], ["B", 60], ["C", 50], ["D", 40], ["E", 30], ["F", 20], ["G", 10]];
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, query.GroupBy.Count == 0 ? [[280]] : [.. groups.Take(query.Limit)]);
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Total);
     }
 
     // Bug: a line runs straight across days without orders, or shows an average of 0 for days that have none.

@@ -41,6 +41,25 @@ internal static class TileSettingsJson
     /// <returns>The JSON.</returns>
     public static string Write(object settings, Type settingsType) => JsonSerializer.Serialize(settings, settingsType, serializerOptions);
 
+    /// <summary>Writes the settings of a data source and its extenders as the one JSON object a tile stores.</summary>
+    /// <param name="settings">One instance per settings class; none of them share a setting's name.</param>
+    /// <returns>The JSON; null without settings.</returns>
+    public static string? Write(IReadOnlyCollection<object> settings)
+    {
+        if (settings.Count <= 1)
+        {
+            return settings.FirstOrDefault() is { } only ? Write(only, only.GetType()) : null;
+        }
+
+        var together = new JsonObject();
+        foreach (var (name, value) in settings.SelectMany(one => JsonSerializer.SerializeToNode(one, one.GetType(), serializerOptions)!.AsObject()))
+        {
+            together[name] = value?.DeepClone();
+        }
+
+        return together.ToJsonString(serializerOptions);
+    }
+
     /// <summary>Lists the settings a tile stores.</summary>
     /// <param name="settingsType">The settings or properties type.</param>
     /// <returns>The writable properties, by the names their JSON uses.</returns>
@@ -51,6 +70,12 @@ internal static class TileSettingsJson
     /// <param name="type">The type.</param>
     /// <returns>False for a single value, a collection, or a type with a converter of its own.</returns>
     public static bool IsObject(Type type) => serializerOptions.GetTypeInfo(type).Kind == JsonTypeInfoKind.Object;
+
+    /// <summary>Tells whether settings are stored as a new instance of their class would be.</summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns>True when every setting has its default.</returns>
+    public static bool IsDefault(object settings) =>
+        Write(settings, settings.GetType()) == Write(Activator.CreateInstance(settings.GetType())!, settings.GetType());
 
     /// <summary>Gives one setting's value as the JSON a tile stores.</summary>
     /// <param name="value">The value.</param>

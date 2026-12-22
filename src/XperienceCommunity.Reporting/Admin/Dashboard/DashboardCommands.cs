@@ -20,6 +20,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="options">The ready-made tiles.</param>
+/// <param name="choices">Tells which filter values the user may choose.</param>
 internal sealed class DashboardCommands(
     DashboardDrafts drafts,
     DashboardAccess access,
@@ -27,7 +28,8 @@ internal sealed class DashboardCommands(
     TileLayoutRules layoutRules,
     ReportRegistry registry,
     CustomerDataPlatformDetector customerDataPlatform,
-    IOptions<ReportingOptions> options)
+    IOptions<ReportingOptions> options,
+    FilterChoices choices)
 {
     /// <summary>Refuses a change from a user without the Update permission.</summary>
     internal const string NoUpdateMessage = "You don't have permission to edit this dashboard.";
@@ -114,12 +116,11 @@ internal sealed class DashboardCommands(
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="replaceOthers">Whether to replace what somebody else saved since the changes began.</param>
     /// <param name="canManageAccess">Whether the user may choose who can see the dashboard and its views; without it a save that would change that is refused.</param>
-    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
-    /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
+    /// <param name="viewer">The user.</param>
     /// <param name="cancellationToken">Cancels the reads and the writes.</param>
     /// <returns>Why nothing was saved, null when it was, and whether that is because somebody else saved the dashboard.</returns>
     public async Task<(string? Problem, bool IsConflict)> SaveDraft(int dashboardId, bool canUpdate, bool replaceOthers, bool canManageAccess,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+        ReportViewer viewer, CancellationToken cancellationToken)
     {
         if (!canUpdate)
         {
@@ -127,7 +128,7 @@ internal sealed class DashboardCommands(
         }
 
         var (problem, isConflict) = await drafts.Save(dashboardId, replaceOthers,
-            (draft, saved) => FindAccessProblem(dashboardId, draft, saved, canManageAccess, hasPermission, canView, cancellationToken), cancellationToken);
+            (draft, saved) => FindAccessProblem(dashboardId, draft, saved, canManageAccess, viewer, cancellationToken), cancellationToken);
         return (isConflict ? ConflictMessage : problem, isConflict);
     }
 
@@ -139,12 +140,11 @@ internal sealed class DashboardCommands(
     /// <param name="draft">The draft.</param>
     /// <param name="saved">The saved dashboard.</param>
     /// <param name="canManageAccess">Whether the user may choose who can see the dashboard and its views.</param>
-    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
-    /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
+    /// <param name="viewer">The user.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>Why it can't be saved; null when it can.</returns>
     private async Task<string?> FindAccessProblem(int dashboardId, StoredDraft draft, StoredDraft saved, bool canManageAccess,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+        ReportViewer viewer, CancellationToken cancellationToken)
     {
         // What only administrators can see gives nobody anything, so an editor may add a view and leave choosing its people to someone else.
         static string Audiences(StoredDraft state) => JsonSerializer.Serialize(state.Views
@@ -169,7 +169,7 @@ internal sealed class DashboardCommands(
             saved.Tiles.Any(old => old.Placement.TileId == tile.Placement.TileId && old.HasSameData(tile))
             && draft.Views.Where(view => view.Shows(tile.Placement.TileId))
                 .All(view => saved.Views.Any(old => old.Id == view.Id && old.Shows(tile.Placement.TileId)));
-        var refused = await visibility.FindNotPublishable([.. draft.Tiles.Where(tile => !IsPublished(tile))], hasPermission, canView, cancellationToken);
+        var refused = await visibility.FindNotPublishable([.. draft.Tiles.Where(tile => !IsPublished(tile))], viewer, cancellationToken);
         return refused.Count == 0
             ? null
             : $"You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them: {string.Join(", ", refused.Select(tile => tile.Title))}.";
@@ -261,6 +261,7 @@ internal sealed class DashboardCommands(
             Description = template?.Description,
             View = template?.View,
             Properties = template?.Properties,
+            ExtenderProperties = template?.ExtenderProperties ?? [],
         };
 
         // Below every ID in use: a negative one can't be the ID of a saved tile, and saving gives the tile a real one.
@@ -318,30 +319,58 @@ internal sealed class DashboardCommands(
         }
 
         // The same rule as the picker and the tile load: what the user can't see, the user can't configure.
-        return registry.FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind
+        return registry.FindFor(tile) is { } component
             && await component.IsUsable(customerDataPlatform.IsEnabled, hasPermission)
             ? (tile, component, null)
             : (null, null, NotEditableMessage);
     }
 
-    /// <summary>Stores a tile's title, description, view and settings, already checked by the properties form.</summary>
+    /// <summary>Stores a tile's title, description, view and settings, already checked by the properties form, and its filter rules, checked here.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="tileId">The tile's ID, from the URL.</param>
-    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="viewer">The user. A fixed value they can't choose is refused, unless the tile already has it for that filter.</param>
     /// <param name="title">The title.</param>
     /// <param name="description">The text under the title; null or blank for none.</param>
     /// <param name="view">The view JSON; null for a widget.</param>
     /// <param name="properties">The settings or properties JSON; null when it has none.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <param name="filters">The rules for the filters the data source or widget declares, by filter identifier; a filter the tile follows has none. Null leaves the tile's rules as they are.</param>
     /// <returns>Why it was refused; null when it was saved.</returns>
-    public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, Func<string, Task<bool>> hasPermission, string title,
-        string? description, string? view, string? properties, CancellationToken cancellationToken)
+    public async Task<string?> SaveProperties(int dashboardId, bool canUpdate, int tileId, ReportViewer viewer, string title,
+        string? description, string? view, string? properties, CancellationToken cancellationToken, IReadOnlyDictionary<string, TileFilterRule>? filters = null)
     {
+        ArgumentNullException.ThrowIfNull(viewer);
         ArgumentNullException.ThrowIfNull(title);
-        if ((await FindEditable(dashboardId, canUpdate, tileId, hasPermission, cancellationToken)).Problem is { } problem)
+        var (edited, component, problem) = await FindEditable(dashboardId, canUpdate, tileId, viewer.HasPermission, cancellationToken);
+        if (edited is null || component is null)
         {
             return problem;
+        }
+
+        // A rule for a filter that is no longer registered stays, so the tile doesn't change when the filter comes back.
+        var rules = FilterRules.Read(edited.Filters).Where(rule => filters is null || component.FindFilter(rule.Key) is null).ToDictionary();
+        foreach (var (identifier, rule) in filters ?? new Dictionary<string, TileFilterRule>())
+        {
+            if (component.FindFilter(identifier) is not { } filter)
+            {
+                return "One of the filters no longer exists. Close this panel and try again.";
+            }
+
+            if (rule.Mode == TileFilterMode.Fixed)
+            {
+                if (rule.Values.Count == 0)
+                {
+                    return $"Choose at least one value for the filter “{filter.DisplayName}”, or let the tile follow the dashboard.";
+                }
+
+                if (await choices.FindProblem(filter, rule.Values, edited.FindFilter(identifier)?.Values, viewer.FilterContext, cancellationToken) is { } refused)
+                {
+                    return refused;
+                }
+            }
+
+            rules[filter.Identifier] = rule;
         }
 
         await drafts.Change(dashboardId, all => all.Select(tile => tile.Placement.TileId != tileId ? tile : tile with
@@ -350,6 +379,7 @@ internal sealed class DashboardCommands(
             Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
             View = view,
             Properties = properties,
+            Filters = FilterRules.Write(rules),
             LastModified = DateTime.Now,
         }), cancellationToken);
         return null;

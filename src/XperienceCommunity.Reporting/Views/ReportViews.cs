@@ -27,6 +27,9 @@ internal static class ReportViews
     /// <summary>The label of a group whose value is null.</summary>
     internal const string NoneLabel = "(none)";
 
+    /// <summary>The label of a map's groups without a country, added up when the measure allows.</summary>
+    internal const string NoCountryLabel = "No country";
+
     /// <summary>Reads and writes views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
     private static readonly JsonSerializerOptions serializerOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -58,7 +61,10 @@ internal static class ReportViews
     /// <returns>The JSON.</returns>
     public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
-    /// <summary>Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Rows when it has detail rows.</summary>
+    /// <summary>
+    /// Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Map with a dimension that holds
+    /// countries; Rows when it has detail rows.
+    /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <returns>The views in the order they are declared.</returns>
     public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
@@ -66,6 +72,7 @@ internal static class ReportViews
         {
             ReportViewKind.Line => schema.TimeDimension is not null,
             ReportViewKind.Rows => schema.HasRows,
+            ReportViewKind.Map => schema.Fields.Any(field => field.HasCountries),
             ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
         })];
 
@@ -107,6 +114,8 @@ internal static class ReportViews
             // "Other" takes a row of its own, and a breakdown holds at most 50.
             ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
                 $"A Bar or Donut view keeps 5 to {BreakdownResult.MaxRows} groups, including \"Other\".",
+            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0]) is not { HasCountries: true } =>
+                "A Map view shows one measure by a dimension that holds countries.",
             ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
                 $"A Table view groups by up to 2 fields and shows 1 to {MaxMeasures} measures.",
             ReportViewKind.Table when view.SortBy is not null && !groupBy.Concat(measures).Contains(view.SortBy, StringComparer.OrdinalIgnoreCase) =>
@@ -152,24 +161,59 @@ internal static class ReportViews
                 return new KpiResult(value, previous, measures[0].Format!);
 
             case ReportViewKind.Line when view.SplitBy is not null:
-                var split = await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1));
-                return split.Rows.Count == 0 ? NoData(schema) : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain, context);
+                // A linked dimension also returns its filter value, right after it.
+                var splitBy = schema.Find(view.SplitBy)!;
+                var split = await Ask(Aggregate(context, [schema.TimeDimension!, .. WithLink(splitBy)], measures, null, FoldRowLimit + 1));
+                if (split.Rows.Count == 0)
+                {
+                    return NoData(schema);
+                }
+
+                // Averages and unique counts of single days don't add up to the range's, so the source gives the range's value per group.
+                var ranking = measures[0].Additive ? null
+                    : await Ask(Aggregate(context, WithLink(splitBy), measures, new ReportSort(measures[0].Identifier, true), SplitSeries));
+                return SplitLine(split, ranking, splitBy, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
                 int days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
-                return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult(
-                    [.. measures.Select((measure, index) => new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)))],
-                    measures[0].Format!);
+                var perMeasure = measures.Select((measure, index) =>
+                    new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)));
+                return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult([.. perMeasure], measures[0].Format!) { Grain = view.Grain };
 
             case ReportViewKind.Bar or ReportViewKind.Donut:
                 // Folding needs every group; without it the source cuts at top N itself.
                 bool fold = view.Other && measures[0].Additive;
-                var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
+                var bars = await Ask(Aggregate(context, WithLink(groups[0]), measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
-                return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!,
-                    view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
+                if (breakdown.Count == 0)
+                {
+                    return NoData(schema);
+                }
+
+                if (view.Kind != ReportViewKind.Donut)
+                {
+                    return new BreakdownResult(breakdown, measures[0].Format!) { Filter = groups[0].Filter };
+                }
+
+                // Averages and unique counts of groups don't add up to a whole. A full top N may have cut groups, which the total still counts.
+                decimal? total = !measures[0].Additive ? null
+                    : fold || bars.Rows.Count < view.TopN ? breakdown.Sum(row => row.Value)
+                    : Single(await Ask(Aggregate(context, [], measures, null, 1)), measures[0]);
+                return new BreakdownResult(breakdown, measures[0].Format!, BreakdownDisplay.Donut) { Filter = groups[0].Filter, Total = total };
+
+            case ReportViewKind.Map:
+                // Every country, so no top N; the country code comes after the group and its filter value.
+                var countries = await Ask(Aggregate(context, [.. WithLink(groups[0]), groups[0].Country()!], measures,
+                    new ReportSort(measures[0].Identifier, true), BreakdownResult.MaxMapRows + 1));
+                if (countries.Rows.Count > BreakdownResult.MaxMapRows)
+                {
+                    throw new InvalidOperationException($"The data source has more than {BreakdownResult.MaxMapRows} groups to show on a map.");
+                }
+
+                var map = MapRows(countries, groups[0], measures[0], view.Grain);
+                return map.Count == 0 ? NoData(schema) : new BreakdownResult(map, measures[0].Format!, BreakdownDisplay.Map) { Filter = groups[0].Filter };
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
@@ -185,6 +229,16 @@ internal static class ReportViews
                 return await Rows(source, schema, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
         }
     }
+
+    /// <summary>Gives a grouping and, for a dimension linked to a filter, the hidden grouping of its filter values right after it.</summary>
+    /// <param name="field">The field grouped by.</param>
+    /// <returns>One or two fields.</returns>
+    private static IEnumerable<ReportField> WithLink(ReportField field) => field.Link() is { } link ? [field, link] : [field];
+
+    /// <summary>Reads a group's filter value as the filter takes it.</summary>
+    /// <param name="value">The raw value; null for none.</param>
+    /// <returns>The value as invariant text, or null.</returns>
+    internal static string? FilterValue(object? value) => value is null ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
 
     /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
     /// <param name="source">The data source.</param>
@@ -214,7 +268,8 @@ internal static class ReportViews
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <param name="schema">The source's description.</param>
     /// <returns>An empty result; its message names the range only when the source follows it.</returns>
-    private static ReportResult NoData(ReportSourceSchema schema) => ReportResult.Empty(schema.TimeDimension is null ? "No data." : NoDataMessage);
+    private static ReportResult NoData(ReportSourceSchema schema) =>
+        schema.TimeDimension is null ? ReportResult.Empty("No data.") : new EmptyReportResult(NoDataMessage, dependsOnRange: true);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>
@@ -242,32 +297,77 @@ internal static class ReportViews
     /// <returns>The value; 0 when the source found nothing, null for an average of nothing.</returns>
     private static decimal? Single(ReportRows answer, ReportField measure) => answer.Rows.Count == 0 ? 0 : Measured(answer.Rows[0][0], measure);
 
-    /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest totals over the range get a series each, the rest one "Other" series.</summary>
+    /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest values over the range get a series each, the rest one "Other" series.</summary>
     /// <param name="answer">Rows of time bucket, group value and measure value.</param>
+    /// <param name="ranking">The largest groups with their value over the whole range; null for an additive measure, whose values are added up.</param>
     /// <param name="split">The dimension split by.</param>
     /// <param name="measure">The measure; non-additive measures get no "Other".</param>
     /// <param name="grain">The time buckets.</param>
     /// <param name="context">The range.</param>
     /// <returns>Up to 6 series.</returns>
     /// <exception cref="InvalidOperationException">When the answer has more rows than can be folded.</exception>
-    private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
+    private static SeriesResult SplitLine(ReportRows answer, ReportRows? ranking, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
     {
         RefuseOverFoldLimit(answer);
-        var rows = answer.Rows.Select(row => (Day: row[0], Group: Label(split, row[1], grain), Value: row[2])).ToList();
 
-        // Ranked by the total over the whole range, not by any single day.
-        var top = rows.GroupBy(row => row.Group).Select(group => (Group: group.Key, Total: group.Sum(row => Number(row.Value))))
+        // A linked split has its filter value after the group, so the measure moves one column right.
+        bool linked = split.Link() is not null;
+        var labels = LinkedLabels(answer, split, grain, labelColumn: 1, linked);
+        var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Value: row[linked ? 3 : 2])).ToList();
+
+        // Ranked by the value over the whole range, not by any single day; a group missing from the ranking comes last.
+        (string Label, string? Link) Key(IReadOnlyList<object?> row, int column) => (Label(split, row[column], grain), linked ? FilterValue(row[column + 1]) : null);
+        var ranked = ranking?.Rows.GroupBy(row => Key(row, 0)).ToDictionary(group => group.Key, group => group.Max(row => Measured(row[^1], measure)));
+        var top = answer.Rows.GroupBy(labels).Select(group => (Group: group.Key,
+                Total: ranked is null ? group.Sum(row => Number(row[^1])) : ranked.GetValueOrDefault(Key(group.First(), 1))))
             .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
             .Take(SplitSeries).Select(group => group.Group).ToList();
-        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context))).ToList();
+        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context),
+            SingleLink(rows.Where(row => row.Group == group).Select(row => row.Link)))).ToList();
 
         var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
         if (measure.Additive && rest.Count > 0)
         {
-            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)));
+            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)) { IsOther = true });
         }
 
-        return new SeriesResult(series, measure.Format!);
+        return new SeriesResult(series, measure.Format!) { Filter = split.Filter, Grain = grain };
+    }
+
+    /// <summary>
+    /// Labels the groups of an answer. A linked dimension is grouped by its label and its filter value, so two groups can share a label, such as
+    /// two forms with the same name; those get their filter value added, as in "Contact Us (ContactUs2)", to stay apart on the chart.
+    /// </summary>
+    /// <param name="answer">The answer; for a linked dimension the filter value is the column after the label.</param>
+    /// <param name="field">The dimension.</param>
+    /// <param name="grain">The time grain, for time labels.</param>
+    /// <param name="labelColumn">The column of the label.</param>
+    /// <param name="linked">Whether the answer has the filter values.</param>
+    /// <returns>Gives a row's label.</returns>
+    private static Func<IReadOnlyList<object?>, string> LinkedLabels(ReportRows answer, ReportField field, ReportGrain grain, int labelColumn, bool linked)
+    {
+        if (!linked)
+        {
+            return row => Label(field, row[labelColumn], grain);
+        }
+
+        var shared = answer.Rows.GroupBy(row => Label(field, row[labelColumn], grain))
+            .Where(group => group.Select(row => FilterValue(row[labelColumn + 1])).Distinct(StringComparer.Ordinal).Skip(1).Any())
+            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        return row =>
+        {
+            string label = Label(field, row[labelColumn], grain);
+            return shared.Contains(label) && FilterValue(row[labelColumn + 1]) is { } value ? $"{label} ({value})" : label;
+        };
+    }
+
+    /// <summary>Gives the filter value of a series, which links only when all its rows share one value.</summary>
+    /// <param name="links">The filter values of the series' rows.</param>
+    /// <returns>The one value, or null when there is none or more than one.</returns>
+    private static string? SingleLink(IEnumerable<string?> links)
+    {
+        var distinct = links.Distinct(StringComparer.Ordinal).Take(2).ToList();
+        return distinct is [{ } only] ? only : null;
     }
 
     /// <summary>Keeps the top N groups by value, largest first, and folds the rest into "Other" when asked and something was cut.</summary>
@@ -285,16 +385,53 @@ internal static class ReportViews
             RefuseOverFoldLimit(answer);
         }
 
-        var ranked = answer.Rows.Where(row => Measured(row[1], measure) is not null)
-            .Select(row => new ReportBreakdownRow(Label(group, row[0], view.Grain), Number(row[1]))).OrderByDescending(row => row.Value).ToList();
+        // A linked group has its filter value after it, so the measure moves one column right.
+        bool linked = group.Link() is not null;
+        int value = linked ? 2 : 1;
+        var labels = LinkedLabels(answer, group, view.Grain, labelColumn: 0, linked);
+        var ranked = answer.Rows.Where(row => Measured(row[value], measure) is not null)
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null))
+            .OrderByDescending(row => row.Value).ToList();
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)
         {
-            kept.Add(new ReportBreakdownRow(OtherLabel, ranked.Skip(view.TopN).Sum(row => row.Value)));
+            kept.Add(new ReportBreakdownRow(OtherLabel, ranked.Skip(view.TopN).Sum(row => row.Value)) { IsOther = true });
         }
 
         return kept;
     }
+
+    /// <summary>
+    /// Maps the groups of a Map view: those with a country code, largest first, then those without one. A measure that adds up turns the
+    /// groups without a country into one "No country" row; any other keeps them apart, because adding unique counts counts people twice.
+    /// </summary>
+    /// <param name="answer">Rows of group, filter value when linked, country code and measure value.</param>
+    /// <param name="group">The dimension that holds countries.</param>
+    /// <param name="measure">The measure; a group without a value of it is left out.</param>
+    /// <param name="grain">The time grain, for labels.</param>
+    /// <returns>The map's rows.</returns>
+    private static List<ReportBreakdownRow> MapRows(ReportRows answer, ReportField group, ReportField measure, ReportGrain grain)
+    {
+        bool linked = group.Link() is not null;
+        int code = linked ? 2 : 1;
+        var labels = LinkedLabels(answer, group, grain, labelColumn: 0, linked);
+        var rows = answer.Rows.Where(row => Measured(row[^1], measure) is not null)
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[^1]), linked ? FilterValue(row[1]) : null, CountryCode(row[code])))
+            .OrderByDescending(row => row.Value).ToList();
+        var unplaced = rows.Where(row => row.CountryCode is null).ToList();
+        if (measure.Additive && unplaced.Count > 0)
+        {
+            unplaced = [new ReportBreakdownRow(NoCountryLabel, unplaced.Sum(row => row.Value))];
+        }
+
+        return [.. rows.Where(row => row.CountryCode is not null), .. unplaced];
+    }
+
+    /// <summary>Reads a group's country code as maps name countries.</summary>
+    /// <param name="value">The raw value.</param>
+    /// <returns>The code in capitals; null when it isn't two letters A to Z.</returns>
+    private static string? CountryCode(object? value) =>
+        Text(value)?.Trim().ToUpperInvariant() is { } code && BreakdownResult.IsCountryCode(code) ? code : null;
 
     /// <summary>Refuses an answer cut at the fold limit, whose "Other" would be wrong.</summary>
     /// <param name="answer">The answer of a query limited to one row past <see cref="FoldRowLimit"/>.</param>
@@ -381,7 +518,7 @@ internal static class ReportViews
     /// <param name="value">A <see cref="DateOnly"/>, <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
     /// <returns>The day.</returns>
     /// <exception cref="InvalidOperationException">When the value isn't a date.</exception>
-    private static DateOnly Day(object? value) => value switch
+    internal static DateOnly Day(object? value) => value switch
     {
         DateOnly day => day,
         DateTime time => DateOnly.FromDateTime(time),

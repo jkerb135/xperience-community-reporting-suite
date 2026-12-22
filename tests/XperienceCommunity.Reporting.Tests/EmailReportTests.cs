@@ -4,6 +4,8 @@ using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Loading;
@@ -47,7 +49,7 @@ public class EmailReportTests
     /// <param name="schedule">The schedule; every morning when null.</param>
     /// <param name="filters">The saved filter values; none when null.</param>
     private static void Subscribe(LoaderHarness harness, int id, string[]? permissions = null, int[]? workspaces = null, int dashboardId = 1, ReportSchedule? schedule = null,
-        Dictionary<string, string?>? filters = null)
+        Dictionary<string, IReadOnlyList<string>>? filters = null)
     {
         harness.Audience.Add(id, $"User {id}", permissions ?? [SystemPermissions.VIEW, "Tests.Secret"], workspaces, email: Address(id));
         harness.Subscriptions.Items.Add(new Subscription(id, dashboardId, id, schedule ?? everyMorning, filters ?? [], longAgo));
@@ -77,7 +79,7 @@ public class EmailReportTests
         Subscribe(harness, 4, workspaces: [6], dashboardId: 2);
 
         // Disabled users and those without administration access aren't in the audience.
-        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, everyMorning, new Dictionary<string, string?>(), longAgo));
+        harness.Subscriptions.Items.Add(new Subscription(5, 1, 5, everyMorning, new Dictionary<string, IReadOnlyList<string>>(), longAgo));
 
         await harness.SendDue();
 
@@ -304,15 +306,119 @@ public class EmailReportTests
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
         harness.Tiles.Add(1);
         harness.Tiles.Add(2, widget: "Tests.Unfiltered");
-        Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = value });
+        Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = [value] });
 
         await harness.SendDue();
 
         string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
         Assert.Contains(named, text);
         Assert.Equal(loads, text.Contains("731"));
-        Assert.Equal(loads ? value : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+        Assert.Equal(loads ? [value] : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
         Assert.Contains("Not filtered by Channel.", text);
+    }
+
+    // Bug: subscriptions stored when a filter had one value stop sending, or send unfiltered figures.
+    [Fact]
+    public async Task A_subscription_stored_with_one_value_per_filter_still_sends_with_it()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, filters: SubscriptionStore.ReadFilters("""{"Tests.Channel":"web"}"""));
+
+        await harness.SendDue();
+
+        Assert.Contains("Channel: Website", Assert.Single(harness.Emails.Queue).PlainTextBody);
+        Assert.Equal(["web"], harness.Probe.LastContext!.Filters["Tests.Channel"]);
+    }
+
+    // Bug: an email narrows to a choice its recipient isn't offered on screen, such as a form in a workspace they can't view.
+    [Theory]
+    [InlineData(true, "Channel: Team")]
+    [InlineData(false, "Channel: (no longer available)")]
+    public async Task A_saved_choice_the_recipient_is_not_offered_does_not_narrow_the_email(bool viewsTeam, string named)
+    {
+        using var harness = WithDashboards();
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, workspaces: viewsTeam ? [ChannelFilter.TeamWorkspace] : null, filters: new() { ["Tests.Channel"] = ["team"] });
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains(named, text);
+        Assert.Equal(viewsTeam, text.Contains("731"));
+    }
+
+    // Bug: an email has the figures of the person who is signed in, or of the first reader, instead of each reader's own; or the panel offers more than they may see.
+    [Fact]
+    public async Task Each_reader_gets_and_is_offered_only_the_values_they_are_limited_to()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = user => user == 1 ? ["web"] : null;
+        harness.Probe.Behavior = _ => Task.FromResult(ReportResult.Empty($"Channels: {string.Join(", ",
+            harness.Probe.LastContext!.Filters.GetValueOrDefault("Tests.Channel") ?? ["every"])}"));
+        Subscribe(harness, 1);
+        Subscribe(harness, 2);
+
+        await harness.SendDue();
+
+        var bodies = harness.Emails.Queue.ToDictionary(email => email.Recipients, email => email.PlainTextBody);
+        Assert.Contains("Channels: web", bodies[Address(1)]);
+        Assert.Contains("Channels: every", bodies[Address(2)]);
+
+        using var scope = harness.Services.CreateScope();
+        var subscriptions = scope.ServiceProvider.GetRequiredService<EmailSubscriptions>();
+        Assert.Equal(["web"], Assert.Single((await subscriptions.List(1, 1, canManage: false, CancellationToken.None)).Filters).Options.Select(option => option.Value));
+        Assert.True(Assert.Single((await subscriptions.List(1, 2, canManage: false, CancellationToken.None)).Filters).Options.Count > 1);
+    }
+
+    // Bug: after a filter is hidden, an old subscription still narrows the email to its saved value, or names a filter the dashboard doesn't offer.
+    [Fact]
+    public async Task A_hidden_filter_is_neither_applied_nor_named_but_stays_saved()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
+        harness.Tiles.Add(1);
+        Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = ["web"] });
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains("731", text);
+        Assert.DoesNotContain("Channel", text);
+        Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
+        Assert.Equal(["web"], harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
+    }
+
+    // Bug: a subscription saved with a value for a filter that is now hidden, or that every tile now ignores, can't be changed, since the form has no
+    // choices to clear it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_subscription_with_a_value_for_a_filter_no_longer_offered_can_still_be_changed_and_keeps_it(bool hidden)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        if (hidden)
+        {
+            harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        }
+        else
+        {
+            string? ignoring = FilterRules.Write(new Dictionary<string, TileFilterRule> { ["Tests.Channel"] = new(TileFilterMode.Ignore, []) });
+            var tile = (await harness.Tiles.Find(1, CancellationToken.None))! with { Filters = ignoring };
+            await harness.Tiles.ReplaceTiles(1, [tile], [], SheetAudience.Everyone, CancellationToken.None);
+        }
+
+        harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
+        var choice = Weekly(1).New();
+        choice.Filters["Tests.Channel"] = ["web"];
+
+        Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, choice, CancellationToken.None)));
+
+        Assert.Equal(["web"], harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
     }
 
     // Bug: someone without the permission sees, adds, changes or ends another person's subscription, also with a forged request.
@@ -403,7 +509,7 @@ public class EmailReportTests
         Subscribe(harness, 1, schedule: new ReportSchedule(ReportFrequency.Weekly, DayOfWeek.Monday, 8));
         harness.Audience.Add(2, "User 2", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(2));
         var filtered = Weekly(1);
-        filtered.Filters["Tests.Channel"] = "web";
+        filtered.Filters["Tests.Channel"] = ["web"];
 
         Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, filtered, CancellationToken.None)));
         Assert.Null(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 2, false, Weekly(2).New(), CancellationToken.None)));
@@ -425,7 +531,7 @@ public class EmailReportTests
         using var harness = WithDashboards();
         harness.Tiles.Add(1);
         harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));
-        var choice = new SubscriptionRequest { Recipients = [1], IsNew = true, Frequency = frequency, Weekday = weekday, Hour = hour, Filters = { [filter] = value } };
+        var choice = new SubscriptionRequest { Recipients = [1], IsNew = true, Frequency = frequency, Weekday = weekday, Hour = hour, Filters = { [filter] = [value] } };
 
         Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.Save(1, 1, false, choice, CancellationToken.None)));
         Assert.NotNull(await harness.OnSubscriptions(subscriptions => subscriptions.SendNow(1, 1, choice, CancellationToken.None)));

@@ -133,6 +133,14 @@ public class ViewInfo : AbstractInfo<ViewInfo, IInfoProvider<ViewInfo>>, IInfoWi
         set => SetValue(nameof(ViewUsers), value, string.Empty);
     }
 
+    /// <summary>Gets or sets the JSON object of the view's rules for dashboard filters by filter identifier, each with a mode and values; empty for none.</summary>
+    [DatabaseField]
+    public virtual string ViewFilters
+    {
+        get => GetStringValue(nameof(ViewFilters), string.Empty);
+        set => SetValue(nameof(ViewFilters), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the view was last saved; set by the system on every save.</summary>
     [DatabaseField]
     public virtual DateTime ViewLastModified

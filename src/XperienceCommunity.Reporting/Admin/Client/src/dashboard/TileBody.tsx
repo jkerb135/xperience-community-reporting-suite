@@ -1,11 +1,14 @@
 import { Icon } from "@kentico/xperience-admin-components";
+import { useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
+import type { ChartLink } from "./charts.ts";
 import { change, dayText, formatValue } from "./format.ts";
-import { colorOf, OTHER_LABEL } from "./palette.ts";
+import { colorOf } from "./palette.ts";
 import { addDays, rangeText } from "./range.ts";
-import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
+import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
+import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
-interface TileBodyProps {
+export interface TileBodyProps {
   readonly tile: DashboardTile;
   readonly result: Exclude<ReportResult, { shape: "empty" }>;
   readonly from: string;
@@ -13,7 +16,33 @@ interface TileBodyProps {
   readonly today: string;
   /** Whether a chart shows its values as a table instead. */
   readonly asTable: boolean;
+  /** Whether the tile is drawn for paper: charts without animation. */
+  readonly printing: boolean;
+  /** Gives what selecting a chart item does for the filter its items stand for; null when the page doesn't offer that filter or charts don't link. */
+  readonly linkTo: ((filter: string) => TileLink | null) | null;
 }
+
+/** What selecting a chart item does, with the filter's value when only one is chosen, which selecting it again takes out. */
+export type TileLink = ChartLink & { readonly current: string | undefined };
+
+/**
+ * A legend entry: a button that selects the item when it links to a filter, otherwise plain text.
+ * @param props The entry's value of the link filter, the link, the class and the content.
+ * @returns The entry.
+ */
+const LegendEntry = ({ filterValue, link, className, children }: {
+  readonly filterValue: string | null | undefined;
+  readonly link: TileLink | null;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) => link && filterValue
+  ? (
+    <button type="button" className={`rp-lgb${className ? ` ${className}` : ""}`} aria-pressed={link.current === filterValue}
+      title={`Select to filter by ${link.name}`} onClick={() => link.select(filterValue)}>
+      {children}
+    </button>
+  )
+  : <span className={className}>{children}</span>;
 
 /** A table of a tile's values in a focusable, labeled area that scrolls sideways and down; cells never wrap. */
 const DataTable = ({ title, headers, rows }: { readonly title: string; readonly headers: readonly { readonly text: string; readonly numeric: boolean }[]; readonly rows: readonly (readonly string[])[] }) => (
@@ -34,10 +63,14 @@ const DataTable = ({ title, headers, rows }: { readonly title: string; readonly 
   </div>
 );
 
-/** The legend of a Line chart or donut-less chart: a swatch and name per series, wrapping as whole items. */
-const Legend = ({ items, partial }: { readonly items: readonly { readonly name: string; readonly color: string }[]; readonly partial: boolean }) => (
+/** The legend of a Line chart: a swatch and name per series, wrapping as whole items; a linked series is a button that selects it. */
+const Legend = ({ items, partial, link }: {
+  readonly items: readonly { readonly name: string; readonly color: string; readonly filterValue?: string | null }[];
+  readonly partial: boolean;
+  readonly link: TileLink | null;
+}) => (
   <div className="rp-legend">
-    {items.map((item) => <span key={item.name}><i className="rp-sw" style={{ background: item.color }} />{item.name}</span>)}
+    {items.map((item) => <LegendEntry key={item.name} filterValue={item.filterValue} link={link}><i className="rp-sw" style={{ background: item.color }} />{item.name}</LegendEntry>)}
     {partial && (
       <span>
         <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="var(--color-text-low-emphasis)" strokeWidth="2" strokeDasharray="4 3" /></svg>
@@ -53,7 +86,7 @@ const Legend = ({ items, partial }: { readonly items: readonly { readonly name: 
  * @param grain The period.
  * @returns The last day.
  */
-const periodEnd = (day: string, grain: "Day" | "Week" | "Month") => {
+const periodEnd = (day: string, grain: Grain) => {
   if (grain === "Day") {
     return day;
   }
@@ -64,8 +97,49 @@ const periodEnd = (day: string, grain: "Day" | "Week" | "Month") => {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
 };
 
-/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut or a table. */
-export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyProps) => {
+/**
+ * A world map of a breakdown's countries, with the rows it can't shade listed under it. Waits for the map's outlines, which say which
+ * countries it has.
+ * @param props The tile's title, the rows in the order to list them, the value formatter, the link and whether it is drawn for paper.
+ * @returns The map and its list; nothing until the outlines have loaded.
+ */
+const MapBody = ({ title, rows, valueText, link, printing }: {
+  readonly title: string;
+  readonly rows: readonly { readonly label: string; readonly value: number; readonly countryCode?: string | null; readonly filterValue?: string | null }[];
+  readonly valueText: (value: number) => string;
+  readonly link: TileLink | null;
+  readonly printing: boolean;
+}) => {
+  const [known, setKnown] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    import(/* webpackChunkName: "map" */ "./map.ts").then((map) => {
+      if (live) {
+        setKnown(map.worldCodes);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!known) {
+    return null;
+  }
+  const { placed, unplaced } = splitMap(rows, known);
+  const parts = placed.map((row) => ({ label: row.label, value: row.value, countryCode: row.countryCode!, filterValue: link ? row.filterValue : null }));
+  return (
+    <>
+      <Chart still={printing} data={{ kind: "map", parts }} format={valueText} link={link}
+        summary={`Map of ${title}: ${parts.length} ${parts.length === 1 ? "country" : "countries"}. Use Show as table for the values.`} />
+      {unplaced.length > 0 && <div className="rp-tfoot">Not on the map: {unplaced.map((row) => `${row.label} ${valueText(row.value)}`).join(" · ")}</div>}
+    </>
+  );
+};
+
+/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut, a funnel, a map or a table. */
+export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo }: TileBodyProps) => {
+  const filter = result.shape === "breakdown" || result.shape === "series" ? result.filter : null;
+  const link = filter && linkTo ? linkTo(filter) : null;
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
 
   if (result.shape === "kpi") {
@@ -100,8 +174,8 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
   }
 
   if (result.shape === "series") {
-    const grain = tile.view?.grain ?? "Day";
-    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line.name, index), points: line.points }));
+    const { grain } = result;
+    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line, index), points: line.points, filterValue: link ? line.filterValue : null }));
     const days = [...new Set(result.series.flatMap((line) => line.points.map((point) => point.day)))].sort();
     if (asTable) {
       return (
@@ -124,47 +198,85 @@ export const TileBody = ({ tile, result, from, to, today, asTable }: TileBodyPro
     const chart: ChartData = { kind: "line", lines, grain, partialLast };
     return (
       <>
-        <Chart data={chart} format={format(result.format)} summary={`Line chart of ${tile.title}, ${rangeText(from, to)}: ${lines.map((line) => line.name).join(", ")}. Use Show as table for the values.`} />
-        <Legend items={lines} partial={partialLast} />
+        <Chart still={printing} data={chart} format={format(result.format)} link={link}
+          summary={`Line chart of ${tile.title}, ${rangeText(from, to)}: ${lines.map((line) => line.name).join(", ")}. Use Show as table for the values.`} />
+        <Legend items={lines} partial={partialLast} link={link} />
         {footnote && <div className="rp-tfoot">{footnote}</div>}
       </>
     );
   }
 
-  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row.label, index) }));
+  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row, index), filterValue: link ? row.filterValue : null }));
   const valueText = format(result.format);
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
-  const share = (value: number) => (total === 0 ? "" : `${Math.round((value / total) * 100)}%`);
+  const total = result.total ?? null;
+  const share = (value: number) => (total ? `${Math.round((value / total) * 100)}%` : "");
   const listed = parts.map((part) => `${part.label} ${valueText(part.value)}`).join(", ");
-  if (asTable) {
-    return (
-      <DataTable
-        title={tile.title}
-        headers={[{ text: tile.view?.groupBy ?? "Group", numeric: false }, { text: "Value", numeric: true }, ...(result.display === "Donut" ? [{ text: "Share", numeric: true }] : [])]}
-        rows={parts.map((part) => [part.label, valueText(part.value), ...(result.display === "Donut" ? [share(part.value)] : [])])}
-      />
-    );
-  }
-  if (result.display === "Donut") {
+  if (result.display === "Funnel") {
+    const steps = funnelSteps(parts);
+    const percent = (value: number | null) => (value === null ? "–" : formatValue(value, { kind: "Percent" }));
+    if (asTable) {
+      return (
+        <DataTable
+          title={tile.title}
+          headers={[{ text: "Step", numeric: false }, { text: "Value", numeric: true }, { text: "Of the first step", numeric: true }, { text: "From the step before", numeric: true }]}
+          rows={steps.map((step) => [step.label, valueText(step.value), percent(step.ofFirst), percent(step.fromPrevious)])}
+        />
+      );
+    }
     return (
       <div className="rp-dn">
-        <Chart data={{ kind: "donut", parts, center: valueText(total) }} format={valueText} summary={`Donut chart of ${tile.title}: ${listed}.`} />
+        <Chart still={printing} data={{ kind: "funnel", parts }} format={valueText} link={link} summary={`Funnel of ${tile.title}: ${listed}.`} />
         <div className="rp-lg">
-          {parts.map((part) => (
-            <div key={part.label} className="rp-lg-row">
-              <i className="rp-sw" style={{ background: part.color }} />
-              <span className="rp-lg-name">{part.label}</span>
-              <span className="rp-lg-val">{valueText(part.value)} · {share(part.value)}</span>
-            </div>
+          {steps.map((step, index) => (
+            <LegendEntry key={index} filterValue={parts[index].filterValue} link={link} className="rp-lg-row">
+              <i className="rp-sw" style={{ background: parts[index].color }} />
+              <span className="rp-lg-name">
+                {step.label}
+                {index > 0 && <span className="rp-fn-rate">{percent(step.ofFirst)} of the first · {percent(step.fromPrevious)} from the previous</span>}
+              </span>
+              <span className="rp-lg-val">{valueText(step.value)}</span>
+            </LegendEntry>
           ))}
         </div>
       </div>
     );
   }
-  const folded = parts.some((part) => part.label === OTHER_LABEL);
+  if (result.display === "Map" && !asTable) {
+    return <MapBody title={tile.title} rows={result.rows} valueText={valueText} link={link} printing={printing} />;
+  }
+  if (asTable) {
+    return (
+      <DataTable
+        title={tile.title}
+        headers={[{ text: tile.view?.groupBy ?? "Group", numeric: false }, { text: "Value", numeric: true }, ...(total === null ? [] : [{ text: "Share", numeric: true }])]}
+        rows={parts.map((part) => [part.label, valueText(part.value), ...(total === null ? [] : [share(part.value)])])}
+      />
+    );
+  }
+  if (result.display === "Donut") {
+    return (
+      <>
+        <div className="rp-dn">
+          <Chart still={printing} data={{ kind: "donut", parts, center: total === null ? "" : valueText(total) }} format={valueText} link={link} summary={`Donut chart of ${tile.title}: ${listed}.`} />
+          <div className="rp-lg">
+            {parts.map((part) => (
+              <LegendEntry key={part.label} filterValue={part.filterValue} link={link} className="rp-lg-row">
+                <i className="rp-sw" style={{ background: part.color }} />
+                <span className="rp-lg-name">{part.label}</span>
+                <span className="rp-lg-val">{[valueText(part.value), share(part.value)].filter(Boolean).join(" · ")}</span>
+              </LegendEntry>
+            ))}
+          </div>
+        </div>
+        {leavesOut(parts.map((part) => part.value), total) && tile.view
+          && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}. The total and shares count every group.</div>}
+      </>
+    );
+  }
+  const folded = result.rows.some((row) => row.isOther);
   return (
     <>
-      <Chart data={{ kind: "bar", parts }} format={valueText} summary={`Bar chart of ${tile.title}: ${listed}.`} />
+      <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} link={link} summary={`Bar chart of ${tile.title}: ${listed}.`} />
       {folded && tile.view && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}, the rest in Other.</div>}
     </>
   );

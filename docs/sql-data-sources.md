@@ -8,7 +8,7 @@ nav_order: 30
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-For data in Kentico's database, declare a SQL expression per field and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, your conditions and every value sent as parameters. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
+For data in Kentico's database, declare the tables and the fields, and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, the chosen filter values and your conditions. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
 
 ## Register it
 
@@ -35,7 +35,7 @@ The registration works as for any data source ([Writing a data source › Regist
 
 ## Declare the expressions
 
-Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`:
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes, as here:
 
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
@@ -45,31 +45,102 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
     /// <summary>Declares the tables and every field with its SQL expression.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("Commerce_Order o"
-            + " INNER JOIN Commerce_OrderStatus s ON s.OrderStatusID = o.OrderOrderStatusID"
-            + " LEFT JOIN Commerce_Customer c ON c.CustomerID = o.OrderCustomerID")
-        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
-        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
-        .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
-        .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
-        .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
-        .Measure("Revenue", "Revenue", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"))
-        .Measure("AverageOrder", "Average order", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"), additive: false)
-        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false)
+        .From<OrderInfo>("o")
+        .Join<OrderInfo, OrderStatusInfo>("s", o => o.OrderOrderStatusID, s => s.OrderStatusID)
+        .LeftJoin<OrderInfo, CustomerInfo>("c", o => o.OrderCustomerID, c => c.CustomerID)
+        .TimeDimension<OrderInfo>("Created", "Order date", o => o.OrderCreatedWhen)
+        .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
+        .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
+        .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)
+        .Count("Orders", "Orders")
+        .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .CountDistinct<OrderInfo>("Customers", "Customers", o => o.OrderCustomerID)
         .Rows();
 ```
 
-`SqlReportDataSourceBuilder` has the methods of `ReportDataSourceBuilder` with one more argument, the SQL expression:
+### Tables and fields from Kentico's classes
+
+`From<TInfo>` names the first table, and `Join` or `LeftJoin` adds the others. Each table gets an alias. A column is a lambda that reads one property, such as `o => o.OrderCreatedWhen`, and the library writes it as `o.OrderCreatedWhen`. A renamed property breaks the build instead of a dashboard.
+
+| Method | What it declares |
+|---|---|
+| `From<TInfo>(alias)` | The first table. Its name is read from Kentico's class when a query is built, not at startup. |
+| `Join<TFrom, TInfo>(alias, fromColumn, column)` | An `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
+| `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | The same as a `LEFT JOIN`: rows without a match stay, with NULL in the joined columns. |
+| `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on. |
+| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. `column` is a lambda, or the column's name as text ([Name a column by text](#name-a-column-by-text)). |
+| `Count(identifier, displayName)` | `COUNT(*)`, shown as a number. |
+| `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
+| `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
+| `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
+| `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
+| `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
+| `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
+| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+
+`Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
+
+An alias is letters, digits and underscores, and doesn't start with a digit. Each class and each alias is used once per data source. Conditions in [Where](#add-conditions) are SQL text that uses the same aliases.
+
+### Name a column by text
+
+A field added to a class in the administration has no property. Name its column as text instead: `Dimension<ContactInfo>("Industry", "Industry", "ContactIndustry")`. Elsewhere, `source.Columns.Of<ContactInfo>("ContactIndustry")` writes the column with its alias, for example `c.ContactIndustry`. `Columns.Of` takes a property lambda too.
+
+A text column must be a plain name: letters, digits and underscores, not starting with a digit. Startup doesn't check that the column exists.
+
+### Methods that take SQL text
+
+The same builder takes SQL text where Info classes aren't enough:
 
 | Method | SQL |
 |---|---|
-| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. Required. |
+| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. |
+| `Reads<TInfo>(alias)` | Nothing in the query. It names the Info class an alias in your text belongs to, such as `.From("Commerce_Order o").Reads<OrderInfo>("o")`, so lambdas, `Columns.Of`, typed joins and [extenders](extending-data-sources.md) can use the class. |
+| `Join(join)` | One more join, with its keyword, after the tables declared so far. It needs a `From` before it. |
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
-| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. |
-| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
+| `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
+| `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
+| `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
 
-Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL. Name columns with `nameof` and Kentico's generated classes, as above, so a rename breaks the build instead of a dashboard.
+A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`, and only one of them: a second one stops the site at startup. Either can be followed by `Join`, `LeftJoin` and `Join(join)`. Column lambdas work with the classes declared by `From<TInfo>`, `Join`, `LeftJoin` and `Reads<TInfo>`. With typed tables, you can still pass SQL text to a field, using the aliases.
+
+If your data source is meant to be [extended](extending-data-sources.md), declare the classes behind a text `FROM` clause with `Reads<TInfo>`.
+
+Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL.
+
+### When to write SQL text instead
+
+Use `From(from)` or `Join(join)` for the tables when you need:
+
+- `CROSS APPLY` or `OUTER APPLY`;
+- a derived table (a subquery);
+- an `ON` condition with more than one comparison;
+- to read the same table twice.
+
+Use a text expression for a field that needs `CASE` or a function. This works with typed tables too.
+
+### Mistakes in typed declarations
+
+These stop the site at startup. The message begins `{identifier}: Describe threw ArgumentException:`, where `{identifier}` is the data source's ([Troubleshooting](troubleshooting.md#description-problems)):
+
+| Message | Fix |
+|---|---|
+| `{Class} isn't declared; add it with From or a join, or name its alias with Reads, before reading its columns.` | Declare the class with `From<TInfo>`, `Join`, `LeftJoin` or `Reads<TInfo>` before the line that reads it. |
+| `The column '{column}' of {Class} must be letters, digits and underscores, not starting with a digit.` | Pass the column's plain name, or use a text expression. |
+| `The column '{lambda}' of {Class} must be one of its properties, such as x => x.Name.` | Read one property. For anything else, use a text expression. |
+| `The alias '{alias}' of {Class} must be letters, digits and underscores, not starting with a digit.` | Change the alias. |
+| `{Class} or the alias '{alias}' is declared twice; each class is read through one alias. Write a second join of the same table as text.` | Use another alias, or write the second join with `Join(join)`. |
+| `From<{Class}> comes after another table; declare one table with From, then add others with Join or LeftJoin.` | Keep one `From<TInfo>`. |
+| `Join a table to {Class} only after From.` or `Join a table only after From.` | Call `From<TInfo>` or `From(from)` before the first join. |
+| `From(string) can't follow another table; write the whole FROM clause as text, or declare every table typed.` | Call `From` once. |
+| `LinksTo('{filter}') must follow the Dimension it links.` | Call `LinksTo` directly after the `Dimension` it belongs to. |
+| `OnMap must follow the Dimension it maps.` | Call `OnMap` after the `Dimension` it belongs to, before the next field. |
+
+A link to a filter the data source doesn't read stops the site too, with `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` Name the filter in the registration's `Filters`.
 
 ### What the library writes
 
@@ -78,6 +149,7 @@ For each query the library builds one `SELECT` from your declarations:
 - the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL;
 - the time dimension grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
 - `WHERE` the time dimension is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day;
+- `AND`, for each filter with a chosen value, the condition of its [`FilterBy`](#narrow-by-a-filter);
 - `AND` your conditions from [Where](#add-conditions);
 - `GROUP BY` the groupings, `ORDER BY` the sort column, and `TOP` the query's limit.
 
@@ -85,13 +157,63 @@ It runs on its own connection, because the tiles of a dashboard load in parallel
 
 Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)).
 
+## Narrow by a filter
+
+Call `FilterBy` in `Describe` with the filter's identifier and what its values are compared with. The **Orders** data source above does it with `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`. With SQL text, pass the column or expression instead: `.FilterBy(ReportingFilters.Country, "c.ContactCountryID")`.
+
+| Chosen in the panel | Condition |
+|---|---|
+| Nothing (**All**) | None. |
+| One value | The expression equals the value, sent as a query parameter. |
+| Several values | The expression is one of them (`IN`). Kentico writes a list of texts as quoted, escaped strings; SQL Server converts them for a column of numbers. |
+
+- The filter must be in the registration's `Filters`, and the filter's `Value`s must be what the column or expression holds.
+- Different filters combine with `AND`. Rows where the expression is NULL aren't read while the filter has a value.
+- Name each filter once. A second `FilterBy` for the same filter stops the site at startup with `{identifier}: FilterBy names the filter '{filter}' more than once.`
+- `FilterBy` doesn't need to follow a `Dimension`, and it doesn't make a chart item selectable; that is [`LinksTo`](#link-a-dimension-to-a-filter).
+
+For a condition `FilterBy` can't express, such as a nested query, override [`Where`](#add-conditions). Startup refuses a registered filter that has neither a `FilterBy` nor an overridden `Where`. It can't look inside `Where`: once you override it, even only for settings, make sure every filter without a `FilterBy` is handled there, or its tiles look filtered and show everything.
+
+## Link a dimension to a filter
+
+A dimension that stands for a dashboard filter can set it: marketers select a bar, slice or line, and the dashboard filters to that item alone. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links and filters by its country with these three calls in `Describe`, after joining `CountryInfo` as `co`:
+
+- `.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)`
+- `.LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
+- `.FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
+
+The dimension gives the label, the country's name; `LinksTo` gives the value the filter takes, the country's ID.
+
+- The value must be what the filter's options use as `Value` ([Filters](filters.md#register-a-filter)). A dimension whose data holds only a name can't link to a filter whose values are IDs.
+- The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and the data source must narrow by it, with [`FilterBy`](#narrow-by-a-filter) or in `Where`, as for any filter.
+- The query groups by the label and the value. A group whose value is NULL has no link.
+- Groups with the same label and different values, such as two forms with one name, stay apart: each gets its value added in parentheses, for example "Contact Us (ContactUs2)".
+- The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
+
+A [row source](writing-a-data-source.md#describe-the-fields) declares links too, with `LinksTo(filter, filterValue)` and a function that reads the value from a row. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+
+## Show a dimension on a map
+
+To offer the [Map](views.md#map) view, call `OnMap` right after a `Dimension` that holds countries, and give it each group's ISO 3166-1 two-letter country code. Kentico's `CountryInfo.CountryTwoLetterCode` holds that code. After joining `CountryInfo` as `co`, the **Contacts** data source that comes with the library declares:
+
+`.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName).OnMap<CountryInfo>(co => co.CountryTwoLetterCode)`
+
+With text expressions, pass the code's SQL instead: `.OnMap("co.CountryTwoLetterCode")`.
+
+- `OnMap` and `LinksTo` can both follow the same `Dimension`, in either order. A linked map lets marketers select a country to filter.
+- The query also groups by the code. Lowercase codes and surrounding spaces are accepted; a group whose code is NULL or isn't two letters A to Z is listed under the map.
+- A map holds at most 300 groups; more is an error on the tile.
+- In a dashboard created in code, use `ReportView.Map(groupBy, measure)` ([Provisioning dashboards](provisioning-dashboards.md#views)).
+
+A [row source](writing-a-data-source.md#describe-the-fields) has `OnMap` too, with a function that reads the country code from a row. A custom widget sets country codes on its result ([Custom widgets › Map and funnel](custom-widgets.md#map-and-funnel)). The example site's **Form leads** data source (`Reporting/Examples/FormLeadsSource.cs`) uses `OnMap` too.
+
 ## Add conditions
 
-Override `Where` to narrow every query of a tile. Add conditions to the `WhereCondition` you're given, with Kentico's usual methods:
+Override `Where` to narrow every query of a tile, for example by its settings. Add conditions to the `WhereCondition` you're given, with Kentico's usual methods:
 
 <!-- sample: SqlDataSources.cs#orders-where -->
 ```csharp
-/// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
+/// <summary>Narrows every query to the tile's settings; the library adds the range and the FilterBy filters.</summary>
 /// <param name="where">Collects the conditions.</param>
 /// <param name="query">The query, with the selected filter values.</param>
 /// <param name="settings">The tile's settings.</param>
@@ -111,22 +233,16 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
     {
         where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
     }
-
-    // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
-    {
-        where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
-    }
 }
 ```
 
 - Settings come typed in `settings` ([Data source settings](data-source-settings.md)).
-- Filter values come from `query.Context.Filters`, keyed by filter identifier. A filter set to **All** has no entry. The library has already refused values that aren't among the filter's options ([Filters › Read the selected value](filters.md#read-the-selected-value)).
-- The conditions are joined to the range with `AND`.
+- Don't repeat a filter here that [`FilterBy`](#narrow-by-a-filter) applies. For a filter it can't express, read the list of values in `query.Context.Filters` ([Filters › Read the selected values](filters.md#read-the-selected-values)).
+- The conditions are joined to the range and the `FilterBy` conditions with `AND`.
 
 ## Pick the table from the settings
 
-Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`.
+Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`. The text you return replaces the whole `FROM` clause you declared, joins included, so give it the aliases your expressions use. Joins that [extenders](extending-data-sources.md) added still follow it.
 
 <!-- sample: SqlDataSources.cs#form-entries-source -->
 ```csharp
@@ -190,21 +306,23 @@ The data source also overrides `GetWorkspaces`, so only people who can view the 
 The library comes with a [Form submissions](built-in-data-sources.md#form-submissions) data source that does this; this sample shows how to build one like it.
 {: .developer }
 
-## Why values are always parameters
+## Why values can't inject SQL
 
-Marketers choose settings, filter values and ranges, and those reach the database only as parameters:
+Marketers choose settings, filter values and ranges, and none of them can become SQL:
 
 - **The range** is two `DateTime` parameters.
-- **Your conditions** pass values through `WhereEquals`, `WhereIn`, `WhereGreaterOrEquals` and the other `WhereCondition` methods, which send each value as a parameter. Don't build condition text from values with `Where(string)` or string interpolation.
+- **`FilterBy`** sends one chosen value as a query parameter. Several values go into a list, and Kentico writes a list of texts into the query as quoted, escaped strings.
+- **Your conditions** pass values through `WhereEquals`, `WhereIn`, `WhereGreaterOrEquals` and the other `WhereCondition` methods. A single value is sent as a parameter; a list of texts given to `WhereIn` is quoted and escaped. Don't build condition text from values with `Where(string)` or string interpolation.
 - **Field identifiers, groupings and sorts** in a query are checked against your description before the SQL is built: a query naming a field you didn't declare throws, and the tile shows an error. Sorting uses the positional alias, never the identifier.
 - **Row columns** come from your `GetRowColumns`, never from the request.
 - **Filter values** are checked against the filter's options first.
 
-The rest of the SQL, `From` and the expressions, is your compiled code.
+The rest of the SQL, the tables and the expressions, comes from your compiled code.
 
 ### Related pages
 
 - [Writing a data source](writing-a-data-source.md)
+- [Extending a data source](extending-data-sources.md)
 - [Data source settings](data-source-settings.md)
 - [Filters](filters.md)
 - [Detail rows](detail-rows.md)

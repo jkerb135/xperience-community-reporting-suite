@@ -67,22 +67,31 @@ In Development the example has [email reports](email-reports.md) turned on. No e
 
 ## The samples
 
-The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A page shows the code between a `// docs:start <name>` and a `// docs:end <name>` comment, and a test fails when a page and its file differ.
+The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per page. A page shows the code between a `// docs:start <name>` and a `// docs:end <name>` comment, and a test fails when a page and its file differ.
 
 | File | Registers | Page |
 |---|---|---|
 | `GettingStarted.cs` | | [Getting started](getting-started.md) |
 | `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`) | [Writing a data source](writing-a-data-source.md) |
+| `ContentItems.cs` | Data source **Articles** (`DancingGoat.Articles`) | [Writing a data source › Read content items](writing-a-data-source.md#read-content-items) |
+| `Analytics/WebsiteSessionsSource.cs` | Data source **Website sessions** (`DancingGoat.WebsiteSessions`) | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
+| `Analytics/WebsiteVisitorsSource.cs` | Data source **Website visitors** (`DancingGoat.WebsiteVisitors`) | [Writing a data source › Count unique visitors](writing-a-data-source.md#count-unique-visitors) |
+| `Analytics/AnalyticsClient.cs`, `Analytics/FakeAnalyticsHandler.cs` | The analytics client both sources use, and the fake service behind it | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
 | `SqlDataSources.cs` | Data source **Orders** (`DancingGoat.Orders`); the form submissions data source, unregistered | [SQL data sources](sql-data-sources.md), [Detail rows](detail-rows.md) |
+| `DataSourceExtenders.cs` | Extenders of the library's **Orders** (`DancingGoat.ReturningCustomers`) and **Contacts** (`DancingGoat.ContactDetails`) data sources. The first also adds the setting **New or returning customers** to Orders tiles. The second also leaves contacts with a `@dancinggoat.example` email address out of the library's Contacts tiles | [Extending a data source](extending-data-sources.md) |
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
+| `FilterLimits.cs` | Filter **Country** (`ReportingFilters.Country`), replacing the library's with one that limits the `GermanTeam` role to Germany. It limits nobody until a role with that code name exists and has members | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |
 | `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`) | [Custom widgets](custom-widgets.md) |
+| `OrdersAndCustomers.cs` | Widget **Orders and new customers** (`DancingGoat.OrdersAndCustomers`) | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | `ReadyMadeTiles.cs` | Ready-made tile **Monthly revenue** (`DancingGoat.MonthlyRevenue`) | [Ready-made tiles](ready-made-tiles.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
 | `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |
 | `AiraAgent.cs` | | [Asking AIRA about dashboards](aira-agent.md) |
 | `Testing.cs` | | [Testing](testing.md) |
+
+The numbers of **Website sessions** and **Website visitors** are made up. `FakeAnalyticsHandler` answers the client's calls in the application, with no network and no account, and gives a day the same visits every time. These two sources need no [sample data](#sample-data).
 
 The form submissions data source isn't registered, because the library's own [Form submissions](built-in-data-sources.md#form-submissions) data source does the same.
 

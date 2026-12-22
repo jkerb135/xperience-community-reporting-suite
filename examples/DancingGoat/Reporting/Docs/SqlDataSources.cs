@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -40,22 +39,23 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
     /// <summary>Declares the tables and every field with its SQL expression.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("Commerce_Order o"
-            + " INNER JOIN Commerce_OrderStatus s ON s.OrderStatusID = o.OrderOrderStatusID"
-            + " LEFT JOIN Commerce_Customer c ON c.CustomerID = o.OrderCustomerID")
-        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
-        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
-        .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
-        .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
-        .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
-        .Measure("Revenue", "Revenue", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"))
-        .Measure("AverageOrder", "Average order", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.Currency("USD"), additive: false)
-        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false)
+        .From<OrderInfo>("o")
+        .Join<OrderInfo, OrderStatusInfo>("s", o => o.OrderOrderStatusID, s => s.OrderStatusID)
+        .LeftJoin<OrderInfo, CustomerInfo>("c", o => o.OrderCustomerID, c => c.CustomerID)
+        .TimeDimension<OrderInfo>("Created", "Order date", o => o.OrderCreatedWhen)
+        .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
+        .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
+        .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)
+        .Count("Orders", "Orders")
+        .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .CountDistinct<OrderInfo>("Customers", "Customers", o => o.OrderCustomerID)
         .Rows();
     // docs:end orders-source
 
     // docs:start orders-where
-    /// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
+    /// <summary>Narrows every query to the tile's settings; the library adds the range and the FilterBy filters.</summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -74,12 +74,6 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
         if (settings.OnlyLargeOrders && settings.MinimumTotal is int minimumTotal)
         {
             where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
-        }
-
-        // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-        if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
-        {
-            where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
         }
     }
     // docs:end orders-where

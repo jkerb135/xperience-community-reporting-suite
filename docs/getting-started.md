@@ -40,7 +40,7 @@ builder.Services.AddXperienceReporting();
 
 The method is in the `Microsoft.Extensions.DependencyInjection` namespace, so it needs no extra `using`. Without this call the library does nothing: the application doesn't appear, and no table is created.
 
-When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md).
+When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md), unless you turn that off with [`CreateFirstDashboard`](#options).
 
 ## Switch on the optional data sources
 
@@ -66,6 +66,18 @@ builder.Services.AddXperienceReporting(options => options
 - Kentico's `UseCommerce()` doesn't switch it on. The library can't tell which features your site uses, so you say it here.
 - Not included means that new tiles can't use the data source: it isn't in the **Add tile** dialog, neither as a ready-made tile nor under **Build your own**, and it isn't offered to the [AIRA agent](aira-agent.md) or the [MCP server](mcp-server.md). Tiles already on a dashboard keep working, and their properties can still be changed. Without `IncludeDigitalCommerce`, saved store tiles show amounts as plain numbers, without a currency.
 - Your own data sources and tiles aren't affected, and a dashboard [created in code](provisioning-dashboards.md) may use any data source.
+
+## Leave data sources and widgets out
+
+To stop marketers from adding a data source or custom widget that your site shouldn't offer, call `Exclude` on the options with its identifier, or several. It works for those of the library, of a package and of your own, such as `options.Exclude("XperienceReporting.Activities", "XperienceReporting.Members")`.
+
+- It isn't in the **Add tile** dialog any more, neither under **Build your own** nor through its ready-made tiles, and neither [AIRA](aira-agent.md) nor the [MCP server](mcp-server.md) can use it for new tiles.
+- Tiles already on a dashboard keep working.
+- Dashboards [created in code](provisioning-dashboards.md) may still use it, and so does the first dashboard, **Marketing overview**, which uses **Contacts**, **Activities** and **Form submissions**. Set [`CreateFirstDashboard`](#options) to `false` if you don't want that.
+- An identifier that isn't a registered data source or widget stops the host at startup, with an `OptionsValidationException` ([Troubleshooting › Other startup errors](troubleshooting.md#other-startup-errors)). Identifiers are compared ignoring case.
+- It wins over `IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`, in whichever order you call them. That way you can offer **Orders** without **Products sold**.
+
+The identifiers of the library's data sources are under [Data sources that come with the library › Use them in code](built-in-data-sources.md#use-them-in-code).
 
 ## Mark the assembly with your data sources
 
@@ -101,8 +113,10 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
+| `CreateFirstDashboard` | true | true or false | Whether a new installation starts with the **Marketing overview** dashboard. It is read once, when the library creates its database tables: turning it off later doesn't delete the dashboard, and turning it on later doesn't create it. |
 | `ReadyMadeTiles` | The library's 26 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
 | `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | Switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
+| `Exclude(componentIdentifiers)` | Nothing excluded | A method; identifiers of registered data sources and widgets | Takes them out of what new tiles can use ([above](#leave-data-sources-and-widgets-out)). |
 
 ## What is checked at startup
 
@@ -111,7 +125,7 @@ Problems stop the site at startup rather than on a marketer's first click:
 - **Registrations** are read and checked when `AddXperienceReporting` runs: every identifier, display name, type, size, filter and data source description. One `InvalidOperationException` lists every problem at once. Calling `AddXperienceReporting` a second time throws too. [Troubleshooting](troubleshooting.md) explains each message.
 - **Options**, the [ready-made tiles](ready-made-tiles.md) among them, are validated when the host starts. An option out of its range stops the host with an `OptionsValidationException`, for example: `DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.`
 
-Next, give marketers something to measure: [Writing a data source](writing-a-data-source.md), or [SQL data sources](sql-data-sources.md) for data in Kentico's database.
+For everything else you can change, see [What you can change](what-you-can-change.md). Next, give marketers something to measure: [Writing a data source](writing-a-data-source.md), or [SQL data sources](sql-data-sources.md) for data in Kentico's database.
 
 ### Related pages
 

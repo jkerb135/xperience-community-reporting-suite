@@ -20,15 +20,15 @@ Control who can read dashboards, who can build them, and who can export their da
 
 | Permission | Lets the role |
 |---|---|
-| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view. Without it, the application isn't in the menu. |
-| **Create** | Create dashboards (**New dashboard**). |
-| **Update** | Change a dashboard's name and default range; move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
+| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
+| **Create** | Create dashboards (**New dashboard**) and copy the ones they see the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
+| **Update** | Change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
 | **Manage access** | With **Update**: choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**), and delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). Without it an editor can still make views, rename them, choose their tiles and arrange them. |
 | **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
 
-There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)) or restrict it to [only these roles and users](dashboard-views.md#who-can-see-this). Every dashboard starts as **Everyone with View**, so its data, also contact details in a rows view, shows to every role with **View** until it is restricted. **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). Seeing a dashboard or a view is enough to see the data of its saved tiles, unless a developer declared another permission on the tile's data source or widget ([Data source permissions](#data-source-permissions)).
+There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)) or restrict it to [only these roles and users](dashboard-views.md#who-can-see-this). Every dashboard starts as **Everyone with View**, so its data, also contact details in a rows view, shows to every role with **View** until it is restricted. **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). Seeing a dashboard or a view is enough to see the data of its saved tiles, unless a developer declared another permission on the tile's data source or widget ([Data source permissions](#data-source-permissions)). A view can lock a filter, which needs only **Update** and is [not a permission](dashboard-views.md#a-lock-is-not-a-permission).
 
 Typical roles:
 
@@ -70,6 +70,10 @@ Each data source and custom widget can require a permission of the **Dashboards*
 **Marketing data** is needed to add these tiles and to change their data; to see a saved tile it isn't. Whoever can see the dashboard or view sees its saved tiles. A permission a developer declared still applies when viewing ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
 A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing doesn't need it. A **Content items** tile needs access to everything it reads too ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
+
+The **Form** filter offers each person only the forms of workspaces where they have **View** for the **Forms** application, also when they can see a tile that counts other forms. In a dashboard email, the recipient's access counts. A [view that sets a form](dashboard-views.md#filters-in-a-view) shows it, with its data, to everyone who sees the view. So does a tile with that form as a [fixed value](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), to everyone who sees the tile.
+
+Your developers can also limit which countries, channels or other filter values each person sees ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit narrows only the tiles that apply that filter, and a tile doesn't say that it is limited, so two people can see different numbers in it.
 
 **Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
 

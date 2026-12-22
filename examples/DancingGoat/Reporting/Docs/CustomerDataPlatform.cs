@@ -84,21 +84,17 @@ public sealed class ActivePeopleWidget : ReportWidget
 // docs:end active-people-widget
 
 // docs:start custom-activities-source
-/// <summary>The settings of a data source that has none.</summary>
-public sealed class NoReportSettings : IReportSettings
-{
-}
-
 /// <summary>Activities of custom activity types, which Kentico doesn't record while Customer Data Platform is on.</summary>
-public sealed class CustomActivitiesSource : SqlReportDataSource<NoReportSettings>
+public sealed class CustomActivitiesSource : SqlReportDataSource
 {
     /// <summary>Declares the activity date, the activity type and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("OM_Activity a INNER JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType")
-        .TimeDimension("Logged", "Logged", $"a.{nameof(ActivityInfo.ActivityCreated)}")
-        .Dimension("Type", "Activity type", $"t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}")
-        .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number);
+        .From<ActivityInfo>("a")
+        .Join<ActivityInfo, ActivityTypeInfo>("t", a => a.ActivityType, t => t.ActivityTypeName)
+        .TimeDimension<ActivityInfo>("Logged", "Logged", a => a.ActivityCreated)
+        .Dimension<ActivityTypeInfo>("Type", "Activity type", t => t.ActivityTypeDisplayName)
+        .Count("Activities", "Activities");
 
     /// <summary>Keeps only activities of custom types.</summary>
     /// <param name="where">Collects the conditions.</param>

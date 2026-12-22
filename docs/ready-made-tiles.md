@@ -51,11 +51,12 @@ Call it where you register the library: `AddXperienceReporting(options => option
 | `IconName` | No | The icon in the dialog; the data source's or widget's icon by default |
 | `View` | For a data source | How the tile shows its data, written as in [Provisioning dashboards](provisioning-dashboards.md) |
 | `Properties` | No | An instance of the settings class of the data source, or of the properties class of the widget |
+| `ExtenderProperties` | No | The settings of the data source's [extenders](extending-data-sources.md#add-settings), at most one instance of each of their settings classes; extenders without one use their defaults |
 | `Width`, `Height` | No | The size in grid cells; the default size of the data source or widget by default |
 
 ## Remove a ready-made tile
 
-The list starts with all 26 of the library's tiles. To drop a whole feature, such as the store tiles, don't include its data source ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)): the tiles stay in the list, but aren't offered, and neither is any tile of your own built on that data source. To drop single tiles, remove them, or call `Clear` to start from an empty list:
+The list starts with all 26 of the library's tiles. To drop a whole feature, such as the store tiles, don't include its data source ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)): the tiles stay in the list, but aren't offered, and neither is any tile of your own built on that data source. To stop new tiles of a data source or widget altogether, **Build your own** included, use [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out). To drop single tiles, remove them, or call `Clear` to start from an empty list:
 
 <!-- sample: ReadyMadeTiles.cs#remove-tile -->
 ```csharp

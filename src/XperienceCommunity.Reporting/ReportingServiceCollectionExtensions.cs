@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
+using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.EmailReports;
@@ -21,8 +22,9 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportDataSourceAttribute{TSource}"/>,
-    /// <see cref="RegisterReportWidgetAttribute{TWidget}"/> and <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies
-    /// now, runs each data source's description, registers the data source, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
+    /// <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>, <see cref="RegisterReportWidgetAttribute{TWidget}"/> and
+    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies now, runs each data source's description with its
+    /// extenders, registers the data source, extender, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
     /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -57,6 +59,12 @@ public static class ReportingServiceCollectionExtensions
             services.AddScoped(component.ComponentType);
         }
 
+        // One class may extend several data sources.
+        foreach (var extender in registry.Components.SelectMany(component => component.Extenders))
+        {
+            services.TryAddScoped(extender.ExtenderType);
+        }
+
         foreach (var filter in registry.Filters)
         {
             services.AddScoped(filter.FilterType);
@@ -72,6 +80,8 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
+        services.AddScoped<TileFilters>();
+        services.AddScoped<FilterChoices>();
         services.AddScoped<TileExporter>();
         services.AddScoped<IChannelAccess, ChannelAccess>();
         services.AddScoped<WorkspaceAccess>();
@@ -80,6 +90,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<DashboardCommands>();
         services.AddScoped<ViewCommands>();
         services.AddScoped<DashboardFilters>();
+        services.AddScoped<ActiveDashboardContext>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
 

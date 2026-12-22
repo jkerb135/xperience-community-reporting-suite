@@ -82,6 +82,7 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - Group or split by **Referring site** to see where visitors came from. It's the domain only, without `www.`: the rest of the address can hold what somebody searched for. A visit without a referring site, for example one typed into the browser or one whose site hides it, is under **(none)**.
 - Group or split by **Page** to compare pages. A page counts once, whatever its language, domain or former address. It has its name in the channel's main language; pages with the same name also show their channel and path. An activity without a page, or whose page was deleted, shows its address without what follows a `?`.
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
+- The **Form** filter applies only to a tile whose **Activity type** is **Form submission**. Any other Activities tile ignores it and says **Not filtered by Form**.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
 
 An activity is only there if Xperience logged it: activity tracking must be on, and the visitor must have agreed where the site asks for consent.
@@ -115,6 +116,7 @@ Counts the submissions stored for one form, or for all of them.
 - With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With several forms, or all of them, it lists the date and the form's name, because every form has its own fields.
 - To add the tile or change its forms you need **View** for the **Forms** application in the form's workspace, and the drop-down offers only those forms. With several forms that means the workspace of each; with none chosen, every workspace that has a form. Whoever can see the dashboard or view sees the saved tile, without that access ([Permissions › What a person without the permission sees](permissions.md#what-a-person-without-the-permission-sees)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 - Submissions that were deleted no longer count, and a tile whose settings name a deleted form asks to be configured.
+- The **Form** filter narrows the tile to the chosen forms. Only those that are also the tile's own forms count; if none is, the tile counts nothing. A Rows tile of several forms still lists only the date and the form's name.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.
 
@@ -159,7 +161,7 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 - **Open rate** and **Click rate** divide opens and clicks by the delivered emails. **Unsubscribe rate** divides unsubscriptions by the sent emails. This is how the Statistics page of an email in Kentico does it. The list of emails in Kentico divides opens and clicks by the sent emails, so it shows slightly lower rates when emails bounced.
 - An email that bounced at first and was opened later counts as delivered. Opens of an email whose sending isn't recorded are left out. Kentico's own totals differ in these two small ways.
 - **Purpose** in the tile's settings keeps one purpose. Leave it at **All purposes** for all of them.
-- The **Channel** filter keeps one email channel. A website channel shows no data. The **Country** filter doesn't apply, because the records are anonymous.
+- The **Channel** filter keeps the emails of the chosen channels. A website channel adds no data. The **Country** filter doesn't apply, because the records are anonymous.
 - It has no **Rows** view.
 - The open rate of a period without emails shows "No data for this range".
 - Kentico's Statistics page covers all time. A tile covers the emails sent in its range, so to compare, choose a range that covers all sendings.
@@ -244,29 +246,57 @@ These match, because both read the same records by the same rule:
 - **[Orders](#orders) and order value:** orders by creation date, all statuses, grand total with tax and shipping.
 - **[Activities](#activities) and page visits over time:** only contacts who consented to tracking, by the activity's channel.
 
-## Filter by country or channel
+## Show countries on a map
 
-A dashboard with a **Contacts**, **Activities**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)):
+**Contacts**, **Orders** and **Products sold** (the last two are optional) offer the [Map](views.md#map) view. Pick **Country** under **Countries**. For Orders and Products sold, it is the country of the billing address.
 
-| | Country | Channel |
-|---|---|---|
-| Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel |
-| Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel |
-| Form submissions | Not filtered | Not filtered |
-| Emails (optional) | Not filtered: the records are anonymous | The email channel |
-| Members (optional) | Not filtered | Not filtered |
-| Content items | Not filtered | Not filtered |
-| Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel |
+## Filter by country, channel or form
 
-![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
+A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read, or every tile [ignores them or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values):
+
+| | Country | Channel | Form |
+|---|---|---|---|
+| Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel | Not filtered |
+| Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel | The submitted form, only with **Activity type** set to **Form submission** |
+| Form submissions | Not filtered | Not filtered | The submitted form |
+| Emails (optional) | Not filtered: the records are anonymous | The email channel | Not filtered |
+| Members (optional) | Not filtered | Not filtered | Not filtered |
+| Content items | Not filtered | Not filtered | Not filtered |
+| Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel | Not filtered |
+
+Check one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
+
+The **Form** filter lists, by name, the forms of the workspaces where you have **View** for the **Forms** application. In a dashboard email, the access of the person who gets it counts. A [view can set a form](dashboard-views.md#filters-in-a-view) for people who aren't offered it.
+
+![The Filters panel with checkboxes for three forms under Form](assets/images/built-in-data-sources/form-filter.png)
+
+![The Filters panel with a country and a channel checked](assets/images/built-in-data-sources/filters.png)
 
 - A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
 - Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
 
+### Select a chart item to filter
+
+In these charts you can select a bar, slice, line or country on a map to set the filter to that item alone ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
+
+| Data source | Grouped or split by | Sets the filter |
+|---|---|---|
+| Contacts | Country | Country |
+| Activities | Channel | Channel |
+| Activities, with **Activity type** set to **Form submission** | Form | Form |
+| Form submissions | Form | Form |
+| Emails (optional) | Channel | Channel |
+| Orders, Products sold (optional) | Country | Country |
+
+No other grouping is linked.
+
 ## Use them in code
 
 In code, for example in [Provisioning dashboards](provisioning-dashboards.md), use these names. A name never changes with Customer Data Platform.
+{: .developer }
+
+To add fields, filters or conditions to one of these data sources, write an [extender](extending-data-sources.md) instead of a copy of it.
 {: .developer }
 
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
@@ -277,7 +307,7 @@ In code, for example in [Provisioning dashboards](provisioning-dashboards.md), u
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 | Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
-| Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | `MembersSettings`, which is empty |
+| Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | None |
 | Content items | `XperienceReporting.ContentItems` | `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
 
 ### Related pages

@@ -15,7 +15,7 @@ Find what a startup error or a failing tile means and how to fix it. The library
 An invalid registration makes `AddXperienceReporting` throw `InvalidOperationException`, and the site doesn't start. The message lists every problem, one per line:
 
 ```text
-Report data source, widget and filter registrations are not valid:
+Report data source, extender, widget and filter registrations are not valid:
 - DancingGoat.Orders: the filter 'DancingGoat.Region' is not registered.
 - DancingGoat.Orders: the measure 'Count' needs a format other than text.
 ```
@@ -30,9 +30,9 @@ To see these errors in a test run instead, see [Testing](testing.md).
 |---|---|
 | `'Acme Orders' (Namespace.Type): the data source identifier is not a valid code name.` (or `widget`, `filter`) | Use letters, digits, `.`, `_` and `-` only, as in `Acme.Orders`. |
 | `{identifier}: the data source display name is empty.` (or `widget`, `filter`) | Pass a display name. |
-| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>` or `SqlReportDataSource<TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
+| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource`, `SqlReportDataSource<TSettings>`, `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
 | `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
-| `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. |
+| `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. To replace one, such as a filter of the library, derive your class from it ([Filters › Replace a filter of the library](filters.md#replace-a-filter-of-the-library)). |
 | `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
 | `{identifier}: CacheMinutes is negative; use 0 to turn caching off.` | Use 0 or more. |
 | `{identifier}: Availability is not a defined value.` | Use a `ReportAvailability` member. |
@@ -40,6 +40,28 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: MinWidth and MinHeight must be at least 1.` | Use 1 or more. |
 | `{identifier}: DefaultWidth and DefaultHeight must not be below MinWidth and MinHeight.` | Raise the default size or lower the minimum. |
 | `{identifier}: a tile is at most 12 columns wide and 24 rows high.` | Keep sizes within the grid. |
+
+### Extender problems
+
+An [extender](extending-data-sources.md) that doesn't fit its data source stops the site too. `{identifier}` is the extender's and `{source}` the data source's.
+
+| Message | Fix |
+|---|---|
+| `'{identifier}' (Namespace.Type): the extender identifier is not a valid code name.` | Use letters, digits, `.`, `_` and `-` only. |
+| `{identifier}: Namespace.Type is not a concrete extender class.` | Register a non-abstract class that derives from `SqlReportDataSourceExtender` or `SqlReportDataSourceExtender<TSettings>`. |
+| `{identifier}: the setting '{name}' of {Class} is also a setting of {OtherClass}, and a tile stores them together. Give it another name.` | Rename the property in the extender's settings class. Names are compared ignoring case, also with the data source's settings ([Add settings](extending-data-sources.md#add-settings)). |
+| `{identifier}: the extender identifier is registered more than once.` | Give each registration its own identifier, ignoring case. |
+| `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
+| `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
+| `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
+| `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
+| `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
+| `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date as a `Dimension`. |
+| `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. |
+
+A filter the extender names and nothing applies is reported under the data source: `{source}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` Add `FilterBy` or `Where` to the extender, or remove the filter from its `Filters`. A `FilterBy` or `LinksTo` in an extender for a filter that neither the data source nor the extender names is also reported under the data source ([Description problems](#description-problems)).
 
 ### Ready-made tiles
 
@@ -53,7 +75,7 @@ A wrong [ready-made tile](ready-made-tiles.md) stops the site with an `OptionsVa
 | `It has no view, so a tile made from it would ask to be configured.` | Set `View`. |
 | `Tile of {size} is smaller than the minimum of {size}.` or `is outside the 12-column grid or taller than 24 rows.` | Change `Width` and `Height`. |
 
-Other messages are about the title, component, view or properties, and are the same as for [dashboards created in code](provisioning-dashboards.md).
+Other messages are about the title, component, view, properties or extender properties, and are the same as for [dashboards created in code](provisioning-dashboards.md).
 
 ### Description problems
 
@@ -67,8 +89,16 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: a field has an empty identifier or display name.` | Fill in both. |
 | `{identifier}: the measure '{field}' needs a format other than text.` | Use `Number`, `Percent`, `Duration` or `Currency(...)`. |
 | `{identifier}: the field '{field}' has no SQL expression.` | Pass an expression to every field of an `SqlReportDataSource`. |
-| `{identifier}: an SQL data source needs From.` | Call `From(...)` in `Describe`. |
+| `{identifier}: an SQL data source needs From.` | Call `From<TInfo>(alias)` or `From(from)` in `Describe`. |
+| `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` | Name the filter in the registration's `Filters`, or remove the `LinksTo` ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
+| `{identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.` | Name the filter in the registration's `Filters`, or remove the `FilterBy`. |
+| `{identifier}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` | Add `FilterBy` in `Describe`, or apply the filter in `Where`; or remove it from `Filters` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)). |
+| `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
+| `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
+| `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
+| `{identifier}: Describe threw ArgumentException: The column '{column}' is declared more than once. (Parameter 'identifier')` | Give each `Column` of a row source its own identifier, ignoring case. |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
+| `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
 | `{identifier}: Describe threw {Exception}: {message}` | Any other exception from `Describe`. |
 
@@ -77,14 +107,20 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | Error | Fix |
 |---|---|
 | `InvalidOperationException: AddXperienceReporting was called twice. Call it once.` | Remove the second call. |
+| `OptionsValidationException: Exclude names '{identifier}', which is not a registered data source or widget.` | Fix or remove the identifier in [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out). A filter's or a ready-made tile's identifier doesn't work there, and a data source's assembly must be [discoverable](getting-started.md#mark-the-assembly-with-your-data-sources). Thrown when the host starts, in one message with any problems of ready-made tiles. |
 | `ArgumentException: A currency code is three letters, for example USD.` | Give `IncludeDigitalCommerce` three letters, such as `USD`. Thrown when the site starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'TileTimeout' with the error: 'The field TileTimeout must be between 00:00:01 and 00:05:00.'.` | Set `TileTimeout` from 1 second to 5 minutes. Thrown when the host starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.` | Set `MaxRangeDays` from 1 to 3,650. |
+
+### Extender properties in code
+
+`DashboardProvisioner.Ensure` throws `ArgumentException`, and a ready-made tile stops the site, with `The extender properties of '{source}' can hold one instance of the settings class of each of its extenders, and {Class} isn't one or is there twice.` Put only instances of the extenders' settings classes in `ExtenderProperties`, one of each; the data source's own settings go in `Properties` ([Provisioning dashboards](provisioning-dashboards.md#define-and-create-a-dashboard)).
 
 ### A data source is missing, with no error
 
 If a data source isn't in the **Add tile** dialog:
 
+- **A developer excluded it.** Check the calls to [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out) in `AddXperienceReporting`.
 - **The store, email or member tiles are missing.** **Orders**, **Products sold**, **Emails** and **Members** are off until a developer calls `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()` or `IncludeMembers()` in `AddXperienceReporting`. Kentico's `UseCommerce()` doesn't switch the store data sources on. Tiles already on a dashboard keep working ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 - **The assembly isn't discoverable.** Registrations are read only from assemblies marked `AssemblyDiscoverable` ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)).
 - **The user lacks its permission.** Check its `Permission` ([Permissions in code](developer-permissions.md)).
@@ -99,6 +135,7 @@ A tile that fails shows "This tile couldn't load" to everyone. The details are i
 | `LOAD_FAILED` (10) | Error | `Report component {Identifier} failed to load tile {TileId}.` with the exception | Your `Query` or `Load` threw, or the library refused the query's answer. The exception says which. |
 | `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
 | `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
+| `NOT_CONFIGURED` (13) | Warning | `Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.` | Logged when the reader can't edit the dashboard; an editor sees [Configure this tile](tile-messages.md#configure-this-tile) instead. |
 
 For dashboards that don't arrive by email, see [Setting up email reports › When no email arrives](email-reports-setup.md#when-no-email-arrives).
 
@@ -106,11 +143,15 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 
 | Exception message | Fix |
 |---|---|
+| `The data source loaded more than 50000 rows, so its totals would be incomplete. Load fewer rows, or total them where they are stored.` | A row source's `Load` returned more than `MaxRows` rows; the number is its `MaxRows`. Narrow the request in `Load` or shorten the range, total the rows where they are stored, such as with an [SQL data source](sql-data-sources.md), or [raise `MaxRows`](writing-a-data-source.md#allow-more-rows). |
 | `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
-| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension. |
+| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension, also from a row source's `date` function. |
 | `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
+| `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
+| `The description of the rows isn't valid: ...` | A widget's `ReportData.From` got a description without a measure or with another problem; the message lists them, worded as in [Description problems](#description-problems). Fix the declarations ([Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata)). |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
+| `The query names a grouping the data source doesn't describe.` (or `a measure`, `a column`) | A row source received a query for a field it didn't describe, or its `GetRowColumns` returned a column that `Describe` didn't declare with `Column`. |
 | `The query sorts by a column it doesn't return.` | As above. |
 
 ### Problems in `RESULT_REFUSED`
@@ -122,10 +163,32 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A series result needs 1 to 6 series.` | Return 1 to 6 series. |
 | `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |
 | `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | 50 rows or fewer, each labeled. |
+| `A map holds at most 300 rows.` | 300 rows or fewer. |
+| `A map row's country code is not two letters A to Z.` | Set `CountryCode` to two capital letters, or null. |
+| `A funnel has 2 to 8 steps.` | Return 2 to 8 rows. |
+| `A funnel step's value is negative.` | Return 0 or more for every step. |
+| `The breakdown's display is not Bar, Donut, Map or Funnel.` | Pass a defined `BreakdownDisplay` value. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
 | `A cell of column {n} doesn't match the column's format.` | Strings in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
+
+### All log events
+
+Every event the library and its optional packages log, with its category. Event IDs are unique within a category, not across packages, so filter by category or event name.
+
+| Event | Level | Category | When |
+|---|---|---|---|
+| `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
+| `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
+| `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who can't see tiles of a dashboard failed, so the warning about them isn't shown. |
+| `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |
+| `TILE_EXPORTED` (40), `TILE_EXPORT_REFUSED` (41) | Information | `XperienceCommunity.Reporting.Export.TileExporter` | A tile was exported, or an export was refused ([Permissions](permissions.md)). |
+| `AIRA_DASHBOARD_CREATED` (50) | Information | `XperienceCommunity.Reporting.Aira.DashboardAnalystFunctions` | A dashboard was created through [AIRA](aira-agent.md). |
+| `AIRA_AGENT_FAILED` (51) | Error | `XperienceCommunity.Reporting.Aira.DashboardAnalystAgent` | The dashboard analyst couldn't be created, so AIRA answers without it. |
+| `AIRA_VERSION_NOT_TESTED` (52) | Warning | `Microsoft.Extensions.DependencyInjection.ReportingAiraExtensions.UntestedVersionWarning` | The Xperience version isn't one the AIRA package was tested with, so the analyst isn't added. |
+| `MCP_TOOL_CALLED` (30) | Information | `XperienceCommunity.Reporting.Mcp.ReportingTools` | A coding agent called a tool of the [MCP server](mcp-server.md). |
+| `MCP_NOT_MAPPED` (31), `MCP_REFUSED` (32) | Warning | `Microsoft.Extensions.DependencyInjection.ReportingMcpExtensions` | The MCP endpoint wasn't mapped outside Development, or refused a request. |
 
 ### "Configure this tile" on every tile of a data source
 

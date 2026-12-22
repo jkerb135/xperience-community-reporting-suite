@@ -40,7 +40,7 @@ internal sealed class DashboardAnalystTools(IServiceScopeFactory scopes)
     [AiraTool("read_tile")]
     [DisplayName("Read a dashboard tile")]
     [RequiresAppPermission(DashboardsApplication.IDENTIFIER, SystemPermissions.VIEW)]
-    [Description("Reads the numbers of one dashboard tile for a range of days, both included, with no filter applied. To compare two periods, call it once for each. "
+    [Description("Reads the numbers of one dashboard tile for a range of days, both included. Where filters is set, the numbers are only of that part of the data: say so. To compare two periods, call it once for each. "
         + "Percent values are fractions: 0.25 is 25 %. Durations are seconds. totals holds the sum of each line, when its numbers can be added up.")]
     public Task<AnalystReading> ReadTile(
         [Description("tileId from list_dashboards.")] int tileId,

@@ -17,6 +17,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave it |
 | [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take it out |
 | [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
+| [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave it |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
 | [This data source is no longer available](#this-data-source-is-no-longer-available) | Ask a developer, or remove the tile |
@@ -73,13 +74,17 @@ Open the tile's **Properties** and narrow **Kind** or **Content types** to what 
 
 ## No data for this range
 
-The data source has nothing for the range and filters you chose: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
+The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
 
 A tile that doesn't follow the date range, such as one about **Content items**, says "No data" instead: nothing matches its settings.
 
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 
 A [Number](views.md#number) tile shows 0 rather than this message, unless its measure is an average: the average of nothing isn't 0, so it says "No data for this range".
+
+## None of this data is available to you
+
+Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by, or none of the values [your view](dashboard-views.md#filters-in-a-view) sets. It also shows when a tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and the values your view locks have none in common. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
 
 ## Configure this tile
 

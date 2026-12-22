@@ -24,7 +24,7 @@ public class DashboardCommandsTests
             "layout" => await commands.SaveLayout(1, canUpdate, await Stored(harness), [new TilePlacement(1, 4, 0, 4, 3), new TilePlacement(2, 0, 8, 4, 3)], CancellationToken.None),
             "add" => (await commands.AddTile(1, canUpdate, "Tests.Probe", null, _ => Task.FromResult(true), CancellationToken.None)).Problem,
             "remove" => await commands.RemoveTile(1, canUpdate, tileId, CancellationToken.None),
-            "properties" => await commands.SaveProperties(1, canUpdate, tileId, _ => Task.FromResult(true), "Renamed", null, null, null, CancellationToken.None),
+            "properties" => await commands.SaveProperties(1, canUpdate, tileId, LoaderHarness.AllowedAll(), "Renamed", null, null, null, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         };
     }
@@ -98,7 +98,7 @@ public class DashboardCommandsTests
         using var scope = harness.Services.CreateScope();
         var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
         Task<string?> Save(string? description) =>
-            commands.SaveProperties(1, true, 1, _ => Task.FromResult(true), "Title", description, null, null, CancellationToken.None);
+            commands.SaveProperties(1, true, 1, LoaderHarness.AllowedAll(), "Title", description, null, null, CancellationToken.None);
         Assert.Null(await Save("Before"));
 
         Assert.Null(await Save(typed));
@@ -167,7 +167,7 @@ public class DashboardCommandsTests
         var before = await harness.Tiles.Find(5, CancellationToken.None);
 
         var (tile, _, problem) = await commands.FindEditable(1, true, 5, Has, CancellationToken.None);
-        string? refused = await commands.SaveProperties(1, true, 5, Has, "Renamed", null, null, null, CancellationToken.None);
+        string? refused = await commands.SaveProperties(1, true, 5, new ReportViewer(42, Has, _ => Task.FromResult(true)), "Renamed", null, null, null, CancellationToken.None);
 
         Assert.Equal(editable, tile is not null);
         Assert.Equal(editable ? null : DashboardCommands.NotEditableMessage, problem);

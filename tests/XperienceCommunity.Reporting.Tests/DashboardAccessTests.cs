@@ -11,6 +11,10 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
+using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.EmailReports;
+using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -141,6 +145,116 @@ public class DashboardAccessTests
         Assert.Equal(CommandResponseMessageLevel.Error, Assert.Single(response.Messages).Level);
     }
 
+    // Bugs: the copy misses a tile's settings, its default range or who can open it, its views point at the original's tiles, or a locked view opens.
+    [Fact]
+    public async Task A_copy_has_the_tiles_range_audience_and_views_of_the_original_under_a_name_and_code_name_of_its_own()
+    {
+        using var harness = WithDashboards();
+        harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
+        var audience = new SheetAudience(true, [7], [42]);
+        harness.Tiles.Dashboards[1] = harness.Tiles.Dashboards[1] with { DefaultRangeDays = 90, Audience = audience };
+        harness.Tiles.Add(3, dashboardId: Team, properties: """{"Name":"Chosen"}""");
+        harness.Tiles.Views[Team] = [new StoredView(1, "Sales", [new TilePlacement(3, 0, 0, 6, 4)], [7], [8])
+        {
+            Filters = new Dictionary<string, ViewFilterRule> { ["Tests.Channel"] = new(ViewFilterMode.Locked, ["web"]) },
+        }];
+
+        var response = await Listing(harness).Clone(Team, new CloneDashboardModel { Workspace = "5" });
+
+        Assert.Equal(CommandResponseMessageLevel.Success, Assert.Single(response.Messages).Level);
+        var copy = harness.Tiles.Dashboards[^1];
+        Assert.Equal<(string, int, int?)>(("Team (copy)", 90, 5), (copy.DisplayName, copy.DefaultRangeDays, copy.WorkspaceId));
+        Assert.NotEqual("Tests.Team", copy.CodeName);
+        Assert.True(copy.Audience.IsRestricted);
+        Assert.Equal([7, 42], [.. copy.Audience.Roles, .. copy.Audience.Users]);
+
+        var originals = await harness.Tiles.List(Team, CancellationToken.None);
+        var copies = await harness.Tiles.List(copy.Id, CancellationToken.None);
+        Assert.Equal(originals.Select(Content), copies.Select(Content));
+        Assert.Empty(copies.Select(tile => tile.Placement.TileId).Intersect(originals.Select(tile => tile.Placement.TileId)));
+
+        var view = Assert.Single(await harness.Tiles.ListViews(copy.Id, CancellationToken.None));
+        Assert.Equal("Sales", view.Name);
+        Assert.Equal([7, 8], [.. view.Roles, .. view.Users]);
+        Assert.Equal(ViewFilterMode.Locked, view.FindFilter("Tests.Channel")!.Mode);
+        var shown = copies.Single(tile => tile.Placement.TileId == Assert.Single(view.Places).TileId);
+        Assert.Equal("""{"Name":"Chosen"}""", shown.Properties);
+        Assert.Equal((0, 0, 6, 4), (view.Places[0].X, view.Places[0].Y, view.Places[0].Width, view.Places[0].Height));
+        Assert.Equal(3, Assert.Single(harness.Tiles.Views[Team]).Places[0].TileId);
+    }
+
+    // Bugs: people get a second email from a copy they never subscribed to, or someone's unsaved changes end up in the copy.
+    [Fact]
+    public async Task A_copy_gets_neither_the_subscriptions_nor_the_unsaved_changes_of_the_original()
+    {
+        using var harness = WithDashboards();
+        var saved = await harness.Tiles.List(Shared, CancellationToken.None);
+        harness.Subscriptions.Items.Add(new Subscription(1, Shared, 42, new ReportSchedule(ReportFrequency.Daily, DayOfWeek.Sunday, 8), new Dictionary<string, IReadOnlyList<string>>(), new DateTime(2026, 1, 1)));
+        var drafts = harness.Services.GetRequiredService<IDraftStore>();
+        await drafts.Save(Shared, 42, new StoredDraft(saved, [.. saved, saved[0] with { Title = "Unsaved", Placement = new TilePlacement(-1, 4, 0, 4, 3) }], new DateTime(2026, 6, 1)), CancellationToken.None);
+
+        await Listing(harness).Clone(Shared, new CloneDashboardModel { Workspace = WorkspaceOptions.Shared });
+
+        int copyId = harness.Tiles.Dashboards[^1].Id;
+        Assert.Equal(saved.Select(Content), (await harness.Tiles.List(copyId, CancellationToken.None)).Select(Content));
+        Assert.DoesNotContain(harness.Subscriptions.Items, subscription => subscription.DashboardId == copyId);
+        Assert.Null(await drafts.Find(copyId, 42, CancellationToken.None));
+    }
+
+    // Bugs: the server trusts the row's ID, so a user copies a dashboard with tiles hidden from them into one they own, or trusts the drop-down's value.
+    [Theory]
+    [InlineData(3, "5")]
+    [InlineData(4, "5")]
+    [InlineData(Team, "6")]
+    [InlineData(Team, "99")]
+    [InlineData(Team, "")]
+    public async Task Cloning_a_hidden_dashboard_or_into_a_workspace_the_user_cannot_view_is_refused(int dashboardId, string workspace)
+    {
+        using var harness = WithDashboards();
+        harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
+
+        var response = await Listing(harness).Clone(dashboardId, new CloneDashboardModel { Workspace = workspace });
+
+        Assert.Equal(CommandResponseMessageLevel.Error, Assert.Single(response.Messages).Level);
+        Assert.Equal(4, harness.Tiles.Dashboards.Count);
+    }
+
+    // Bug: a copy offers the filters its original hides.
+    [Fact]
+    public async Task A_copy_hides_the_filters_its_original_hides()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+
+        await Listing(harness).Clone(Shared, new CloneDashboardModel { Workspace = WorkspaceOptions.Shared });
+
+        Assert.Equal(["Tests.Channel"], harness.Tiles.Dashboards[^1].HiddenFilters);
+    }
+
+    // Bug: " (copy)" makes the name of a dashboard with the longest name too long for its column, and the copy fails.
+    [Fact]
+    public async Task The_name_of_a_copy_is_cut_to_the_longest_a_dashboard_can_have()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { DisplayName = new string('a', DashboardInfo.DisplayNameMaxLength) };
+
+        await Listing(harness).Clone(Shared, new CloneDashboardModel { Workspace = WorkspaceOptions.Shared });
+
+        Assert.Equal(DashboardInfo.DisplayNameMaxLength, harness.Tiles.Dashboards[^1].DisplayName.Length);
+    }
+
+    /// <summary>Gives the dashboards listing of the signed-in user. Its other services are null, so only <see cref="DashboardAccess"/> may be used.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <returns>The listing page.</returns>
+    private static DashboardListingPage Listing(LoaderHarness harness) =>
+        new(harness.Services.CreateScope().ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!);
+
+    /// <summary>Gives what a copy of a tile must keep: everything but its ID and when it was saved.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The tile's content.</returns>
+    private static object Content(StoredTile tile) =>
+        (tile.Kind, tile.ComponentIdentifier, tile.View, tile.Properties, tile.Title, tile.Description, tile.Placement.X, tile.Placement.Y, tile.Placement.Width, tile.Placement.Height);
+
     // Bug: an assistant's edit that doesn't mention the workspace opens a private dashboard to everyone, also when the workspace is gone.
     [Theory]
     [InlineData("Tests.Team", null, 5)]
@@ -180,7 +294,7 @@ public class DashboardAccessTests
 
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
-    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!)
+    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;

@@ -62,27 +62,62 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 ## Filter the whole dashboard
 
-When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. **Country** and **Channel** come with the library ([Filter by country or channel](built-in-data-sources.md#filter-by-country-or-channel)); developers can add others. A dashboard without such tiles has no Filter button.
+When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
 
-1. Select **Filter**. The **Filters** side panel opens with a drop-down for each filter.
-2. Choose values. **All** removes a filter; **Clear all** sets every filter to **All**.
+1. Select **Filter**. The **Filters** side panel opens with a list of checkboxes for each filter.
+2. Check one or more values. The names of the checked values show above the list; **All** shows when nothing is checked. A filter with more than 10 choices has a search box. To remove a filter, uncheck its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values with "Set by this view." and can't be changed.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
 
-![The Filters side panel with a Payment method drop-down](assets/images/reading-a-dashboard/filter-bar.png)
+![The Filters side panel with the Payment method checkboxes](assets/images/reading-a-dashboard/filter-bar.png)
 
-The button counts the filters in use, for example **Filter (1)**.
+A tile shows data that matches **any** checked value of a filter. Different filters apply together (AND): two countries and one channel show what is from either country and also on that channel.
 
-Only the tiles that read the filter reload; the others keep their data.
+The button counts the filters in use, not the checked values, for example **Filter (1)**.
+
+Only the tiles that follow the filter reload; the others keep their data.
+
+### Filter by selecting a chart item
+
+Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as checking only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values checked in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
+
+![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
+
+To undo it, select the same item again while it's the only checked value, which sets that filter back to **All**. You can also open the **Filters** panel, uncheck the value or select **Clear all**, and select **Apply**.
+
+| Chart | With a mouse | With a keyboard |
+|---|---|---|
+| [Bar](views.md#bar) | Select a bar. | Move to a bar with Tab, then press Enter or Space. |
+| [Donut](views.md#donut) | Select a slice or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+| [Line split by a dimension](views.md#line-split-by-a-dimension) | Select a line or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+| [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
+| [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
+
+The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, as does the accessible name of a bar or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
+
+A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked:
+
+- a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
+- a chart over time that isn't split, tables, **Show as table** and Number tiles;
+- the **Other** and **(none)** items;
+- a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
 
 ### Not filtered by
 
 A tile whose data source doesn't read a filter ignores it. While that filter is in use, such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
 
+An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter says **Not filtered by** in the same way, unless your view locks that filter. A tile with fixed values always says so, for example **Always filtered by Country: Germany**.
+
 **Not filtered by date** means the data source has no date to filter on: the tile shows the same data whatever range you choose.
+
+## Read a map and a funnel
+
+On a [Map](views.md#map), darker countries have higher values; the scale under the map says which. Read the **Not on the map:** line under it too: those values are part of the figures but have no country to shade.
+
+A funnel lists its steps next to the chart, each with its value. From the second step on it also says, for example, "23.6% of the first · 23.6% from the previous".
 
 ## See a chart's numbers as a table
 
-Every chart (Line, Bar and Donut) can show its data as a table instead.
+Every chart (Line, Bar, Donut, Map and funnel) can show its data as a table instead.
 
 1. Point at the tile, or move the keyboard focus into it. Its buttons appear in its top corner.
 2. Select **Show as table**. The chart is replaced by a table of the same numbers.
@@ -90,13 +125,15 @@ Every chart (Line, Bar and Donut) can show its data as a table instead.
 
 ![The weekly figures of a chart shown as a table](assets/images/reading-a-dashboard/show-as-table.png)
 
+A map's table lists the countries by value, with the groups without a country last. A funnel's table has the columns **Step**, **Value**, **Of the first step** and **From the step before**, with "–" where the step compared with is 0.
+
 The table is also what [Export CSV](exporting.md) writes for a chart.
 
 Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
 
 ## Views of a dashboard
 
-An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). You can switch between everything you may see: the whole dashboard and the views open to you. A **View** drop-down above the date range appears when there is more than one. You start on the first view that lists you, otherwise on the whole dashboard, otherwise on the first view you can see. Date range, filters and exports work the same in every view, and a tile that needs a permission you lack is still hidden from you.
+An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). You can switch between everything you may see: the whole dashboard and the views open to you. A **View** drop-down above the date range appears when there is more than one. You start on the first view that lists you, otherwise on the whole dashboard, otherwise on the first view you can see. Date range and exports work the same in every view, and a tile that needs a permission you lack is still hidden from you. A view can [set filters](dashboard-views.md#filters-in-a-view): when you open one, the filters it opens with values start at those, and your other choices stay.
 
 People who can edit the dashboard start on the whole dashboard, and the drop-down lists **Whole dashboard** and every view. If you can see nothing of a dashboard, it isn't in your list and its link says "This dashboard no longer exists."
 
@@ -105,7 +142,7 @@ People who can edit the dashboard start on the whole dashboard, and the drop-dow
 A tile shows only to people who have the permission its data source or widget names, and **View** in every workspace its settings read. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing.
 
 - Rows left empty close up, so the tiles below move up. An empty space beside a tile you can see stays as it is.
-- A filter used only by tiles you can't see isn't offered in **Filter**.
+- A filter that no tile you can see follows isn't offered in **Filter**.
 - When no tile is left, the dashboard says "There are no tiles for you on this dashboard".
 
 If a dashboard seems to lack a tile a colleague has, ask an administrator whether your role has the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)). Editors see such tiles in edit mode as [Hidden from you](tile-messages.md#hidden-from-you).

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Checkbox, Input, MenuItem, NotificationBarAlert, RadioButton, RadioGroup, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
-import type { ChangeResult, DashboardTile, DashboardView, SaveViewResult, ViewPeople } from "./types.ts";
+import { focusOnMount } from "./focus.ts";
+import { ViewFilterRules } from "./ViewFilterRules.tsx";
+import type { ChangeResult, DashboardFilter, DashboardTile, DashboardView, SaveViewResult, ViewFilters, ViewPeople } from "./types.ts";
 
 interface ViewPanelProps {
   /** The view to change, or the whole dashboard, of which only who can see it changes; null adds a view, undefined closes the panel. */
@@ -23,19 +25,18 @@ interface Fields {
   readonly roleIds: readonly number[];
   readonly userIds: readonly number[];
   readonly position: number;
+  readonly filters: ViewFilters;
 }
 
-// Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
-
 /**
- * The side panel where a view is added, changed or deleted: its name, its tiles and who can see it. For the whole dashboard it only has who can
+ * The side panel where a view is added, changed or deleted: its name, its tiles, its filters and who can see it. For the whole dashboard it only has who can
  * see it. Everything goes to the user's draft.
  */
 export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }: ViewPanelProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [fields, setFields] = useState<Fields | null>(null);
   const [tiles, setTiles] = useState<readonly DashboardTile[] | null>(null);
+  const [filters, setFilters] = useState<readonly DashboardFilter[] | null>(null);
   const [people, setPeople] = useState<ViewPeople | null>(null);
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
   useEffect(() => {
     setProblem(null);
     setTiles(null);
+    setFilters(null);
     setPeople(null);
     if (!open) {
       setFields(null);
@@ -53,22 +55,24 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
     }
     setFields({
       name: edited?.name ?? "", tileIds: edited?.tileIds ?? [], isRestricted: edited?.isRestricted ?? false, roleIds: edited?.roleIds ?? [], userIds: edited?.userIds ?? [],
-      position: edited ? views.findIndex((view) => view.id === edited.id) : views.length,
+      position: edited ? views.findIndex((view) => view.id === edited.id) : views.length, filters: edited?.filters ?? {},
     });
     let current = true;
     void Promise.all([
       executeCommand<{ tiles: readonly DashboardTile[] }, object>("ListTiles", { draft: true, viewId: 0 }),
       canManageAccess ? executeCommand<ViewPeople>("ListViewPeople") : undefined,
-    ]).then(([list, found]) => {
+      executeCommand<{ filters: readonly DashboardFilter[] }>("ListViewFilters"),
+    ]).then(([list, found, read]) => {
       if (!current) {
         return;
       }
       setTiles(list?.tiles ?? null);
       setPeople(found ?? null);
-      if (!list || (canManageAccess && !found)) {
-        setProblem("The tiles and people couldn't be loaded. Close this panel and try again.");
+      setFilters(read?.filters ?? null);
+      if (!list || !read || (canManageAccess && !found)) {
+        setProblem("The tiles, filters and people couldn't be loaded. Close this panel and try again.");
       }
-    }).catch(() => current && setProblem("The tiles and people couldn't be loaded. Close this panel and try again."));
+    }).catch(() => current && setProblem("The tiles, filters and people couldn't be loaded. Close this panel and try again."));
     return () => {
       current = false;
     };
@@ -134,7 +138,7 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
     </fieldset></div>
   );
 
-  const ready = fields !== null && tiles !== null && (!canManageAccess || people !== null) && busy === null;
+  const ready = fields !== null && tiles !== null && filters !== null && (!canManageAccess || people !== null) && busy === null;
   const places = views.length + (edited ? 0 : 1);
   return (
     <SidePanel
@@ -147,7 +151,7 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
           {edited && !isWhole ? <Button label="Delete view" color={ButtonColor.Secondary} disabled={busy !== null} inProgress={busy === "delete"} onClick={() => void remove()} /> : <span />}
-          <Button label="Apply" color={ButtonColor.Primary} disabled={!ready || (!isWhole && (!fields.name.trim() || fields.tileIds.length === 0))} inProgress={busy === "save"} onClick={() => void save()} />
+          <Button label="Apply" color={ButtonColor.Primary} disabled={!ready || (!isWhole && (!fields.name.trim() || fields.tileIds.length === 0 || Object.values(fields.filters).some((rule) => rule.values.length === 0)))} inProgress={busy === "save"} onClick={() => void save()} />
         </div>
       }
     >
@@ -158,6 +162,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
               {!isWhole && <div><p>A view shows the tiles you choose, in an arrangement of its own.</p></div>}
               {!isWhole && <Input label="Name" markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />}
               {!isWhole && tiles && choices("Tiles", "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
+              {!isWhole && filters && filters.length > 0 && (
+                <ViewFilterRules filters={filters} rules={fields.filters} onChange={(rules) => change({ filters: rules })} />
+              )}
               {people && (
                 <RadioGroup name="rp-audience" label="Who can see this" value={String(fields.isRestricted)} onChange={(value) => change({ isRestricted: value === "true" })}>
                   <RadioButton value="false">Everyone with View</RadioButton>

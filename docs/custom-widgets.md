@@ -95,6 +95,72 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
 - The widget is created through dependency injection, scoped to the request.
 - Pass `cancellationToken` to every call that takes one; it's canceled at the tile's timeout.
 
+## Shape rows with ReportData
+
+Use `ReportData` when your widget has rows and needs grouping, week or month buckets, top N, **Other** or totals. You describe the rows' fields, name a view, and get the result a [row source](writing-a-data-source.md#write-a-row-source) tile would give for the same rows, fields, range and filter values. When marketers should choose the view themselves, write a row source instead. A result with a few fixed numbers is simpler to build by hand, as **Carts and orders** does.
+
+The example site's **Orders and new customers** widget loads orders and customers with two queries, turns both into one kind of row, and shows them as two lines per week:
+
+<!-- sample: OrdersAndCustomers.cs#orders-and-customers-widget -->
+```csharp
+/// <summary>Orders and new customers per week on one chart, from two queries that the library shapes together.</summary>
+/// <param name="orders">Reads orders.</param>
+/// <param name="customers">Reads customers.</param>
+public sealed class OrdersAndCustomersWidget(IInfoProvider<OrderInfo> orders, IInfoProvider<CustomerInfo> customers) : ReportWidget
+{
+    /// <summary>Loads the dates of the range's orders and new customers, and shows them per week. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>Two lines, or the no-data message when there are neither orders nor customers.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        // Whole days: from the first day, up to but not including the day after the last.
+        var from = context.From.ToDateTime(TimeOnly.MinValue);
+        var to = context.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var placed = await orders.Get()
+            .Columns(nameof(OrderInfo.OrderCreatedWhen))
+            .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), from)
+            .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), to)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        var created = await customers.Get()
+            .Columns(nameof(CustomerInfo.CustomerCreatedWhen))
+            .WhereGreaterOrEquals(nameof(CustomerInfo.CustomerCreatedWhen), from)
+            .WhereLessThan(nameof(CustomerInfo.CustomerCreatedWhen), to)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+
+        // Both queries become the same kind of row, so one chart can count them.
+        var rows = placed.Select(order => new StoreEvent(order.OrderCreatedWhen, Orders: 1, Customers: 0))
+            .Concat(created.Select(customer => new StoreEvent(customer.CustomerCreatedWhen, Orders: 0, Customers: 1)));
+
+        return ReportData.From(rows, source => source
+                .TimeDimension("When", "Date", row => row.When)
+                .Sum("Orders", "Orders", row => row.Orders, ReportFormat.Number)
+                .Sum("Customers", "New customers", row => row.Customers, ReportFormat.Number))
+            .Show(ReportView.Line(["Orders", "Customers"], ReportGrain.Week), context);
+    }
+
+    /// <summary>One order or one new customer.</summary>
+    /// <param name="When">When it was created.</param>
+    /// <param name="Orders">1 for an order, otherwise 0.</param>
+    /// <param name="Customers">1 for a customer, otherwise 0.</param>
+    private sealed record StoreEvent(DateTime When, int Orders, int Customers);
+}
+```
+
+`ReportData.From(rows, source => ...)` reads all the rows into memory and takes the fields you describe. `Show(view, context)` returns the result for one [`ReportView`](provisioning-dashboards.md#views).
+
+- **Fields.** `source` is the `RowReportDataSourceBuilder<TRow>` of a row source. Declare fields as in [Describe the fields](writing-a-data-source.md#describe-the-fields). Rows are grouped by the [same rules](writing-a-data-source.md#rules-the-library-applies).
+- **Range.** With a `TimeDimension`, rows outside the range and rows without a date are left out. Without one, the range is ignored.
+- **Filters.** `FilterBy` works only for a filter named in the widget registration's `Filters`. Nothing checks this at startup, unlike for a data source, so a missing name leaves the tile unfiltered without a warning.
+- **Links.** `LinksTo` also needs the filter in `Filters`. Without it the tile shows no links, and nothing warns you ([Link chart items to a filter](#link-chart-items-to-a-filter)).
+- **Previous period.** A Number view with `compare` reads the previous period from the same rows, so load them from `context.PreviousFrom` on. Otherwise a count or a sum shows 0 for the previous period, and an average has no comparison.
+- **Row limit.** There is no `MaxRows` check. The widget holds every row you loaded in memory. When you limit a query, detect a cut-off yourself: ask for one row more than your limit, and throw when you get it, so the tile doesn't show a partial total.
+- **Errors.** An invalid description, such as one without a measure, or a view that doesn't fit the fields throws `ArgumentException`. The tile shows an error and the exception is logged ([Troubleshooting](troubleshooting.md#when-a-tile-fails)).
+- **One result.** You can show one `ReportData` in several views, but a widget returns one result.
+- **Top N.** The ranges are those of `ReportView`: Bar and Donut keep 5 to 50 groups, including **Other**. Table and Rows show 1 to 500 rows.
+- **Export.** The CSV file of a widget holds the rows of its result, so a Table or Rows view exports only the rows within its top N.
+
 ## Result shapes and their limits
 
 Return one of these from `Load`. A result over its limits is refused, not cut: the tile shows an error and the refusal is logged with the reason ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
@@ -102,14 +168,59 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 | Shape | Constructor | Drawn as | Limits |
 |---|---|---|---|
 | Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, the change against it | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. |
-| Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. |
-| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | Bars, or a donut with `BreakdownDisplay.Donut` | At most 50 rows (`BreakdownResult.MaxRows`), each labeled; `format` isn't text. |
+| Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
+| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings; other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
 
 Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds), `Currency("USD")` with a three-letter code, and `Text` for table columns only.
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
+
+### A rest row and the donut's total
+
+When a chart shows only some groups and adds the others up, tell the library which item is the rest, and what the whole is:
+
+| Member | Default | What it does |
+|---|---|---|
+| `ReportBreakdownRow.IsOther` | `false` | Draws the bar, slice or funnel step in grey, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
+| `ReportSeries.IsOther` | `false` | Draws the line in grey. The 6-series limit includes it. |
+| `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | The whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
+
+`ReportData` and data source tiles set these themselves. Leave `Total` null on other charts: a value there adds a **Share** column to **Show as table**.
+
+## Map and funnel
+
+A `BreakdownResult` can also be drawn as a world map or as a funnel.
+
+![The Coffee sampler funnel tile: a two-step funnel with each step's value and the second step's rates](assets/images/views/funnel.png)
+
+The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) returns this funnel unless **Show conversion rates** is checked, which returns a table.
+
+**Funnel.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Funnel)`.
+
+- Steps are drawn top to bottom in the order you return them, never sorted.
+- Each step lists its value; from the second step on, also "X% of the first · Y% from the previous". There is no rate against a step of 0; the table shows "–".
+- 2 to 8 steps (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) and no negative values, otherwise the tile shows an error.
+- **Show as table**, CSV and emails have the columns **Step**, **Value**, **Of the first step** and **From the step before**.
+- Data sources have no Funnel view, because each step is usually a different question.
+
+**Map.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Map)` and set each row's country as the optional last argument of `ReportBreakdownRow`, `CountryCode`, after `FilterValue`: two capital letters, such as `new("Germany", 12, CountryCode: "DE")`.
+
+- A row with a null `CountryCode`, or a code the world map doesn't have, is listed under the map after **Not on the map:**. The library doesn't add such rows up or sort your rows.
+- At most 300 rows (`BreakdownResult.MaxMapRows`). A code that isn't two letters A to Z, lowercase included, makes the tile show an error.
+- Return one row per country.
+
+## Link chart items to a filter
+
+A Series or Breakdown result can link its lines, bars, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter to its value alone:
+
+| Member | What to set |
+|---|---|
+| `BreakdownResult.Filter`, `SeriesResult.Filter` | The filter's identifier, such as `ReportingFilters.Country`. Set it in an object initializer. Null, the default, means no links. |
+| `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | The value of that filter the item stands for, passed as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
+
+Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
 
 ## Widgets and the result cache
 

@@ -25,12 +25,13 @@ internal interface ITileStore
     /// <returns>The dashboards by display name, each with its number of tiles.</returns>
     public Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken);
 
-    /// <summary>Stores a new dashboard with its tiles in one transaction.</summary>
-    /// <param name="dashboard">The dashboard, with a code name no dashboard has yet; its ID is ignored.</param>
-    /// <param name="newTiles">The tiles, already checked; the dashboard ID and the ID in the placement of each are ignored.</param>
+    /// <summary>Stores a new dashboard with its audience, tiles and views in one transaction.</summary>
+    /// <param name="dashboard">The dashboard, with a code name no dashboard has yet, or empty to have one made from the display name; its ID is ignored.</param>
+    /// <param name="newTiles">The tiles, already checked; the dashboard ID of each is ignored, and the ID in the placement only links it to the views.</param>
+    /// <param name="newViews">The views in their order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>. Empty for none.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
     /// <returns>The new dashboard's ID.</returns>
-    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken);
+    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
 
     /// <summary>Replaces a dashboard's display name, default range, workspace and all its tiles in one transaction; its code name stays. A new tile of the same data source or widget with the same title takes the place of the old one, so it stays in the views.</summary>
     /// <param name="dashboard">The dashboard, with the ID of the one to replace; its code name is ignored.</param>

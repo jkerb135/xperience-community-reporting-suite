@@ -14,6 +14,23 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="services">Resolves Kentico's form item provider when a check runs.</param>
 internal sealed class TileSettingsRules(IServiceProvider services)
 {
+    /// <summary>Checks all settings of a tile, stopping at the first rule that fails.</summary>
+    /// <param name="settings">The tile's settings.</param>
+    /// <param name="cancellationToken">Cancels building the forms.</param>
+    /// <returns>True when every rule of every visible field passes.</returns>
+    public async Task<bool> Pass(TileSettings settings, CancellationToken cancellationToken)
+    {
+        foreach (object one in settings.All)
+        {
+            if (!await Pass(one, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Checks stored settings, stopping at the first rule that fails.</summary>
     /// <param name="settings">The settings or properties as stored.</param>
     /// <param name="cancellationToken">Cancels building the form.</param>

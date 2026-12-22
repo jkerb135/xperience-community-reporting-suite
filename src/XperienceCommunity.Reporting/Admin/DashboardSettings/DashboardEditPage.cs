@@ -8,6 +8,8 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 [assembly: UIPage(
     parentType: typeof(DashboardSectionPage),
@@ -20,19 +22,27 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Edits a dashboard's name, default range and workspace.</summary>
+/// <summary>Edits a dashboard's name, default range and hidden filters.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves the dashboard.</param>
 /// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the dashboard's path.</param>
+/// <param name="tiles">Reads the dashboard's tiles, to check the hidden filters.</param>
+/// <param name="tileFilters">Tells which filters a tile reads.</param>
+/// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
+/// <param name="registry">Names the filters the dashboard already hides.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
 internal sealed class DashboardEditPage(
     IFormItemCollectionProvider formItems,
     IFormDataBinder formData,
     IInfoProvider<DashboardInfo> dashboards,
     DashboardAccess access,
-    IPageLinkGenerator links) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links)
+    IPageLinkGenerator links,
+    ITileStore tiles,
+    TileFilters tileFilters,
+    ActiveDashboardContext activeDashboard,
+    ReportRegistry registry) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry)
 {
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]

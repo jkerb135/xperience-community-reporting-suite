@@ -20,8 +20,8 @@ internal sealed class SubscriptionRequest
     /// <summary>Gets or sets the hour, 0 to 23, in the server's time zone.</summary>
     public int Hour { get; set; }
 
-    /// <summary>Gets or sets the filter values by filter identifier; a missing or empty value is "All".</summary>
-    public Dictionary<string, string?> Filters { get; set; } = [];
+    /// <summary>Gets or sets the chosen filter values by filter identifier; a filter that is missing or has none is "All".</summary>
+    public Dictionary<string, IReadOnlyList<string>> Filters { get; set; } = [];
 }
 
 /// <summary>Asks to end a subscription.</summary>
@@ -53,7 +53,7 @@ internal sealed record SubscriptionList(bool IsOn, bool CanManage, int UserId, s
 /// <param name="Filters">The filter values by filter identifier.</param>
 /// <param name="AddedBy">Who added it; null when they subscribed themselves.</param>
 /// <param name="Problem">Why they get no email at the moment; null when they do.</param>
-internal sealed record SubscriptionRow(int UserId, string Name, bool IsMe, string Frequency, int Weekday, int Hour, IReadOnlyDictionary<string, string?> Filters,
+internal sealed record SubscriptionRow(int UserId, string Name, bool IsMe, string Frequency, int Weekday, int Hour, IReadOnlyDictionary<string, IReadOnlyList<string>> Filters,
     string? AddedBy, string? Problem);
 
 /// <summary>Someone who can be subscribed.</summary>

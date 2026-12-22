@@ -44,6 +44,10 @@ The permissions the application declares, as constants of `ReportingPermissions`
 
 An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles are hidden from everyone but administrators. Use the constants.
 
+## Limit which values a person sees
+
+A permission shows a tile or hides it. To show the same tile to two people with different data, such as one team's country, override a filter's `GetAllowedValues` ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit reaches only tiles that apply that filter, so keep sensitive data behind a permission unless its data source applies it.
+
 ## What is checked, and when
 
 A permission you declare always applies when someone views a tile, except **Marketing data**: whoever can see a dashboard or view sees its saved tiles without it ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)). **Marketing data** and the workspaces below are needed to add a tile, to change its data and to put it on another view.
@@ -73,6 +77,12 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
 ```
 
 Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile doesn't need it: whoever can see the dashboard or view sees the tile. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
+
+### Channels
+
+Pages, emails and headless items belong to a channel and to no workspace. A data source or widget that reads them returns `new ReportChannel(channelId)` from `GetWorkspaces`, with the channel's `ChannelInfo.ChannelID`, one for each channel it reads. `ReportChannel` is a `ReportWorkspace`, so one list can hold both.
+
+To add or change such a tile, a person needs the **View** permission of the channel's application, and for a website channel also the **Read** permission for all of its pages (or the channel's **Manage permissions** permission). A channel that no longer exists is refused. Administrators always pass. As with workspaces, viewing a saved tile doesn't need this access. The library's **Content items** data source names the channels of the items it counts this way.
 
 The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
 
@@ -149,5 +159,6 @@ Without the `PageExtender` registration the permission doesn't appear in Role ma
 ### Related pages
 
 - [Permissions](permissions.md)
+- [Filters](filters.md)
 - [Detail rows](detail-rows.md)
 - [Caching and limits](caching-and-limits.md)

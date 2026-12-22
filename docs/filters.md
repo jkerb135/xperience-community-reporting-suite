@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add a drop-down to the dashboard's **Filters** side panel, such as a website channel or a payment method, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
+Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it, unless the tile [has its own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Write one filter class, register it once, and name it in each registration that should follow it.
 
 ## Register a filter
 
@@ -19,19 +19,22 @@ Add a drop-down to the dashboard's **Filters** side panel, such as a website cha
 
 `RegisterReportFilter<TFilter>(identifier, displayName)`:
 
-- `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
-- `displayName` is the drop-down's label in the Filters panel.
+- `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
+- `displayName` is the label of the filter's choices in the Filters panel.
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it.
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or a view locks it, and the dashboard doesn't [hide it](dashboards.md#hide-filters) (a view's lock shows it even then). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side.
 
 ### Filters that come with the library
 
 | Filter | Constant | Value | Read by |
 |---|---|---|---|
-| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities |
-| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities |
+| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities, Orders, Products sold |
+| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities, Emails |
+| Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
 
-Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country or channel filter of your own. A dashboard then has one **Country** drop-down for all its tiles; two filters with the same label would be two drop-downs.
+The **Form** filter offers only the forms in workspaces where the person has **View** for the **Forms** application: the signed-in user on a dashboard, the recipient in a scheduled email.
+
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
 ## Give the options
 
@@ -39,7 +42,7 @@ Derive from `ReportFilter` and return the options:
 
 <!-- sample: Filters.cs#payment-method-filter -->
 ```csharp
-/// <summary>A drop-down in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
+/// <summary>A list of choices in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
 /// <param name="paymentMethods">Reads the store's payment methods.</param>
 public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> paymentMethods) : ReportFilter
 {
@@ -47,9 +50,10 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
     public const string Identifier = "DancingGoat.PaymentMethod";
 
     /// <summary>Gives one choice per payment method; the library adds "All". Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
     /// <returns>The choices by display name; each value is the payment method's ID.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(CancellationToken cancellationToken) =>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await paymentMethods.Get()
                 .OrderBy(nameof(PaymentMethodInfo.PaymentMethodDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
@@ -57,12 +61,131 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 }
 ```
 
-- `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the dashboard's URL holds; `Label` is what marketers see.
+- `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the browser tab and email subscriptions remember; `Label` is what marketers see.
 - Return the options in display order. The library adds **All** first; don't return an empty value.
-- A filter is a single-choice drop-down.
+- A person can check one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the value. Keep it fast.
+`GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view or a tile sets, and to list the values in a tile's **Fixed filter values**. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
+
+## What people see
+
+The Filters panel and the subscription panel show each filter as a list of checkboxes:
+
+- The names of the chosen values show above the list, or **All** when nothing is checked.
+- A search box appears when the filter has more than 10 choices.
+- Data that matches **any** checked value of a filter is shown. Different filters combine with AND: two countries and one channel give the data of either country that is also on that channel.
+- Checking nothing is the same as **All**: the filter narrows nothing.
+
+Emails, the **Subscriptions** list and the header of a printed dashboard name every chosen value.
+
+## Offer choices by who is asking
+
+`GetOptions` gets a `ReportFilterContext`, which says who the choices are for: the signed-in user on a dashboard, or the recipient of a scheduled email. Don't read the signed-in user yourself; a scheduled email has none.
+
+| Member | Returns |
+|---|---|
+| `int UserId` | The person's user ID (`UserInfo.UserID`). |
+| `Task<bool> CanView(ReportWorkspace workspace)` | `true` when the person may view an application's data in the workspace. |
+
+To offer only what the person may view, ask for each workspace your choices come from and leave out those that answer `false`. A minimal check, for forms (`FormsApplication` is in `Kentico.Xperience.Admin.DigitalMarketing.UIPages`), is `await context.CanView(new ReportWorkspace(typeof(FormsApplication), workspaceId))`. The library's **Form** filter does this once for each workspace that has a form, then offers the forms of the workspaces that answered `true`.
+
+A filter whose choices are the same for everyone ignores the context, as `PaymentMethodFilter` above does.
+
+To name the values a [view](dashboard-views.md#filters-in-a-view) sets, the library calls `GetOptions` with a context whose `CanView` answers `true` for every workspace, because the view shows its values to all its people. `UserId` is still that person's. A value `GetOptions` doesn't return is named "(no longer available)".
+
+A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
+
+## Limit what a person may see
+
+Give one person only some of a filter's values, on every tile that reads the filter: the German team sees Germany, everyone else sees every country. Derive from the filter, override `GetAllowedValues`, and register your class under the same identifier. The example site does this to the library's **Country** filter:
+
+<!-- sample: FilterLimits.cs#country-limit-registration -->
+```csharp
+[assembly: RegisterReportFilter<TeamCountryFilter>(ReportingFilters.Country, "Country")]
+```
+
+<!-- sample: FilterLimits.cs#country-limit -->
+```csharp
+/// <summary>The library's Country filter, with a limit: people in the German team see only Germany. It replaces the library's filter.</summary>
+/// <param name="countries">Reads countries.</param>
+/// <param name="roles">Reads the administration's roles.</param>
+/// <param name="userRoles">Reads which users have a role.</param>
+public sealed class TeamCountryFilter(IInfoProvider<CountryInfo> countries, IInfoProvider<RoleInfo> roles, IInfoProvider<UserRoleInfo> userRoles)
+    : CountryFilter(countries)
+{
+    /// <summary>The code name of the role whose members see only Germany. The example site has no such role until you add one.</summary>
+    private const string GermanTeam = "GermanTeam";
+
+    /// <summary>Limits the members of the role to Germany. Reads the database.</summary>
+    /// <param name="context">Whom the limit is for.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The ID of Germany for members of the role; null, no limit, for everyone else.</returns>
+    public override async Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)
+    {
+        var memberships = await userRoles.Get()
+            .WhereEquals(nameof(UserRoleInfo.UserID), context.UserId)
+            .WhereIn(nameof(UserRoleInfo.RoleID), roles.Get().WhereEquals(nameof(RoleInfo.RoleName), GermanTeam).Column(nameof(RoleInfo.RoleID)))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        if (!memberships.Any())
+        {
+            return null;
+        }
+
+        return [.. (await countries.Get()
+                .WhereEquals(nameof(CountryInfo.CountryName), "Germany")
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(country => country.CountryID.ToString(CultureInfo.InvariantCulture))];
+    }
+}
+```
+
+| Member | Returns |
+|---|---|
+| `virtual Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | The filter's `Value`s the person may see. `null`, the default, is no limit. An empty list hides the data. |
+
+Limits are opt-in: a filter that doesn't override the method limits nobody, and the library's filters don't override it. Administrators aren't exempt: your code decides about them too.
+
+### Replace a filter of the library
+
+`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+
+### Where the limit applies
+
+The library calls `GetAllowedValues` on every load of a tile that reads the filter, for the person the load is for: the signed-in user on a dashboard, in an export and in [AIRA](aira-agent.md), or the recipient of a scheduled email.
+
+- At **All**, `ReportContext.Filters` holds the allowed values, so whatever applies the filter keeps only that data.
+- While the dashboard [hides](dashboards.md#hide-filters) the filter, the limit still applies.
+- The Filters panel and the subscription panel offer only the filter's options that are also allowed. A chosen value that isn't is refused when a tile loads.
+- Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, and of a tile's fixed values, only the allowed ones remain.
+- When none remains, or the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
+- Limited results are cached apart from unlimited ones, because the values are part of the cache key.
+
+Return values as the filter's options write them: for **Country**, the country's ID. At **All** the library passes on what you return, sorted and each value once. It doesn't compare it with `GetOptions`, so a limit on **Form** should name only forms the person may view.
+
+When `GetAllowedValues` throws, nobody gets unlimited data: the tile shows an error. The dashboard page and the subscription panel also call the method to list their choices, so while it throws for a filter they offer, they don't load. A scheduled email with a saved value for that filter isn't sent in that run and stays due.
+
+The method runs on every load, also when the result is cached, and again to list choices. Keep it fast.
+
+### What a limit doesn't reach
+
+A limit narrows only the data that a filter narrows. It isn't a permission on the data itself.
+
+- A tile whose data source or widget doesn't name the filter in `Filters` shows everything. In the example, the German team still sees every country's **Members**.
+- So does a tile whose [`ReadsFilter`](#let-a-tile-leave-a-filter-out) returns `false` for the filter.
+- A row source with no `FilterBy` for it, a data source that overrides `Where` without applying it, or a widget that doesn't read the values isn't narrowed either ([Apply the filter](#apply-the-filter)).
+
+A data source with sensitive rows must name the filter in its registration and apply it, or require a [permission](developer-permissions.md#require-a-permission).
+
+A tile doesn't tell people that they see limited data, so two people can see different numbers in the same tile.
+
+The [local MCP server](mcp-server.md) checks tiles without a user, so without limits. It reports each tile's state and the size of its answer, never the data.
+
+## Upgrade a custom filter
+
+`GetOptions` now takes the context first. A filter written for an earlier prerelease no longer compiles until you add the `ReportFilterContext context` parameter, before `CancellationToken cancellationToken`. A filter that doesn't depend on the person needs no other change.
+
+`new ReportFilterContext(...)` now takes the user ID first: `ReportFilterContext(int userId, Func<ReportWorkspace, Task<bool>> canView)`. You construct it only in your own tests, so only those need the change.
 
 ## Use it in a data source or widget
 
@@ -83,57 +206,127 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
 
 A filter named in `Filters` must be registered: a missing one stops the site at startup with "the filter '...' is not registered" ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).
 
-A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
+A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)). Editors can also set a single tile to ignore a declared filter or to use fixed values of it, with no code on your side ([in the properties panel](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or with [`TileDefinition.Filters`](provisioning-dashboards.md#define-and-create-a-dashboard) in code).
 
-## Read the selected value
+A filter can also be set from a chart: an SQL data source or a row source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
-The value arrives in `ReportContext.Filters`, keyed by the filter's identifier, ignoring case. The **Orders** data source reads it in `Where`:
+## Apply the filter
 
-<!-- sample: SqlDataSources.cs#orders-where -->
+How the chosen values narrow the data depends on the kind of component:
+
+| Component | What to do |
+|---|---|
+| SQL data source, values compared with one column or expression | Describe it with `FilterBy`. The library writes the condition for one value or several. |
+| SQL data source, a condition `FilterBy` can't express, such as a nested query | Override `Where` and read [the selected values](#read-the-selected-values). |
+| [Row source](writing-a-data-source.md#write-a-row-source) | Describe it with `FilterBy`, from a value of the row or with your own rule. The library leaves out the other rows. |
+| Any other data source, or a custom widget | Read [the selected values](#read-the-selected-values) and keep the data that matches any of them. |
+
+The **Orders** data source applies the payment method filter with one line of `Describe`, `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`:
+
+<!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
-/// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
-/// <param name="where">Collects the conditions.</param>
-/// <param name="query">The query, with the selected filter values.</param>
-/// <param name="settings">The tile's settings.</param>
-public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings)
+/// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
-    if (!string.IsNullOrEmpty(settings.OrderStatus))
-    {
-        where.WhereEquals($"s.{nameof(OrderStatusInfo.OrderStatusName)}", settings.OrderStatus);
-    }
-
-    if (settings.PaymentMethods?.ToList() is { Count: > 0 } paymentMethods)
-    {
-        where.WhereIn($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", paymentMethods);
-    }
-
-    if (settings.OnlyLargeOrders && settings.MinimumTotal is int minimumTotal)
-    {
-        where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
-    }
-
-    // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
-    {
-        where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
-    }
-}
+    /// <summary>Declares the tables and every field with its SQL expression.</summary>
+    /// <param name="source">Collects the table and the fields.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<OrderInfo>("o")
+        .Join<OrderInfo, OrderStatusInfo>("s", o => o.OrderOrderStatusID, s => s.OrderStatusID)
+        .LeftJoin<OrderInfo, CustomerInfo>("c", o => o.OrderCustomerID, c => c.CustomerID)
+        .TimeDimension<OrderInfo>("Created", "Order date", o => o.OrderCreatedWhen)
+        .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
+        .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
+        .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)
+        .Count("Orders", "Orders")
+        .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .CountDistinct<OrderInfo>("Customers", "Customers", o => o.OrderCustomerID)
+        .Rows();
 ```
+
+On an SQL data source, `FilterBy` has two forms, both on `SqlReportDataSourceBuilder` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)):
+
+| Method | What the values are compared with |
+|---|---|
+| `FilterBy<TInfo>(filter, column)` | A property of an Info class declared with `From`, `Join` or `LeftJoin`, such as `c => c.ContactCountryID`. |
+| `FilterBy(filter, sql)` | A column or SQL expression, such as `"c.ContactCountryID"`. |
+
+The filter's `Value`s must be what the column or expression holds. Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`, and an SQL data source that registers a filter but has neither a `FilterBy` for it nor its own `Where` ([Troubleshooting › Description problems](troubleshooting.md#description-problems)).
+
+The second check has a limit. Once a data source overrides `Where`, even only for its settings, the library can't tell whether the code applies a filter, so it checks none of them. Give each filter a `FilterBy` or handle it in `Where`; otherwise its tiles look filtered and show everything.
+
+### Filter a row source
+
+`RowReportDataSourceBuilder<TRow>` has two forms of `FilterBy` as well ([Writing a data source › Filter rows your own way](writing-a-data-source.md#filter-rows-your-own-way)):
+
+| Method | What it keeps |
+|---|---|
+| `FilterBy(filter, value)` | Rows whose value, as text, equals one of the chosen values, ignoring case. A row where it is null is left out while the filter has a value. |
+| `FilterBy(filter, matches)` | Rows your rule matches with the chosen values, for example a row with several tags. |
+
+Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`. It can't tell whether a row source whose registration names a filter applies it, because `Load` may do it, so a filter with no `FilterBy` starts fine. Give each filter a `FilterBy` or handle it in `Load`; otherwise its tiles look filtered and show everything.
+
+## Let a tile leave a filter out
+
+A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` and `RowReportDataSource<TRow, TSettings>` inherit:
+
+| Member | Returns |
+|---|---|
+| `virtual bool ReadsFilter(string filterIdentifier, TSettings settings)` | Whether a tile with these settings reads the declared filter. `true` by default. |
+
+The **Activities** data source declares **Form**, but only form submissions belong to a form. Its override returns `filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)`.
+
+For a filter a tile doesn't read:
+
+- the value isn't in `ReportContext.Filters`;
+- the value isn't part of the tile's cache key;
+- the tile says "Not filtered by" and the filter's name while the filter is set;
+- the filter isn't offered on a dashboard where no tile reads it;
+- a tile's rule to ignore the filter or fix its values has no effect.
+
+Custom widgets read every filter their registration names.
+
+## Read the selected values
+
+The values arrive in `ReportContext.Filters`, an `IReadOnlyDictionary<string, IReadOnlyList<string>>` keyed by the filter's identifier, ignoring case. You need it only for what `FilterBy` can't do. Read the list with `TryGetValue(identifier, out var values)`, and keep data that matches any of the values, for example with `WhereIn`.
+
+The library's **Activities** data source does this in `Where` for **Country**: an activity has no country, so the condition keeps the activities whose contact is in one of the chosen countries, with a nested query on the contacts. The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) narrows its queries the same way.
 
 What you can rely on:
 
 | Case | `Filters` |
 |---|---|
-| The filter is at **All** | Has no entry for it. |
-| A value is selected | Has the value, which is always one of `GetOptions`' values. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| The filter is at **All** | Has no entry for it, unless the person is [limited](#limit-what-a-person-may-see). |
+| The [view](dashboard-views.md#filters-in-a-view) locks the filter, or opens with values and the reader chose none | Has the view's values, less those a limit doesn't allow. The list is empty only when the limit allows none of them, and then your code isn't asked. They aren't checked against `GetOptions`, so a value can be one that no longer exists. |
+| The filter is at **All** and the person is limited | Has a list of at least one value: what `GetAllowedValues` returned, each once, in ordinal order. |
+| The reader selects one or more values | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
+| A filter `ReadsFilter` returns `false` for | Has no entry for it. |
+| A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | As for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
+| A filter the tile has fixed values for | Has the tile's values, less those a limit doesn't allow, and under a view's lock only those in both. When none remains, your code isn't asked. They aren't checked against `GetOptions`. |
+| A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, the same as for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
 
-Still pass the value as a parameter, as `WhereEquals` does above, and parse it with the invariant culture.
+Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.
 
-Cached results are kept per filter value, for the filters the registration reads ([Caching and limits](caching-and-limits.md)).
+### Upgrade code that reads a filter
+
+`ReportContext.Filters` was `IReadOnlyDictionary<string, string>` and is now `IReadOnlyDictionary<string, IReadOnlyList<string>>`. This is a breaking change for custom widgets and data sources that read it: code that takes one `string` no longer compiles.
+
+| Before | Now |
+|---|---|
+| `TryGetValue(identifier, out string? country)` | `TryGetValue(identifier, out var countries)` |
+| `WhereEquals(column, int.Parse(country, CultureInfo.InvariantCulture))` | `WhereIn(column, countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture)).ToList())` |
+| `new Dictionary<string, string>()` in a test | `new Dictionary<string, IReadOnlyList<string>>()` |
+
+In an SQL data source, you can usually replace the filter's condition in `Where` with `FilterBy`, and delete the override if nothing else is left in it. Email subscriptions saved with one value per filter keep working; you don't need to change them.
+
+Cached results are kept per set of chosen values, for the filters the registration reads ([Caching and limits](caching-and-limits.md)).
 
 ### Related pages
 
 - [Report context](report-context.md)
+- [Permissions in code](developer-permissions.md)
 - [SQL data sources](sql-data-sources.md)
 - [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)

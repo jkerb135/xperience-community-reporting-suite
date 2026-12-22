@@ -8,9 +8,11 @@ import { FilterBar } from "./FilterBar.tsx";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
-import { presetState, readState, stateKey, type ViewState } from "./range.ts";
-import { STYLES } from "./styles.ts";
+import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
+import { choicesFor, droppedOnOpen, presetState, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
+import type { TileLink } from "./TileBody.tsx";
 import { ViewPanel } from "./ViewPanel.tsx";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
 
@@ -30,13 +32,16 @@ const FREE_BOX = { w: 4, h: 3, minW: 1, minH: 1 };
 const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: tile.y, w: tile.width, h: tile.height, minW: tile.minWidth, minH: tile.minHeight });
 
 /**
- * What the LoadTile and ExportTile commands read: the tile, the range, and only the filters the tile reads. The server checks each value again.
+ * What the LoadTile and ExportTile commands read: the tile, the view it is on, the range, and only the filters the tile reads. The server checks
+ * each value again.
  * @param tile The tile.
+ * @param viewId The view; 0 for the whole dashboard.
  * @param state The chosen range and filters.
  * @returns The command's arguments.
  */
-const requestOf = (tile: DashboardTile, state: ViewState) => ({
+const requestOf = (tile: DashboardTile, viewId: number, state: ViewState) => ({
   tileId: tile.id,
+  viewId,
   from: state.from,
   to: state.to,
   filters: Object.fromEntries(tile.filters.filter((id) => state.filters[id]).map((id) => [id, state.filters[id]])),
@@ -90,6 +95,19 @@ const focusInPlace = (find: () => HTMLElement | null) => {
   };
   // One frame later, so a dialog closing now is gone and has put the focus back first. 120 tries are about two seconds.
   requestAnimationFrame(() => attempt(120));
+};
+
+/**
+ * The outermost element around the page that still defines the admin's color tokens. The print layout goes in it, so its charts and
+ * swatches keep their colors.
+ * @returns The element; the body when the page isn't found.
+ */
+const themeRoot = () => {
+  let element = document.querySelector<HTMLElement>(".rp-page");
+  while (element?.parentElement && getComputedStyle(element.parentElement).getPropertyValue("--color-text-low-emphasis")) {
+    element = element.parentElement;
+  }
+  return element ?? document.body;
 };
 
 /** Finds the box of a tile, which is what the keyboard moves. */
@@ -156,7 +174,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [gridVersion, setGridVersion] = useState(0);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), props.today, props.maxRangeDays,
-      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, filter.options.map((option) => option.value)])))
+      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
     ?? presetState(props.defaultRangeDays, props.today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
@@ -172,6 +190,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   // What Save or Cancel asks, or is busy with.
   const [leaving, setLeaving] = useState<{ ask: "discard" | "replace" | null; busy: boolean; error: string | null } | null>(null);
   const propertiesOpen = useRef(false);
+  // When the user asked to print; null while the dashboard isn't being printed.
+  const [printing, setPrinting] = useState<Date | null>(null);
+  // Counts the seconds while waiting to print, so the time limit is checked without a load changing.
+  const [, setWaitTick] = useState(0);
+  const printButton = useRef<HTMLDivElement>(null);
+  // The chart tiles switched to Show as table; kept here so a printout shows them the same way.
+  const [asTables, setAsTables] = useState<ReadonlySet<number>>(new Set());
 
   /** Turns edit mode on or off and remembers it for this dashboard in the browser tab. */
   const setEditing = (on: boolean) => {
@@ -211,7 +236,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setLoads((current) => ({ ...current, [tile.id]: { status: "loading" } }));
     let load: TileLoad;
     try {
-      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { ...requestOf(tile, state), draft: editingRef.current }, undefined, controller);
+      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { ...requestOf(tile, dashboardViewRef.current, state), draft: editingRef.current }, undefined, controller);
       load = answer ? { status: "done", answer, result: answer.result ? (JSON.parse(answer.result) as ReportResult) : null } : { status: "failed" };
     } catch {
       load = { status: "failed" };
@@ -279,9 +304,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   /**
    * Shows the tiles and layout as stored now, with the user's changes in edit mode, and loads the data of tiles that are new or changed.
    * @param loaded The tiles whose data the page has.
+   * @param opening Whether another view is being opened: it then starts with its own filter values instead of those chosen before.
    * @returns False when they couldn't be read; the page then stays as it was.
    */
-  const reloadTiles = async (loaded = tiles): Promise<boolean> => {
+  const reloadTiles = async (loaded = tiles, opening = false): Promise<boolean> => {
     const wanted = dashboardViewRef.current;
     const answer = await executeCommand<TileList, object>("ListTiles", { draft: editingRef.current, viewId: wanted }).catch(() => undefined);
     if (!answer) {
@@ -293,19 +319,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (same && same.id !== answer.viewId) {
       setViews(answer.views);
       dashboardViewRef.current = same.id;
-      return reloadTiles(loaded);
+      return reloadTiles(loaded, opening);
     }
     setDashboardView(answer.viewId);
     setViews(answer.views);
     setWhole(answer.whole);
-    const before = new Map(loaded.map((tile) => [tile.id, tile.lastModified]));
+    const before = new Map(loaded.map((tile) => [tile.id, tile.version]));
+    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, answer.filters) : []);
+    if (reset.size > 0) {
+      applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !reset.has(id))) }, []);
+    }
     setTiles(answer.tiles);
     setFilters(answer.filters);
     setDraftSince(answer.draftSince);
     saved.current = answer.tiles.map(placeOf);
     setLayout(saved.current);
     setGridVersion((version) => version + 1);
-    answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
+    answer.tiles.filter((tile) => before.get(tile.id) !== tile.version || tile.filters.some((id) => reset.has(id))).forEach((tile) => void loadTile(tile, viewRef.current));
     return true;
   };
 
@@ -319,7 +349,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const previous = dashboardViewRef.current;
     setFree(null);
     dashboardViewRef.current = id;
-    if (await reloadTiles()) {
+    if (await reloadTiles(tiles, true)) {
       setProblem(null);
     } else {
       dashboardViewRef.current = previous;
@@ -426,6 +456,45 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   }, [location.pathname]);
 
   const tileById = useMemo(() => new Map(tiles.map((tile) => [tile.id, tile])), [tiles]);
+  const printed = printing ? tiles.filter((tile) => !tile.isHidden) : [];
+  const canPrint = printing !== null && printReady(printed, loads, Date.now() - printing.getTime());
+
+  // While printing, the page checks once a second whether the time limit has passed.
+  useEffect(() => {
+    if (!printing) {
+      return;
+    }
+    const timer = setInterval(() => setWaitTick((tick) => tick + 1), 1000);
+    return () => clearInterval(timer);
+  }, [printing]);
+
+  // Once every tile has settled, the charts get time to draw at the print width, then the browser's print dialog opens. Closing it
+  // returns to the dashboard. The wait covers the amCharts logo, which its free license requires and which shows about three seconds
+  // after a chart is drawn.
+  useEffect(() => {
+    if (!canPrint) {
+      return;
+    }
+    const done = () => {
+      setPrinting(null);
+      setAnnouncement("");
+      focusInPlace(() => printButton.current?.querySelector("button") ?? null);
+    };
+    const timer = setTimeout(() => {
+      window.addEventListener("afterprint", done, { once: true });
+      window.print();
+    }, 3500);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("afterprint", done);
+    };
+  }, [canPrint]);
+
+  /** Lays the dashboard out for paper and prints it once its tiles have loaded. */
+  const startPrinting = () => {
+    setAnnouncement("Preparing to print…");
+    setPrinting(new Date());
+  };
 
   // Outside edit mode the page looks as it does for everyone with this user's access: without the hidden tiles and the rows they leave empty.
   const isHidden = (item: Place) => tileById.get(item.id)?.isHidden === true;
@@ -584,7 +653,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
   const exportTile = async (tile: DashboardTile) => {
-    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, viewRef.current), draft: editingRef.current }).catch(() => undefined);
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current }).catch(() => undefined);
     if (!answer) {
       setProblem("The tile couldn't be exported. Try again.");
     } else if (answer.fileName !== null && answer.content !== null) {
@@ -600,8 +669,44 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     navigate(`${basePath}/${tile.id}`);
   };
 
-  const renderTile = (tile: DashboardTile) => (
+  /**
+   * Applies new filter choices and reloads only the tiles that read a filter whose value changed.
+   * @param wanted The new values in use per filter identifier; a filter on All is absent.
+   */
+  const chooseFilters = (wanted: FilterValues) => {
+    const chosen = choicesFor(wanted, filters, view.filters);
+    const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => JSON.stringify(chosen[id]) !== JSON.stringify(view.filters[id])));
+    applyView({ ...view, filters: chosen }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
+  };
+
+  const inUse = valuesInUse(view.filters, filters);
+
+  /**
+   * Gives what selecting a chart item does for a filter: sets it to the item alone, or back to All when only that item is chosen.
+   * @param identifier The filter the items stand for.
+   * @returns The link; null when the page doesn't offer that filter or the view locks it.
+   */
+  const linkTo = (identifier: string): TileLink | null => {
+    const filter = filters.find((item) => item.identifier === identifier);
+    const chosen = inUse[identifier];
+    return filter && !filter.rule?.isLocked
+      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(inUse, identifier, value)) }
+      : null;
+  };
+
+  const renderTile = (tile: DashboardTile, forPaper = false) => (
     <Tile
+      printing={forPaper}
+      // Clicks in edit mode belong to the layout, and paper has nothing to click.
+      linkTo={editing || forPaper ? null : linkTo}
+      asTable={asTables.has(tile.id)}
+      onAsTable={() => setAsTables((current) => {
+        const next = new Set(current);
+        if (!next.delete(tile.id)) {
+          next.add(tile.id);
+        }
+        return next;
+      })}
       tile={tile}
       load={loads[tile.id]}
       editing={editing}
@@ -612,7 +717,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
-        ...filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
+        ...tile.fixedFilters.map((filter) => filter.text),
+        ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier)
+          && !tile.fixedFilters.some((fixed) => fixed.identifier === filter.identifier))
           .map((filter) => `Not filtered by ${filter.displayName}`),
       ]}
       from={view.from}
@@ -714,11 +821,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         maxRangeDays={props.maxRangeDays}
         filters={filters}
         onRange={(next) => applyView(next, tiles)}
-        onFilters={(chosen) => {
-          // Only tiles that read a filter whose value changed reload.
-          const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
-          applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
-        }}
+        onPrint={editing ? null : startPrinting}
+        printButton={printButton}
+        onFilters={chooseFilters}
       />
       {movable && (
         <div id={HINT_ID} className="rp-hint">
@@ -802,6 +907,34 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void (shownView ? openViewPanel(shownView) : openPicker())}>
           <Icon name="xp-plus" /> {shownView ? "Choose tiles for this view" : "Add tile"}
         </button>
+      )}
+      {printing && createPortal(
+        // The admin sets its font below the element the layout goes in, so the layout takes it from the page.
+        <div className="rp-print" aria-busy={!canPrint} style={{ fontFamily: getComputedStyle(document.querySelector(".rp-page")!).fontFamily }}>
+          <div style={{ width: PRINT_WIDTH }}>
+            <style>{PRINT_STYLES}</style>
+            <p className="rp-print-note" aria-hidden="true">Preparing to print…</p>
+            <h1>{props.name}</h1>
+            <ul className="rp-print-head">
+              {printHeader(view, filters, sheets.length > 1 ? (shownView ?? whole)?.name ?? null : null, printing, notLoaded(printed, loads)).map((line) => <li key={line}>{line}</li>)}
+            </ul>
+            <div className="rp-print-tiles">
+              {printOrder(shown).map((item) => {
+                const tile = tileById.get(item.id);
+                const load = loads[item.id];
+                // A table, or a chart shown as one, grows to all its rows and may run over pages; every other tile keeps its height and stays on one page.
+                const long = load?.status === "done" && (load.result?.shape === "table" || asTables.has(item.id));
+                return tile && (
+                  <div key={item.id} className={long ? "rp-long" : undefined}
+                    style={{ width: `calc(${item.percent / 100} * (100% + ${GAP}px) - ${GAP}px)`, height: long ? undefined : item.h * ROW_HEIGHT + (item.h - 1) * GAP }}>
+                    {renderTile(tile, true)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>,
+        themeRoot(),
       )}
       <PickerDialog
         isOpen={picker !== null}

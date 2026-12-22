@@ -5,6 +5,7 @@ using CMS;
 using CMS.Helpers;
 
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Registration;
@@ -34,16 +35,30 @@ internal sealed class ReportRegistry
         {
             int problems = errors.Count;
             CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.FilterType, "filter", errors);
-            if (errors.Count == problems && !filters.TryAdd(attribute.Identifier, new(attribute.Identifier, attribute.DisplayName, attribute.FilterType)))
+            var current = filters.GetValueOrDefault(attribute.Identifier);
+
+            // A class derived from the filter already there replaces it, whichever comes first, so a site can limit a filter of the library.
+            if (errors.Count > problems || current?.FilterType.IsSubclassOf(attribute.FilterType) == true)
+            {
+                continue;
+            }
+
+            if (current is null || attribute.FilterType.IsSubclassOf(current.FilterType))
+            {
+                filters[attribute.Identifier] = new(attribute.Identifier, attribute.DisplayName, attribute.FilterType);
+            }
+            else
             {
                 errors.Add($"{attribute.Identifier}: the filter identifier is registered more than once.");
             }
         }
 
         // Data sources and widgets share one set of identifiers, so a tile's identifier names exactly one of them.
-        foreach (var attribute in discoverable.SelectMany(Read<RegisterReportComponentAttribute>))
+        var registrations = discoverable.SelectMany(Read<RegisterReportComponentAttribute>).ToList();
+        var extenders = ReadExtenders(discoverable, registrations, errors);
+        foreach (var attribute in registrations)
         {
-            if (Register(attribute, errors) is { } registration && !components.TryAdd(attribute.Identifier, registration))
+            if (Register(attribute, extenders[attribute.Identifier], errors) is { } registration && !components.TryAdd(attribute.Identifier, registration))
             {
                 errors.Add($"{attribute.Identifier}: the identifier is registered more than once.");
             }
@@ -51,7 +66,7 @@ internal sealed class ReportRegistry
 
         if (errors.Count > 0)
         {
-            throw new InvalidOperationException($"Report data source, widget and filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
+            throw new InvalidOperationException($"Report data source, extender, widget and filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
         }
     }
 
@@ -65,6 +80,26 @@ internal sealed class ReportRegistry
     /// <param name="identifier">The identifier, for example one a tile stores.</param>
     /// <returns>The registration, or null when nothing is registered under it.</returns>
     public ReportComponentRegistration? FindComponent(string identifier) => components.GetValueOrDefault(identifier);
+
+    /// <summary>Finds the data source or widget of a stored tile.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The registration; null when nothing is registered under the tile's identifier, or something of another kind.</returns>
+    public ReportComponentRegistration? FindFor(StoredTile tile) =>
+        FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind ? component : null;
+
+    /// <summary>Finds a filter by identifier, ignoring case.</summary>
+    /// <param name="identifier">The identifier, for example one a view stores.</param>
+    /// <returns>The registration, or null when no filter is registered under it.</returns>
+    public ReportFilterRegistration? FindFilter(string identifier) => filters.GetValueOrDefault(identifier);
+
+    /// <summary>
+    /// Lists the filters a data source or widget class reads. For a class registered more than once, those of all its registrations, because a
+    /// settings form knows only the class.
+    /// </summary>
+    /// <param name="componentType">The class.</param>
+    /// <returns>The filters, each once; none for a class that isn't registered.</returns>
+    public IEnumerable<ReportFilterRegistration> FiltersOf(Type componentType) =>
+        components.Values.Where(component => component.ComponentType == componentType).SelectMany(component => component.Filters).Distinct();
 
     /// <summary>Lists what the picker offers: data sources and widgets that work with the site's contact model and whose permission the user has.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
@@ -85,11 +120,64 @@ internal sealed class ReportRegistry
         return usable;
     }
 
-    /// <summary>Checks one data source or widget registration, and describes a data source.</summary>
+    /// <summary>Reads the extenders and checks each on its own: its identifier, its type and that its data source exists.</summary>
+    /// <param name="assemblies">The discoverable assemblies.</param>
+    /// <param name="registrations">The registered data sources and widgets.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    /// <returns>The usable extenders by the identifier of their data source, ignoring case, in the order they run.</returns>
+    private static ILookup<string, IReportDataSourceExtenderAttribute> ReadExtenders(IEnumerable<Assembly> assemblies, IReadOnlyList<RegisterReportComponentAttribute> registrations, List<string> errors)
+    {
+        var usable = new Dictionary<string, IReportDataSourceExtenderAttribute>(StringComparer.OrdinalIgnoreCase);
+        foreach (var extender in assemblies.SelectMany(Read<IReportDataSourceExtenderAttribute>))
+        {
+            int problems = errors.Count;
+            CheckCommon(extender.Identifier, extender.Identifier, extender.ExtenderType, "extender", errors);
+            if (!registrations.Any(registration => registration.Kind == ReportComponentKind.DataSource
+                && string.Equals(registration.Identifier, extender.DataSourceIdentifier, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.Add($"{extender.Identifier}: it extends '{extender.DataSourceIdentifier}', which is not a registered data source.");
+            }
+
+            if (errors.Count == problems && !usable.TryAdd(extender.Identifier, extender))
+            {
+                errors.Add($"{extender.Identifier}: the extender identifier is registered more than once.");
+            }
+        }
+
+        // Assemblies are read in no fixed order, so the identifier decides between extenders with the same Order.
+        return usable.Values.OrderBy(extender => extender.Order).ThenBy(extender => extender.Identifier, StringComparer.OrdinalIgnoreCase)
+            .ToLookup(extender => extender.DataSourceIdentifier, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Finds the filters a registration names, each once.</summary>
+    /// <param name="owner">The identifier of the registration, for the messages.</param>
+    /// <param name="identifiers">The filters' identifiers.</param>
+    /// <param name="errors">Receives one sentence per filter that isn't registered.</param>
+    /// <returns>The filters.</returns>
+    private List<ReportFilterRegistration> FindFilters(string owner, string[]? identifiers, List<string> errors)
+    {
+        var found = new List<ReportFilterRegistration>();
+        foreach (string? identifier in (identifiers ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (filters.TryGetValue(identifier ?? string.Empty, out var filter))
+            {
+                found.Add(filter);
+            }
+            else
+            {
+                errors.Add($"{owner}: the filter '{identifier}' is not registered.");
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Checks one data source or widget registration, and describes a data source with its extenders.</summary>
     /// <param name="attribute">The registration.</param>
+    /// <param name="extenders">The data source's extenders, in the order they run.</param>
     /// <param name="errors">Receives one sentence per problem.</param>
     /// <returns>The registration, or null when it has a problem.</returns>
-    private ReportComponentRegistration? Register(RegisterReportComponentAttribute attribute, List<string> errors)
+    private ReportComponentRegistration? Register(RegisterReportComponentAttribute attribute, IEnumerable<IReportDataSourceExtenderAttribute> extenders, List<string> errors)
     {
         int problems = errors.Count;
         string kind = attribute.Kind == ReportComponentKind.DataSource ? "data source" : "widget";
@@ -111,17 +199,13 @@ internal sealed class ReportRegistry
 
         CheckSize(attribute, errors);
 
-        var declared = new List<ReportFilterRegistration>();
-        foreach (string? identifier in (attribute.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase))
+        var declared = FindFilters(attribute.Identifier, attribute.Filters, errors);
+        var added = new List<ReportDataSourceExtenderRegistration>();
+        foreach (var extender in extenders)
         {
-            if (filters.TryGetValue(identifier ?? string.Empty, out var filter))
-            {
-                declared.Add(filter);
-            }
-            else
-            {
-                errors.Add($"{attribute.Identifier}: the filter '{identifier}' is not registered.");
-            }
+            var own = FindFilters(extender.Identifier, extender.Filters, errors).Except(declared).ToList();
+            declared.AddRange(own);
+            added.Add(new(extender.Identifier, extender.ExtenderType, own, FindSettingsType(extender.ExtenderType)));
         }
 
         if (errors.Count > problems)
@@ -129,22 +213,46 @@ internal sealed class ReportRegistry
             return null;
         }
 
-        var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, errors) : null;
+        IReadOnlyList<ReportFilterRegistration> unapplied = [];
+        var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, declared, added, errors, out unapplied) : null;
+        foreach (var field in schema?.Fields.Where(field => field.Filter is not null && !declared.Exists(filter => string.Equals(filter.Identifier, field.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        {
+            errors.Add($"{attribute.Identifier}: the dimension '{field.Identifier}' links to the filter '{field.Filter}', which the data source doesn't read.");
+        }
+
+        foreach (var (filter, _) in schema?.FilterColumns.Where(column => !declared.Exists(filter => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        {
+            errors.Add($"{attribute.Identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.");
+        }
+
+        CheckSettings(FindSettingsType(attribute.ComponentType), added, errors);
+
+        // Its tiles would look filtered and show everything.
+        foreach (var filter in unapplied)
+        {
+            errors.Add($"{attribute.Identifier}: the registration names the filter '{filter.Identifier}', but nothing applies it; add FilterBy, or override Where.");
+        }
+
         return errors.Count > problems
             ? null
             : new ReportComponentRegistration(attribute.Kind, attribute.Identifier, attribute.DisplayName, attribute.CustomerDataPlatformDisplayName,
                 attribute.Description, attribute.IconName, attribute.Permission, declared, attribute.CacheMinutes, attribute.MinWidth, attribute.MinHeight,
-                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema);
+                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema, added);
     }
 
-    /// <summary>Runs a data source's description and checks it.</summary>
+    /// <summary>Runs a data source's description, then its extenders', and checks the whole.</summary>
     /// <param name="attribute">The data source's registration; its type is concrete.</param>
+    /// <param name="declared">The filters the data source reads, with those its extenders add.</param>
+    /// <param name="extenders">The data source's extenders, in the order they run.</param>
     /// <param name="errors">Receives one sentence per problem.</param>
+    /// <param name="unapplied">The filters nothing applies: no <c>FilterBy</c> names them, and whoever declares them adds no conditions.</param>
     /// <returns>The description; usable only when no problem was added.</returns>
-    private static ReportSourceSchema? Describe(RegisterReportComponentAttribute attribute, List<string> errors)
+    private static ReportSourceSchema? Describe(RegisterReportComponentAttribute attribute, IReadOnlyList<ReportFilterRegistration> declared,
+        IReadOnlyList<ReportDataSourceExtenderRegistration> extenders, List<string> errors, out IReadOnlyList<ReportFilterRegistration> unapplied)
     {
         // Describe declares fields only, so it runs once here on an instance without its injected services, before any container exists.
         var source = (ReportDataSource)RuntimeHelpers.GetUninitializedObject(attribute.ComponentType);
+        unapplied = [];
         var builder = new ReportDataSourceBuilder();
         try
         {
@@ -156,9 +264,50 @@ internal sealed class ReportRegistry
             return null;
         }
 
+        // Checked before its extenders run, so a problem is reported for the one that causes it.
         var problems = new List<string>();
         var schema = builder.Build(problems);
         errors.AddRange(problems.Select(problem => $"{attribute.Identifier}: {problem}"));
+        if (problems.Count > 0)
+        {
+            return schema;
+        }
+
+        var applied = source.HasOwnConditions ? declared.Except(extenders.SelectMany(extender => extender.Filters)).ToList() : [];
+        foreach (var registration in extenders)
+        {
+            if (builder.Sql is not { } sql)
+            {
+                errors.Add($"{registration.Identifier}: it extends '{attribute.Identifier}', which is not an SQL data source.");
+                continue;
+            }
+
+            var extender = (SqlReportDataSourceExtender)RuntimeHelpers.GetUninitializedObject(registration.ExtenderType);
+            try
+            {
+                sql.Extend(extender);
+            }
+            catch (Exception exception)
+            {
+                errors.Add($"{registration.Identifier}: Describe threw {exception.GetType().Name}: {exception.Message}");
+                return null;
+            }
+
+            if (extender.HasConditions)
+            {
+                applied.AddRange(registration.Filters);
+            }
+
+            schema = builder.Build(problems);
+            if (problems.Count > 0)
+            {
+                errors.AddRange(problems.Select(problem => $"{registration.Identifier}, extending {attribute.Identifier}: {problem}"));
+                return schema;
+            }
+        }
+
+        unapplied = [.. declared.Where(filter => !applied.Contains(filter)
+            && !schema.FilterColumns.Any(column => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase)))];
         return schema;
     }
 
@@ -222,14 +371,45 @@ internal sealed class ReportRegistry
         }
     }
 
-    /// <summary>Finds the settings type of a data source or the properties type of a widget.</summary>
+    /// <summary>Checks that a tile can store and edit the settings of a data source and its extenders together: no two have the same name.</summary>
+    /// <param name="ownType">The data source's settings type; null when it has none.</param>
+    /// <param name="extenders">Its extenders, in the order they run.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    private static void CheckSettings(Type? ownType, IEnumerable<ReportDataSourceExtenderRegistration> extenders, List<string> errors)
+    {
+        // A tile stores a setting by its JSON name, and the settings form knows it by its property's.
+        static IEnumerable<string> Names(Type type) =>
+            TileSettingsJson.Fields(type).Select(field => field.Name).Concat(type.GetProperties().Select(property => property.Name)).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        var types = new HashSet<Type>();
+        var owners = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (identifier, type) in extenders.Select(extender => (extender.Identifier, extender.SettingsType)).Prepend((string.Empty, ownType)))
+        {
+            // Extenders that share a settings class share its settings.
+            if (type is null || !types.Add(type))
+            {
+                continue;
+            }
+
+            foreach (string name in Names(type).Where(name => !owners.TryAdd(name, type)))
+            {
+                errors.Add($"{identifier}: the setting '{name}' of {type.FullName} is also a setting of {owners[name].FullName}, and a tile stores them together. Give it another name.");
+            }
+        }
+    }
+
+    /// <summary>Finds the settings type of a data source or extender, or the properties type of a widget.</summary>
     /// <param name="componentType">The registered type.</param>
-    /// <returns>The type argument of the <see cref="ReportDataSource{TSettings}"/> or <see cref="ReportWidget{TProperties}"/> it derives from, or null when it has none.</returns>
+    /// <returns>
+    /// The type argument of the <see cref="ReportDataSource{TSettings}"/>, <see cref="SqlReportDataSourceExtender{TSettings}"/> or
+    /// <see cref="ReportWidget{TProperties}"/> it derives from, or null when it has none.
+    /// </returns>
     private static Type? FindSettingsType(Type componentType)
     {
         for (var type = componentType; type is not null; type = type.BaseType)
         {
-            if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(ReportWidget<>) || type.GetGenericTypeDefinition() == typeof(ReportDataSource<>)))
+            if (type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+                && (definition == typeof(ReportWidget<>) || definition == typeof(ReportDataSource<>) || definition == typeof(SqlReportDataSourceExtender<>)))
             {
                 return type.GetGenericArguments()[0];
             }

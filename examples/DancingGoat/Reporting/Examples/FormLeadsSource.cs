@@ -44,14 +44,16 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
     /// <summary>Declares the activities with their contact and country, the measures and the detail rows.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From("OM_Activity a"
-            + " INNER JOIN OM_Contact c ON c.ContactID = a.ActivityContactID"
-            + " LEFT JOIN CMS_Country co ON co.CountryID = c.ContactCountryID")
-        .TimeDimension("Submitted", "Submitted", $"a.{nameof(ActivityInfo.ActivityCreated)}")
-        .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
-        .Dimension("Page", "Page", $"a.{nameof(ActivityInfo.ActivityURL)}")
-        .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
-        .Measure("Contacts", "Contacts", $"COUNT(DISTINCT a.{nameof(ActivityInfo.ActivityContactID)})", ReportFormat.Number, additive: false)
+        .From<ActivityInfo>("a")
+        .Join<ActivityInfo, ContactInfo>("c", a => a.ActivityContactID, c => c.ContactID)
+        .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
+        .TimeDimension<ActivityInfo>("Submitted", "Submitted", a => a.ActivityCreated)
+        .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
+        .Dimension<ActivityInfo>("Page", "Page", a => a.ActivityURL)
+        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
+        .Count("Submissions", "Submissions")
+        .CountDistinct<ActivityInfo>("Contacts", "Contacts", a => a.ActivityContactID)
         .Rows();
 
     /// <summary>Names the chosen form's workspace, so only users who can view its forms get data. Reads the database.</summary>
@@ -61,7 +63,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
     public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormLeadsSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult(FormOptions.Find(forms, settings.Form).GetWorkspaces());
 
-    /// <summary>Keeps the chosen form's submissions on the chosen channels, from repeat submitters when asked, in the selected country.</summary>
+    /// <summary>Keeps the chosen form's submissions on the chosen channels, from repeat submitters when asked.</summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -81,12 +83,6 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
                 .WhereEquals(nameof(ActivityInfo.ActivityItemID), formId)
                 .GroupBy(nameof(ActivityInfo.ActivityContactID))
                 .Having($"COUNT(*) > {settings.MinimumEarlierSubmissions.ToString(CultureInfo.InvariantCulture)}"));
-        }
-
-        // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
-        {
-            where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }
     }
 

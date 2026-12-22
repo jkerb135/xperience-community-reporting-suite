@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, NotificationBarWarning, SidePanel, SidePanelSize } from "@kentico/xperience-admin-components";
+import { focusOnMount } from "./focus.ts";
 import type { DashboardTile, DashboardView, MissingAccessResult } from "./types.ts";
 
 interface MissingAccessProps {
@@ -14,9 +15,6 @@ interface MissingAccessProps {
   readonly draft: boolean;
 }
 
-// Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
-
 /**
  * The editors' warning that some people can't see all tiles, with a side panel that lists who is missing what. Shows nothing while
  * everyone sees everything, and no button when the editor may not know the names.
@@ -25,7 +23,7 @@ export const MissingAccess = ({ tiles, views, whole, draft }: MissingAccessProps
   const { executeCommand } = usePageCommandProvider();
   const [result, setResult] = useState<MissingAccessResult | null>(null);
   const [open, setOpen] = useState(false);
-  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join() + JSON.stringify([views, whole]);
+  const version = tiles.map((tile) => `${tile.id}:${tile.version}`).sort().join() + JSON.stringify([views, whole]);
 
   useEffect(() => {
     let current = true;

@@ -5,6 +5,7 @@ using CMS.ContentEngine;
 using DancingGoat.AiDisclosure;
 using DancingGoat.Commerce;
 using DancingGoat.Models;
+using DancingGoat.Reporting.Docs.Analytics;
 using DancingGoat.Services;
 using DancingGoat.ViewComponents;
 
@@ -27,6 +28,7 @@ namespace DancingGoat
             services.AddSingleton<TagRetriever>();
             services.AddSingleton<WebPageUrlProvider>();
             services.AddScoped<IAiRichTextImageResolver, AiRichTextImageResolver>();
+            services.AddWebsiteAnalytics();
         }
 
 

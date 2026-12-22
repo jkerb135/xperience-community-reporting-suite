@@ -20,10 +20,22 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
 - **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone.
-- **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the value, even when the result is cached. Keep `GetOptions` fast.
+- **Filter options are read on every load.** Each tile load where the reader chose a filter value calls the filter's `GetOptions` to check it, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
+- **Hung tiles can hold up the others.** Over HTTP/1.1 a browser opens about six connections to a site. When a service a data source calls doesn't answer, the seventh and later tiles of a dashboard can wait until earlier ones time out, even tiles that don't use the service. Serve the administration over HTTP/2, or give the calls to the service a short timeout of their own, such as `HttpClient.Timeout`.
 - **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
+- **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
+- **Only SQL data sources and row sources can offer a Map view.** `OnMap` is a member of their builders, not of `ReportDataSourceBuilder`. For a data source that answers queries itself, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
+
+## Filters in views
+
+- **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing checked for that filter uses them. Check the values you want instead.
+- **The subscription panel doesn't show what the view sets.** It lists a locked filter with checkboxes, which have no effect.
+- **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.
+- **An editor can see an ID instead of a name.** **View settings** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
+- **A widget class registered more than once shares its filter choices.** `ReportRegistry.FiltersOf` finds filters by class, so the **Ignored filters** and **Fixed filter values** of a tile can also offer a filter that only another registration of the class declares. Such a choice isn't saved. Register a class of its own for each set of filters to avoid it.
+- **Filter values aren't translated between environments.** Continuous integration and deployment carry the values of a view and the fixed values of a tile as stored, and the ID of a country or a channel can differ on the target.
 
 ## Data sources
 
@@ -33,13 +45,21 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Access to a Content items tile is checked when it is saved.** If a person's access changes afterward, or items are created later in a workspace or channel its author can't open, the saved tile still shows to everyone who can see the dashboard. The author is asked again only when they change the tile.
 - **Bounces and spam reports of emails.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
+- **A `Where` override hides unapplied filters.** Startup refuses an SQL data source that registers a filter nothing applies, but only while it doesn't override `Where`. With an override, the library can't tell what the code does, so a filter with neither a `FilterBy` nor a condition in `Where` leaves the tiles unfiltered without a warning. Use [`FilterBy`](sql-data-sources.md#narrow-by-a-filter) where you can, and test the rest.
+- **Row sources group in memory.** A `RowReportDataSource` holds all the rows `Load` returns, up to `MaxRows` (50,000 by default), in memory while the tile loads, and groups them there. More rows is an error. For large Kentico tables, use an [SQL data source](sql-data-sources.md).
+- **A row source can hide an unapplied filter.** Startup can't tell whether a row source whose registration names a filter applies it, unlike an SQL data source without a `Where` override. A filter with neither a `FilterBy` nor handling in `Load` leaves the tiles unfiltered without a warning.
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
-- **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, so keep it to the builder calls.
+- **A join can break a Rows view.** A row column is selected by its name alone, so when an [extender](extending-data-sources.md) joins a table that has a column of the same name, the data source's Rows view fails. In the join, select only the columns you need, under names of your own.
+- **Extenders work only with SQL data sources.** A row source or a data source that answers queries itself can't be extended. Write your own data source instead.
+- **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, and that of a row source at startup and again for each load, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
 
 ## Permissions
 
+- **A filter limit reaches only tiles that apply the filter.** A [limit](filters.md#limit-what-a-person-may-see) doesn't narrow a tile whose data source or widget doesn't name the filter, or whose `ReadsFilter` returns `false` for it, nor a row source, `Where` override or widget that doesn't apply the values. For sensitive data, name and apply the filter, or require a permission.
+- **A tile doesn't say that it is limited.** Two people can see different numbers in the same tile, and nothing on it tells why.
+- **A limit that throws stops more than a tile.** The dashboard page and the subscription panel call `GetAllowedValues` to list their choices, so they don't load while it throws for a filter they offer.
 - **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they stop working, the warning disappears and the application log says so; who sees which data isn't affected.
 - **Hiding a tile leaves gaps beside tiles that stay.** Only rows that hidden tiles leave empty close up. An empty space beside a visible tile stays, and tiles never move sideways, so people see a layout with holes. Put tiles meant for one audience in rows of their own.
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
@@ -58,7 +78,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line becomes its last 14 points, and the other views at most 10 rows.
 - **The period follows the schedule.** There's no date range of your own for an email.
 - **Times, numbers and dates are the server's.** They use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
-- **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters.
+- **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters, also one with other [limits](filters.md#limit-what-a-person-may-see).
 - **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
 - **The wording and layout can't be changed**, and the link always uses `/admin`.
 
@@ -71,11 +91,12 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## AIRA
 
 - **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
-- **No filters.** AIRA reads tiles with every filter at **All**.
+- **No choice of filters.** AIRA reads tiles with the filter values of the person's [view](dashboard-views.md#filters-in-a-view), and otherwise at **All**. It can't choose others.
 - **The data sources that come with the library have a fixed setting.** Contacts, form submissions and products sold can be read, activities and orders can't.
 
 ## Widgets
 
+- **`ReportData` can't detect a `FilterBy` whose filter the registration doesn't name.** A custom widget gets only the values of the filters in its registration's `Filters`, and nothing compares the two, at startup or on load. The tile stays unfiltered without a warning. Name every filter of a `FilterBy` in `Filters`.
 - **A widget that ignores its cancellation token keeps running.** At the timeout the tile shows an error, but the library can't stop code that doesn't observe the token; its query runs on in the background. Pass the token to every call.
 
 ### Related pages

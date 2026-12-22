@@ -8,7 +8,21 @@ nav_order: 20
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-A data source tells the library what marketers can measure and group by, and answers the queries their tiles send. This page builds **New customers**, a data source that reads the store's customers through Kentico's object API and counts them in C#. Use this pattern for data that isn't in SQL tables, or that comes from another system; for Kentico's tables, an [SQL data source](sql-data-sources.md) writes the query for you.
+A data source tells the library what marketers can measure and group by, and gives the numbers their tiles ask for. This page builds **New customers**, a row source: you load the store's customers through Kentico's object API, and the library narrows, groups, counts, sorts and limits them.
+
+## Pick a base class
+
+| Your data | Derive from | Who groups it |
+|---|---|---|
+| Kentico tables, especially large ones | [`SqlReportDataSource` or `SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
+| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
+| An API that returns its own totals that can't be added up, such as [unique visitors](#count-unique-visitors) | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
+
+An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
+
+A [custom widget](custom-widgets.md) can shape rows the same way with [`ReportData`](custom-widgets.md#shape-rows-with-reportdata), when you choose the view and marketers don't.
+
+A row source holds all the rows of a tile in memory, so prefer SQL for large Kentico tables. `TRow` can be any class: an Info object, a content type's class or your own record. `TSettings` is the class of the [settings](data-source-settings.md) marketers edit per tile. A source without settings derives from `RowReportDataSource<TRow>`, which is `RowReportDataSource<TRow, NoReportSettings>`, as the sample below does. Its `Load` still takes a `NoReportSettings` argument, the library's empty settings class. SQL has the same pair: `SqlReportDataSource` and `SqlReportDataSource<TSettings>`.
 
 ## Register it
 
@@ -38,112 +52,406 @@ The attribute goes on an assembly marked `AssemblyDiscoverable` ([Getting starte
 | `AllowAssistant` | `false` | Whether an AI assistant may read its numbers and groups ([Asking AIRA about dashboards](aira-agent.md#choose-which-data-it-may-read)). No effect without the AIRA package. |
 | `CustomerDataPlatformDisplayName` | none | The name to show instead of `displayName` while Customer Data Platform is on. |
 
-## Describe the fields
+## Write a row source
 
-The class derives from `ReportDataSource` (or `ReportDataSource<TSettings>` for [settings](data-source-settings.md)) and declares its fields in `Describe`:
+Derive from `RowReportDataSource<TRow, TSettings>`, or `RowReportDataSource<TRow>` for a source without settings, and override two methods: `Describe` names the fields and how to read each from a row, and `Load` returns the rows.
 
 <!-- sample: WritingADataSource.cs#new-customers-source -->
 ```csharp
-/// <summary>
-/// New store customers, counted in code rather than in SQL: reads the customers created in the range through Kentico's object API and
-/// groups them as the tile's view asks.
-/// </summary>
+/// <summary>New store customers, read through Kentico's object API; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="customers">Reads store customers from the database.</param>
-public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : ReportDataSource
+public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo>
 {
     /// <summary>Offers the creation date, whether the customer has a member account, and a count of customers.</summary>
     /// <param name="source">Collects the fields.</param>
-    public override void Describe(ReportDataSourceBuilder source) => source
-        .TimeDimension("Created", "Created")
-        .Dimension("HasAccount", "Has an account", ReportDimensionType.Boolean)
-        .Measure("Customers", "New customers", ReportFormat.Number);
+    public override void Describe(RowReportDataSourceBuilder<CustomerInfo> source) => source
+        .TimeDimension("Created", "Created", customer => customer.CustomerCreatedWhen)
+        .Dimension("HasAccount", "Has an account", customer => customer.CustomerMemberID > 0, ReportDimensionType.Boolean)
+        .Count("Customers", "New customers");
 
-    /// <summary>Counts the customers created in the query's range, grouped and sorted as the query asks. Reads the database.</summary>
-    /// <param name="query">What the tile's view asks for.</param>
+    /// <summary>Loads the customers created in the range. Reads the database.</summary>
+    /// <param name="context">The range.</param>
+    /// <param name="settings">The tile's settings; there are none.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
-    /// <returns>Exactly the query's result columns, at most <see cref="ReportQuery.Limit"/> rows.</returns>
-    public override async Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken)
-    {
-        // The range covers whole days: from the first day, up to but not including the day after the last.
-        var created = await customers.Get()
+    /// <returns>The customers, with only the columns that <see cref="Describe"/> reads.</returns>
+    public override Task<IEnumerable<CustomerInfo>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken) =>
+        customers.Get()
             .Columns(nameof(CustomerInfo.CustomerCreatedWhen), nameof(CustomerInfo.CustomerMemberID))
-            .WhereGreaterOrEquals(nameof(CustomerInfo.CustomerCreatedWhen), query.Context.From.ToDateTime(TimeOnly.MinValue))
-            .WhereLessThan(nameof(CustomerInfo.CustomerCreatedWhen), query.Context.To.AddDays(1).ToDateTime(TimeOnly.MinValue))
+            .WhereGreaterOrEquals(nameof(CustomerInfo.CustomerCreatedWhen), context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(nameof(CustomerInfo.CustomerCreatedWhen), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue))
+            .TopN(MaxRows + 1)
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-
-        // One row per combination of the requested groupings (0, 1 or 2), then one value per requested measure.
-        var rows = created
-            .GroupBy(customer => (First: GroupValue(customer, query.GroupBy.ElementAtOrDefault(0)), Second: GroupValue(customer, query.GroupBy.ElementAtOrDefault(1))))
-            .Select(group => (IReadOnlyList<object?>)[
-                .. new[] { group.Key.First, group.Key.Second }.Take(query.GroupBy.Count),
-                .. query.Measures.Select(measure => (object?)group.Count())])
-            .ToList();
-
-        // Sort by the requested column, then keep at most the requested number of rows.
-        if (query.Sort is { } sort)
-        {
-            int column = query.ResultColumns.ToList().IndexOf(sort.Identifier);
-            rows = sort.Descending ? [.. rows.OrderByDescending(row => row[column])] : [.. rows.OrderBy(row => row[column])];
-        }
-
-        return new ReportRows(query.ResultColumns, [.. rows.Take(query.Limit)]);
-    }
-
-    /// <summary>Gives a customer's value for one grouping of the query.</summary>
-    /// <param name="customer">The customer.</param>
-    /// <param name="grouping">The grouping, or null when the query has fewer groupings.</param>
-    /// <returns>The first day of the customer's day, week or month; whether the customer has an account; or null without a grouping.</returns>
-    /// <exception cref="InvalidOperationException">When the grouping isn't one this source described.</exception>
-    private static object? GroupValue(CustomerInfo customer, ReportGrouping? grouping) => grouping?.Identifier switch
-    {
-        null => null,
-        "Created" => BucketStart(DateOnly.FromDateTime(customer.CustomerCreatedWhen), grouping.Grain ?? ReportGrain.Day),
-        "HasAccount" => customer.CustomerMemberID > 0,
-        _ => throw new InvalidOperationException($"New customers can't be grouped by {grouping.Identifier}."),
-    };
-
-    /// <summary>Gives the first day of the bucket a day falls in.</summary>
-    /// <param name="day">The day.</param>
-    /// <param name="grain">The buckets the view asked for.</param>
-    /// <returns>The day itself, the Monday of its week, or the first day of its month.</returns>
-    private static DateOnly BucketStart(DateOnly day, ReportGrain grain) => grain switch
-    {
-        // DayOfWeek counts from Sunday; report weeks start on Monday.
-        ReportGrain.Week => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)),
-        ReportGrain.Month => new DateOnly(day.Year, day.Month, 1),
-        ReportGrain.Day or _ => day,
-    };
 }
 ```
+
+The data source class is created through dependency injection, scoped to the request, so the constructor gets `IInfoProvider<CustomerInfo>` here.
+
+### Load the rows
+
+`Load(context, settings, cancellationToken)` returns an `IEnumerable<TRow>`.
+
+- It may return rows outside the range, or rows that don't match the chosen [filter](filters.md) values. The library leaves them out. Narrow the request in `Load`, as the sample does with the dates, only to be faster.
+- `context` holds the range (`From`, `To`, whole days, both included), the chosen filter values and whether Customer Data Platform is on ([Report context](report-context.md)).
+- It may return at most `MaxRows` rows, 50,000 by default. More makes the tile show an error, never a partial total. The rows are counted before the library narrows them.
+- When you limit the request, ask for `MaxRows + 1`, as `TopN(MaxRows + 1)` does above. Asking for exactly `MaxRows` would cut rows off without anyone knowing; one row more lets the library see that there were too many.
+- A tile load calls `Load` once per period, even when the view asks twice, such as a donut with its total. A [Number](views.md#number) tile with **Compare** also loads the previous period.
+- Pass `cancellationToken` to every call that takes one. It's canceled when the tile's timeout passes or the user leaves the page.
+
+Join sources, rename or calculate fields with LINQ in `Load`, before the library shapes the rows. For example, to add each order's customer segment: `orders.Join(customers, order => order.CustomerId, customer => customer.Id, (order, customer) => new SaleRow(order.Date, customer.Segment, order.Total))`, where `SaleRow` is your own record and becomes `TRow`.
+
+### Read content items
+
+Content items are rows like any other. The example site's **Articles** source counts published English articles by publish date, with or without a description for search engines. Its Rows view lists their titles.
+
+<!-- sample: ContentItems.cs#articles-registration -->
+```csharp
+[assembly: RegisterReportDataSource<ArticlesSource>(
+    "DancingGoat.Articles",
+    "Articles",
+    Description = "Published English articles by publish date, with or without a description for search engines.",
+    IconName = Icons.Newspaper)]
+```
+
+<!-- sample: ContentItems.cs#articles-source -->
+```csharp
+/// <summary>The site's published articles, read with Kentico's content item query; the library groups and counts them as each tile's view asks.</summary>
+/// <param name="executor">Runs content item queries.</param>
+public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage>
+{
+    /// <summary>Offers the publish date, whether the article has a description for search engines, a count, and the titles as detail rows.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(RowReportDataSourceBuilder<ArticlePage> source) => source
+        .TimeDimension("Published", "Published", article => article.ArticlePagePublishDate)
+        .Dimension("HasDescription", "Has a search description", article => !string.IsNullOrWhiteSpace(article.SEOFieldsDescription), ReportDimensionType.Boolean)
+        .Count("Articles", "Articles")
+        .Column("Title", "Title", article => article.ArticleTitle)
+        .Column("Published", "Published", article => article.ArticlePagePublishDate.ToString("yyyy-MM-dd"));
+
+    /// <summary>Loads every published English article, those only signed-in members can read included. Reads the database.</summary>
+    /// <param name="context">The range; not used, because the library leaves out the articles outside it.</param>
+    /// <param name="settings">The tile's settings; there are none.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The articles, with only the columns that <see cref="Describe"/> reads.</returns>
+    public override Task<IEnumerable<ArticlePage>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken)
+    {
+        var query = new ContentItemQueryBuilder()
+            .ForContentType(ArticlePage.CONTENT_TYPE_NAME, parameters => parameters
+                .Columns(nameof(ArticlePage.ArticleTitle), nameof(ArticlePage.ArticlePagePublishDate), nameof(ArticlePage.SEOFieldsDescription))
+                .TopN(MaxRows + 1))
+            .InLanguage("en", useLanguageFallbacks: false);
+
+        // Tiles also load in the scheduled email task, where there is no request to take the language or preview mode from, so the query states them.
+        return executor.GetMappedResult<ArticlePage>(query, new ContentQueryExecutionOptions { ForPreview = false, IncludeSecuredItems = true }, cancellationToken);
+    }
+}
+```
+
+Tiles also load in the scheduled email task, where there is no request to take the language or preview mode from. So the query states everything itself:
+
+- `InLanguage` names the language. Without it, the query returns every language version as its own row, so an article in two languages counts twice.
+- `useLanguageFallbacks: false` counts only articles that exist in that language. With fallbacks, which are on by default, an article missing in it is returned in a [fallback language](https://docs.kentico.com/documentation/developers-and-admins/configuration/languages#language-fallbacks).
+- `ForPreview = false` reads published versions only. Drafts are left out.
+- `IncludeSecuredItems = true` includes articles only signed-in members can read. Without it they're left out of the totals.
+- `ForWebsite("channel name")`, not used here, limits the query to one website channel.
+- `Columns(...)` limits what is read. Include every field `Describe` reads.
+
+The sample uses `IContentQueryExecutor` with `ContentItemQueryBuilder`. Kentico's [`IContentRetriever`](https://docs.kentico.com/documentation/developers-and-admins/api/content-item-api/content-retriever-api#request-context-requirements) takes the channel, language and preview mode from the current request unless you pass them.
+
+The example sets no `Permission`, so everyone with the Dashboards application's **View** permission sees its numbers and titles, those of members-only articles included. If your content is restricted, [require a permission](developer-permissions.md#require-a-permission).
+
+### Read an external API
+
+The example site's **Website sessions** source reads sessions and page views by channel from a web analytics service. It is a row source, because the numbers of single days add up. The site has no analytics account, so a fake answers instead of the network, with made-up numbers.
+
+<!-- sample: Analytics/WebsiteSessionsSource.cs#website-sessions-registration -->
+```csharp
+[assembly: RegisterReportDataSource<WebsiteSessionsSource>(
+    "DancingGoat.WebsiteSessions",
+    "Website sessions",
+    Description = "Sessions and page views by channel, from the web analytics service.",
+    IconName = Icons.Graph,
+    CacheMinutes = 15)]
+```
+
+<!-- sample: Analytics/WebsiteSessionsSource.cs#website-sessions-source -->
+```csharp
+/// <summary>Website sessions from the analytics service. The numbers of single days add up, so the library groups them.</summary>
+/// <param name="analytics">Reads the service.</param>
+public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions>
+{
+    /// <summary>Offers the day, the channel, sessions, page views and pages per session.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(RowReportDataSourceBuilder<DailySessions> source) => source
+        .TimeDimension("Date", "Date", row => row.Date)
+        .Dimension("Channel", "Channel", row => row.Channel)
+        .Sum("Sessions", "Sessions", row => row.Sessions, ReportFormat.Number)
+        .Sum("PageViews", "Page views", row => row.PageViews, ReportFormat.Number)
+        .Measure("PagesPerSession", "Pages per session",
+            rows => rows.Sum(row => row.Sessions) is var sessions and > 0 ? (decimal)rows.Sum(row => row.PageViews) / sessions : null,
+            ReportFormat.Number, additive: false);
+
+    /// <summary>Loads every page of the range's sessions. Calls the service.</summary>
+    /// <param name="context">The range.</param>
+    /// <param name="settings">The tile's settings; there are none.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>One row per day and channel; more than the limit when there are too many, which the library refuses.</returns>
+    public override async Task<IEnumerable<DailySessions>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken) =>
+        await analytics.GetSessions(context.From, context.To, MaxRows, cancellationToken);
+}
+```
+
+The client reads the service:
+
+<!-- sample: Analytics/AnalyticsClient.cs#analytics-client -->
+```csharp
+/// <summary>Reads a web analytics service. Any failure throws, so a tile shows an error and never a number that is too low.</summary>
+/// <param name="http">The client, with the service's address.</param>
+public sealed class AnalyticsClient(HttpClient http)
+{
+    /// <summary>Reads answers strictly: a missing field is an error instead of a 0.</summary>
+    private static readonly JsonSerializerOptions strict = new(JsonSerializerDefaults.Web)
+    {
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    /// <summary>Reads the sessions of each day and channel, page by page. Calls the service once per page.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="maxRows">Stops after the page that passes this many rows, so the caller can tell that there are too many.</param>
+    /// <param name="cancellationToken">Cancels the calls.</param>
+    /// <returns>All the rows, or more than <paramref name="maxRows"/> of them.</returns>
+    /// <exception cref="HttpRequestException">When the service fails, on any page.</exception>
+    public async Task<IReadOnlyList<DailySessions>> GetSessions(DateOnly from, DateOnly to, int maxRows, CancellationToken cancellationToken)
+    {
+        var rows = new List<DailySessions>();
+        for (int? page = 1; page is not null && rows.Count <= maxRows;)
+        {
+            var answer = await Get<SessionsPage>($"sessions?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&page={page}", cancellationToken);
+            rows.AddRange(answer.Rows);
+            page = answer.NextPage;
+        }
+
+        return rows;
+    }
+
+    /// <summary>Asks the service to count unique visitors per group. Calls the service once.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="groupBy">What to group by: <c>channel</c>, and one of <c>day</c>, <c>week</c> and <c>month</c>; empty for one total.</param>
+    /// <param name="sort">The field to sort by, with a minus in front for largest first; null for any order.</param>
+    /// <param name="limit">The most groups.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The groups; a field not grouped by is null.</returns>
+    /// <exception cref="HttpRequestException">When the service fails.</exception>
+    public Task<IReadOnlyList<VisitorGroup>> GetVisitors(DateOnly from, DateOnly to, IEnumerable<string> groupBy, string? sort, int limit, CancellationToken cancellationToken) =>
+        Get<IReadOnlyList<VisitorGroup>>($"visitors?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&groupBy={string.Join(",", groupBy)}&sort={sort}&limit={limit}", cancellationToken);
+
+    /// <summary>Calls the service and reads its answer.</summary>
+    /// <typeparam name="T">The class of the answer.</typeparam>
+    /// <param name="address">The address, written the same in every culture.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The answer.</returns>
+    /// <exception cref="HttpRequestException">When the service answers with an error status.</exception>
+    /// <exception cref="JsonException">When the answer is empty or lacks a field.</exception>
+    private async Task<T> Get<T>(FormattableString address, CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<T>(address.ToString(CultureInfo.InvariantCulture), strict, cancellationToken)
+            ?? throw new JsonException("The analytics service answered with nothing.");
+
+    /// <summary>One page of sessions.</summary>
+    /// <param name="Rows">The rows.</param>
+    /// <param name="NextPage">The number of the next page; null on the last one.</param>
+    private sealed record SessionsPage(IReadOnlyList<DailySessions> Rows, int? NextPage);
+}
+
+/// <summary>The sessions of one day and channel.</summary>
+/// <param name="Date">The day.</param>
+/// <param name="Channel">The channel, such as "Email".</param>
+/// <param name="Sessions">The number of sessions.</param>
+/// <param name="PageViews">The pages viewed in them.</param>
+public sealed record DailySessions(DateOnly Date, string Channel, int Sessions, int PageViews);
+
+/// <summary>The unique visitors of one group.</summary>
+/// <param name="Visitors">The number of different people.</param>
+/// <param name="Date">The first day of the group's day, week or month; null when not grouped by time.</param>
+/// <param name="Channel">The group's channel; null when not grouped by it.</param>
+public sealed record VisitorGroup(int Visitors, DateOnly? Date, string? Channel);
+```
+
+Register the client with the site's services. The example calls this from `AddDancingGoatServices`:
+
+<!-- sample: Analytics/AnalyticsClient.cs#analytics-services -->
+```csharp
+/// <summary>Adds the analytics client. The example site has no analytics account, so a fake answers instead of the network.</summary>
+/// <param name="services">The site's services.</param>
+public static void AddWebsiteAnalytics(this IServiceCollection services) =>
+    services.AddHttpClient<AnalyticsClient>(client => client.BaseAddress = new Uri("https://analytics.example/"))
+        .ConfigurePrimaryHttpMessageHandler(() => new FakeAnalyticsHandler());
+```
+
+- **Read all pages.** The totals of the first page alone are too low, and nothing on the tile shows it.
+- **Let failures throw.** A failed page makes the tile show an error and the library logs the exception ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)). Don't return the rows read so far, or an empty list.
+- **Require every field.** The `strict` options refuse an answer that lacks a field. Without them, a service that renames `nextPage` would look like a service with one page.
+- **Pass the cancellation token** to every call. At `ReportingOptions.TileTimeout`, 30 seconds by default, the tile gives up, and the token cancels the call to a service that doesn't answer. The timeout covers all the pages together.
+- **Don't cut rows off.** When there are too many, return more than `MaxRows`, so the library refuses them. The client stops after the page that passes the limit.
+- **Cache to spare the service.** `CacheMinutes = 15` keeps a result for 15 minutes. Tiles with the same view, range and filters share it; another view or range calls the service again ([Caching and limits](caching-and-limits.md#the-result-cache)).
+
+In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, take the address from configuration, and add the service's sign-in, such as a header, in the `AddHttpClient` registration. Keep keys out of the code.
+
+## Describe the fields
+
+`Describe` receives a `RowReportDataSourceBuilder<TRow>`. Each field has a function that reads it from a row.
+
+| Method | Declares | Rules |
+|---|---|---|
+| `TimeDimension(identifier, displayName, date)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date". |
+| `Dimension(identifier, displayName, value, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`; `labels` is null by default. | Every row's value has the same type. Booleans show as "Yes" and "No". |
+| `Count(identifier, displayName)` | The number of rows. | Shown as a number. Additive. |
+| `CountDistinct(identifier, displayName, value)` | The number of different values, such as people. | null isn't counted, and texts that differ only in case count once. Not additive. |
+| `Sum(identifier, displayName, value, format)` | The total of a `decimal?` value. | null counts as nothing. Additive. |
+| `Average(identifier, displayName, value, format)` | The average of a `decimal?` value. | Rows with null are left out. Not additive. |
+| `Measure(identifier, displayName, compute, format, additive)` | A number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default. |
+| `FilterBy(filter, value)` or `FilterBy(filter, matches)` | How a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way). |
+| `LinksTo(filter, filterValue)` | Selecting the bar, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
+| `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
+| `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates ([Detail rows](detail-rows.md)). |
+
+A data source needs at least one measure. Field identifiers are unique within the data source, ignoring case; column identifiers are unique among the columns. They're stored in tiles' views, so renaming one turns the tiles that use it into "Configure this tile".
+
+### Rules the library applies
+
+A row source follows the same rules as an SQL data source:
+
+- The range applies to the time dimension. Rows without a date are left out.
+- Filters declared with `FilterBy` are applied by the library.
+- Weeks start on Monday.
+- Texts that differ only in case are one group, shown with the spelling read first.
+- A null group value shows as "(none)".
+- The average of nothing is no data, not 0.
+
+### Describe runs at startup
+
+The library calls `Describe` while `AddXperienceReporting` runs, on an instance created **without its constructor**: no service is injected yet and no field is set. Use only the builder and static data in it, including the functions you pass, which get what they need from the row. A `Describe` that touches an injected service fails startup with `Describe threw NullReferenceException` ([Troubleshooting](troubleshooting.md#startup-errors)). A row source runs `Describe` again for each load. The fields marketers can pick therefore can't depend on the database; settings that vary per tile, such as the chosen form, belong in [settings](data-source-settings.md).
+
+### Measures that can't be added up
+
+Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. `CountDistinct` and `Average` set it for you. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding. If a [Number](views.md#number) tile asks for such a measure and there is no value, such as an average of no rows, the tile says "No data for this range" and has no comparison, instead of showing 0.
+
+Use `Sum` only for numbers that can be added. Rows that hold the number of users per day don't add up to users per month, because the same person can be in both days. The library can't detect this: the tile shows a wrong number that looks right. Load one row per visit and use `CountDistinct`, or let the API [answer the query](#answer-the-query).
+
+## Add your own rules
+
+The snippets below use a row record of your own, `Article(DateOnly Published, string Channel, int Visits, int Orders, IReadOnlyList<string> Tags)`.
+
+### Compute your own measure
+
+`Measure` gets all rows of a group as an `IReadOnlyList<TRow>` and returns a `decimal?`; null means there is no value. The list is empty when a view without groups finds no rows. A conversion rate:
+
+`.Measure("Rate", "Conversion rate", rows => rows.Sum(r => r.Visits) is var visits and > 0 ? (decimal)rows.Sum(r => r.Orders) / visits : null, ReportFormat.Percent, additive: false)`
+
+### Show labels instead of raw values
+
+`labels` maps a non-null value to the text marketers see: `.Dimension("Channel", "Channel", r => r.Channel, labels: value => value.ToString() == "web" ? "Website" : "Shop")`. It runs after grouping, so two values with the same label stay two groups.
+
+### Filter rows your own way
+
+`FilterBy(filter, value)` keeps the rows whose value equals one of the chosen values, compared as text and ignoring case. A row where it is null is left out, and nothing is left out while the filter is at **All**: `.FilterBy("Acme.Channel", r => r.Channel)`.
+
+When a row has several of the filter's values, pass your own rule. It gets the row and the chosen values, of which there is at least one, and isn't called at **All**:
+
+`.FilterBy("Acme.Tag", (article, tags) => article.Tags.Any(tag => tags.Contains(tag, StringComparer.OrdinalIgnoreCase)))`
+
+The filter must be registered and named in the data source's `Filters` ([Filters](filters.md)). Name each filter once.
+
+### Allow more rows
+
+Override the `MaxRows` property: `public override int MaxRows => 200_000;`. Every row of a tile is held in memory while it loads, so raise it with care.
+
+### Offer some columns per tile
+
+A Rows view shows every column declared with `Column`, in declaration order. To offer only some of them for a tile's settings, override `GetRowColumns` and return `ReportColumn`s whose identifiers you declared with `Column`. The view is offered only when `Describe` declares at least one column ([Detail rows](detail-rows.md)).
+
+### Share declarations between sources
+
+`RowReportDataSourceBuilder<TRow>` is sealed, so add your own shorthands as extension methods in a static class:
+
+`public static RowReportDataSourceBuilder<TRow> Money<TRow>(this RowReportDataSourceBuilder<TRow> source, string identifier, string displayName, Func<TRow, decimal?> value) => source.Sum(identifier, displayName, value, ReportFormat.Currency("USD"));`
+
+## Answer the query
+
+Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [settings](data-source-settings.md)) when the other system does the grouping, such as an API whose totals can't be added up. You declare the fields in `Describe(ReportDataSourceBuilder source)` and answer each query in `Query`. The library still checks every view against the description, and calls `Describe` at startup, under the [same rules](#describe-runs-at-startup).
 
 `ReportDataSourceBuilder` offers:
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. A source without one ignores the range, and its tiles say "Not filtered by date". |
-| `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. Booleans show as "Yes" and "No". |
-| `Measure(identifier, displayName, format, additive)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. | At least one. Not `ReportFormat.Text`. |
+| `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. | At most one. A source without one ignores the range. |
+| `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
+| `Measure(identifier, displayName, format, additive)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
 | `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
-Identifiers are unique within the data source, ignoring case. They're stored in tiles' views, so renaming one turns the tiles that use it into "Configure this tile".
+Unlike a row source, your `Query` applies the range and the filters itself.
 
-`labels` maps a raw dimension value to the text marketers see, for example a country ID to the country's name. It runs after the query, for every non-null value; null values show as "(none)".
+### Count unique visitors
 
-### Describe runs at startup
+The example site's **Website visitors** source (`DancingGoat.WebsiteVisitors`) reads the same service as [Website sessions](#read-an-external-api), but visitors can't be added up: a person who visits in two months is one visitor in the total and one in each month. So the service counts each tile's groups. Checked on the example site for September 23 to December 21, 2026, the source had 399 visitors, while adding up the months gives 1,221.
 
-The library calls `Describe` while `AddXperienceReporting` runs, on an instance created **without its constructor**: no service is injected yet and no field is set. Use only the builder and static data in it, and make `labels` delegates static. A `Describe` that touches an injected service fails startup with `Describe threw NullReferenceException` ([Troubleshooting](troubleshooting.md#startup-errors)). The fields marketers can pick therefore can't depend on the database; settings that vary per tile, such as the chosen form, belong in [settings](data-source-settings.md).
+<!-- sample: Analytics/WebsiteVisitorsSource.cs#website-visitors-source -->
+```csharp
+/// <summary>
+/// Unique visitors from the analytics service. A person who comes back on another day counts once per week or month, so the numbers of
+/// single days don't add up, and the service counts each tile's groups itself.
+/// </summary>
+/// <param name="analytics">Reads the service.</param>
+public sealed class WebsiteVisitorsSource(AnalyticsClient analytics) : ReportDataSource
+{
+    /// <summary>Offers the date, the channel and the number of unique visitors. The identifiers are the service's own field names.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(ReportDataSourceBuilder source) => source
+        .TimeDimension("date", "Date")
+        .Dimension("channel", "Channel")
+        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false);
 
-### Measures that can't be added up
+    /// <summary>Passes a tile's grouping, order and limit on to the service. Calls the service once.</summary>
+    /// <param name="query">What the tile shows.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The groups the service counted.</returns>
+    public override async Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken)
+    {
+        // Only a grouping by the date has a grain; the service names it "day", "week" or "month".
+        var groups = await analytics.GetVisitors(
+            query.Context.From,
+            query.Context.To,
+            query.GroupBy.Select(group => group.Grain?.ToString().ToLowerInvariant() ?? group.Identifier),
+            query.Sort is { } sort ? $"{(sort.Descending ? "-" : string.Empty)}{sort.Identifier}" : null,
+            query.Limit,
+            cancellationToken);
 
-Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding. If a [Number](views.md#number) tile asks for such a measure and the source answers with no value, such as an average of no rows, the tile says "No data for this range" and has no comparison, instead of showing 0. The [SQL data sources](sql-data-sources.md#declare-the-expressions) page declares two.
+        return new ReportRows(query.ResultColumns, [.. groups.Select(group => (IReadOnlyList<object?>)[.. query.ResultColumns.Select(column => Value(group, column))])]);
+    }
 
-## Answer the query
+    /// <summary>Reads a result column from a group.</summary>
+    /// <param name="group">The group.</param>
+    /// <param name="column">The column: one of the described fields.</param>
+    /// <returns>The value.</returns>
+    private static object? Value(VisitorGroup group, string column) => column switch
+    {
+        "date" => group.Date,
+        "channel" => group.Channel,
+        _ => group.Visitors,
+    };
+}
+```
+
+The sample passes the tile's grouping, sort and limit on to the service, and the range from `query.Context`. It declares no filters. Its field identifiers are the service's own field names, so it can pass them on as they are. The service must start each week on Monday, as [the answer requires](#what-the-query-holds). `additive: false` keeps the library from [adding the numbers up](#measures-that-cant-be-added-up).
+
+### What the query holds
 
 `Query` receives a `ReportQuery` built from the tile's view and returns `ReportRows`. Every identifier in it is one the data source described, in the case it was declared.
 
 | Member | Holds |
 |---|---|
-| `Context` | The range (`From`, `To`), the previous period, the values of the filters the data source declared, and whether Customer Data Platform is on ([Report context](report-context.md)). |
+| `Context` | The range (`From`, `To`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
 | `Kind` | `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
 | `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or the time dimension, and for the time dimension the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
 | `Measures` | 1 to 6 measure identifiers. Empty for rows. |
@@ -162,12 +470,14 @@ Pass `cancellationToken` to every call that takes one. It's canceled when the ti
 
 ### Which queries each view sends
 
+A row source gets these queries too, and the library answers them.
+
 | View | Query |
 |---|---|
 | Number | Aggregate, no grouping, the one measure, limit 1. With **Compare**, a second query with the same view over the previous period. |
 | Line | Aggregate, grouped by the time dimension at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
-| Line split by a dimension | Aggregate, grouped by the time dimension and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. |
-| Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. |
+| Line split by a dimension | Aggregate, grouped by the time dimension and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the time dimension, sorted by the measure descending, limit 5, gives the 5 groups. |
+| Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
 | Table | Aggregate, grouped by 0 to 2 fields, 1 to 6 measures, sorted by the tile's choice (the first measure, descending, by default), limit: the tile's **Top N**. |
 | Rows | Rows, every column from `GetRowColumns`, sorted by the tile's sort column when it still exists, limit: the tile's **Top N**. |
 
@@ -176,6 +486,7 @@ The library checks the view against the description before every query, so a que
 ### Related pages
 
 - [SQL data sources](sql-data-sources.md)
+- [Filters](filters.md)
 - [Data source settings](data-source-settings.md)
 - [Report context](report-context.md)
 - [Testing](testing.md)

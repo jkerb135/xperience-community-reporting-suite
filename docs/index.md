@@ -8,9 +8,11 @@ nav_order: 1
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application: they add a tile, pick a view (a number, a line, bars, a donut, a table or detail rows), choose the date range and filters, and export what they're allowed to as CSV.
+Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application: they add a tile, pick a view (a number, a line, bars, a donut, a map, a table or detail rows), choose the date range and filters, and export what they're allowed to as CSV.
 
 Nothing runs on the live site, and nothing is copied: every tile queries the database when it loads, with a short cache.
+
+For the whole picture of what the library does and how its parts fit, read the [Project outline](project-outline.md).
 
 ## Marketers
 
@@ -37,11 +39,11 @@ Read and build dashboards in the **Dashboards** application.
 ## Developers
 
 1. [Getting started](getting-started.md): install the package and register it.
-2. [Writing a data source](writing-a-data-source.md): describe what marketers can pick and answer their queries.
+2. [Writing a data source](writing-a-data-source.md): describe what marketers can pick, and load rows or answer their queries.
 3. [SQL data sources](sql-data-sources.md): let the library write the SQL from expressions you declare.
 4. [Data source settings](data-source-settings.md): per-tile settings drawn with Kentico's form controls.
 5. [Detail rows](detail-rows.md): show and export single records, and who sees them.
-6. [Filters](filters.md): drop-downs in the dashboard's Filters panel.
+6. [Filters](filters.md): lists of choices in the dashboard's Filters panel.
 7. [Custom widgets](custom-widgets.md): tiles that don't fit dimensions and measures.
 8. [Ready-made tiles](ready-made-tiles.md): finished tiles for the Add tile dialog.
 9. [Provisioning dashboards](provisioning-dashboards.md): create dashboards in code.

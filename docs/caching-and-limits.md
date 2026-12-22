@@ -44,6 +44,8 @@ Each application instance has its own cache. The cache isn't cleared when data c
 | Measures per Line or Table | 6 | | The view can't be saved. |
 | Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |
 | Groups of a Bar or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Rows of a Map | 300 (`BreakdownResult.MaxMapRows`) | | The tile shows an error. |
+| Steps of a funnel | 2 to 8 (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) | | The result is refused. |
 | Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
 | Table columns | 10 (`TableResult.MaxColumns`) | | The result is refused. |
 | Table and Rows rows | 1 to 500 (`TableResult.MaxRows`) | | The view can't be saved; a larger result is refused. |

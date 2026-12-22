@@ -8,12 +8,12 @@ nav_order: 40
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-A view is how a data source tile shows its data: one number, a line over time, bars, a donut, a table of totals, or the detail rows. Pick it in the tile's properties; each view then asks only for the fields it needs.
+A view is how a data source tile shows its data: one number, a line over time, bars, a donut, a world map, a table of totals, or the detail rows. Pick it in the tile's properties; each view then asks only for the fields it needs.
 
 ## Choose a view
 
 1. Open the tile's properties ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)).
-2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers Number, Line, Bar, Donut and Table."
+2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers Number, Line, Bar, Donut, Map and Table."
 3. Fill in the fields that appear for the view, described below.
 4. Select **Apply**.
 
@@ -32,6 +32,7 @@ A data source offers its fields in three kinds, and the fields of each view only
 | Number, Table | A measure. Every data source has at least one. |
 | Line | A date |
 | Bar, Donut | A dimension or a date |
+| Map | A dimension that holds countries |
 | Rows | Detail rows, if the data source offers them |
 
 ## Number
@@ -74,7 +75,7 @@ One measure over time, as one line per group of a dimension: activities by type,
 | **Split by** | The dimension to split by. |
 | **Grain** | **Day**, **Week** or **Month**, as in [Line](#line). |
 
-- The 5 groups with the largest total over the whole range get a line each. A group that peaks on one day but is small overall doesn't push out a steadier one.
+- The 5 groups with the largest value over the whole range get a line each: the total for measures that add up, such as a count of orders, and the range's own value for averages, rates and unique counts. A group whose total is small doesn't get a line for peaking on one day.
 - Every other group is added up into one line called **Other**.
 - There's no **Other** line for measures that can't be added up across groups, such as counts of unique contacts: adding them would count the same person more than once. Those tiles show the top 5 only.
 - A group without a value, such as contacts with no country, is called **(none)**.
@@ -102,7 +103,26 @@ One measure by one field, as horizontal bars from largest to smallest.
 
 The same fields and rules as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut.
 
+- The total in the center and the shares count every group, also those past **Top N**. When **Other** is off and groups were left out, a line under the donut says so; the ring itself shows only the groups in the legend.
+- Averages, rates and unique counts show no total and no shares, because the values of separate groups don't add up to a whole. A [Bar](#bar) usually suits them better.
+
 ![Submissions by form as a donut with values and shares](assets/images/views/donut.png)
+
+## Map
+
+One measure by a dimension that holds countries, drawn as a world map. Each country is shaded from light to dark purple by its value, with a scale under the map; countries without a value are light gray. Point at a country to see its name, and its value if it has one. The map doesn't pan or zoom.
+
+| Field | Meaning |
+|---|---|
+| **Countries** | The dimension that holds countries. Required. Only such dimensions are listed. |
+| **Measure** | The measure that shades the countries. Required. |
+
+- Every country is shown: there is no **Top N** and no **Other**. A map holds at most 300 rows; with more groups, the tile shows an error.
+- What can't be shaded is listed under the map after **Not on the map:**. That is groups without a two-letter country code, and codes the world map doesn't have.
+- For a measure that adds up, such as a count of orders or their revenue, the groups without a country code are added into one, **No country**. For other measures, such as unique counts and averages, they stay separate, for example **(none)**, so that nobody is counted twice. **New contacts** is a unique count, so it shows **(none)**.
+- A stored Map view whose dimension no longer holds countries shows [Configure this tile](tile-messages.md#configure-this-tile).
+
+![New contacts by country as a world map shaded by value, with a scale and a Not on the map line under it](assets/images/views/map.png)
 
 ## Table
 

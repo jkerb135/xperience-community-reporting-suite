@@ -6,15 +6,15 @@ using XperienceCommunity.Reporting.Layout;
 
 namespace XperienceCommunity.Reporting.Registration;
 
-/// <summary>Checks the ready-made tiles when the host starts, by the rules of tiles in dashboards that code creates.</summary>
+/// <summary>Checks the ready-made tiles when the host starts, by the rules of tiles in dashboards that code creates, and the names of excluded data sources and widgets.</summary>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="layoutRules">Checks the sizes.</param>
 internal sealed class ReadyMadeTileCheck(ReportRegistry registry, TileLayoutRules layoutRules) : IValidateOptions<ReportingOptions>
 {
-    /// <summary>Checks every ready-made tile.</summary>
+    /// <summary>Checks every ready-made tile and every excluded identifier.</summary>
     /// <param name="name">Not used: the options have no name.</param>
     /// <param name="options">The options with the tiles.</param>
-    /// <returns>Success, or every problem, each naming its tile.</returns>
+    /// <returns>Success, or every problem, each naming its tile or identifier.</returns>
     public ValidateOptionsResult Validate(string? name, ReportingOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -25,6 +25,8 @@ internal sealed class ReadyMadeTileCheck(ReportRegistry registry, TileLayoutRule
             .. tiles.GroupBy(tile => tile.Identifier, StringComparer.OrdinalIgnoreCase)
                 .Where(same => same.Count() > 1)
                 .Select(same => $"Ready-made tile '{same.Key}': the identifier is used more than once."),
+            .. options.Excluded.Where(identifier => registry.FindComponent(identifier) is null)
+                .Select(identifier => $"Exclude names '{identifier}', which is not a registered data source or widget."),
         ];
         if (tiles.Count < options.ReadyMadeTiles.Count)
         {
@@ -56,6 +58,7 @@ internal sealed class ReadyMadeTileCheck(ReportRegistry registry, TileLayoutRule
             Description = tile.Description,
             View = tile.View,
             Properties = tile.Properties,
+            ExtenderProperties = tile.ExtenderProperties,
         };
         string? problem = DashboardProvisioner.FindProblem(definition, registry)
             ?? DashboardProvisioner.FindProblem(definition with { Title = tile.TitleFor(customerDataPlatform: true) }, registry);

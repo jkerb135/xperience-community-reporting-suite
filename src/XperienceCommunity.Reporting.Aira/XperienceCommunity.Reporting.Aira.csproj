@@ -9,6 +9,9 @@
     <PackageReference Include="Kentico.Xperience.Admin" VersionOverride="[32.0.2, 32.1.0)" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="XperienceCommunity.Reporting.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\XperienceCommunity.Reporting\XperienceCommunity.Reporting.csproj" />
   </ItemGroup>
 

@@ -49,7 +49,7 @@ public class DashboardDraftTests
         var (tiles, _) = await scope.ServiceProvider.GetRequiredService<DashboardDrafts>().Read(1, CancellationToken.None);
         Assert.Null(await commands.SaveLayout(1, true, [.. tiles.Select(tile => tile.Placement)],
             [.. tiles.Select(tile => tile.Placement.TileId == 10 ? tile.Placement with { X = 6 } : tile.Placement)], CancellationToken.None));
-        Assert.Null(await commands.SaveProperties(1, true, 20, _ => Task.FromResult(true), "Renamed", null, null, null, CancellationToken.None));
+        Assert.Null(await commands.SaveProperties(1, true, 20, LoaderHarness.AllowedAll(), "Renamed", null, null, null, CancellationToken.None));
         Assert.Null(await commands.RemoveTile(1, true, 30, CancellationToken.None));
         var (added, problem) = await commands.AddTile(1, true, "Tests.Probe", null, _ => Task.FromResult(true), CancellationToken.None);
         Assert.Null(problem);
@@ -84,7 +84,7 @@ public class DashboardDraftTests
     {
         using var harness = WithDashboard();
         harness.Audience.Add(Colleague, "Reader", [SystemPermissions.VIEW, "Tests.Secret"], email: "reader@example.com");
-        harness.Subscriptions.Items.Add(new(1, 1, Colleague, new(EmailReports.ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, string?>(),
+        harness.Subscriptions.Items.Add(new(1, 1, Colleague, new(EmailReports.ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, IReadOnlyList<string>>(),
             LoaderHarness.Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), null));
         await ChangeEverything(harness);
         harness.SignedIn.UserId = Colleague;

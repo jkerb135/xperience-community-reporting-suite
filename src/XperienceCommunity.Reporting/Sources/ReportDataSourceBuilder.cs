@@ -1,0 +1,165 @@
+using XperienceCommunity.Reporting.Sources;
+
+namespace XperienceCommunity.Reporting;
+
+/// <summary>
+/// Collects what a data source offers marketers in <see cref="ReportDataSource.Describe"/>: at most one time dimension, any number of
+/// dimensions, at least one measure, and optionally detail rows. Identifiers are unique within the source, ignoring case.
+/// </summary>
+public sealed class ReportDataSourceBuilder
+{
+    private readonly List<ReportField> fields = [];
+    private bool rows;
+
+    /// <summary>The number of fields declared before the extender that is running, which it can't change.</summary>
+    private int kept;
+
+    /// <summary>Creates an empty builder; the library creates one per source at startup.</summary>
+    internal ReportDataSourceBuilder()
+    {
+    }
+
+    /// <summary>
+    /// Gets or sets what writes the <c>FROM</c> clause an SQL source declared, with other tables than its own when given some; called for each
+    /// query, when table names can be read.
+    /// </summary>
+    internal Func<string?, string>? SqlFrom { get; set; }
+
+    /// <summary>Gets or sets the builder of an SQL source, whose fields all need SQL; null for other sources.</summary>
+    internal SqlReportDataSourceBuilder? Sql { get; set; }
+
+    /// <summary>Gets the filters the library applies itself, in declaration order, each with the SQL expression of an SQL source; a filter named twice is a problem.</summary>
+    internal List<(string Filter, string? Sql)> FilterColumns { get; } = [];
+
+    /// <summary>Keeps the fields declared so far from being linked or mapped by what follows.</summary>
+    internal void KeepFields() => kept = fields.Count;
+
+    /// <summary>Makes the last declared dimension stand for a dashboard filter.</summary>
+    /// <param name="filter">The filter's identifier.</param>
+    /// <param name="sql">The SQL expression of the filter's value for each group; null when the source isn't an SQL source.</param>
+    /// <returns>The hidden grouping that queries name to get the filter's value.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the filter is empty.</exception>
+    internal ReportField LinkLastDimension(string filter, string? sql)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filter);
+        return ChangeLastDimension(field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
+    }
+
+    /// <summary>Makes the last declared dimension one a Map view can show.</summary>
+    /// <param name="sql">The SQL expression of each group's ISO 3166-1 two-letter country code; null when the source isn't an SQL source.</param>
+    /// <returns>The hidden grouping that queries name to get the country code.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
+    internal ReportField MapLastDimension(string? sql) =>
+        ChangeLastDimension(field => field with { HasCountries = true, CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql)).Country()!;
+
+    /// <summary>Changes the last declared field, which must be a dimension.</summary>
+    /// <param name="change">Gives the changed field.</param>
+    /// <param name="misplaced">The message when the last field isn't a dimension.</param>
+    /// <param name="parameter">The name of the caller's parameter, for the exception.</param>
+    /// <returns>The changed field.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
+    private ReportField ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
+    {
+        if (fields.Count == kept || fields[^1].Kind != ReportFieldKind.Dimension)
+        {
+            throw new ArgumentException(misplaced, parameter);
+        }
+
+        return fields[^1] = change(fields[^1]);
+    }
+
+    /// <summary>Declares the date the range filters on. A source without one ignores the range.</summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder TimeDimension(string identifier, string displayName) =>
+        Add(new(identifier, displayName, ReportFieldKind.Time));
+
+    /// <summary>Declares a field marketers can group by.</summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="type">The kind of its values.</param>
+    /// <param name="labels">Maps a non-null raw value to the label shown, for example a country ID to its name; null to show values as they are. Runs after the query, for every value.</param>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder Dimension(string identifier, string displayName, ReportDimensionType type = ReportDimensionType.Text, Func<object, string>? labels = null) =>
+        Add(new(identifier, displayName, ReportFieldKind.Dimension, type, Labels: labels));
+
+    /// <summary>Declares a value marketers can show.</summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="format">How its values show; not <see cref="ReportFormat.Text"/>.</param>
+    /// <param name="additive">False when values of groups can't be summed, as with distinct counts; such a measure gets no "Other" group.</param>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder Measure(string identifier, string displayName, ReportFormat format, bool additive = true) =>
+        Add(new(identifier, displayName, ReportFieldKind.Measure, Format: format, Additive: additive));
+
+    /// <summary>Offers the Rows view, whose columns come from <see cref="ReportDataSource.GetRowColumns"/>.</summary>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder Rows()
+    {
+        rows = true;
+        return this;
+    }
+
+    /// <summary>Adds a field.</summary>
+    /// <param name="field">The field.</param>
+    /// <returns>The builder.</returns>
+    internal ReportDataSourceBuilder Add(ReportField field)
+    {
+        fields.Add(field);
+        return this;
+    }
+
+    /// <summary>Checks what was declared and gives the description.</summary>
+    /// <param name="problems">Receives one sentence per problem.</param>
+    /// <returns>The description; usable only when no problem was added.</returns>
+    internal ReportSourceSchema Build(ICollection<string> problems)
+    {
+        if (fields.Count(field => field.Kind == ReportFieldKind.Time) > 1)
+        {
+            problems.Add("it declares more than one time dimension.");
+        }
+
+        if (!fields.Any(field => field.Kind == ReportFieldKind.Measure))
+        {
+            problems.Add("it declares no measure.");
+        }
+
+        foreach (var duplicate in fields.GroupBy(field => field.Identifier ?? string.Empty, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            problems.Add($"the field identifier '{duplicate.Key}' is declared more than once.");
+        }
+
+        foreach (var field in fields)
+        {
+            if (string.IsNullOrWhiteSpace(field.Identifier) || string.IsNullOrWhiteSpace(field.DisplayName))
+            {
+                problems.Add("a field has an empty identifier or display name.");
+            }
+
+            if (field.Kind == ReportFieldKind.Measure && field.Format is null or { Kind: ReportFormatKind.Text })
+            {
+                problems.Add($"the measure '{field.Identifier}' needs a format other than text.");
+            }
+
+            if (Sql is not null && string.IsNullOrWhiteSpace(field.Sql))
+            {
+                problems.Add($"the field '{field.Identifier}' has no SQL expression.");
+            }
+        }
+
+        if (Sql is not null && SqlFrom is null)
+        {
+            problems.Add("an SQL data source needs From.");
+        }
+
+        foreach (var duplicate in FilterColumns.GroupBy(column => column.Filter, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once.");
+        }
+
+        // Duplicates are reported above; the description keeps the first of each so it can still be built.
+        var distinct = fields.Where(field => field.Identifier is not null).DistinctBy(field => field.Identifier, StringComparer.OrdinalIgnoreCase).ToList();
+        return new ReportSourceSchema(distinct, rows, SqlFrom, FilterColumns);
+    }
+}

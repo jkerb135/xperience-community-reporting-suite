@@ -10,7 +10,10 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes stored tiles, and reads, creates and replaces dashboards, through Kentico's info providers.</summary>
+/// <summary>
+/// Reads and writes stored tiles, and reads, creates and replaces dashboards, through Kentico's info providers. Reads the tiles and the views of
+/// a dashboard once per request, because every permission check of the request asks for them; writing makes it read them again.
+/// </summary>
 /// <param name="tiles">The tile provider.</param>
 /// <param name="dashboards">The dashboard provider; saving a dashboard updates its last-modified time.</param>
 /// <param name="workspaces">The workspace provider.</param>
@@ -20,6 +23,9 @@ namespace XperienceCommunity.Reporting.Loading;
 internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<DashboardInfo> dashboards, IInfoProvider<WorkspaceInfo> workspaces,
     IInfoProvider<ViewInfo> views, IInfoProvider<UserRoleInfo> userRoles, IInfoProvider<UserInfo> users) : ITileStore
 {
+    private readonly Dictionary<int, IReadOnlyList<StoredTile>> knownTiles = [];
+    private readonly Dictionary<int, IReadOnlyList<StoredView>> knownViews = [];
+
     /// <inheritdoc />
     public async Task<StoredDashboard?> FindDashboard(string codeName, CancellationToken cancellationToken) =>
         (await dashboards.Get()
@@ -43,19 +49,30 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <inheritdoc />
     public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> ListDashboards(CancellationToken cancellationToken)
     {
-        var counts = (await tiles.Get()
-            .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileDashboardID))
+        var ids = (await tiles.Get()
+            .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileGUID), nameof(TileInfo.TileDashboardID))
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .CountBy(tile => tile.TileDashboardID)
-            .ToDictionary();
-        return [.. (await dashboards.Get()
+            .ToLookup(tile => tile.TileDashboardID);
+        var rows = (await views.Get()
+            .OrderBy(nameof(ViewInfo.ViewOrder), nameof(ViewInfo.ViewID))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .ToLookup(row => row.ViewDashboardID);
+        var listed = new List<(StoredDashboard Dashboard, int TileCount)>();
+        foreach (var dashboard in await dashboards.Get()
             .OrderBy(nameof(DashboardInfo.DashboardDisplayName))
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(dashboard => (ToStored(dashboard), counts.GetValueOrDefault(dashboard.DashboardID)))];
+        {
+            // Whoever lists dashboards goes on to ask for the views of each, to find out who can open it.
+            int id = dashboard.DashboardID;
+            knownViews[id] = ToStored(rows[id], ids[id]);
+            listed.Add((ToStored(dashboard), ids[id].Count()));
+        }
+
+        return listed;
     }
 
     /// <inheritdoc />
-    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public async Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         var info = new DashboardInfo
         {
@@ -63,12 +80,31 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
+            DashboardIsRestricted = dashboard.Audience.IsRestricted,
+            DashboardRoles = JsonSerializer.Serialize(dashboard.Audience.Roles),
+            DashboardUsers = JsonSerializer.Serialize(dashboard.Audience.Users),
+            DashboardHiddenFilters = dashboard.HiddenFilters.Count == 0 ? string.Empty : JsonSerializer.Serialize(dashboard.HiddenFilters),
         };
+        if (info.DashboardName.Length == 0)
+        {
+            // The code name names the dashboard's continuous integration file; Kentico makes it unique.
+            info.Generalized.EnsureCodeName();
+        }
+
+        Forget();
         using var scope = new CMSTransactionScope();
         await dashboards.SetAsync(info, cancellationToken);
+        var guids = new Dictionary<int, Guid>();
         foreach (var tile in newTiles)
         {
-            await Insert(tile with { DashboardId = info.DashboardID }, cancellationToken);
+            guids[tile.Placement.TileId] = await Insert(tile with { DashboardId = info.DashboardID }, cancellationToken);
+        }
+
+        foreach (var (order, view) in newViews.Index())
+        {
+            var row = new ViewInfo { ViewDashboardID = info.DashboardID };
+            Fill(row, order, view, guids);
+            await views.SetAsync(row, cancellationToken);
         }
 
         scope.Commit();
@@ -78,6 +114,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <inheritdoc />
     public async Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
+        Forget();
         using var scope = new CMSTransactionScope();
         var info = await dashboards.GetAsync(dashboard.Id, cancellationToken)
             ?? throw new InvalidOperationException("The dashboard to replace no longer exists.");
@@ -99,6 +136,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         info.DashboardLastModified = DateTime.Now;
         await dashboards.SetAsync(info, cancellationToken);
         scope.Commit();
+        Forget();
     }
 
     /// <inheritdoc />
@@ -106,28 +144,25 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         await tiles.GetAsync(tileId, cancellationToken) is { } tile ? ToStored(tile) : null;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken) =>
-        [.. (await tiles.Get()
-            .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
-            .OrderBy(nameof(TileInfo.TileY), nameof(TileInfo.TileX))
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(ToStored)];
+    public Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken) =>
+        knownTiles.GetOrRead<int, IReadOnlyList<StoredTile>>(dashboardId, async () =>
+            [.. (await tiles.Get()
+                .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
+                .OrderBy(nameof(TileInfo.TileY), nameof(TileInfo.TileX))
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+                .Select(ToStored)]);
 
     /// <inheritdoc />
     public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
     {
+        Forget();
         using var scope = new CMSTransactionScope();
         var guids = await Write(dashboardId, newTiles, cancellationToken);
         var old = (await ViewRows(dashboardId, cancellationToken)).ToDictionary(row => row.ViewID);
         foreach (var (order, view) in newViews.Index())
         {
             var row = old.Remove(view.Id, out var existing) ? existing : new ViewInfo { ViewDashboardID = dashboardId };
-            row.ViewName = view.Name;
-            row.ViewOrder = order;
-            row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
-            row.ViewIsRestricted = view.IsRestricted;
-            row.ViewRoles = JsonSerializer.Serialize(view.Roles);
-            row.ViewUsers = JsonSerializer.Serialize(view.Users);
+            Fill(row, order, view, guids);
             if (row.HasChanged)
             {
                 await views.SetAsync(row, cancellationToken);
@@ -151,26 +186,18 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         }
 
         scope.Commit();
+        Forget();
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken)
-    {
-        var rows = await ViewRows(dashboardId, cancellationToken);
-        if (rows.Count == 0)
-        {
-            return [];
-        }
-
-        var ids = (await tiles.Get()
-            .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileGUID))
-            .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
-            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .ToDictionary(tile => tile.TileGUID, tile => tile.TileID);
-        return [.. rows.Select(row => new StoredView(row.ViewID, row.ViewName,
-            [.. Read<ViewPlace>(row.ViewTiles).Where(place => ids.ContainsKey(place.Tile)).Select(place => new TilePlacement(ids[place.Tile], place.X, place.Y, place.Width, place.Height))],
-            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers), row.ViewIsRestricted))];
-    }
+    public Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken) =>
+        knownViews.GetOrRead(dashboardId, async () =>
+            await ViewRows(dashboardId, cancellationToken) is { Count: > 0 } rows
+                ? ToStored(rows, await tiles.Get()
+                    .Columns(nameof(TileInfo.TileID), nameof(TileInfo.TileGUID))
+                    .WhereEquals(nameof(TileInfo.TileDashboardID), dashboardId)
+                    .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+                : []);
 
     /// <inheritdoc />
     public async Task<IReadOnlyCollection<int>> ListRoles(int userId, CancellationToken cancellationToken) =>
@@ -182,6 +209,13 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     /// <inheritdoc />
     public async Task<bool> IsAdministrator(int userId, CancellationToken cancellationToken) =>
         (await users.GetAsync(userId, cancellationToken))?.IsAdministrator() == true;
+
+    /// <summary>Makes the next read of tiles and views go to the database.</summary>
+    private void Forget()
+    {
+        knownTiles.Clear();
+        knownViews.Clear();
+    }
 
     /// <summary>Reads the rows of a dashboard's views.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
@@ -260,6 +294,23 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.TileHeight = tile.Placement.Height;
         row.TileView = tile.View;
         row.TileProperties = tile.Properties;
+        row.TileFilters = tile.Filters;
+    }
+
+    /// <summary>Copies a view to its row, with its tiles by GUID.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="order">The view's place among the dashboard's views, from 0.</param>
+    /// <param name="view">The view.</param>
+    /// <param name="guids">The GUID of each tile by the ID the view has it under.</param>
+    private static void Fill(ViewInfo row, int order, StoredView view, IReadOnlyDictionary<int, Guid> guids)
+    {
+        row.ViewName = view.Name;
+        row.ViewOrder = order;
+        row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
+        row.ViewIsRestricted = view.IsRestricted;
+        row.ViewRoles = JsonSerializer.Serialize(view.Roles);
+        row.ViewUsers = JsonSerializer.Serialize(view.Users);
+        row.ViewFilters = view.Filters.Count == 0 ? string.Empty : JsonSerializer.Serialize(view.Filters);
     }
 
     /// <summary>Maps a dashboard row to what the library reads.</summary>
@@ -270,7 +321,23 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null)
         {
             Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
+            HiddenFilters = Read<string>(dashboard.DashboardHiddenFilters),
         };
+
+    /// <summary>Maps the view rows of one dashboard to what the library reads.</summary>
+    /// <param name="rows">The view rows, in the order of the views.</param>
+    /// <param name="tileRows">The dashboard's tile rows, with ID and GUID.</param>
+    /// <returns>The stored views, without places of tiles that are gone.</returns>
+    private static IReadOnlyList<StoredView> ToStored(IEnumerable<ViewInfo> rows, IEnumerable<TileInfo> tileRows)
+    {
+        var ids = tileRows.ToDictionary(tile => tile.TileGUID, tile => tile.TileID);
+        return [.. rows.Select(row => new StoredView(row.ViewID, row.ViewName,
+            [.. Read<ViewPlace>(row.ViewTiles).Where(place => ids.ContainsKey(place.Tile)).Select(place => new TilePlacement(ids[place.Tile], place.X, place.Y, place.Width, place.Height))],
+            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers), row.ViewIsRestricted)
+        {
+            Filters = row.ViewFilters.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, ViewFilterRule>>(row.ViewFilters)!,
+        })];
+    }
 
     /// <summary>Maps a tile row to what the library reads.</summary>
     /// <param name="tile">The row.</param>
@@ -280,6 +347,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         {
             Title = tile.TileTitle,
             Description = tile.TileDescription,
+            Filters = string.IsNullOrEmpty(tile.TileFilters) ? null : tile.TileFilters,
             Placement = new TilePlacement(tile.TileID, tile.TileX, tile.TileY, tile.TileWidth, tile.TileHeight),
             LastModified = tile.TileLastModified,
         };

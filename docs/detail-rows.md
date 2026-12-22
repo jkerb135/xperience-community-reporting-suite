@@ -15,6 +15,8 @@ Let marketers see a data source's records one by one, with the **Rows** view, an
 1. Call `Rows()` in `Describe`.
 2. Override `GetRowColumns(settings, cancellationToken)` to return the columns.
 
+On a [row source](writing-a-data-source.md#write-a-row-source), declare each column in `Describe` instead, with `Column(identifier, displayName, value, format)`; `format` is text by default, which also fits dates. That turns on the Rows view, and `GetRowColumns` returns the declared columns in order. Override it only to offer some of them for a tile's settings. A Rows view shows one line per row that `Load` returned, in range and matching the filters.
+
 The **Orders** data source returns the same four columns for every tile:
 
 <!-- sample: SqlDataSources.cs#orders-row-columns -->
@@ -37,7 +39,7 @@ public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(OrdersSettings s
 
 | Member | Meaning |
 |---|---|
-| `Identifier` | For an [SQL data source](sql-data-sources.md), a column name of the tables in `From`. For any other data source, the identifier your `Query` receives in `query.Columns`. |
+| `Identifier` | For an [SQL data source](sql-data-sources.md), a column name of the tables in `From`. For a row source, one declared with `Column`. For any other data source, the identifier your `Query` receives in `query.Columns`. |
 | `DisplayName` | The column header on the tile and in the export. |
 | `Format` | How values show; `ReportFormat.Text` for text and dates. |
 

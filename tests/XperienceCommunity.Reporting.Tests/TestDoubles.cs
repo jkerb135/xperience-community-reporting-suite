@@ -3,6 +3,7 @@ using CMS.Core;
 using CMS.DataEngine;
 using CMS.EmailEngine;
 using CMS.Membership;
+using CMS.Membership.Internal;
 
 using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
@@ -86,15 +87,19 @@ internal sealed class FakeTiles : ITileStore
     }
 
     /// <inheritdoc />
-    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
+    public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
-        Dashboards.Add(dashboard with { Id = Dashboards.Count + 1 });
+        int dashboardId = Dashboards.Select(stored => stored.Id).Append(0).Max() + 1;
+        Dashboards.Add(dashboard with { Id = dashboardId, CodeName = dashboard.CodeName.Length == 0 ? $"Tests.Copy{dashboardId}" : dashboard.CodeName });
+        var ids = new Dictionary<int, int>();
         foreach (var tile in newTiles)
         {
-            Add(tile with { DashboardId = Dashboards.Count });
+            ids[tile.Placement.TileId] = Add(tile with { DashboardId = dashboardId });
         }
 
-        return Task.FromResult(Dashboards.Count);
+        int next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
+        Views[dashboardId] = [.. newViews.Select(view => view with { Id = next++, Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })] })];
+        return Task.FromResult(dashboardId);
     }
 
     /// <summary>Stores a tile of <see cref="ProbeWidget"/> unless another widget is given.</summary>
@@ -109,8 +114,9 @@ internal sealed class FakeTiles : ITileStore
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="view">The view JSON.</param>
     /// <param name="source">The data source identifier.</param>
-    public void AddSource(int tileId, string? view, string source = "Tests.Source") =>
-        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, null) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
+    /// <param name="properties">The settings JSON; null for the defaults.</param>
+    public void AddSource(int tileId, string? view, string source = "Tests.Source", string? properties = null) =>
+        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, properties) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
 
     /// <inheritdoc />
     public Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) => Task.FromResult(tiles.GetValueOrDefault(tileId));
@@ -227,11 +233,11 @@ internal sealed class FakeDrafts : IDraftStore
 /// <summary>The signed-in user of the administration.</summary>
 internal sealed class FakeSignedIn : IAuthenticatedUserAccessor
 {
-    /// <summary>Gets or sets the user's ID.</summary>
+    /// <summary>Gets or sets the user's ID; 0 for nobody.</summary>
     public int UserId { get; set; } = 42;
 
     /// <inheritdoc />
-    public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(new User(UserId));
+    public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(UserId == 0 ? null : new User(UserId));
 
     /// <summary>A user whose ID is set without Kentico's data layer, which needs a database.</summary>
     /// <param name="id">The ID.</param>
@@ -272,7 +278,7 @@ internal sealed class FakeChannels : IChannelAccess
 }
 
 /// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>
-internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator
+internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermissionEvaluator, IApplicationPermissionEvaluator
 {
     /// <summary>Gets the applications and workspace IDs the user has the View permission for.</summary>
     public HashSet<(Type Application, int WorkspaceId)> Viewable { get; } = [];
@@ -282,6 +288,9 @@ internal sealed class FakePermissions : IUIPermissionEvaluator, IWorkspacePermis
 
     /// <inheritdoc />
     public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(!Denied.Contains(permission)));
+
+    /// <inheritdoc />
+    public bool Evaluate(ApplicationPermissionEvaluationContext context) => !Denied.Contains(context.PermissionName);
 
     /// <inheritdoc />
     public Task<WorkspacePermissionEvaluationResult> Evaluate(string permission, Type applicationType, int workspaceId) =>
@@ -465,6 +474,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);
         services.AddSingleton<IWorkspacePermissionEvaluator>(Permissions);
+        services.AddSingleton<IApplicationPermissionEvaluator>(Permissions);
         services.AddSingleton<IChannelAccess>(Channels);
         services.AddSingleton<TimeProvider>(new FixedClock(now ?? new DateTimeOffset(Today, new TimeOnly(13, 30), TimeSpan.Zero)));
         services.AddSingleton<ILogger<TileLoader>>(Logger);
@@ -475,6 +485,9 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Options.Create(new SystemEmailOptions { SendingDomain = "example.com", ServiceDomain = "admin.example.com" }));
         services.AddSingleton(Probe);
         services.AddSingleton(Source);
+        services.AddSingleton(Sales);
+        services.AddSingleton(Articles);
+        services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
@@ -491,6 +504,15 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="ProbeSource"/>.</summary>
     public SourceProbe Source { get; } = new();
+
+    /// <summary>Gets the probe of <see cref="SalesSource"/>.</summary>
+    public SalesProbe Sales { get; } = new();
+
+    /// <summary>Gets the probe of <see cref="ArticleSource"/>.</summary>
+    public ArticleProbe Articles { get; } = new();
+
+    /// <summary>Gets what each person is limited to.</summary>
+    public LimitProbe Limits { get; } = new();
 
     /// <summary>Gets the services, for resolving the loader's collaborators in a scope.</summary>
     public IServiceProvider Services => provider;
@@ -531,6 +553,11 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Gets the loader's log.</summary>
     public ListLogger<TileLoader> Logger { get; } = new();
 
+    /// <summary>Gives a user with every permission and access to every workspace.</summary>
+    /// <param name="userId">The user's ID.</param>
+    /// <returns>The user.</returns>
+    public static ReportViewer AllowedAll(int userId = 42) => new(userId, _ => Task.FromResult(true), _ => Task.FromResult(true));
+
     /// <summary>Loads a tile in a new scope, as one page command would.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="dashboardId">The dashboard of the URL.</param>
@@ -541,24 +568,27 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
+    /// <param name="viewId">The view the user opened; null when none is named.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false)
+        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null)
     {
         var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
             dashboardId,
             tileId,
-            SignedIn.UserId,
+            new ReportViewer(
+                SignedIn.UserId,
+                permission => Task.FromResult(permitted && permission == "Tests.Secret"),
+                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true)),
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],
-            permission => Task.FromResult(permitted && permission == "Tests.Secret"),
-            workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None,
-            draft: draft);
+            draft: draft,
+            viewId: viewId);
     }
 
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>
@@ -567,8 +597,8 @@ internal sealed class LoaderHarness : IDisposable
     public async Task<ExportResult> Export(params string[] permissions)
     {
         using var scope = provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, string?>(), 42,
-            permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false), CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(),
+            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false)), CancellationToken.None);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

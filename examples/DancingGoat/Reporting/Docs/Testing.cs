@@ -38,7 +38,7 @@ public static class NewCustomersSourceCheck
     /// <exception cref="InvalidOperationException">When a row isn't in the range, or the rows aren't in order.</exception>
     public static async Task Run(IInfoProvider<CustomerInfo> customers, CancellationToken cancellationToken)
     {
-        var january = new ReportContext(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), new Dictionary<string, string>(), customerDataPlatform: false);
+        var january = new ReportContext(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), new Dictionary<string, IReadOnlyList<string>>(), customerDataPlatform: false);
         var query = new ReportQuery(january, ReportQueryKind.Aggregate, [new ReportGrouping("Created", ReportGrain.Week)], ["Customers"], [],
             new ReportSort("Created", Descending: false), limit: 31);
 

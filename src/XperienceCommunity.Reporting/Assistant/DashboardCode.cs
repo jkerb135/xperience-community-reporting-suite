@@ -110,7 +110,7 @@ internal sealed class DashboardCode
         const string Indent = "            ";
         body.Append(CultureInfo.InvariantCulture,
             $"{Indent}new({Text(tile.ComponentIdentifier)}, {Text(tile.Title)}, {tile.X}, {tile.Y}, {tile.Width}, {tile.Height})");
-        if (tile.Description is null && tile.View is null && tile.Properties is null)
+        if (tile.Description is null && tile.View is null && tile.Properties is null && tile.ExtenderProperties.Count == 0 && tile.Filters.Count == 0)
         {
             body.Append(",\n");
             return;
@@ -129,33 +129,72 @@ internal sealed class DashboardCode
 
         if (tile.Properties is { } properties)
         {
-            WriteProperties(body, properties, $"{Indent}    ", findNote);
+            WriteProperties(body, properties, $"{Indent}    ", $"{nameof(TileDefinition.Properties)} = ", findNote);
+        }
+
+        if (tile.ExtenderProperties.Count > 0)
+        {
+            body.Append(CultureInfo.InvariantCulture, $"{Indent}    ExtenderProperties =\n{Indent}    [\n");
+            foreach (object extenderProperties in tile.ExtenderProperties)
+            {
+                WriteProperties(body, extenderProperties, $"{Indent}        ", string.Empty, findNote);
+            }
+
+            body.Append(CultureInfo.InvariantCulture, $"{Indent}    ],\n");
+        }
+
+        if (tile.Filters.Count > 0)
+        {
+            WriteFilters(body, tile.Filters, $"{Indent}    ");
         }
 
         body.Append(CultureInfo.InvariantCulture, $"{Indent}}},\n");
+    }
+
+    /// <summary>Appends what a tile does with dashboard filters, one per line.</summary>
+    /// <param name="body">Receives the lines.</param>
+    /// <param name="filters">The rules by filter identifier.</param>
+    /// <param name="indent">The indentation of the first line.</param>
+    private void WriteFilters(StringBuilder body, IReadOnlyDictionary<string, TileFilter> filters, string indent)
+    {
+        body.Append(CultureInfo.InvariantCulture, $"{indent}Filters = new {Name(typeof(Dictionary<string, TileFilter>))}\n{indent}{{\n");
+        foreach (var (identifier, filter) in filters)
+        {
+            bool isFixed = filter.Rule.Mode == TileFilterMode.Fixed;
+            if (isFixed && filter.Rule.Values.Any(value => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _)))
+            {
+                body.Append(CultureInfo.InvariantCulture, $"{indent}    // The values may be IDs in the database this code came from. Look them up on the site instead.\n");
+            }
+
+            string rule = isFixed ? $"{nameof(TileFilter.Fixed)}({string.Join(", ", filter.Rule.Values.Select(Text))})" : nameof(TileFilter.Ignored);
+            body.Append(CultureInfo.InvariantCulture, $"{indent}    [{Text(identifier)}] = {Name(typeof(TileFilter))}.{rule},\n");
+        }
+
+        body.Append(CultureInfo.InvariantCulture, $"{indent}}},\n");
     }
 
     /// <summary>Appends a tile's settings, one per line.</summary>
     /// <param name="body">Receives the lines.</param>
     /// <param name="properties">The settings.</param>
     /// <param name="indent">The indentation of the first line.</param>
+    /// <param name="assigned">What comes before the settings on the first line, such as the property they are assigned to.</param>
     /// <param name="findNote">Gives the comment above a setting's value, or null.</param>
-    private void WriteProperties(StringBuilder body, object properties, string indent, Func<Type, string, object?, string?> findNote)
+    private void WriteProperties(StringBuilder body, object properties, string indent, string assigned, Func<Type, string, object?, string?> findNote)
     {
         var type = properties.GetType();
         if (ChangedMembers(properties) is not { } members)
         {
-            body.Append(CultureInfo.InvariantCulture, $"{indent}Properties = {Json(properties, type)},\n");
+            body.Append(CultureInfo.InvariantCulture, $"{indent}{assigned}{Json(properties, type)},\n");
             return;
         }
 
         if (members.Count == 0)
         {
-            body.Append(CultureInfo.InvariantCulture, $"{indent}Properties = new {Name(type)}(),\n");
+            body.Append(CultureInfo.InvariantCulture, $"{indent}{assigned}new {Name(type)}(),\n");
             return;
         }
 
-        body.Append(CultureInfo.InvariantCulture, $"{indent}Properties = new {Name(type)}\n{indent}{{\n");
+        body.Append(CultureInfo.InvariantCulture, $"{indent}{assigned}new {Name(type)}\n{indent}{{\n");
         foreach (var (field, member) in members)
         {
             object? value = field.Get!(properties);
@@ -193,6 +232,7 @@ internal sealed class DashboardCode
             ReportViewKind.Line => [List(view.Measures), grain],
             ReportViewKind.Bar or ReportViewKind.Donut =>
                 [Text(view.GroupBy[0]), Text(view.Measures[0]), TopN(10), Optional(!view.Other, "other: true"), groupGrain],
+            ReportViewKind.Map => [Text(view.GroupBy[0]), Text(view.Measures[0])],
             ReportViewKind.Table => [List(view.GroupBy), List(view.Measures), sortBy, ascending, TopN(10), groupGrain],
             ReportViewKind.Rows => [sortBy, ascending, TopN(50)],
             _ => throw new InvalidOperationException($"The view {view.Kind} can't be written as code."),

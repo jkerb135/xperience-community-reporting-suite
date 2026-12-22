@@ -4,7 +4,7 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting;
 
-/// <summary>Limits of report tile loading and exporting, the switch for emailed reports, the optional data sources and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
+/// <summary>Limits of report tile loading and exporting, the switches for emailed reports and the first dashboard, the data sources offered and the ready-made tiles, set through <c>AddXperienceReporting</c> and validated when the host starts.</summary>
 public sealed class ReportingOptions
 {
     /// <summary>The data sources over optional features of Kentico that no <c>Include</c> method turned on yet.</summary>
@@ -12,6 +12,9 @@ public sealed class ReportingOptions
     {
         OrdersSource.Identifier, ProductsSoldSource.Identifier, EmailsSource.Identifier, MembersSource.Identifier,
     };
+
+    /// <summary>What <see cref="Exclude"/> took out; kept apart, so an <c>Include</c> method called later doesn't bring it back.</summary>
+    private readonly HashSet<string> excluded = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets or sets how long one tile's load may run before the tile shows an error: 1 second to 5 minutes, 30 seconds by default.</summary>
     [Range(typeof(TimeSpan), "00:00:01", "00:05:00", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
@@ -30,6 +33,12 @@ public sealed class ReportingOptions
     /// a copy of the production database holds every subscription, and a test site that has one would send real people email.
     /// </summary>
     public bool EmailReports { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a new installation starts with the <b>Marketing overview</b> dashboard; true by default. Read once, when the library creates its
+    /// database tables: turning it off later doesn't delete the dashboard.
+    /// </summary>
+    public bool CreateFirstDashboard { get; set; } = true;
 
     /// <summary>
     /// Gets the tiles the <b>Add tile</b> dialog offers ready-made, in its order; starts with those of the library. Add your own, or remove any.
@@ -70,10 +79,25 @@ public sealed class ReportingOptions
     /// <returns>The same options, for chaining.</returns>
     public ReportingOptions IncludeMembers() => Include(MembersSource.Identifier);
 
+    /// <summary>
+    /// Takes data sources or widgets, of the library or of a package, out of what new tiles can use, with their ready-made tiles. Tiles already on a dashboard still work.
+    /// The host doesn't start when one isn't registered.
+    /// </summary>
+    /// <param name="componentIdentifiers">Their identifiers, for example <c>XperienceReporting.Activities</c>.</param>
+    /// <returns>The same options, for chaining.</returns>
+    public ReportingOptions Exclude(params string[] componentIdentifiers)
+    {
+        excluded.UnionWith(componentIdentifiers);
+        return this;
+    }
+
     /// <summary>Tells whether new tiles may use a data source or widget on this site.</summary>
     /// <param name="componentIdentifier">Its identifier.</param>
-    /// <returns>False only for a data source of the library whose <c>Include</c> method wasn't called.</returns>
-    internal bool IsIncluded(string componentIdentifier) => !notIncluded.Contains(componentIdentifier);
+    /// <returns>False for a data source of the library whose <c>Include</c> method wasn't called, and for what <see cref="Exclude"/> took out.</returns>
+    internal bool IsIncluded(string componentIdentifier) => !notIncluded.Contains(componentIdentifier) && !excluded.Contains(componentIdentifier);
+
+    /// <summary>Gets the identifiers <see cref="Exclude"/> took out, to check them.</summary>
+    internal IReadOnlyCollection<string> Excluded => excluded;
 
     /// <summary>Turns data sources on.</summary>
     /// <param name="identifiers">Their identifiers.</param>

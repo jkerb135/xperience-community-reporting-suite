@@ -85,7 +85,7 @@ public class TileLoaderTests
         {
             using var scope = harness.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<TileVisibility>().FindNotPublishable([(await harness.Tiles.Find(1, CancellationToken.None))!],
-                _ => Task.FromResult(true), scope.ServiceProvider.GetRequiredService<WorkspaceAccess>().CanView, CancellationToken.None);
+                new ReportViewer(harness.SignedIn.UserId, _ => Task.FromResult(true), scope.ServiceProvider.GetRequiredService<WorkspaceAccess>().CanView), CancellationToken.None);
         }
     }
 
@@ -197,13 +197,16 @@ public class TileLoaderTests
         Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
     }
 
-    [Fact]
-    public async Task A_filter_value_that_is_not_an_option_is_refused()
+    // Bug: only the first of several values is checked against the person's choices.
+    [Theory]
+    [InlineData("web' OR 1=1")]
+    [InlineData("web", "team")]
+    public async Task A_filter_value_that_is_not_an_option_is_refused(params string[] values)
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
 
-        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "web' OR 1=1" });
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = values });
 
         Assert.Equal(TileState.InvalidRequest, outcome.State);
         Assert.Equal(0, harness.Probe.Calls);
@@ -215,10 +218,10 @@ public class TileLoaderTests
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
 
-        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "anything" });
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["anything"] });
 
         Assert.Equal(TileState.Loaded, outcome.State);
-        Assert.Equal(new Dictionary<string, string> { ["Tests.Channel"] = "web" }, harness.Probe.LastContext!.Filters);
+        Assert.Equal(new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["web"] }, harness.Probe.LastContext!.Filters);
     }
 
     [Theory]
@@ -263,6 +266,13 @@ public class TileLoaderTests
     [InlineData("more points than days", false)]
     [InlineData("50 breakdown rows", true)]
     [InlineData("51 breakdown rows", false)]
+    [InlineData("300 map rows", true)]
+    [InlineData("301 map rows", false)]
+    [InlineData("map row whose code isn't two capitals", false)]
+    [InlineData("funnel of 1 step", false)]
+    [InlineData("funnel of 8 steps", true)]
+    [InlineData("funnel of 9 steps", false)]
+    [InlineData("funnel with a negative step", false)]
     [InlineData("10 columns", true)]
     [InlineData("11 columns", false)]
     [InlineData("500 table rows", true)]
@@ -279,6 +289,13 @@ public class TileLoaderTests
             "more points than days" => new SeriesResult([new ReportSeries("S", [.. week, new ReportPoint(LoaderHarness.Today.AddDays(-7), 1)])], ReportFormat.Number),
             "50 breakdown rows" => Breakdown(50),
             "51 breakdown rows" => Breakdown(51),
+            "300 map rows" => Breakdown(300, BreakdownDisplay.Map),
+            "301 map rows" => Breakdown(301, BreakdownDisplay.Map),
+            "map row whose code isn't two capitals" => new BreakdownResult([new ReportBreakdownRow("USA", 1, CountryCode: "USA")], ReportFormat.Number, BreakdownDisplay.Map),
+            "funnel of 1 step" => Breakdown(1, BreakdownDisplay.Funnel),
+            "funnel of 8 steps" => Breakdown(8, BreakdownDisplay.Funnel),
+            "funnel of 9 steps" => Breakdown(9, BreakdownDisplay.Funnel),
+            "funnel with a negative step" => new BreakdownResult([new ReportBreakdownRow("Visited", 5), new ReportBreakdownRow("Bought", -1)], ReportFormat.Number, BreakdownDisplay.Funnel),
             "10 columns" => Table(10, 1),
             "11 columns" => Table(11, 1),
             "500 table rows" => Table(1, 500),
@@ -292,12 +309,123 @@ public class TileLoaderTests
         Assert.Equal(loads ? TileState.Loaded : TileState.Error, outcome.State);
         Assert.Equal(loads ? result : null, outcome.Result);
 
-        static BreakdownResult Breakdown(int rows) =>
-            new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number);
+        static BreakdownResult Breakdown(int rows, BreakdownDisplay display = BreakdownDisplay.Bar) =>
+            new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number, display);
 
         static TableResult Table(int columns, int rows) => new(
             Enumerable.Range(0, columns).Select(index => new ReportTableColumn($"C{index}", ReportFormat.Number)).ToList(),
             Enumerable.Range(0, rows).Select(row => (IReadOnlyList<object?>)Enumerable.Range(0, columns).Select(column => (object?)column).ToList()).ToList());
+    }
+
+    // Bug: a filter value the user can't choose, such as a form in a workspace they can't view, still narrows their tile.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_filter_value_the_user_is_not_offered_is_refused(bool viewsTeam)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = ["team"] }, viewable: viewsTeam ? [ChannelFilter.TeamWorkspace] : null);
+
+        Assert.Equal(viewsTeam ? TileState.Loaded : TileState.InvalidRequest, outcome.State);
+        Assert.Equal(viewsTeam ? ["team"] : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+    }
+
+    // Bug: a person limited to one channel sees every channel by leaving the filter at "All", or because the dashboard hides the filter.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_limited_person_gets_only_their_values_without_choosing_any(bool hidden)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Limits.Channels = _ => ["web", "shop"];
+
+        await harness.Load();
+
+        Assert.Equal(["shop", "web"], harness.Probe.LastContext!.Filters["Tests.Channel"]);
+    }
+
+    // Bug: the cache, shared by every user, gives a limited person the figures of someone who may see everything.
+    [Fact]
+    public async Task A_limited_person_does_not_get_the_cached_result_of_someone_without_limits()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        await harness.Load();
+        harness.Limits.Channels = _ => ["web"];
+
+        await harness.Load();
+
+        Assert.Equal(["web"], harness.Probe.LastContext!.Filters["Tests.Channel"]);
+    }
+
+    // Bug: a crafted request names a value the filter offers but the person may not see.
+    [Theory]
+    [InlineData(true, "web")]
+    [InlineData(false, "shop")]
+    [InlineData(false, "web", "shop")]
+    public async Task A_limited_person_can_choose_only_among_their_values(bool loads, params string[] chosen)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = _ => ["web", "secret-channel"];
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = chosen });
+
+        Assert.Equal(loads ? TileState.Loaded : TileState.InvalidRequest, outcome.State);
+        Assert.Equal(loads ? chosen : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+    }
+
+    // Bug: an empty limit, or one that can't be read, counts as "All" and shows everything.
+    [Theory]
+    [InlineData(false, TileState.Loaded)]
+    [InlineData(true, TileState.Error)]
+    public async Task A_person_who_may_see_no_value_gets_no_data_and_nothing_is_queried(bool fails, object state)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = _ => fails ? throw new InvalidOperationException("boom") : [];
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(state, outcome.State);
+        Assert.True(outcome.Result is null or EmptyReportResult);
+        Assert.Equal(0, harness.Probe.Calls);
+    }
+
+    // Bug: a filter the dashboard hides still narrows a tile, from a stale page, an old link or a crafted request.
+    [Fact]
+    public async Task A_hidden_filter_value_is_ignored()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = ["tests.channel"] });
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = ["web"] });
+
+        Assert.Equal(TileState.Loaded, outcome.State);
+        Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
+    }
+
+    // Bug: a click sets a filter the dashboard hides or the tile doesn't read, which the loader then drops, so the page seems to filter but nothing changes.
+    [Theory]
+    [InlineData("Tests.Probe", false, "Tests.Channel")]
+    [InlineData("Tests.Probe", true, null)]
+    [InlineData("Tests.ProbeWithoutFilters", false, null)]
+    public async Task A_chart_links_only_to_a_filter_the_dashboard_offers(string widget, bool hidden, string? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, widget: widget);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(
+            new BreakdownResult([new ReportBreakdownRow("Web", 3, "web")], ReportFormat.Number) { Filter = "Tests.Channel" });
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Filter);
     }
 
     [Fact]
@@ -325,7 +453,7 @@ public class TileLoaderTests
         var failure = new InvalidOperationException("boom");
         harness.Probe.Behavior = _ => throw failure;
 
-        var outcome = await harness.Load(tileId: 41, filters: new() { ["Tests.Channel"] = "secret-channel" });
+        var outcome = await harness.Load(tileId: 41, filters: new() { ["Tests.Channel"] = ["secret-channel"] });
 
         Assert.Equal(TileState.Error, outcome.State);
         var entry = Assert.Single(harness.Logger.Entries);
@@ -334,6 +462,23 @@ public class TileLoaderTests
         Assert.Contains("41", entry.Message, StringComparison.Ordinal);
         string logged = string.Join("|", entry.State.Select(pair => $"{pair.Key}={pair.Value}").Append(entry.Message));
         Assert.DoesNotContain("secret", logged, StringComparison.Ordinal);
+    }
+
+    // Bug: checking the same boxes in another order loads again, or a choice of two shows the cached figures of one of them.
+    [Theory]
+    [InlineData(1, "shop", "web")]
+    [InlineData(1, "web", "shop", "web")]
+    [InlineData(2, "web")]
+    [InlineData(2, "web", "secret-channel")]
+    public async Task The_cache_ignores_the_order_of_filter_values_but_not_the_values(int loads, params string[] then)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        await harness.Load(filters: new() { ["Tests.Channel"] = ["web", "shop"] });
+
+        await harness.Load(filters: new() { ["Tests.Channel"] = then });
+
+        Assert.Equal(loads, harness.Probe.Calls);
     }
 
     [Theory]
@@ -347,15 +492,15 @@ public class TileLoaderTests
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1, properties: """{"name":"a"}""");
         harness.Tiles.Add(2, properties: """{"name":"b"}""");
-        await harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" });
+        await harness.Load(filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["eu"] });
 
         await (changed switch
         {
-            "nothing" => harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
-            "properties" => harness.Load(tileId: 2, filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
-            "range" => harness.Load(from: LoaderHarness.Today.AddDays(-7), filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "eu" }),
-            "declared filter" => harness.Load(filters: new() { ["Tests.Channel"] = "shop", ["Tests.Region"] = "eu" }),
-            "undeclared filter" => harness.Load(filters: new() { ["Tests.Channel"] = "web", ["Tests.Region"] = "us" }),
+            "nothing" => harness.Load(filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["eu"] }),
+            "properties" => harness.Load(tileId: 2, filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["eu"] }),
+            "range" => harness.Load(from: LoaderHarness.Today.AddDays(-7), filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["eu"] }),
+            "declared filter" => harness.Load(filters: new() { ["Tests.Channel"] = ["shop"], ["Tests.Region"] = ["eu"] }),
+            "undeclared filter" => harness.Load(filters: new() { ["Tests.Channel"] = ["web"], ["Tests.Region"] = ["us"] }),
             _ => throw new ArgumentOutOfRangeException(nameof(changed)),
         });
 

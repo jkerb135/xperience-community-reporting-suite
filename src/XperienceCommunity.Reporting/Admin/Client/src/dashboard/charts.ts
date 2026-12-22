@@ -2,11 +2,14 @@ import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
+import type { Grain } from "./types.ts";
 
 /** One line of a Line chart; the last segment is dashed when its period isn't complete. */
 export interface LineData {
   readonly name: string;
   readonly color: string;
+  /** The value of the chart's link filter that selecting the line sets; none for no link. */
+  readonly filterValue?: string | null;
   readonly points: readonly { readonly day: string; readonly value: number }[];
 }
 
@@ -15,7 +18,27 @@ export interface PartData {
   readonly label: string;
   readonly value: number;
   readonly color: string;
+  /** The value of the chart's link filter that selecting the bar or slice sets; none for no link. */
+  readonly filterValue?: string | null;
 }
+
+/** What selecting a chart item does: sets the dashboard filter its items stand for. */
+export interface ChartLink {
+  /** The filter's name, as the Filters panel shows it. */
+  readonly name: string;
+  /**
+   * Sets the filter to an item's value, or back to All when it already has it.
+   * @param value The item's value.
+   */
+  readonly select: (value: string) => void;
+}
+
+/**
+ * The words added to a linked item's tooltip and accessible name.
+ * @param link The chart's link.
+ * @returns For example "Select to filter by Country".
+ */
+export const linkText = (link: ChartLink) => `Select to filter by ${link.name}`;
 
 /**
  * Reads a CSS color, a token as var(--name), at the chart's element, because amCharts needs a real color.
@@ -23,27 +46,75 @@ export interface PartData {
  * @param color The color.
  * @returns The amCharts color.
  */
-const resolve = (element: Element, color: string) =>
+export const resolve = (element: Element, color: string) =>
   am5.color(color.startsWith("var(") ? getComputedStyle(element).getPropertyValue(color.slice(4, -1).split(",")[0].trim()).trim() || "#8c8c8c" : color);
 
 /**
- * A new amCharts root in the element, with labels in the admin's text tokens; animated unless the user asks for reduced motion.
+ * A new amCharts root in the element, with labels in the admin's text tokens; animated unless the user asks for reduced motion or it
+ * is drawn for paper.
  * @param element The chart's element.
+ * @param still Whether to draw it without animation.
  * @returns The root; the caller disposes it.
  */
-const rootIn = (element: HTMLElement) => {
+export const rootIn = (element: HTMLElement, still: boolean) => {
   const root = am5.Root.new(element);
   // Points are dated at midnight UTC; drawn in browser time they would show a day early west of it.
   root.utc = true;
   const tokens = am5.Theme.new(root);
   tokens.rule("Label").setAll({ fill: resolve(element, "var(--color-text-low-emphasis)"), fontSize: 11, fontFamily: getComputedStyle(element).fontFamily });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  root.setThemes(reduceMotion ? [tokens] : [am5themes_Animated.new(root), tokens]);
+  root.setThemes(still || reduceMotion ? [tokens] : [am5themes_Animated.new(root), tokens]);
   return root;
 };
 
 /** Escapes amCharts markup brackets in text shown in a tooltip. */
-const plain = (text: string) => text.replace(/\[/g, "[[");
+export const plain = (text: string) => text.replace(/\[/g, "[[");
+
+/** What every kind of chart item knows about itself. */
+type Item = Pick<PartData, "label" | "value" | "filterValue">;
+
+/**
+ * The words for an item, in its tooltip and as its accessible name.
+ * @param item The item.
+ * @param format Formats its value.
+ * @param link What selecting it does; null when items aren't linked.
+ * @returns For example "Germany: 12. Select to filter by Country".
+ */
+const itemText = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
+  `${item.label}: ${format(item.value)}${link && item.filterValue ? `. ${linkText(link)}` : ""}`;
+
+/**
+ * Gives the items of a chart their tooltip, and a click on a linked one its effect.
+ * @param template The template of the bars, slices or countries.
+ * @param format Formats a value.
+ * @param link What selecting an item does; null when items aren't linked.
+ */
+export const describe = <T extends am5.Graphics>(template: am5.Template<T>, format: (value: number) => string, link: ChartLink | null) => {
+  // A template is typed by its sprite; the tooltip and the click are the same for every one.
+  const items = template as unknown as am5.Template<am5.Graphics>;
+  const itemOf = (sprite: am5.Graphics) => sprite.dataItem?.dataContext as (Partial<Item> & { readonly name?: string }) | undefined;
+  items.adapters.add("tooltipText", (_, target) => {
+    const item = itemOf(target);
+    // A country without a value has only its name.
+    return plain(item?.label === undefined ? item?.name ?? "" : itemText(item as Item, format, link));
+  });
+  items.events.on("click", (event) => {
+    const value = itemOf(event.target)?.filterValue;
+    if (link && value) {
+      link.select(value);
+    }
+  });
+};
+
+/**
+ * The settings that make a linked item a focusable button, the chart's keyboard path.
+ * @param item The item.
+ * @param format Formats its value.
+ * @param link What selecting it does; null when items aren't linked.
+ * @returns The settings; none for an item without a link.
+ */
+export const buttonSettings = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
+  link && item.filterValue ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: itemText(item, format, link) } : {};
 
 /**
  * Draws a Line chart by day, week or month with point markers and hover values.
@@ -52,10 +123,13 @@ const plain = (text: string) => text.replace(/\[/g, "[[");
  * @param grain The interval of the points.
  * @param partialLast Whether the last period isn't complete yet, which dashes the last segment.
  * @param format Formats a value for axis labels and tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a line does; null when lines aren't linked.
  * @returns Disposes the chart.
  */
-export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: "Day" | "Week" | "Month", partialLast: boolean, format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: Grain, partialLast: boolean, format: (value: number) => string, still: boolean,
+  link: ChartLink | null) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
@@ -72,11 +146,17 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
     const color = resolve(element, line.color);
     const series = chart.series.push(am5xy.LineSeries.new(root, { name: line.name, xAxis, yAxis, valueYField: "value", valueXField: "date", stroke: color, fill: color, connect: false }));
     series.strokes.template.setAll({ strokeWidth: 2, templateField: "strokeSettings" });
+    const value = link ? line.filterValue : null;
+    if (link && value) {
+      // The legend under the chart is the keyboard path to the same choice.
+      series.strokes.template.setAll({ cursorOverStyle: "pointer" });
+      series.strokes.template.events.on("click", () => link.select(value));
+    }
     series.bullets.push(() => am5.Bullet.new(root, { sprite: am5.Circle.new(root, { radius: 3, fill: resolve(element, "var(--color-paper-background)"), stroke: color, strokeWidth: 2 }) }));
     const tooltip = am5.Tooltip.new(root, {});
     tooltip.label.adapters.add("text", (_, target) => {
       const row = target.dataItem?.dataContext as { date: number; value: number } | undefined;
-      return row ? plain(`${line.name}: ${format(row.value)}`) : "";
+      return row ? plain(itemText({ label: line.name, value: row.value, filterValue: value }, format, link)) : "";
     });
     series.set("tooltip", tooltip);
     // A segment's stroke settings apply from its point onward, so the second-to-last point starts the dashed last segment.
@@ -95,10 +175,12 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
  * @param element The chart's element.
  * @param parts The bars.
  * @param format Formats a value for labels and tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a bar does; null when bars aren't linked. Linked bars are focusable buttons, the chart's keyboard path.
  * @returns Disposes the chart.
  */
-export const drawBars = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawBars = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
   const yRenderer = am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 10 });
   yRenderer.grid.template.set("forceHidden", true);
@@ -110,43 +192,68 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
   const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, extraMax: 0.15, renderer: xRenderer }));
   const series = chart.series.push(am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueXField: "value", categoryYField: "label" }));
   series.columns.template.setAll({ height: am5.percent(70), cornerRadiusTR: 4, cornerRadiusBR: 4, templateField: "columnSettings", tooltipText: "" });
-  series.columns.template.adapters.add("tooltipText", (_, target) => {
-    const row = target.dataItem?.dataContext as PartData | undefined;
-    return row ? plain(`${row.label}: ${format(row.value)}`) : "";
-  });
+  describe(series.columns.template, format, link);
   series.bullets.push((_, __, dataItem) => am5.Bullet.new(root, {
     locationX: 1,
     sprite: am5.Label.new(root, { text: plain(format((dataItem.dataContext as PartData).value)), centerY: am5.p50, paddingLeft: 6, populateText: false }),
   }));
-  const data = parts.map((part) => ({ ...part, columnSettings: { fill: resolve(element, part.color), stroke: resolve(element, part.color) } }));
+  const data = parts.map((part) => ({
+    ...part,
+    columnSettings: {
+      fill: resolve(element, part.color),
+      stroke: resolve(element, part.color),
+      ...buttonSettings(part, format, link),
+    },
+  }));
   yAxis.data.setAll(data);
   series.data.setAll(data);
   return () => root.dispose();
 };
 
 /**
- * Draws a donut with the total in its center; the legend is markup next to it.
+ * Draws a donut with its total, if it has one, in the center; the legend is markup next to it.
  * @param element The chart's element.
  * @param parts The slices.
- * @param center The total as text.
+ * @param center The total as text; empty for none.
  * @param format Formats a value for tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a slice does; null when slices aren't linked. The legend is the keyboard path to the same choice.
  * @returns Disposes the chart.
  */
-export const drawDonut = (element: HTMLElement, parts: readonly PartData[], center: string, format: (value: number) => string) => {
-  const root = rootIn(element);
+export const drawDonut = (element: HTMLElement, parts: readonly PartData[], center: string, format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const root = rootIn(element, still);
   const chart = root.container.children.push(am5percent.PieChart.new(root, { innerRadius: am5.percent(62), radius: am5.percent(96) }));
   const series = chart.series.push(am5percent.PieSeries.new(root, { valueField: "value", categoryField: "label" }));
   series.labels.template.set("forceHidden", true);
   series.ticks.template.set("forceHidden", true);
   series.slices.template.setAll({ templateField: "sliceSettings", stroke: resolve(element, "var(--color-paper-background)"), strokeWidth: 2, tooltipText: "" });
-  series.slices.template.adapters.add("tooltipText", (_, target) => {
-    const row = target.dataItem?.dataContext as PartData | undefined;
-    return row ? plain(`${row.label}: ${format(row.value)}`) : "";
-  });
+  describe(series.slices.template, format, link);
   series.children.push(am5.Label.new(root, {
     text: plain(center), centerX: am5.p50, centerY: am5.p50, fontSize: 18, fontWeight: "700",
     fill: resolve(element, "var(--color-text-default-on-light)"), populateText: false,
   }));
-  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color) } })));
+  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
+  return () => root.dispose();
+};
+
+/**
+ * Draws funnel steps top to bottom in the order given; the steps' names, values and rates are markup next to it.
+ * @param element The chart's element.
+ * @param parts The steps.
+ * @param format Formats a value for tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a step does; null when steps aren't linked. The list next to it is the keyboard path to the same choice.
+ * @returns Disposes the chart.
+ */
+export const drawFunnel = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const root = rootIn(element, still);
+  const chart = root.container.children.push(am5percent.SlicedChart.new(root, { layout: root.verticalLayout }));
+  const series = chart.series.push(am5percent.FunnelSeries.new(root, { valueField: "value", categoryField: "label", orientation: "vertical", bottomRatio: 1 }));
+  series.labels.template.set("forceHidden", true);
+  series.ticks.template.set("forceHidden", true);
+  series.links.template.set("height", 4);
+  series.slices.template.setAll({ templateField: "sliceSettings", tooltipText: "" });
+  describe(series.slices.template, format, link);
+  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
   return () => root.dispose();
 };

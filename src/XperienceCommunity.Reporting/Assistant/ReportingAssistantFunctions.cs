@@ -65,7 +65,7 @@ internal sealed class ReportingAssistantFunctions(
             component.Schema?.Fields.Where(field => field.Kind != ReportFieldKind.Measure)
                 .Select(field => new AssistantField(field.Identifier, field.DisplayName, field.Kind == ReportFieldKind.Time ? "time" : Name(field.DimensionType)))
                 .ToList(),
-            component.SettingsType is not null,
+            component.SettingsTypes.Count > 0,
             [.. component.Filters.Select(filter => new AssistantFilter(filter.Identifier, filter.DisplayName))],
             component.DefaultWidth,
             component.DefaultHeight,
@@ -85,9 +85,7 @@ internal sealed class ReportingAssistantFunctions(
     /// <param name="cancellationToken">Cancels listing choices.</param>
     /// <returns>The settings, empty when it has none; null when nothing is registered under the identifier.</returns>
     public async Task<IReadOnlyList<AssistantSetting>?> GetSettings(string identifier, CancellationToken cancellationToken) =>
-        registry.FindComponent(identifier) is not { } component ? null
-        : component.SettingsType is null ? []
-        : await settings.Describe(component.SettingsType, cancellationToken);
+        registry.FindComponent(identifier) is { } component ? await settings.Describe(component.SettingsTypes, cancellationToken) : null;
 
     /// <summary>Lists the dashboards.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
@@ -217,10 +215,12 @@ internal sealed class ReportingAssistantFunctions(
         var to = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
         var from = to.AddDays(1 - (days ?? dashboard.DefaultRangeDays));
         var states = new List<AssistantTileState>();
+        // Nobody is signed in here: the developer's local assistant has no user ID, and gets no data, only what state the tiles are in.
+        var assistant = new ReportViewer(null, _ => Task.FromResult(true), _ => Task.FromResult(true));
         foreach (var tile in await store.List(dashboard.Id, cancellationToken))
         {
-            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, null, from, to, new Dictionary<string, string?>(),
-                _ => Task.FromResult(true), _ => Task.FromResult(true), canUpdate: true, cancellationToken);
+            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, assistant, from, to, new Dictionary<string, IReadOnlyList<string>>(),
+                canUpdate: true, cancellationToken);
             var (shape, count) = Measure(outcome.Result);
 
             // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.
@@ -252,7 +252,7 @@ internal sealed class ReportingAssistantFunctions(
         {
             var definition = ToDefinition(tile, problems);
             tiles.Add(definition);
-            if (definition.Properties?.GetType() is { } settingsType && !described.ContainsKey(settingsType))
+            foreach (var settingsType in definition.ExtenderProperties.Prepend(definition.Properties).OfType<object>().Select(one => one.GetType()).Where(type => !described.ContainsKey(type)))
             {
                 described[settingsType] = await settings.Describe(settingsType, cancellationToken);
             }
@@ -296,9 +296,9 @@ internal sealed class ReportingAssistantFunctions(
         ReportView? view = null;
         if (component?.Schema is { } schema && !string.IsNullOrWhiteSpace(tile.View))
         {
-            if (ReportViews.TryRead(tile.View, out var stored) && stored is not null && ReportViews.FindProblem(stored, schema) is null)
+            if (ReportViews.TryRead(tile.View, out var storedView) && storedView is not null && ReportViews.FindProblem(storedView, schema) is null)
             {
-                view = new ReportView(stored);
+                view = new ReportView(storedView);
             }
             else
             {
@@ -306,17 +306,35 @@ internal sealed class ReportingAssistantFunctions(
             }
         }
 
-        object? properties = null;
-        if (component?.SettingsType is { } settingsType && !TileSettingsJson.TryRead(tile.Properties, settingsType, out properties))
+        TileSettings? stored = null;
+        if (component is not null && !string.IsNullOrWhiteSpace(tile.Properties) && !TileSettings.TryRead(tile.Properties, component, out stored))
         {
+            stored = null;
             problems.Add($"Tile '{tile.Title}': its settings can't be read and were left out.");
+        }
+
+        var filters = new Dictionary<string, TileFilter>();
+        foreach (var (identifier, rule) in FilterRules.Read(tile.Filters))
+        {
+            if (component?.Filters.Any(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) == true)
+            {
+                filters[identifier] = new TileFilter(rule);
+            }
+            else
+            {
+                problems.Add($"Tile '{tile.Title}': its data source or widget no longer reads the filter '{identifier}', so the tile's rule for it was left out.");
+            }
         }
 
         return new TileDefinition(tile.ComponentIdentifier, tile.Title, tile.Placement.X, tile.Placement.Y, tile.Placement.Width, tile.Placement.Height)
         {
             Description = tile.Description,
             View = view,
-            Properties = properties,
+            Properties = stored?.Own,
+
+            // An extender's defaults go without saying.
+            ExtenderProperties = [.. stored?.OfExtenders.Where(one => !TileSettingsJson.IsDefault(one)) ?? []],
+            Filters = filters,
         };
     }
 
@@ -406,9 +424,9 @@ internal sealed class ReportingAssistantFunctions(
 
         var component = registry.FindComponent(tile.Component ?? string.Empty);
         TileView? view = null;
-        if (tile.View is { } given)
+        if (tile.View is { } wanted)
         {
-            view = ReadView(given, problems);
+            view = ReadView(wanted, problems);
             if (component?.Schema is { } schema && (view is null || ReportViews.FindProblem(view, schema) is not null))
             {
                 string List(bool measures) => string.Join(", ", schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure == measures).Select(field => field.Identifier));
@@ -417,17 +435,30 @@ internal sealed class ReportingAssistantFunctions(
             }
         }
 
-        object? properties = null;
+        TileSettings? given = null;
         if (tile.Settings is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } json && component is not null)
         {
-            if (component.SettingsType is null)
+            if (component.SettingsTypes.Count == 0)
             {
                 problems.Add($"'{component.Identifier}' takes no settings.");
             }
             else
             {
-                (properties, var settingsProblems) = await settings.Read(json, component.SettingsType, cancellationToken);
+                (given, var settingsProblems) = await settings.Read(json, component, cancellationToken);
                 problems.AddRange(settingsProblems);
+            }
+        }
+
+        var filters = new Dictionary<string, TileFilter>();
+        foreach (var (identifier, rule) in tile.Filters ?? new Dictionary<string, AssistantTileFilter>())
+        {
+            if (Parse<TileFilterMode>(rule?.Mode) is { } mode)
+            {
+                filters[identifier] = mode == TileFilterMode.Fixed ? TileFilter.Fixed([.. rule!.Values ?? []]) : TileFilter.Ignored;
+            }
+            else
+            {
+                problems.Add($"There is no filter mode '{rule?.Mode}'. The modes are: {string.Join(", ", Enum.GetValues<TileFilterMode>().Select(Name))}.");
             }
         }
 
@@ -435,7 +466,9 @@ internal sealed class ReportingAssistantFunctions(
         {
             Description = tile.Description,
             View = view is null ? null : new ReportView(view),
-            Properties = properties,
+            Properties = given?.Own,
+            ExtenderProperties = [.. given?.OfExtenders ?? []],
+            Filters = filters,
         }, problems);
     }
 
@@ -477,12 +510,12 @@ internal sealed class ReportingAssistantFunctions(
     /// <returns>The tile.</returns>
     public AssistantTile ToAssistant(StoredTile tile)
     {
-        // Read through the settings class, so settings it no longer has are gone, as they are when the tile loads.
+        // Read through the settings classes, so settings they no longer have are gone, as they are when the tile loads.
         JsonElement? json = null;
-        if (registry.FindComponent(tile.ComponentIdentifier)?.SettingsType is { } settingsType
-            && TileSettingsJson.TryRead(tile.Properties, settingsType, out object? properties) && properties is not null)
+        if (!string.IsNullOrWhiteSpace(tile.Properties) && registry.FindComponent(tile.ComponentIdentifier) is { SettingsTypes.Count: > 0 } component
+            && TileSettings.TryRead(tile.Properties, component, out var stored))
         {
-            json = TileSettingsJson.ToElement(properties, settingsType);
+            json = JsonElement.Parse(TileSettingsJson.Write(stored.All)!);
         }
 
         return new AssistantTile
@@ -510,6 +543,9 @@ internal sealed class ReportingAssistantFunctions(
                 }
                 : null,
             Settings = json,
+            Filters = FilterRules.Read(tile.Filters) is { Count: > 0 } rules
+                ? rules.ToDictionary(rule => rule.Key, rule => new AssistantTileFilter { Mode = Name(rule.Value.Mode), Values = rule.Value.Values })
+                : null,
         };
     }
 

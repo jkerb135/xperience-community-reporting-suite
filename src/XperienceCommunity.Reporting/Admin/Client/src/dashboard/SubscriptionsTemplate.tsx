@@ -1,26 +1,15 @@
 import { useRef, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, NotificationBarAlert, NotificationBarWarning } from "@kentico/xperience-admin-components";
+import { filterTexts } from "./range.ts";
 import { STYLES } from "./styles.ts";
 import { scheduleText, SubscriptionPanel } from "./SubscriptionPanel.tsx";
-import type { DashboardFilter, SubscriptionList, SubscriptionRow } from "./types.ts";
+import type { SubscriptionList, SubscriptionRow } from "./types.ts";
 
 /** What the server passes to the Subscriptions template. */
 interface SubscriptionsProperties {
   readonly list: SubscriptionList;
 }
-
-/**
- * Names the chosen filter values.
- * @param values The chosen values by filter identifier.
- * @param filters The dashboard's filters.
- * @returns "Channel: Web, Country: France", or "None". A filter or value that no longer exists shows as stored.
- */
-const filterText = (values: SubscriptionRow["filters"], filters: readonly DashboardFilter[]) =>
-  Object.entries(values).map(([identifier, value]) => {
-    const filter = filters.find((item) => item.identifier === identifier);
-    return `${filter?.displayName ?? identifier}: ${filter?.options.find((option) => option.value === value)?.label ?? value}`;
-  }).join(", ") || "None";
 
 /** The Subscriptions page of a dashboard: who gets it by email, and the panel that adds, changes and ends a subscription. */
 export const SubscriptionsTemplate = (props: SubscriptionsProperties) => {
@@ -89,7 +78,7 @@ export const SubscriptionsTemplate = (props: SubscriptionsProperties) => {
                     {row.problem && <span className="rp-subs-problem">Gets no email: {row.problem}</span>}
                   </td>
                   <td>{scheduleText(row)}</td>
-                  <td>{filterText(row.filters, list.filters)}</td>
+                  <td>{filterTexts(row.filters, list.filters).join("; ") || "None"}</td>
                   <td>{row.addedBy ?? (row.isMe ? "You" : row.name)}</td>
                   <td className="rp-n">
                     <Button label="Change" size={ButtonSize.S} color={ButtonColor.Secondary} aria-label={`Change the subscription of ${row.name}`} onClick={() => show(row)} />
