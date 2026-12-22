@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { ChartLink, LineData, PartData } from "./charts.ts";
 import type { MapPart } from "./map.ts";
+import type { Grain } from "./types.ts";
 
 /** What a chart draws: lines over time, horizontal bars, a donut, funnel steps or a world map. */
 export type ChartData =
-  | { readonly kind: "line"; readonly lines: readonly LineData[]; readonly grain: "Day" | "Week" | "Month"; readonly partialLast: boolean }
+  | { readonly kind: "line"; readonly lines: readonly LineData[]; readonly grain: Grain; readonly partialLast: boolean }
   | { readonly kind: "bar"; readonly parts: readonly PartData[] }
   | { readonly kind: "donut"; readonly parts: readonly PartData[]; readonly center: string }
   | { readonly kind: "funnel"; readonly parts: readonly PartData[] }

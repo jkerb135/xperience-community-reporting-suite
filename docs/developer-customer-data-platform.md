@@ -119,13 +119,8 @@ The data source itself is an ordinary SQL data source over Kentico's activity ta
 
 <!-- sample: CustomerDataPlatform.cs#custom-activities-source -->
 ```csharp
-/// <summary>The settings of a data source that has none.</summary>
-public sealed class NoReportSettings : IReportSettings
-{
-}
-
 /// <summary>Activities of custom activity types, which Kentico doesn't record while Customer Data Platform is on.</summary>
-public sealed class CustomActivitiesSource : SqlReportDataSource<NoReportSettings>
+public sealed class CustomActivitiesSource : SqlReportDataSource
 {
     /// <summary>Declares the activity date, the activity type and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
@@ -145,7 +140,7 @@ public sealed class CustomActivitiesSource : SqlReportDataSource<NoReportSetting
 }
 ```
 
-`NoReportSettings` is a settings class without fields, for an `SqlReportDataSource<TSettings>` that has no settings: the SQL base class always takes a settings type.
+`SqlReportDataSource` without a type argument is the base class for a data source whose tiles have no settings. It is `SqlReportDataSource<NoReportSettings>`, so `Where` receives a `NoReportSettings`, the library's empty settings class.
 
 ## Cache and mode
 

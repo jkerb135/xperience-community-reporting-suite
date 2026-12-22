@@ -26,7 +26,7 @@ namespace DancingGoat.Reporting.Docs;
 // docs:start articles-source
 /// <summary>The site's published articles, read with Kentico's content item query; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="executor">Runs content item queries.</param>
-public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage, NoReportSettings>
+public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage>
 {
     /// <summary>Offers the publish date, whether the article has a description for search engines, a count, and the titles as detail rows.</summary>
     /// <param name="source">Collects the fields.</param>

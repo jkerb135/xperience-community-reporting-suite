@@ -364,9 +364,9 @@ internal sealed class DashboardCommands(
                     return $"Choose at least one value for the filter “{filter.DisplayName}”, or let the tile follow the dashboard.";
                 }
 
-                if (!await choices.CanStore(filter, rule.Values, edited.FindFilter(identifier)?.Values, viewer.FilterContext, cancellationToken))
+                if (await choices.FindProblem(filter, rule.Values, edited.FindFilter(identifier)?.Values, viewer.FilterContext, cancellationToken) is { } refused)
                 {
-                    return $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.";
+                    return refused;
                 }
             }
 

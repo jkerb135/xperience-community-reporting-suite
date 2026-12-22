@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Checkbox, Input, MenuItem, NotificationBarAlert, RadioButton, RadioGroup, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
+import { focusOnMount } from "./focus.ts";
 import { ViewFilterRules } from "./ViewFilterRules.tsx";
 import type { ChangeResult, DashboardFilter, DashboardTile, DashboardView, SaveViewResult, ViewFilters, ViewPeople } from "./types.ts";
 
@@ -26,9 +27,6 @@ interface Fields {
   readonly position: number;
   readonly filters: ViewFilters;
 }
-
-// Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /**
  * The side panel where a view is added, changed or deleted: its name, its tiles, its filters and who can see it. For the whole dashboard it only has who can

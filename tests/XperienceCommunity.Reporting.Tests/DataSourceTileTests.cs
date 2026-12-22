@@ -158,6 +158,19 @@ public class DataSourceTileTests
         }
     }
 
+    // Bug: a group of the data that happens to be called "Other" is drawn and explained as the rest of the groups.
+    [Fact]
+    public async Task Only_the_row_that_adds_up_the_rest_is_marked_as_the_rest()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":5,"other":true}""");
+        harness.Source.AnswerWith(["Other", 60], ["B", 50], ["C", 40], ["D", 30], ["E", 20], ["F", 10]);
+
+        var rows = Assert.IsType<BreakdownResult>((await harness.Load()).Result).Rows;
+
+        Assert.Equal([("Other", false), ("Other", true)], rows.Where(row => row.Label == "Other").Select(row => (row.Label, row.IsOther)));
+    }
+
     // Bug: averages are ranked by adding up their days, so a group with few days loses its line to groups with lower averages.
     [Fact]
     public async Task A_split_line_of_an_average_keeps_the_group_with_the_highest_average_over_the_range()

@@ -177,6 +177,18 @@ Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 2
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
 
+### A rest row and the donut's total
+
+When a chart shows only some groups and adds the others up, tell the library which item is the rest, and what the whole is:
+
+| Member | Default | What it does |
+|---|---|---|
+| `ReportBreakdownRow.IsOther` | `false` | Draws the bar, slice or funnel step in grey, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
+| `ReportSeries.IsOther` | `false` | Draws the line in grey. The 6-series limit includes it. |
+| `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | The whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
+
+`ReportData` and data source tiles set these themselves. Leave `Total` null on other charts: a value there adds a **Share** column to **Show as table**.
+
 ## Map and funnel
 
 A `BreakdownResult` can also be drawn as a world map or as a funnel.

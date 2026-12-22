@@ -27,7 +27,7 @@ namespace DancingGoat.Reporting.Docs;
 // docs:start new-customers-source
 /// <summary>New store customers, read through Kentico's object API; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="customers">Reads store customers from the database.</param>
-public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo, NoReportSettings>
+public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo>
 {
     /// <summary>Offers the creation date, whether the customer has a member account, and a count of customers.</summary>
     /// <param name="source">Collects the fields.</param>

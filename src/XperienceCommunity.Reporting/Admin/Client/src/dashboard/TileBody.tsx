@@ -3,10 +3,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
 import type { ChartLink } from "./charts.ts";
 import { change, dayText, formatValue } from "./format.ts";
-import { colorOf, OTHER_LABEL } from "./palette.ts";
+import { colorOf } from "./palette.ts";
 import { addDays, rangeText } from "./range.ts";
 import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
-import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
+import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
   readonly tile: DashboardTile;
@@ -86,7 +86,7 @@ const Legend = ({ items, partial, link }: {
  * @param grain The period.
  * @returns The last day.
  */
-const periodEnd = (day: string, grain: "Day" | "Week" | "Month") => {
+const periodEnd = (day: string, grain: Grain) => {
   if (grain === "Day") {
     return day;
   }
@@ -175,7 +175,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
 
   if (result.shape === "series") {
     const { grain } = result;
-    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line.name, index), points: line.points, filterValue: link ? line.filterValue : null }));
+    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line, index), points: line.points, filterValue: link ? line.filterValue : null }));
     const days = [...new Set(result.series.flatMap((line) => line.points.map((point) => point.day)))].sort();
     if (asTable) {
       return (
@@ -206,7 +206,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
 
-  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row.label, index), filterValue: link ? row.filterValue : null }));
+  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row, index), filterValue: link ? row.filterValue : null }));
   const valueText = format(result.format);
   const total = result.total ?? null;
   const share = (value: number) => (total ? `${Math.round((value / total) * 100)}%` : "");
@@ -273,7 +273,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
       </>
     );
   }
-  const folded = parts.some((part) => part.label === OTHER_LABEL);
+  const folded = result.rows.some((row) => row.isOther);
   return (
     <>
       <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} link={link} summary={`Bar chart of ${tile.title}: ${listed}.`} />

@@ -25,7 +25,7 @@ namespace DancingGoat.Reporting.Docs.Analytics;
 // docs:start website-sessions-source
 /// <summary>Website sessions from the analytics service. The numbers of single days add up, so the library groups them.</summary>
 /// <param name="analytics">Reads the service.</param>
-public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions, NoReportSettings>
+public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions>
 {
     /// <summary>Offers the day, the channel, sessions, page views and pages per session.</summary>
     /// <param name="source">Collects the fields.</param>

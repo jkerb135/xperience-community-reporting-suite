@@ -64,6 +64,8 @@ The class:
 
 Use it as the type argument of the data source's base class, `ReportDataSource<OrdersSettings>`, `SqlReportDataSource<OrdersSettings>` or `RowReportDataSource<TRow, OrdersSettings>`. The settings then arrive in `Query(query, settings, cancellationToken)`, `Load(context, settings, cancellationToken)`, `Where(where, query, settings)`, `From(settings)` and `GetRowColumns(settings, cancellationToken)`.
 
+A data source without settings doesn't need a class of its own: derive from `SqlReportDataSource` or `RowReportDataSource<TRow>`, which use the library's empty `NoReportSettings`. For `ReportDataSource`, derive from the class without a type argument.
+
 ### Where they appear
 
 In the properties panel, the settings come after **Title**, **Description**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
@@ -77,6 +79,18 @@ A custom widget's properties are written the same way, implementing `IReportWidg
 A `DropDownComponent` fills its list from a class implementing Kentico's `IDropDownOptionsProvider`, named in `DataProviderType`. The provider is created through dependency injection, so it can read the database, as `OrderStatusOptionsProvider` above does. Store a value that stays valid when the dashboard moves to another environment: a code name, as here, rather than an ID ([Deployment](deployment.md#what-to-check-after-the-move)).
 
 `Placeholder` is the text of the empty choice; here "All statuses" is stored as null or an empty string, which `Where` treats as every status.
+
+### Pick Kentico objects by code name
+
+To let marketers choose Kentico objects, such as content types or workflow steps, derive from `CodeNameOptions<TInfo>`, in the `XperienceCommunity.Reporting` namespace, and give your class to Kentico's `GeneralSelectorComponent` attribute, as in `[GeneralSelectorComponent(typeof(YourOptions), Label = "...")]` on an `IEnumerable<string>` property. The list shows display names, and the tile stores code names, which are the same on every environment.
+
+| Member | Default | What to do |
+|---|---|---|
+| Constructor `CodeNameOptions<TInfo>(IInfoProvider<TInfo> objects)` | | Pass the provider of the object type. Your constructor can take other services. |
+| `protected virtual Task<List<TInfo>> Offered(List<TInfo> all)` | Every object | Return the ones the marketer may choose. |
+| `protected virtual string DisplayName(TInfo item)` | The object's display name | Return the name to show, for example one that tells apart objects with the same name. |
+
+`TInfo` is an Info class (`where TInfo : AbstractInfoBase<TInfo>, IInfo, new()`) whose objects have a code name and a display name. The class reads every object of the type on each request and returns them in one page, searched and sorted by display name, so use it for lists short enough for that. A chosen object that `Offered` leaves out still shows by name; one that was deleted shows its code name as an invalid choice. In `Where`, compare the chosen values with the object's code name column.
 
 ## Validation rules
 

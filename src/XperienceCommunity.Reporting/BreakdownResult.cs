@@ -31,10 +31,11 @@ public sealed class BreakdownResult(IReadOnlyList<ReportBreakdownRow> rows, Repo
     public BreakdownDisplay Display { get; } = display;
 
     /// <summary>
-    /// Gets the whole that a donut's slices are shares of: the sum of the rows, or more when a tile leaves out groups past its top N. Null for
-    /// other charts and for measures that don't add up, such as averages and unique counts; the donut then shows no total and no shares.
+    /// Gets or sets the whole that a donut's slices are shares of: the sum of the rows, or more when a tile leaves out groups past its top N. Null for
+    /// other charts. Set it when your rows leave something out, or to null when their values don't add up, such as averages and unique counts; the donut
+    /// then shows no total and no shares.
     /// </summary>
-    public decimal? Total { get; internal init; } = display == BreakdownDisplay.Donut ? rows?.Sum(row => row?.Value ?? 0) : null;
+    public decimal? Total { get; init; } = display == BreakdownDisplay.Donut ? rows?.Sum(row => row?.Value ?? 0) : null;
 
     /// <summary>
     /// Gets or sets the identifier of the dashboard filter that the rows' <c>FilterValue</c> belong to; clicking an item with a value sets that

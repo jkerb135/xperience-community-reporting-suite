@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.BuiltIn;
+using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -179,12 +180,31 @@ public class ReadyMadeTileTests
         Assert.Equal(("Tests.Sample", "Samples"), (offered[^1].Identifier, offered[^1].Group));
     }
 
+    // Bug: a data source a site took out is still offered, can be added by a direct call, or takes its saved tiles down with it; a typo in its name goes unnoticed.
+    [Fact]
+    public async Task An_excluded_data_source_cannot_be_added_but_its_tiles_stay()
+    {
+        using var harness = new LoaderHarness(options => options.Exclude("tests.source"));
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Count"]}""");
+        using var scope = harness.Services.CreateScope();
+        var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
+
+        Assert.DoesNotContain(await commands.ListAddable(_ => Task.FromResult(true)), item => item.Identifier == "Tests.Source");
+        Assert.Null((await commands.AddTile(1, true, "Tests.Source", null, _ => Task.FromResult(true), CancellationToken.None)).Tile);
+        Assert.Equal(TileState.Loaded, (await harness.Load()).State);
+
+        var check = new ReadyMadeTileCheck(harness.Registry, new TileLayoutRules(harness.Registry));
+        Assert.Contains("'Tests.Sorce'", Assert.Single(check.Validate(null, new ReportingOptions().Exclude("Tests.Sorce")).Failures!), StringComparison.Ordinal);
+    }
+
     // Bug: a site without a store offers store tiles, a direct call adds one anyway, or turning one feature on leaves out or adds another's tiles.
     [Theory]
     [InlineData(null, 13)]
     [InlineData("store", 21, OrdersSource.Identifier, ProductsSoldSource.Identifier)]
     [InlineData("emails", 16, EmailsSource.Identifier)]
     [InlineData("members", 15, MembersSource.Identifier)]
+    [InlineData("excluded members", 13)]
     public async Task Tiles_of_an_optional_feature_can_be_added_only_when_the_site_includes_it(string? feature, int readyMade, params string[] included)
     {
         using var harness = new LoaderHarness(options => _ = feature switch
@@ -192,6 +212,7 @@ public class ReadyMadeTileTests
             "store" => options.IncludeDigitalCommerce("USD"),
             "emails" => options.IncludeEmailMarketing(),
             "members" => options.IncludeMembers(),
+            "excluded members" => options.Exclude(MembersSource.Identifier).IncludeMembers(),
             _ => options,
         });
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));

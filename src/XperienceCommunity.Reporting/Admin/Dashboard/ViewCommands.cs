@@ -148,9 +148,9 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
                 return (rules, $"Choose at least one value for the filter “{filter.DisplayName}”, or leave it open.");
             }
 
-            if (!await choices.CanStore(filter, values, existing?.FindFilter(identifier)?.Values, person, cancellationToken))
+            if (await choices.FindProblem(filter, values, existing?.FindFilter(identifier)?.Values, person, cancellationToken) is { } problem)
             {
-                return (rules, $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.");
+                return (rules, problem);
             }
 
             rules[filter.Identifier] = new ViewFilterRule(rule.IsLocked ? ViewFilterMode.Locked : ViewFilterMode.Preset, values);

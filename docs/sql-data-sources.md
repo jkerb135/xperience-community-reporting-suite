@@ -35,7 +35,7 @@ The registration works as for any data source ([Writing a data source › Regist
 
 ## Declare the expressions
 
-Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. Name tables and columns through Kentico's Info classes, as here:
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes, as here:
 
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp

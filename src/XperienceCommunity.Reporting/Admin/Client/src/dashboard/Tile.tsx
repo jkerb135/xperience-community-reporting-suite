@@ -111,9 +111,8 @@ export const Tile = (props: TileProps) => {
       return <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title="This tile couldn't load" />;
     }
     if (result.shape === "empty") {
-      // The library's own no-data message gets the range; a widget's message shows as written.
-      return result.message === "No data for this range."
-        ? <State icon="xp-graph" title="No data for this range">{rangeText(props.from, props.to)}. Try a longer range.</State>
+      return result.dependsOnRange
+        ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{rangeText(props.from, props.to)}. Try a longer range.</State>
         : <State icon="xp-graph" title={result.message} />;
     }
     return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} />;

@@ -1,7 +1,7 @@
 import * as am5 from "@amcharts/amcharts5";
 import * as am5map from "@amcharts/amcharts5/map";
 import worldLow from "@amcharts/amcharts5-geodata/worldLow";
-import { linkText, plain, resolve, rootIn, type ChartLink } from "./charts.ts";
+import { buttonSettings, describe, plain, resolve, rootIn, type ChartLink } from "./charts.ts";
 
 /** One country of a map: a row with a code the map has. */
 export interface MapPart {
@@ -40,26 +40,12 @@ export const drawMap = (element: HTMLElement, parts: readonly MapPart[], format:
     fill: resolve(element, "var(--color-divider-default)"), stroke: resolve(element, "var(--color-paper-background)"), strokeWidth: 0.5,
     templateField: "polygonSettings", tooltipText: "",
   });
-  series.mapPolygons.template.adapters.add("tooltipText", (_, target) => {
-    const row = target.dataItem?.dataContext as (MapPart & { readonly name?: string }) | undefined;
-    if (!row) {
-      return "";
-    }
-    return row.label === undefined ? plain(row.name ?? "") : plain(`${row.label}: ${format(row.value)}${link && row.filterValue ? `. ${linkText(link)}` : ""}`);
-  });
-  series.mapPolygons.template.events.on("click", (event) => {
-    const row = event.target.dataItem?.dataContext as MapPart | undefined;
-    if (link && row?.filterValue) {
-      link.select(row.filterValue);
-    }
-  });
+  describe(series.mapPolygons.template, format, link);
   series.set("heatRules", [{ target: series.mapPolygons.template, dataField: "value", min: light, max: dark, key: "fill" }]);
   series.data.setAll(parts.map((part) => ({
     ...part,
     id: part.countryCode,
-    polygonSettings: link && part.filterValue
-      ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: `${part.label}: ${format(part.value)}. ${linkText(link)}` }
-      : {},
+    polygonSettings: buttonSettings(part, format, link),
   })));
   const values = parts.map((part) => part.value);
   const legend = chart.children.push(am5.HeatLegend.new(root, {

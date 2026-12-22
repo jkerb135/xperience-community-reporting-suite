@@ -48,7 +48,7 @@ The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview**, with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
+On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
 
 | Tile | View |
 |---|---|

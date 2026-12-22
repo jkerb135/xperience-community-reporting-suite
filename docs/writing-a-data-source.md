@@ -14,15 +14,15 @@ A data source tells the library what marketers can measure and group by, and giv
 
 | Your data | Derive from | Who groups it |
 |---|---|---|
-| Kentico tables, especially large ones | [`SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
-| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
+| Kentico tables, especially large ones | [`SqlReportDataSource` or `SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
+| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
 | An API that returns its own totals that can't be added up, such as [unique visitors](#count-unique-visitors) | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
 
 An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
 
 A [custom widget](custom-widgets.md) can shape rows the same way with [`ReportData`](custom-widgets.md#shape-rows-with-reportdata), when you choose the view and marketers don't.
 
-A row source holds all the rows of a tile in memory, so prefer SQL for large Kentico tables. `TRow` can be any class: an Info object, a content type's class or your own record. `TSettings` is the class of the [settings](data-source-settings.md) marketers edit per tile. A source without settings still names one, an empty class that implements `IReportSettings`, such as the example site's `NoReportSettings`. The library doesn't include such a class.
+A row source holds all the rows of a tile in memory, so prefer SQL for large Kentico tables. `TRow` can be any class: an Info object, a content type's class or your own record. `TSettings` is the class of the [settings](data-source-settings.md) marketers edit per tile. A source without settings derives from `RowReportDataSource<TRow>`, which is `RowReportDataSource<TRow, NoReportSettings>`, as the sample below does. Its `Load` still takes a `NoReportSettings` argument, the library's empty settings class. SQL has the same pair: `SqlReportDataSource` and `SqlReportDataSource<TSettings>`.
 
 ## Register it
 
@@ -54,13 +54,13 @@ The attribute goes on an assembly marked `AssemblyDiscoverable` ([Getting starte
 
 ## Write a row source
 
-Derive from `RowReportDataSource<TRow, TSettings>` and override two methods: `Describe` names the fields and how to read each from a row, and `Load` returns the rows.
+Derive from `RowReportDataSource<TRow, TSettings>`, or `RowReportDataSource<TRow>` for a source without settings, and override two methods: `Describe` names the fields and how to read each from a row, and `Load` returns the rows.
 
 <!-- sample: WritingADataSource.cs#new-customers-source -->
 ```csharp
 /// <summary>New store customers, read through Kentico's object API; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="customers">Reads store customers from the database.</param>
-public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo, NoReportSettings>
+public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo>
 {
     /// <summary>Offers the creation date, whether the customer has a member account, and a count of customers.</summary>
     /// <param name="source">Collects the fields.</param>
@@ -116,7 +116,7 @@ Content items are rows like any other. The example site's **Articles** source co
 ```csharp
 /// <summary>The site's published articles, read with Kentico's content item query; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="executor">Runs content item queries.</param>
-public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage, NoReportSettings>
+public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage>
 {
     /// <summary>Offers the publish date, whether the article has a description for search engines, a count, and the titles as detail rows.</summary>
     /// <param name="source">Collects the fields.</param>
@@ -177,7 +177,7 @@ The example site's **Website sessions** source reads sessions and page views by 
 ```csharp
 /// <summary>Website sessions from the analytics service. The numbers of single days add up, so the library groups them.</summary>
 /// <param name="analytics">Reads the service.</param>
-public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions, NoReportSettings>
+public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions>
 {
     /// <summary>Offers the day, the channel, sessions, page views and pages per session.</summary>
     /// <param name="source">Collects the fields.</param>

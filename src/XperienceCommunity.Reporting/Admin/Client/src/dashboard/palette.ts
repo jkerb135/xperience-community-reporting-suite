@@ -7,13 +7,10 @@ export const PALETTE = ["--color-product", "--color-info-text", "--color-success
 /** The token of the "Other" series or slice. */
 export const OTHER = "--color-border-default";
 
-/** The label the library gives the series or row that folds the remaining groups. */
-export const OTHER_LABEL = "Other";
-
 /**
  * The CSS color of the series or row at an index: "Other" is grey, the rest take the palette in order.
- * @param label The series' or row's label.
+ * @param item The series or row.
  * @param index Its position.
  * @returns A var(...) color for markup.
  */
-export const colorOf = (label: string, index: number) => `var(${label === OTHER_LABEL ? OTHER : PALETTE[index % PALETTE.length]})`;
+export const colorOf = (item: { readonly isOther?: boolean }, index: number) => `var(${item.isOther ? OTHER : PALETTE[index % PALETTE.length]})`;

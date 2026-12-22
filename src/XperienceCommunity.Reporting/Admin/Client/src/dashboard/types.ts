@@ -1,3 +1,6 @@
+/** The period each point of a chart over time stands for. */
+export type Grain = "Day" | "Week" | "Month";
+
 /** How a value shows: a number, a fraction as a percentage, seconds as a duration, an amount in a currency, or text. */
 export interface ReportFormat {
   readonly kind: "Number" | "Percent" | "Duration" | "Currency" | "Text";
@@ -7,7 +10,7 @@ export interface ReportFormat {
 /** A tile's view as the dashboard needs it for footnotes; null for widgets and unreadable views. */
 export interface TileView {
   readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Map" | "Table" | "Rows";
-  readonly grain: "Day" | "Week" | "Month";
+  readonly grain: Grain;
   readonly topN: number;
   readonly other: boolean;
   readonly groupBy: string | null;
@@ -139,10 +142,10 @@ export interface SaveDraftResult {
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
   | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
-  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null }[]; readonly format: ReportFormat; readonly grain: "Day" | "Week" | "Month"; readonly filter?: string | null }
+  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";
-    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly countryCode?: string | null }[];
+    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null }[];
     readonly format: ReportFormat;
     readonly display: "Bar" | "Donut" | "Map" | "Funnel";
     /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
@@ -150,7 +153,7 @@ export type ReportResult =
     readonly filter?: string | null;
   }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
-  | { readonly shape: "empty"; readonly message: string };
+  | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean };
 
 /** The state the server gives a tile load. */
 export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "InvalidRequest" | "NeedsConfiguration" | "Error";

@@ -12,6 +12,7 @@ Install the package, register data sources, filters and custom widgets with asse
 
 | To do this | Read this |
 |---|---|
+| See every extension point, and what can't be replaced | [What you can change](what-you-can-change.md) |
 | Install the package and turn the Dashboards application on | [Getting started › Install the package](getting-started.md#install-the-package) |
 | Change the tile timeout or the longest date range | [Getting started › Options](getting-started.md#options) |
 | Find out what is checked when the site starts | [Getting started › What is checked at startup](getting-started.md#what-is-checked-at-startup) |

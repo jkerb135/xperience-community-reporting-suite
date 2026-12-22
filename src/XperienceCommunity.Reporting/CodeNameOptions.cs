@@ -3,12 +3,15 @@ using CMS.DataEngine;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
-namespace XperienceCommunity.Reporting.BuiltIn;
+namespace XperienceCommunity.Reporting;
 
-/// <summary>Lists Kentico objects for a setting to choose from, by display name; each value is a code name, the same on every environment.</summary>
+/// <summary>
+/// Lists Kentico objects for a setting to choose from, by display name; each value is a code name, the same on every environment. Derive from it and give the
+/// class to a <c>GeneralSelectorComponent</c> attribute; its constructor can take services.
+/// </summary>
 /// <typeparam name="TInfo">The kind of object.</typeparam>
 /// <param name="objects">Reads the objects.</param>
-internal abstract class CodeNameOptions<TInfo>(IInfoProvider<TInfo> objects) : IGeneralSelectorDataProvider
+public abstract class CodeNameOptions<TInfo>(IInfoProvider<TInfo> objects) : IGeneralSelectorDataProvider
     where TInfo : AbstractInfoBase<TInfo>, IInfo, new()
 {
     /// <summary>Gives the objects whose name contains the search term, by display name, all on the first page. Reads the database.</summary>

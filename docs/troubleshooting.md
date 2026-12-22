@@ -30,7 +30,7 @@ To see these errors in a test run instead, see [Testing](testing.md).
 |---|---|
 | `'Acme Orders' (Namespace.Type): the data source identifier is not a valid code name.` (or `widget`, `filter`) | Use letters, digits, `.`, `_` and `-` only, as in `Acme.Orders`. |
 | `{identifier}: the data source display name is empty.` (or `widget`, `filter`) | Pass a display name. |
-| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource<TSettings>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
+| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource`, `SqlReportDataSource<TSettings>`, `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
 | `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
 | `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. To replace one, such as a filter of the library, derive your class from it ([Filters › Replace a filter of the library](filters.md#replace-a-filter-of-the-library)). |
 | `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
@@ -107,6 +107,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | Error | Fix |
 |---|---|
 | `InvalidOperationException: AddXperienceReporting was called twice. Call it once.` | Remove the second call. |
+| `OptionsValidationException: Exclude names '{identifier}', which is not a registered data source or widget.` | Fix or remove the identifier in [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out). A filter's or a ready-made tile's identifier doesn't work there, and a data source's assembly must be [discoverable](getting-started.md#mark-the-assembly-with-your-data-sources). Thrown when the host starts, in one message with any problems of ready-made tiles. |
 | `ArgumentException: A currency code is three letters, for example USD.` | Give `IncludeDigitalCommerce` three letters, such as `USD`. Thrown when the site starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'TileTimeout' with the error: 'The field TileTimeout must be between 00:00:01 and 00:05:00.'.` | Set `TileTimeout` from 1 second to 5 minutes. Thrown when the host starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.` | Set `MaxRangeDays` from 1 to 3,650. |
@@ -119,6 +120,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 
 If a data source isn't in the **Add tile** dialog:
 
+- **A developer excluded it.** Check the calls to [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out) in `AddXperienceReporting`.
 - **The store, email or member tiles are missing.** **Orders**, **Products sold**, **Emails** and **Members** are off until a developer calls `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()` or `IncludeMembers()` in `AddXperienceReporting`. Kentico's `UseCommerce()` doesn't switch the store data sources on. Tiles already on a dashboard keep working ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 - **The assembly isn't discoverable.** Registrations are read only from assemblies marked `AssemblyDiscoverable` ([Getting started › Mark the assembly with your data sources](getting-started.md#mark-the-assembly-with-your-data-sources)).
 - **The user lacks its permission.** Check its `Permission` ([Permissions in code](developer-permissions.md)).
@@ -133,6 +135,7 @@ A tile that fails shows "This tile couldn't load" to everyone. The details are i
 | `LOAD_FAILED` (10) | Error | `Report component {Identifier} failed to load tile {TileId}.` with the exception | Your `Query` or `Load` threw, or the library refused the query's answer. The exception says which. |
 | `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
 | `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
+| `NOT_CONFIGURED` (13) | Warning | `Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.` | Logged when the reader can't edit the dashboard; an editor sees [Configure this tile](tile-messages.md#configure-this-tile) instead. |
 
 For dashboards that don't arrive by email, see [Setting up email reports › When no email arrives](email-reports-setup.md#when-no-email-arrives).
 
@@ -169,6 +172,23 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
 | `A cell of column {n} doesn't match the column's format.` | Strings in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
+
+### All log events
+
+Every event the library and its optional packages log, with its category. Event IDs are unique within a category, not across packages, so filter by category or event name.
+
+| Event | Level | Category | When |
+|---|---|---|---|
+| `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
+| `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
+| `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who can't see tiles of a dashboard failed, so the warning about them isn't shown. |
+| `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |
+| `TILE_EXPORTED` (40), `TILE_EXPORT_REFUSED` (41) | Information | `XperienceCommunity.Reporting.Export.TileExporter` | A tile was exported, or an export was refused ([Permissions](permissions.md)). |
+| `AIRA_DASHBOARD_CREATED` (50) | Information | `XperienceCommunity.Reporting.Aira.DashboardAnalystFunctions` | A dashboard was created through [AIRA](aira-agent.md). |
+| `AIRA_AGENT_FAILED` (51) | Error | `XperienceCommunity.Reporting.Aira.DashboardAnalystAgent` | The dashboard analyst couldn't be created, so AIRA answers without it. |
+| `AIRA_VERSION_NOT_TESTED` (52) | Warning | `Microsoft.Extensions.DependencyInjection.ReportingAiraExtensions.UntestedVersionWarning` | The Xperience version isn't one the AIRA package was tested with, so the analyst isn't added. |
+| `MCP_TOOL_CALLED` (30) | Information | `XperienceCommunity.Reporting.Mcp.ReportingTools` | A coding agent called a tool of the [MCP server](mcp-server.md). |
+| `MCP_NOT_MAPPED` (31), `MCP_REFUSED` (32) | Warning | `Microsoft.Extensions.DependencyInjection.ReportingMcpExtensions` | The MCP endpoint wasn't mapped outside Development, or refused a request. |
 
 ### "Configure this tile" on every tile of a data source
 

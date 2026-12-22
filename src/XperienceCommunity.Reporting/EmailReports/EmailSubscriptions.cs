@@ -58,7 +58,9 @@ internal sealed class EmailSubscriptions(
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
         string Name(int id) => users.TryGetValue(id, out var user) ? user.Name : $"User {id}, who can't sign in";
         var problems = new Dictionary<int, string?>();
-        foreach (var user in users.Values)
+
+        // Whoever can't manage the subscriptions of others is shown nobody else, so nobody else's access is read.
+        foreach (var user in users.Values.Where(user => canManage || user.Id == userId))
         {
             problems[user.Id] = await FindProblem(user, dashboard, cancellationToken);
         }
@@ -268,7 +270,7 @@ internal sealed class EmailSubscriptions(
 
             if (!chosen.All(value => filter.Options.Any(option => option.Value == value)))
             {
-                return (null, values, $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.");
+                return (null, values, FilterChoices.GoneMessage(filter.DisplayName));
             }
 
             values[filter.Identifier] = [.. chosen.Distinct(StringComparer.Ordinal)];

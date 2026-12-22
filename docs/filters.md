@@ -148,7 +148,7 @@ Limits are opt-in: a filter that doesn't override the method limits nobody, and 
 
 ### Replace a filter of the library
 
-`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
 
 ### Where the limit applies
 

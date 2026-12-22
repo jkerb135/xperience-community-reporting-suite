@@ -268,7 +268,8 @@ internal static class ReportViews
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <param name="schema">The source's description.</param>
     /// <returns>An empty result; its message names the range only when the source follows it.</returns>
-    private static ReportResult NoData(ReportSourceSchema schema) => ReportResult.Empty(schema.TimeDimension is null ? "No data." : NoDataMessage);
+    private static ReportResult NoData(ReportSourceSchema schema) =>
+        schema.TimeDimension is null ? ReportResult.Empty("No data.") : new EmptyReportResult(NoDataMessage, dependsOnRange: true);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>
@@ -327,7 +328,7 @@ internal static class ReportViews
         var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
         if (measure.Additive && rest.Count > 0)
         {
-            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)));
+            series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)) { IsOther = true });
         }
 
         return new SeriesResult(series, measure.Format!) { Filter = split.Filter, Grain = grain };
@@ -394,7 +395,7 @@ internal static class ReportViews
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)
         {
-            kept.Add(new ReportBreakdownRow(OtherLabel, ranked.Skip(view.TopN).Sum(row => row.Value)));
+            kept.Add(new ReportBreakdownRow(OtherLabel, ranked.Skip(view.TopN).Sum(row => row.Value)) { IsOther = true });
         }
 
         return kept;
