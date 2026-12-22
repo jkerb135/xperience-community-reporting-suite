@@ -12,6 +12,8 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 
 Nothing runs on the live site, and nothing is copied: every tile queries the database when it loads, with a short cache.
 
+For the whole picture of what the library does and how its parts fit, read the [Project outline](project-outline.md).
+
 ## Marketers
 
 Read and build dashboards in the **Dashboards** application.
