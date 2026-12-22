@@ -55,8 +55,3 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         }
     }
 }
-
-/// <summary>The settings of the Contacts data source, which has none.</summary>
-public sealed class ContactsSettings : IReportSettings
-{
-}

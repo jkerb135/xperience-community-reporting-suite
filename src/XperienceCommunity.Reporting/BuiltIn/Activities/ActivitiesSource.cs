@@ -4,12 +4,9 @@ using CMS.Activities;
 using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
-using CMS.Helpers;
 using CMS.OnlineForms;
 
 using Kentico.Xperience.Admin.Base;
-using Kentico.Xperience.Admin.Base.FormAnnotations;
-using Kentico.Xperience.Admin.Base.Forms;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
@@ -152,117 +149,4 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
                 .WhereIn(nameof(ContactInfo.ContactCountryID), [.. countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture))]));
         }
     }
-}
-
-/// <summary>The settings of an Activities tile.</summary>
-public sealed class ActivitiesSettings : IReportSettings
-{
-    /// <summary>Gets or sets the code name of the activity type to count, for example <c>pagevisit</c>; null or empty for every type.</summary>
-    [DropDownComponent(Label = "Activity type", DataProviderType = typeof(ActivityTypeOptions), Placeholder = "All activity types", Order = 1)]
-    public string? ActivityType { get; set; }
-
-    /// <summary>Gets or sets the GUIDs of the pages to count, the same on every environment, for page visits and landing pages only; empty for every page.</summary>
-    [GeneralSelectorComponent(typeof(ActivityPageOptions), Label = "Pages", ExplanationText = "Leave empty for all pages. Group or split by Page to compare them.", Order = 2)]
-    [VisibleForPageActivities(nameof(ActivityType))]
-    public IEnumerable<string> Pages { get; set; } = [];
-
-    /// <summary>Gets or sets the code names of the forms to count, for form submissions only; empty for every form.</summary>
-    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "Forms", ExplanationText = "Leave empty for all forms. Group or split by Form to compare them.", Order = 3)]
-    [VisibleIfEqualTo(nameof(ActivityType), PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)]
-    public IEnumerable<string> Forms { get; set; } = [];
-
-    /// <summary>Gets or sets whether to leave out visits that came from a page of the site's own website channels, for page visits and landing pages only.</summary>
-    [CheckBoxComponent(Label = "Leave out my own sites", ExplanationText = "Doesn't count visits that came from another page of your website channels.", Order = 4)]
-    [VisibleForPageActivities(nameof(ActivityType))]
-    public bool LeaveOutOwnSites { get; set; }
-
-    /// <summary>Tells whether activities of a type happen on a page that can be chosen.</summary>
-    /// <param name="activityType">The type's code name, or null for every type.</param>
-    /// <returns>True for page visits and landing pages.</returns>
-    internal static bool HasPages(string? activityType) =>
-        string.Equals(activityType, PredefinedActivityType.PAGE_VISIT, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(activityType, PredefinedActivityType.LANDING_PAGE, StringComparison.OrdinalIgnoreCase);
-}
-
-/// <summary>Shows a setting only while the chosen activity type has pages.</summary>
-/// <param name="propertyName">The setting that holds the activity type.</param>
-[AttributeUsage(AttributeTargets.Property)]
-internal sealed class VisibleForPageActivitiesAttribute(string propertyName) : VisibilityConditionWithDependencyAttribute(propertyName);
-
-/// <summary>Checks the activity type for <see cref="VisibleForPageActivitiesAttribute"/>.</summary>
-[VisibilityConditionAttribute(typeof(VisibleForPageActivitiesAttribute))]
-internal sealed class PageActivitiesVisibilityCondition : VisibilityConditionWithDependency
-{
-    /// <inheritdoc />
-    public override bool Evaluate(IFormFieldValueProvider formFieldValueProvider) =>
-        formFieldValueProvider.TryGet<string>(Properties.PropertyName, out string? activityType) && ActivitiesSettings.HasPages(activityType);
-}
-
-/// <summary>
-/// Lists the pages of all website channels for the Pages setting, by the names the Page grouping shows. The local MCP server can offer them as
-/// choices, which it can't with Kentico's page tree.
-/// </summary>
-internal sealed class ActivityPageOptions : IGeneralSelectorDataProvider
-{
-    /// <summary>The number of pages listed at a time.</summary>
-    private const int PageSize = 50;
-
-    /// <summary>Gives the pages with an address whose name contains the search term, by name. Reads the database.</summary>
-    /// <param name="searchTerm">The text to find; empty for every page.</param>
-    /// <param name="pageIndex">The part of the list, from 0.</param>
-    /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>The pages; each value is the page's GUID.</returns>
-    public async Task<PagedSelectListItems<string>> GetItemsAsync(string searchTerm, int pageIndex, CancellationToken cancellationToken)
-    {
-        var items = await Read(query => query
-            .WhereContains("PageLabel", searchTerm ?? string.Empty)
-            .OrderBy("PageLabel")
-            .Page(pageIndex, PageSize), cancellationToken);
-
-        // After a full last part, the next one is empty.
-        return new() { Items = items, NextPageAvailable = items.Count == PageSize };
-    }
-
-    /// <summary>Gives the chosen pages; one that was deleted is invalid and shows its GUID. Reads the database.</summary>
-    /// <param name="selectedValues">The GUIDs.</param>
-    /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>An item per GUID.</returns>
-    public async Task<IEnumerable<ObjectSelectorListItem<string>>> GetSelectedItemsAsync(IEnumerable<string> selectedValues, CancellationToken cancellationToken)
-    {
-        var selected = (selectedValues ?? []).ToList();
-        var guids = selected.Select(value => Guid.TryParse(value, out var guid) ? guid : Guid.Empty).ToList();
-        var found = guids.Count == 0 ? [] : await Read(query => query.WhereIn("PageGUID", guids), cancellationToken);
-
-        // The value goes back exactly as stored: Kentico refuses a tile whose GUID, written in code, differs only in its letter case.
-        return selected.Zip(guids, (value, guid) => found.FirstOrDefault(page => page.Value == guid.ToString()) is { } page
-            ? new ObjectSelectorListItem<string> { Value = value, Text = page.Text, IsValid = true }
-            : new ObjectSelectorListItem<string> { Value = value, Text = value, IsValid = false });
-    }
-
-    /// <summary>Reads pages with the names the Page grouping shows. Reads the database.</summary>
-    /// <param name="restrict">Adds the conditions and the order.</param>
-    /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>The pages as items.</returns>
-    private static async Task<List<ObjectSelectorListItem<string>>> Read(Func<DataQuery, DataQuery> restrict, CancellationToken cancellationToken)
-    {
-        var query = new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }.From($"{ActivitiesSource.Pages} p").Columns("PageGUID", "PageLabel");
-        return [.. (await restrict(query).GetDataContainerResultAsync(cancellationToken: cancellationToken))
-            .Select(page => new ObjectSelectorListItem<string>
-            {
-                Value = ValidationHelper.GetGuid(page["PageGUID"], Guid.Empty).ToString(),
-                Text = ValidationHelper.GetString(page["PageLabel"], string.Empty),
-                IsValid = true,
-            })];
-    }
-}
-
-/// <summary>Lists the activity types for the Activity type drop-down.</summary>
-/// <param name="activityTypes">Reads activity types.</param>
-internal sealed class ActivityTypeOptions(IInfoProvider<ActivityTypeInfo> activityTypes) : IDropDownOptionsProvider
-{
-    /// <summary>Gives one option per activity type, by display name. Reads the database.</summary>
-    /// <returns>The options; each value is the type's code name.</returns>
-    public async Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
-        (await activityTypes.Get().OrderBy(nameof(ActivityTypeInfo.ActivityTypeDisplayName)).GetEnumerableTypedResultAsync())
-            .Select(type => new DropDownOptionItem { Value = type.ActivityTypeName, Text = type.ActivityTypeDisplayName });
 }

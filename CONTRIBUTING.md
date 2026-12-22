@@ -23,5 +23,7 @@ CI must pass before a pull request can merge: the whitespace check, then the Rel
 
 - Follow `.editorconfig`.
 - Every type and member has a documentation comment.
+- The library's files are grouped by topic. Types developers use are in `Sources`, `Filters`, `Results`, `Widgets`, `Dashboards` and `Registration`, and keep the namespace `XperienceCommunity.Reporting` whatever folder they are in, so moving a file never breaks a site. The other folders hold the types only the library uses, in the namespace of the top folder.
+- Each data source that comes with the library has its own folder in `BuiltIn`, with one file for the source, its settings and each list of options.
 - Write in US English.
 - Keep personal data out of logs and exception messages.

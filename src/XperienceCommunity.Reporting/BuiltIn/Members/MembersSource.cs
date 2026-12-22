@@ -16,7 +16,7 @@ using XperienceCommunity.Reporting.BuiltIn;
 namespace XperienceCommunity.Reporting.BuiltIn;
 
 /// <summary>Members by the day they registered. It has no detail rows, so it shows nobody's name or email address.</summary>
-internal sealed class MembersSource : SqlReportDataSource<MembersSettings>
+internal sealed class MembersSource : SqlReportDataSource
 {
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Members";
@@ -29,9 +29,4 @@ internal sealed class MembersSource : SqlReportDataSource<MembersSettings>
         .Dimension("Status", "Status", $"CASE WHEN m.{nameof(MemberInfo.MemberEnabled)} = 1 THEN 'Enabled' ELSE 'Not enabled' END")
         .Dimension("SignIn", "Sign-in", $"CASE WHEN m.{nameof(MemberInfo.MemberIsExternal)} = 1 THEN 'Outside account' ELSE 'Own account' END")
         .Count("NewMembers", "New members");
-}
-
-/// <summary>The settings of the Members data source, which has none.</summary>
-public sealed class MembersSettings : IReportSettings
-{
 }

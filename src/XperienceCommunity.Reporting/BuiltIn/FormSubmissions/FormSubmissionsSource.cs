@@ -3,12 +3,8 @@ using System.Globalization;
 using CMS.DataEngine;
 using CMS.FormEngine;
 using CMS.OnlineForms;
-using CMS.Workspaces;
 
 using Kentico.Xperience.Admin.Base;
-using Kentico.Xperience.Admin.Base.Authentication;
-using Kentico.Xperience.Admin.Base.FormAnnotations;
-using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using XperienceCommunity.Reporting;
@@ -112,42 +108,4 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     private List<BizFormInfo> Chosen(FormSubmissionsSettings settings) => settings.Forms?.ToList() is { Count: > 0 } chosen
         ? [.. forms.Get().WhereIn(nameof(BizFormInfo.FormName), chosen)]
         : [.. forms.Get()];
-}
-
-/// <summary>The settings of a Form submissions tile.</summary>
-public sealed class FormSubmissionsSettings : IReportSettings
-{
-    /// <summary>Gets or sets the code names of the forms, the same on every environment; empty for all forms.</summary>
-    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "Forms", ExplanationText = "Leave empty for all forms. Group or split by Form to compare them.", Order = 1)]
-    public IEnumerable<string> Forms { get; set; } = [];
-}
-
-/// <summary>Lists the forms for a Forms setting to choose from: those the user can view, or every form when nobody is signed in, as for the local MCP server.</summary>
-/// <param name="forms">Reads Form Builder forms.</param>
-/// <param name="users">Gives the signed-in user.</param>
-/// <param name="permissions">Evaluates the user's access to the forms' workspaces.</param>
-internal sealed class FormSubmissionsFormOptions(IInfoProvider<BizFormInfo> forms, IAuthenticatedUserAccessor users, IWorkspacePermissionEvaluator permissions)
-    : CodeNameOptions<BizFormInfo>(forms)
-{
-    /// <summary>Picks the forms the user can view.</summary>
-    /// <param name="all">Every form.</param>
-    /// <returns>The forms; every form when nobody is signed in.</returns>
-    protected override async Task<List<BizFormInfo>> Offered(List<BizFormInfo> all)
-    {
-        if (await users.Get() is null)
-        {
-            return all;
-        }
-
-        var viewable = new HashSet<int>();
-        foreach (int workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
-        {
-            if ((await permissions.Evaluate(WorkspaceDataPermissions.VIEW, typeof(FormsApplication), workspaceId)).Succeeded)
-            {
-                viewable.Add(workspaceId);
-            }
-        }
-
-        return [.. all.Where(form => viewable.Contains(form.FormWorkspaceID))];
-    }
 }

@@ -307,7 +307,7 @@ To add fields, filters or conditions to one of these data sources, write an [ext
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 | Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
-| Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | `MembersSettings`, which is empty |
+| Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | None |
 | Content items | `XperienceReporting.ContentItems` | `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
 
 ### Related pages

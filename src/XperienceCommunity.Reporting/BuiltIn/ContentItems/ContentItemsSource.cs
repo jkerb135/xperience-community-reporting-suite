@@ -5,11 +5,9 @@ using CMS.DataEngine;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
-using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.UIPages;
 
 using XperienceCommunity.Reporting;
-using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<ContentItemsSource>(
@@ -147,75 +145,4 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
             where.WhereIn($"t.{nameof(DataClassInfo.ClassName)}", types);
         }
     }
-}
-
-/// <summary>The settings of a Content items tile.</summary>
-public sealed class ContentItemsSettings : IReportSettings
-{
-    /// <summary>Gets or sets the kind of items to count: <c>Website</c>, <c>Reusable</c>, <c>Email</c> or <c>Headless</c>; null or empty for every kind.</summary>
-    [DropDownComponent(Label = "Kind", DataProviderType = typeof(ContentKindOptions), Placeholder = "All kinds", Order = 1)]
-    public string? Kind { get; set; }
-
-    /// <summary>Gets or sets the code names of the content types to count; empty for every type.</summary>
-    [GeneralSelectorComponent(typeof(ContentTypeOptions), Label = "Content types", ExplanationText = "Leave empty for all content types.", Order = 2)]
-    public IEnumerable<string> ContentTypes { get; set; } = [];
-
-    /// <summary>Gets or sets the statuses to count: <c>InitialDraft</c>, <c>Draft</c>, <c>Published</c> or <c>Unpublished</c>; empty for every status.</summary>
-    [GeneralSelectorComponent(typeof(ContentStatusOptions), Label = "Statuses", ExplanationText = "Leave empty for all statuses.", Order = 3)]
-    public IEnumerable<string> Statuses { get; set; } = [];
-
-    /// <summary>Gets or sets the code names of the workflow steps to count; empty for every item, in a workflow or not.</summary>
-    [GeneralSelectorComponent(typeof(WorkflowStepOptions), Label = "Workflow steps",
-        ExplanationText = "Leave empty for all items, in a workflow or not.", Order = 4)]
-    public IEnumerable<string> WorkflowSteps { get; set; } = [];
-}
-
-/// <summary>The kinds of content items for the Kind setting.</summary>
-internal sealed class ContentKindOptions : IDropDownOptionsProvider
-{
-    /// <summary>Gives one option per kind.</summary>
-    /// <returns>The options.</returns>
-    public Task<IEnumerable<DropDownOptionItem>> GetOptionItems() => Task.FromResult<IEnumerable<DropDownOptionItem>>(
-    [
-        new() { Value = ClassContentTypeType.WEBSITE, Text = "Pages" },
-        new() { Value = ClassContentTypeType.REUSABLE, Text = "Reusable items" },
-        new() { Value = ClassContentTypeType.EMAIL, Text = "Emails" },
-        new() { Value = ClassContentTypeType.HEADLESS, Text = "Headless items" },
-    ]);
-}
-
-/// <summary>Lists the content types for the Content types setting.</summary>
-/// <param name="types">Reads content types and other classes.</param>
-internal sealed class ContentTypeOptions(IInfoProvider<DataClassInfo> types) : CodeNameOptions<DataClassInfo>(types)
-{
-    /// <summary>Leaves out the classes that aren't content types.</summary>
-    /// <param name="all">Every class.</param>
-    /// <returns>The content types.</returns>
-    protected override Task<List<DataClassInfo>> Offered(List<DataClassInfo> all) =>
-        Task.FromResult(all.Where(type => !string.IsNullOrEmpty(type.ClassContentTypeType)).ToList());
-}
-
-/// <summary>The statuses of a content item for the Statuses setting.</summary>
-internal sealed class ContentStatusOptions() : FixedOptions(All.Select(status => (status.Status.ToString(), status.Text)))
-{
-    /// <summary>Gets the statuses with their names. Kentico calls a published item with a newer version Draft too, so that one gets a name of its own.</summary>
-    public static IReadOnlyList<(VersionStatus Status, string Text)> All { get; } =
-    [
-        (VersionStatus.InitialDraft, "Draft"),
-        (VersionStatus.Draft, "Changes not published"),
-        (VersionStatus.Published, "Published"),
-        (VersionStatus.Unpublished, "Unpublished"),
-    ];
-}
-
-/// <summary>Lists the workflow steps for the Workflow steps setting.</summary>
-/// <param name="steps">Reads workflow steps.</param>
-/// <param name="workflows">Reads workflows.</param>
-internal sealed class WorkflowStepOptions(IInfoProvider<ContentWorkflowStepInfo> steps, IInfoProvider<ContentWorkflowInfo> workflows) : CodeNameOptions<ContentWorkflowStepInfo>(steps)
-{
-    /// <summary>Gives a step's name with its workflow's, because steps of different workflows can share a name. Reads the database.</summary>
-    /// <param name="item">The step.</param>
-    /// <returns>The name.</returns>
-    protected override string DisplayName(ContentWorkflowStepInfo item) =>
-        $"{item.ContentWorkflowStepDisplayName} ({workflows.Get(item.ContentWorkflowStepWorkflowID)?.ContentWorkflowDisplayName})";
 }
