@@ -12,8 +12,8 @@ internal sealed class ReportSourceSchema
     /// <param name="fields">The fields, in declaration order.</param>
     /// <param name="hasRows">Whether the source offers the Rows view.</param>
     /// <param name="sqlFrom">Writes the <c>FROM</c> clause of an SQL source; null for other sources.</param>
-    /// <param name="filterColumns">What each filter's values are compared with, as SQL expressions.</param>
-    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string>? sqlFrom, IReadOnlyList<(string Filter, string Sql)> filterColumns)
+    /// <param name="filterColumns">The filters the library applies itself, each with the SQL expression of an SQL source.</param>
+    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string>? sqlFrom, IReadOnlyList<(string Filter, string? Sql)> filterColumns)
     {
         Fields = fields;
         HasRows = hasRows;
@@ -28,8 +28,8 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets whether the source offers the Rows view.</summary>
     public bool HasRows { get; }
 
-    /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with.</summary>
-    public IReadOnlyList<(string Filter, string Sql)> FilterColumns { get; }
+    /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with; null for other sources.</summary>
+    public IReadOnlyList<(string Filter, string? Sql)> FilterColumns { get; }
 
     /// <summary>Gets the <c>FROM</c> clause of an SQL source; null for other sources. Reads table names from Kentico's classes, so call it only to query.</summary>
     public string? SqlFrom => sqlFrom?.Invoke();

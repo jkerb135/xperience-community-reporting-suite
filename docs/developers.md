@@ -16,6 +16,8 @@ Install the package, register data sources, filters and custom widgets with asse
 | Change the tile timeout or the longest date range | [Getting started › Options](getting-started.md#options) |
 | Find out what is checked when the site starts | [Getting started › What is checked at startup](getting-started.md#what-is-checked-at-startup) |
 | Register a data source | [Writing a data source › Register it](writing-a-data-source.md#register-it) |
+| Choose between SQL, rows and your own queries | [Writing a data source › Pick a base class](writing-a-data-source.md#pick-a-base-class) |
+| Group rows from an API, a file or a content query | [Writing a data source › Write a row source](writing-a-data-source.md#write-a-row-source) |
 | Describe the date, dimensions and measures marketers can pick | [Writing a data source › Describe the fields](writing-a-data-source.md#describe-the-fields) |
 | Mark a measure that can't be added up across groups | [Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up) |
 | Answer a `ReportQuery` | [Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query) |

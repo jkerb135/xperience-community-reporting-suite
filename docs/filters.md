@@ -118,7 +118,7 @@ A filter named in `Filters` must be registered: a missing one stops the site at 
 
 A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
 
-A filter can also be set from a chart: an SQL data source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+A filter can also be set from a chart: an SQL data source or a row source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
 ## Apply the filter
 
@@ -128,6 +128,7 @@ How the chosen values narrow the data depends on the kind of component:
 |---|---|
 | SQL data source, values compared with one column or expression | Describe it with `FilterBy`. The library writes the condition for one value or several. |
 | SQL data source, a condition `FilterBy` can't express, such as a nested query | Override `Where` and read [the selected values](#read-the-selected-values). |
+| [Row source](writing-a-data-source.md#write-a-row-source) | Describe it with `FilterBy`, from a value of the row or with your own rule. The library leaves out the other rows. |
 | Any other data source, or a custom widget | Read [the selected values](#read-the-selected-values) and keep the data that matches any of them. |
 
 The **Orders** data source applies the payment method filter with one line of `Describe`, `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`:
@@ -155,7 +156,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
         .Rows();
 ```
 
-`FilterBy` has two forms, both on `SqlReportDataSourceBuilder` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)):
+On an SQL data source, `FilterBy` has two forms, both on `SqlReportDataSourceBuilder` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)):
 
 | Method | What the values are compared with |
 |---|---|
@@ -166,9 +167,20 @@ The filter's `Value`s must be what the column or expression holds. Startup refus
 
 The second check has a limit. Once a data source overrides `Where`, even only for its settings, the library can't tell whether the code applies a filter, so it checks none of them. Give each filter a `FilterBy` or handle it in `Where`; otherwise its tiles look filtered and show everything.
 
+### Filter a row source
+
+`RowReportDataSourceBuilder<TRow>` has two forms of `FilterBy` as well ([Writing a data source › Filter rows your own way](writing-a-data-source.md#filter-rows-your-own-way)):
+
+| Method | What it keeps |
+|---|---|
+| `FilterBy(filter, value)` | Rows whose value, as text, equals one of the chosen values, ignoring case. A row where it is null is left out while the filter has a value. |
+| `FilterBy(filter, matches)` | Rows your rule matches with the chosen values, for example a row with several tags. |
+
+Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`. It can't tell whether a row source whose registration names a filter applies it, because `Load` may do it, so a filter with no `FilterBy` starts fine. Give each filter a `FilterBy` or handle it in `Load`; otherwise its tiles look filtered and show everything.
+
 ## Let a tile leave a filter out
 
-A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` inherits:
+A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` and `RowReportDataSource<TRow, TSettings>` inherit:
 
 | Member | Returns |
 |---|---|

@@ -179,7 +179,7 @@ The dimension gives the label, the country's name; `LinksTo` gives the value the
 - Groups with the same label and different values, such as two forms with one name, stay apart: each gets its value added in parentheses, for example "Contact Us (ContactUs2)".
 - The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
 
-Only SQL data sources can declare links. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+A [row source](writing-a-data-source.md#describe-the-fields) declares links too, with `LinksTo(filter, filterValue)` and a function that reads the value from a row. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
 ## Show a dimension on a map
 
@@ -194,7 +194,7 @@ With text expressions, pass the code's SQL instead: `.OnMap("co.CountryTwoLetter
 - A map holds at most 300 groups; more is an error on the tile.
 - In a dashboard created in code, use `ReportView.Map(groupBy, measure)` ([Provisioning dashboards](provisioning-dashboards.md#views)).
 
-Only SQL data sources can declare `OnMap`. A custom widget sets country codes on its result ([Custom widgets › Map and funnel](custom-widgets.md#map-and-funnel)). The example site's **Form leads** data source (`Reporting/Examples/FormLeadsSource.cs`) uses `OnMap` too.
+A [row source](writing-a-data-source.md#describe-the-fields) has `OnMap` too, with a function that reads the country code from a row. A custom widget sets country codes on its result ([Custom widgets › Map and funnel](custom-widgets.md#map-and-funnel)). The example site's **Form leads** data source (`Reporting/Examples/FormLeadsSource.cs`) uses `OnMap` too.
 
 ## Add conditions
 

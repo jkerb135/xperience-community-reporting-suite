@@ -76,7 +76,7 @@ For a range of the last 30 days ending December 20, 2026, `From` is November 21,
 
 ## Query whole days
 
-The range is a list of whole days in the server's time zone. To query a `datetime` column, include every moment of the last day: on or after `From` at midnight and before the day after `To` at midnight, as the sample does with `to.AddDays(1)`. [SQL data sources](sql-data-sources.md) do this for you.
+The range is a list of whole days in the server's time zone. To query a `datetime` column, include every moment of the last day: on or after `From` at midnight and before the day after `To` at midnight, as the sample does with `to.AddDays(1)`. [SQL data sources](sql-data-sources.md) do this for you, and so does the library for the rows of a [row source](writing-a-data-source.md#write-a-row-source).
 
 ## What the library has checked
 

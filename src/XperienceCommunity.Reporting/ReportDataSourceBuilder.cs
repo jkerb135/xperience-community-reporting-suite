@@ -19,42 +19,41 @@ public sealed class ReportDataSourceBuilder
     /// <summary>Gets or sets what writes the <c>FROM</c> clause an SQL source declared; called for each query, when table names can be read.</summary>
     internal Func<string>? SqlFrom { get; set; }
 
-    /// <summary>Gets what each filter's values are compared with, as SQL expressions, in declaration order; a filter named twice is a problem.</summary>
-    internal List<(string Filter, string Sql)> FilterColumns { get; } = [];
+    /// <summary>Gets the filters the library applies itself, in declaration order, each with the SQL expression of an SQL source; a filter named twice is a problem.</summary>
+    internal List<(string Filter, string? Sql)> FilterColumns { get; } = [];
 
-    /// <summary>Makes the last declared dimension stand for a dashboard filter, whose value for each group is an SQL expression.</summary>
+    /// <summary>Makes the last declared dimension stand for a dashboard filter.</summary>
     /// <param name="filter">The filter's identifier.</param>
-    /// <param name="sql">The expression of the filter's value.</param>
-    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the filter or expression is empty.</exception>
-    internal void LinkLastDimension(string filter, string sql)
+    /// <param name="sql">The SQL expression of the filter's value for each group; null when the source isn't an SQL source.</param>
+    /// <returns>The hidden grouping that queries name to get the filter's value.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the filter is empty.</exception>
+    internal ReportField LinkLastDimension(string filter, string? sql)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filter);
-        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
-        ChangeLastDimension(field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter));
+        return ChangeLastDimension(field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
     }
 
-    /// <summary>Makes the last declared dimension one a Map view can show, whose country code for each group is an SQL expression.</summary>
-    /// <param name="sql">The expression of the ISO 3166-1 two-letter country code.</param>
-    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the expression is empty.</exception>
-    internal void MapLastDimension(string sql)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
-        ChangeLastDimension(field => field with { CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql));
-    }
+    /// <summary>Makes the last declared dimension one a Map view can show.</summary>
+    /// <param name="sql">The SQL expression of each group's ISO 3166-1 two-letter country code; null when the source isn't an SQL source.</param>
+    /// <returns>The hidden grouping that queries name to get the country code.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
+    internal ReportField MapLastDimension(string? sql) =>
+        ChangeLastDimension(field => field with { HasCountries = true, CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql)).Country()!;
 
     /// <summary>Changes the last declared field, which must be a dimension.</summary>
     /// <param name="change">Gives the changed field.</param>
     /// <param name="misplaced">The message when the last field isn't a dimension.</param>
     /// <param name="parameter">The name of the caller's parameter, for the exception.</param>
+    /// <returns>The changed field.</returns>
     /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
-    private void ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
+    private ReportField ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
     {
         if (fields.Count == 0 || fields[^1].Kind != ReportFieldKind.Dimension)
         {
             throw new ArgumentException(misplaced, parameter);
         }
 
-        fields[^1] = change(fields[^1]);
+        return fields[^1] = change(fields[^1]);
     }
 
     /// <summary>Gets or sets whether the source is an SQL source, whose fields all need SQL.</summary>

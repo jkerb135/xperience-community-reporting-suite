@@ -36,7 +36,7 @@ It reads the registrations of the assemblies marked `AssemblyDiscoverable` that 
 What it checks:
 
 - identifiers: valid code names, unique, filters registered;
-- for SQL data sources, every `FilterBy` names a filter of the registration, once, and each registered filter has a `FilterBy` unless the data source overrides `Where`;
+- every `FilterBy` names a filter of the registration, once; for SQL data sources, each registered filter has a `FilterBy` unless the data source overrides `Where`;
 - display names, permissions, sizes, `CacheMinutes` and `Availability`;
 - that every class is concrete and derives from the right base class;
 - every `Describe`: at most one time dimension, at least one measure, unique field identifiers, no text measures, SQL expressions and `From` for SQL data sources, valid currency codes.
@@ -72,7 +72,7 @@ public static class NewCustomersSourceCheck
 }
 ```
 
-A data source that reads Kentico's database needs a test with Xperience running against a development database. One that reads something else, such as your own API client, can be tested with a fake of that.
+A data source that reads Kentico's database needs a test with Xperience running against a development database. One that reads something else, such as your own API client, can be tested with a fake of that. On a row source, `Query` also narrows the loaded rows to the range and filters, so a test can return rows outside them.
 
 What the constructors take:
 

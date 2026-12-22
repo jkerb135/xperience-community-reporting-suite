@@ -72,7 +72,7 @@ internal static class ReportViews
         {
             ReportViewKind.Line => schema.TimeDimension is not null,
             ReportViewKind.Rows => schema.HasRows,
-            ReportViewKind.Map => schema.Fields.Any(field => field.CountrySql is not null),
+            ReportViewKind.Map => schema.Fields.Any(field => field.HasCountries),
             ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
         })];
 
@@ -114,7 +114,7 @@ internal static class ReportViews
             // "Other" takes a row of its own, and a breakdown holds at most 50.
             ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
                 $"A Bar or Donut view keeps 5 to {BreakdownResult.MaxRows} groups, including \"Other\".",
-            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0])?.CountrySql is null =>
+            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0]) is not { HasCountries: true } =>
                 "A Map view shows one measure by a dimension that holds countries.",
             ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
                 $"A Table view groups by up to 2 fields and shows 1 to {MaxMeasures} measures.",
@@ -238,7 +238,7 @@ internal static class ReportViews
     /// <summary>Reads a group's filter value as the filter takes it.</summary>
     /// <param name="value">The raw value; null for none.</param>
     /// <returns>The value as invariant text, or null.</returns>
-    private static string? FilterValue(object? value) => value is null ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+    internal static string? FilterValue(object? value) => value is null ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
 
     /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
     /// <param name="source">The data source.</param>
@@ -517,7 +517,7 @@ internal static class ReportViews
     /// <param name="value">A <see cref="DateOnly"/>, <see cref="DateTime"/> or <see cref="DateTimeOffset"/>.</param>
     /// <returns>The day.</returns>
     /// <exception cref="InvalidOperationException">When the value isn't a date.</exception>
-    private static DateOnly Day(object? value) => value switch
+    internal static DateOnly Day(object? value) => value switch
     {
         DateOnly day => day,
         DateTime time => DateOnly.FromDateTime(time),

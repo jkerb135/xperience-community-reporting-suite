@@ -113,8 +113,9 @@ internal sealed class FakeTiles : ITileStore
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="view">The view JSON.</param>
     /// <param name="source">The data source identifier.</param>
-    public void AddSource(int tileId, string? view, string source = "Tests.Source") =>
-        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, null) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
+    /// <param name="properties">The settings JSON; null for the defaults.</param>
+    public void AddSource(int tileId, string? view, string source = "Tests.Source", string? properties = null) =>
+        tiles[tileId] = new StoredTile(1, ReportComponentKind.DataSource, source, view, properties) { Placement = new(tileId, 0, tileId * 4, 4, 3) };
 
     /// <inheritdoc />
     public Task<StoredTile?> Find(int tileId, CancellationToken cancellationToken) => Task.FromResult(tiles.GetValueOrDefault(tileId));
@@ -479,6 +480,8 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Options.Create(new SystemEmailOptions { SendingDomain = "example.com", ServiceDomain = "admin.example.com" }));
         services.AddSingleton(Probe);
         services.AddSingleton(Source);
+        services.AddSingleton(Sales);
+        services.AddSingleton(Articles);
         services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
@@ -495,6 +498,12 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="ProbeSource"/>.</summary>
     public SourceProbe Source { get; } = new();
+
+    /// <summary>Gets the probe of <see cref="SalesSource"/>.</summary>
+    public SalesProbe Sales { get; } = new();
+
+    /// <summary>Gets the probe of <see cref="ArticleSource"/>.</summary>
+    public ArticleProbe Articles { get; } = new();
 
     /// <summary>Gets the services, for resolving the loader's collaborators in a scope.</summary>
     public IServiceProvider Services => provider;

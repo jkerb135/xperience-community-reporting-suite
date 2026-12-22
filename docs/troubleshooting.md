@@ -30,7 +30,7 @@ To see these errors in a test run instead, see [Testing](testing.md).
 |---|---|
 | `'Acme Orders' (Namespace.Type): the data source identifier is not a valid code name.` (or `widget`, `filter`) | Use letters, digits, `.`, `_` and `-` only, as in `Acme.Orders`. |
 | `{identifier}: the data source display name is empty.` (or `widget`, `filter`) | Pass a display name. |
-| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>` or `SqlReportDataSource<TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
+| `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource<TSettings>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
 | `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
 | `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. |
 | `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
@@ -74,6 +74,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
+| `{identifier}: Describe threw ArgumentException: The column '{column}' is declared more than once. (Parameter 'identifier')` | Give each `Column` of a row source its own identifier, ignoring case. |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
@@ -113,12 +114,14 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 
 | Exception message | Fix |
 |---|---|
+| `The data source loaded more than 50000 rows, so its totals would be incomplete. Load fewer rows, or total them where they are stored.` | A row source's `Load` returned more than `MaxRows` rows; the number is its `MaxRows`. Narrow the request in `Load` or shorten the range, total the rows where they are stored, such as with an [SQL data source](sql-data-sources.md), or [raise `MaxRows`](writing-a-data-source.md#allow-more-rows). |
 | `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
-| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension. |
+| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension, also from a row source's `date` function. |
 | `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
 | `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
+| `The query names a grouping the data source doesn't describe.` (or `a measure`, `a column`) | A row source received a query for a field it didn't describe, or its `GetRowColumns` returned a column that `Describe` didn't declare with `Column`. |
 | `The query sorts by a column it doesn't return.` | As above. |
 
 ### Problems in `RESULT_REFUSED`

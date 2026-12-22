@@ -3,8 +3,8 @@ namespace XperienceCommunity.Reporting;
 /// <summary>
 /// A data source without settings: describes what marketers can measure and group by, and answers the queries built from their views.
 /// Register it with <see cref="RegisterReportDataSourceAttribute{TSource}"/>. Data sources are created through dependency injection, scoped to
-/// the request. Derive from <see cref="ReportDataSource{TSettings}"/> for one with settings, or <see cref="SqlReportDataSource{TSettings}"/>
-/// to let the library write the SQL.
+/// the request. Derive from <see cref="ReportDataSource{TSettings}"/> for one with settings, <see cref="SqlReportDataSource{TSettings}"/>
+/// to let the library write the SQL, or <see cref="RowReportDataSource{TRow, TSettings}"/> to let it group rows loaded from anywhere.
 /// </summary>
 public abstract class ReportDataSource
 {

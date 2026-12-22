@@ -13,7 +13,7 @@ XperienceCommunity.Reporting adds report dashboards to the Xperience by Kentico 
 
 - **Marketers** build dashboards of tiles (numbers, lines, bars, donuts, tables, detail rows) with a date range, filters, a comparison with the previous period, print or PDF, CSV export and email subscriptions.
 - **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles and layout, so one dashboard serves several audiences.
-- **Developers** register data sources and widgets as C# classes. SQL data sources can be described with typed tables and columns instead of SQL text.
+- **Developers** register data sources and widgets as C# classes. SQL data sources can be described with typed tables and columns instead of SQL text, and row sources group data loaded from anywhere.
 - **AI tools** build and check dashboards through a local MCP server, and an experimental AIRA agent answers questions in the administration.
 
 ## Packages and architecture
@@ -47,7 +47,8 @@ Developers add data by registering classes; marketers then build tiles from them
 |---|---|
 | `ReportDataSource` | Describes fields (time dimension, dimensions, measures, detail rows) and answers queries ([Writing a data source](writing-a-data-source.md)) |
 | `SqlReportDataSource` | Lets the library write the query from declared expressions, as SQL text or typed with `From<TInfo>`, `Join`, `Dimension<T>`, `Count`, `Sum<T>` and `Average<T>` ([SQL data sources](sql-data-sources.md)) |
-| `FilterBy` | Narrows an SQL data source to the values chosen in a filter ([SQL data sources](sql-data-sources.md#narrow-by-a-filter)) |
+| `RowReportDataSource` | Groups and computes rows loaded from anywhere, such as an API, a file or a content query ([Writing a data source](writing-a-data-source.md#write-a-row-source)) |
+| `FilterBy` | Narrows an SQL or row data source to the values chosen in a filter ([Filters](filters.md#apply-the-filter)) |
 | `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, slice or line sets the filter |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
 | `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing ([Filters](filters.md)) |

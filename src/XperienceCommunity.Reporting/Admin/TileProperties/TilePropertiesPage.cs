@@ -248,7 +248,7 @@ internal sealed class TilePropertiesPage(
         }
 
         ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMapBy)]).Properties.Options =
-            Options(schema.Fields.Where(field => field.CountrySql is not null).Select(field => (field.Identifier, field.DisplayName)));
+            Options(schema.Fields.Where(field => field.HasCountries).Select(field => (field.Identifier, field.DisplayName)));
         ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSplitBy)]).Properties.Options =
             Options(schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).Select(field => (field.Identifier, field.DisplayName)));
         ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options = Options(groupings.Concat(measures));

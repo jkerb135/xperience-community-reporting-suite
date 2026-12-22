@@ -23,7 +23,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the chosen values, even when the result is cached. Keep `GetOptions` fast.
 - **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
 - **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
-- **Only SQL data sources can offer a Map view.** `OnMap` is a member of `SqlReportDataSourceBuilder`. For other data, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
+- **Only SQL data sources and row sources can offer a Map view.** `OnMap` is a member of their builders, not of `ReportDataSourceBuilder`. For a data source that answers queries itself, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
 
@@ -36,9 +36,11 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Bounces and spam reports of emails.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **A `Where` override hides unapplied filters.** Startup refuses an SQL data source that registers a filter nothing applies, but only while it doesn't override `Where`. With an override, the library can't tell what the code does, so a filter with neither a `FilterBy` nor a condition in `Where` leaves the tiles unfiltered without a warning. Use [`FilterBy`](sql-data-sources.md#narrow-by-a-filter) where you can, and test the rest.
+- **Row sources group in memory.** A `RowReportDataSource` holds all the rows `Load` returns, up to `MaxRows` (50,000 by default), in memory while the tile loads, and groups them there. More rows is an error. For large Kentico tables, use an [SQL data source](sql-data-sources.md).
+- **A row source can hide an unapplied filter.** Startup can't tell whether a row source whose registration names a filter applies it, unlike an SQL data source without a `Where` override. A filter with neither a `FilterBy` nor handling in `Load` leaves the tiles unfiltered without a warning.
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
-- **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, so keep it to the builder calls.
+- **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, and that of a row source at startup and again for each load, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
 
 ## Permissions

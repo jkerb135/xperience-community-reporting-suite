@@ -1,0 +1,182 @@
+using System.Globalization;
+
+using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Reporting.Loading;
+
+namespace XperienceCommunity.Reporting.Tests;
+
+/// <summary>Tiles of a source that loads rows and leaves narrowing, grouping and computing to the library.</summary>
+public class RowReportDataSourceTests
+{
+    /// <summary>A Wednesday, so its week starts before the range.</summary>
+    private static readonly DateOnly wednesday = new(2026, 6, 3);
+
+    // Bug: a tile over rows and a tile over SQL disagree on the same data, because of week starts, the case of texts, missing values or averages.
+    [Theory]
+    [InlineData("""{"kind":"Number","measures":["Buyers"]}""", "3")]
+    [InlineData("""{"kind":"Number","measures":["PerBuyer"]}""", "1.25")]
+    [InlineData("""{"kind":"Bar","measures":["Sales"],"groupBy":["Product"]}""", "Coffee=2|Tea=2|(none)=1")]
+    [InlineData("""{"kind":"Bar","measures":["Revenue"],"groupBy":["Product"]}""", "Coffee=30|Tea=12|(none)=0")]
+    [InlineData("""{"kind":"Bar","measures":["Average"],"groupBy":["Product"]}""", "Coffee=15|Tea=6")]
+    [InlineData("""{"kind":"Bar","measures":["Sales"],"groupBy":["Channel"]}""", "Website=3 (web)|shop=1 (shop)|(none)=1")]
+    [InlineData("""{"kind":"Map","measures":["Sales"],"groupBy":["Country"]}""", "Germany=2 [DE]|No country=3")]
+    [InlineData("""{"kind":"Line","measures":["Sales"],"grain":"Week"}""", "Sales: 06-01=2 06-08=2 06-15=1")]
+    [InlineData("""{"kind":"Line","measures":["Buyers"],"splitBy":"Product","grain":"Week"}""", "(none): 06-08=1|Coffee: 06-01=1|Tea: 06-08=1 06-15=1")]
+    [InlineData("""{"kind":"Table","measures":["Sales","Average"],"groupBy":["Product","At"],"grain":"Month","sortBy":"Product","sortDescending":false}""",
+        "(none),2026-06-01,1,|Coffee,2026-06-01,2,15|Tea,2026-06-01,2,6")]
+    [InlineData("""{"kind":"Rows","sortBy":"Amount","sortDescending":true,"topN":2}""", "ANN,20|ann,10")]
+    public async Task Rows_are_grouped_and_computed_as_an_SQL_source_does(string view, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view, "Tests.Sales");
+        harness.Sales.Sales =
+        [
+            new(new(2026, 6, 3), "Coffee", 10, "ann", "web", "DE"),
+
+            // A Sunday belongs to the week that started on Monday June 1.
+            new(new(2026, 6, 7), "coffee", 20, "ANN", "web", "DE"),
+            new(new(2026, 6, 8), "Tea", 5, "bob", "shop"),
+            new(new(2026, 6, 14, 23, 59, 0), null, null, "cid"),
+            new(new(2026, 6, 15), "Tea", 7, "bob", "web"),
+        ];
+
+        var outcome = await harness.Load(from: wednesday);
+
+        Assert.Equal(expected, Text(outcome.Result));
+    }
+
+    // Bug: rows that Load returned without narrowing are counted, so the tile ignores the range or a filter that it says it follows.
+    [Theory]
+    [InlineData(new string[0], "In range, web|In range, shop|Last minute|In range, no channel")]
+    [InlineData(new[] { "web" }, "In range, web|Last minute")]
+    [InlineData(new[] { "web", "shop" }, "In range, web|In range, shop|Last minute")]
+    public async Task Rows_outside_the_range_or_the_chosen_filter_values_are_left_out(string[] channels, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Sales");
+        var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
+        harness.Sales.Sales =
+        [
+            new(today.AddDays(-7), null, Buyer: "Day before", Channel: "web"),
+            new(today.AddDays(-6), null, Buyer: "In range, web", Channel: "WEB"),
+            new(today, null, Buyer: "In range, shop", Channel: "shop"),
+            new(today.AddDays(1).AddSeconds(-1), null, Buyer: "Last minute", Channel: "web"),
+            new(today.AddDays(1), null, Buyer: "Tomorrow", Channel: "web"),
+            new(null, null, Buyer: "No date", Channel: "web"),
+            new(today, null, Buyer: "In range, no channel"),
+        ];
+
+        var outcome = await harness.Load(filters: channels.Length == 0 ? null : new() { ["Tests.Channel"] = channels });
+
+        var table = Assert.IsType<TableResult>(outcome.Result);
+        Assert.Equal(expected, string.Join("|", table.Rows.Select(row => row[0])));
+    }
+
+    // Bug: rows cut off at the limit give a total that looks right, also when most of the loaded rows are outside the range.
+    [Theory]
+    [InlineData(50_000, "Loaded")]
+    [InlineData(50_001, "Error")]
+    public async Task More_rows_than_the_limit_are_an_error_not_a_partial_total(int rows, string state)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Sales"]}""", "Tests.Sales");
+        var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
+        harness.Sales.Sales = [new(today, null), .. Enumerable.Repeat(new Sale(today.AddYears(-1), null), rows - 1)];
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
+        Assert.Equal(state == "Error", harness.Logger.Entries.Any(entry => entry.Level == LogLevel.Error && entry.Exception?.Message.Contains("50000", StringComparison.Ordinal) == true));
+    }
+
+    // Bugs: a donut's slices and total come from two calls to a paid API; a comparison reuses the current period's rows.
+    [Theory]
+    [InlineData("""{"kind":"Donut","measures":["Sales"],"groupBy":["Product"],"topN":5}""", 1, "P0=1|P1=1|P2=1|P3=1|P4=1 of 6")]
+    [InlineData("""{"kind":"Number","measures":["Sales"],"compare":true}""", 2, "6 before 1")]
+    public async Task Rows_load_once_per_period_however_often_a_view_asks(string view, int loads, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, view, "Tests.Sales");
+        var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
+        harness.Sales.Sales = [.. Enumerable.Range(0, 6).Select(index => new Sale(today, $"P{index}")), new(today.AddDays(-10), "Old")];
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(expected, Text(outcome.Result));
+        Assert.Equal(loads, harness.Sales.Loads);
+    }
+
+    // Bug: a row with several of a filter's values is lost unless its first one is chosen, or the rule runs at "All" and leaves nothing.
+    [Theory]
+    [InlineData(new string[0], "ann|bob|cid")]
+    [InlineData(new[] { "us" }, "ann|bob")]
+    [InlineData(new[] { "eu", "us" }, "ann|bob")]
+    public async Task A_sources_own_filter_rule_gets_every_chosen_value_and_does_not_run_at_All(string[] regions, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Articles", """{"onlyAuthors":true}""");
+        harness.Articles.Articles = [new(1, "ann", "eu", "us"), new(2, "bob", "us"), new(3, "cid")];
+
+        var outcome = await harness.Load(filters: regions.Length == 0 ? null : new() { ["Tests.Region"] = regions });
+
+        Assert.Equal(expected, Text(outcome.Result));
+    }
+
+    // Bug: two forms with the same name become one bar.
+    [Fact]
+    public async Task Labels_show_and_values_that_share_one_stay_apart()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Bar","measures":["Articles"],"groupBy":["Article"]}""", "Tests.Articles");
+        harness.Articles.Articles = [new(1, "ann"), new(1, "bob"), new(2, "cid")];
+
+        Assert.Equal("News=2|News=1", Text((await harness.Load()).Result));
+    }
+
+    // Bug: a source that sets its own limit still gets the default one.
+    [Theory]
+    [InlineData(3, "Loaded")]
+    [InlineData(4, "Error")]
+    public async Task A_source_can_set_its_own_row_limit(int rows, string state)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Articles"]}""", "Tests.Articles");
+        harness.Articles.Articles = [.. Enumerable.Range(1, rows).Select(id => new Article(id, "ann"))];
+
+        Assert.Equal(Enum.Parse<TileState>(state), (await harness.Load()).State);
+    }
+
+    // Bug: with a column left out, the values of another one show under its neighbor's header.
+    [Theory]
+    [InlineData(false, "ID,Author", "7,ann")]
+    [InlineData(true, "Author", "ann")]
+    public async Task A_source_can_offer_fewer_columns_for_its_settings_and_each_keeps_its_values(bool onlyAuthors, string headers, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Articles", onlyAuthors ? """{"onlyAuthors":true}""" : null);
+        harness.Articles.Articles = [new(7, "ann")];
+
+        var table = Assert.IsType<TableResult>((await harness.Load()).Result);
+
+        Assert.Equal(headers, string.Join(",", table.Columns.Select(column => column.Header)));
+        Assert.Equal(expected, Text(table));
+    }
+
+    /// <summary>Writes a result on one line.</summary>
+    /// <param name="result">The result.</param>
+    /// <returns>Its values, with what a click or a map reads in brackets.</returns>
+    private static string Text(ReportResult? result) => result switch
+    {
+        KpiResult number => string.Create(CultureInfo.InvariantCulture, $"{number.Value}{(number.PreviousValue is { } before ? $" before {before}" : string.Empty)}"),
+        BreakdownResult breakdown => string.Join("|", breakdown.Rows.Select(row => string.Create(CultureInfo.InvariantCulture,
+            $"{row.Label}={row.Value}{(row.FilterValue is null ? string.Empty : $" ({row.FilterValue})")}{(row.CountryCode is null ? string.Empty : $" [{row.CountryCode}]")}")))
+            + (breakdown.Total is { } total ? string.Create(CultureInfo.InvariantCulture, $" of {total}") : string.Empty),
+
+        // Lines of equal rank may come in any order.
+        SeriesResult series => string.Join("|", series.Series.Select(line => $"{line.Name}: {string.Join(" ", line.Points.Select(point => string.Create(CultureInfo.InvariantCulture, $"{point.Day:MM-dd}={point.Value}")))}")
+            .Order(StringComparer.Ordinal)),
+        TableResult table => string.Join("|", table.Rows.Select(row => string.Join(",", row.Select(cell => Convert.ToString(cell, CultureInfo.InvariantCulture))))),
+        _ => result?.ToString() ?? "nothing",
+    };
+}

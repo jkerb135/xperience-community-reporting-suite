@@ -208,6 +208,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the field declared just before isn't a dimension.</exception>
     public SqlReportDataSourceBuilder LinksTo(string filter, string filterValue)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filterValue);
         inner.LinkLastDimension(filter, filterValue);
         return this;
     }
@@ -231,6 +232,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the field declared just before isn't a dimension.</exception>
     public SqlReportDataSourceBuilder OnMap(string countryCode)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(countryCode);
         inner.MapLastDimension(countryCode);
         return this;
     }

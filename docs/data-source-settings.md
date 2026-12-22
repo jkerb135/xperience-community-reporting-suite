@@ -62,7 +62,7 @@ The class:
 - has one property per field, with a form component attribute from `Kentico.Xperience.Admin.Base.FormAnnotations`, such as `DropDownComponent`, `ObjectIdSelectorComponent`, `CheckBoxComponent`, `NumberInputComponent`, `TextInputComponent` or `RadioGroupComponent`;
 - uses the defaults of its properties as the values of a new tile.
 
-Use it as the type argument of the data source's base class, `ReportDataSource<OrdersSettings>` or `SqlReportDataSource<OrdersSettings>`. The settings then arrive in `Query(query, settings, cancellationToken)`, `Where(where, query, settings)`, `From(settings)` and `GetRowColumns(settings, cancellationToken)`.
+Use it as the type argument of the data source's base class, `ReportDataSource<OrdersSettings>`, `SqlReportDataSource<OrdersSettings>` or `RowReportDataSource<TRow, OrdersSettings>`. The settings then arrive in `Query(query, settings, cancellationToken)`, `Load(context, settings, cancellationToken)`, `Where(where, query, settings)`, `From(settings)` and `GetRowColumns(settings, cancellationToken)`.
 
 ### Where they appear
 

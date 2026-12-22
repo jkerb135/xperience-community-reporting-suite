@@ -39,7 +39,7 @@ Read and build dashboards in the **Dashboards** application.
 ## Developers
 
 1. [Getting started](getting-started.md): install the package and register it.
-2. [Writing a data source](writing-a-data-source.md): describe what marketers can pick and answer their queries.
+2. [Writing a data source](writing-a-data-source.md): describe what marketers can pick, and load rows or answer their queries.
 3. [SQL data sources](sql-data-sources.md): let the library write the SQL from expressions you declare.
 4. [Data source settings](data-source-settings.md): per-tile settings drawn with Kentico's form controls.
 5. [Detail rows](detail-rows.md): show and export single records, and who sees them.
