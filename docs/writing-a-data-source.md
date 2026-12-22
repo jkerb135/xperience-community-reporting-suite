@@ -15,8 +15,8 @@ A data source tells the library what marketers can measure and group by, and giv
 | Your data | Derive from | Who groups it |
 |---|---|---|
 | Kentico tables, especially large ones | [`SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
-| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, a file | `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
-| An API that returns its own totals that can't be added up, such as users | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
+| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
+| An API that returns its own totals that can't be added up, such as [unique visitors](#count-unique-visitors) | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
 
 An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
 
@@ -159,6 +159,145 @@ The sample uses `IContentQueryExecutor` with `ContentItemQueryBuilder`. Kentico'
 
 The example sets no `Permission`, so everyone with the Dashboards application's **View** permission sees its numbers and titles, those of members-only articles included. If your content is restricted, [require a permission](developer-permissions.md#require-a-permission).
 
+### Read an external API
+
+The example site's **Website sessions** source reads sessions and page views by channel from a web analytics service. It is a row source, because the numbers of single days add up. The site has no analytics account, so a fake answers instead of the network, with made-up numbers.
+
+<!-- sample: Analytics/WebsiteSessionsSource.cs#website-sessions-registration -->
+```csharp
+[assembly: RegisterReportDataSource<WebsiteSessionsSource>(
+    "DancingGoat.WebsiteSessions",
+    "Website sessions",
+    Description = "Sessions and page views by channel, from the web analytics service.",
+    IconName = Icons.Graph,
+    CacheMinutes = 15)]
+```
+
+<!-- sample: Analytics/WebsiteSessionsSource.cs#website-sessions-source -->
+```csharp
+/// <summary>Website sessions from the analytics service. The numbers of single days add up, so the library groups them.</summary>
+/// <param name="analytics">Reads the service.</param>
+public sealed class WebsiteSessionsSource(AnalyticsClient analytics) : RowReportDataSource<DailySessions, NoReportSettings>
+{
+    /// <summary>Offers the day, the channel, sessions, page views and pages per session.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(RowReportDataSourceBuilder<DailySessions> source) => source
+        .TimeDimension("Date", "Date", row => row.Date)
+        .Dimension("Channel", "Channel", row => row.Channel)
+        .Sum("Sessions", "Sessions", row => row.Sessions, ReportFormat.Number)
+        .Sum("PageViews", "Page views", row => row.PageViews, ReportFormat.Number)
+        .Measure("PagesPerSession", "Pages per session",
+            rows => rows.Sum(row => row.Sessions) is var sessions and > 0 ? (decimal)rows.Sum(row => row.PageViews) / sessions : null,
+            ReportFormat.Number, additive: false);
+
+    /// <summary>Loads every page of the range's sessions. Calls the service.</summary>
+    /// <param name="context">The range.</param>
+    /// <param name="settings">The tile's settings; there are none.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>One row per day and channel; more than the limit when there are too many, which the library refuses.</returns>
+    public override async Task<IEnumerable<DailySessions>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken) =>
+        await analytics.GetSessions(context.From, context.To, MaxRows, cancellationToken);
+}
+```
+
+The client reads the service:
+
+<!-- sample: Analytics/AnalyticsClient.cs#analytics-client -->
+```csharp
+/// <summary>Reads a web analytics service. Any failure throws, so a tile shows an error and never a number that is too low.</summary>
+/// <param name="http">The client, with the service's address.</param>
+public sealed class AnalyticsClient(HttpClient http)
+{
+    /// <summary>Reads answers strictly: a missing field is an error instead of a 0.</summary>
+    private static readonly JsonSerializerOptions strict = new(JsonSerializerDefaults.Web)
+    {
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    /// <summary>Reads the sessions of each day and channel, page by page. Calls the service once per page.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="maxRows">Stops after the page that passes this many rows, so the caller can tell that there are too many.</param>
+    /// <param name="cancellationToken">Cancels the calls.</param>
+    /// <returns>All the rows, or more than <paramref name="maxRows"/> of them.</returns>
+    /// <exception cref="HttpRequestException">When the service fails, on any page.</exception>
+    public async Task<IReadOnlyList<DailySessions>> GetSessions(DateOnly from, DateOnly to, int maxRows, CancellationToken cancellationToken)
+    {
+        var rows = new List<DailySessions>();
+        for (int? page = 1; page is not null && rows.Count <= maxRows;)
+        {
+            var answer = await Get<SessionsPage>($"sessions?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&page={page}", cancellationToken);
+            rows.AddRange(answer.Rows);
+            page = answer.NextPage;
+        }
+
+        return rows;
+    }
+
+    /// <summary>Asks the service to count unique visitors per group. Calls the service once.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="groupBy">What to group by: <c>channel</c>, and one of <c>day</c>, <c>week</c> and <c>month</c>; empty for one total.</param>
+    /// <param name="sort">The field to sort by, with a minus in front for largest first; null for any order.</param>
+    /// <param name="limit">The most groups.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The groups; a field not grouped by is null.</returns>
+    /// <exception cref="HttpRequestException">When the service fails.</exception>
+    public Task<IReadOnlyList<VisitorGroup>> GetVisitors(DateOnly from, DateOnly to, IEnumerable<string> groupBy, string? sort, int limit, CancellationToken cancellationToken) =>
+        Get<IReadOnlyList<VisitorGroup>>($"visitors?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&groupBy={string.Join(",", groupBy)}&sort={sort}&limit={limit}", cancellationToken);
+
+    /// <summary>Calls the service and reads its answer.</summary>
+    /// <typeparam name="T">The class of the answer.</typeparam>
+    /// <param name="address">The address, written the same in every culture.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The answer.</returns>
+    /// <exception cref="HttpRequestException">When the service answers with an error status.</exception>
+    /// <exception cref="JsonException">When the answer is empty or lacks a field.</exception>
+    private async Task<T> Get<T>(FormattableString address, CancellationToken cancellationToken) =>
+        await http.GetFromJsonAsync<T>(address.ToString(CultureInfo.InvariantCulture), strict, cancellationToken)
+            ?? throw new JsonException("The analytics service answered with nothing.");
+
+    /// <summary>One page of sessions.</summary>
+    /// <param name="Rows">The rows.</param>
+    /// <param name="NextPage">The number of the next page; null on the last one.</param>
+    private sealed record SessionsPage(IReadOnlyList<DailySessions> Rows, int? NextPage);
+}
+
+/// <summary>The sessions of one day and channel.</summary>
+/// <param name="Date">The day.</param>
+/// <param name="Channel">The channel, such as "Email".</param>
+/// <param name="Sessions">The number of sessions.</param>
+/// <param name="PageViews">The pages viewed in them.</param>
+public sealed record DailySessions(DateOnly Date, string Channel, int Sessions, int PageViews);
+
+/// <summary>The unique visitors of one group.</summary>
+/// <param name="Visitors">The number of different people.</param>
+/// <param name="Date">The first day of the group's day, week or month; null when not grouped by time.</param>
+/// <param name="Channel">The group's channel; null when not grouped by it.</param>
+public sealed record VisitorGroup(int Visitors, DateOnly? Date, string? Channel);
+```
+
+Register the client with the site's services. The example calls this from `AddDancingGoatServices`:
+
+<!-- sample: Analytics/AnalyticsClient.cs#analytics-services -->
+```csharp
+/// <summary>Adds the analytics client. The example site has no analytics account, so a fake answers instead of the network.</summary>
+/// <param name="services">The site's services.</param>
+public static void AddWebsiteAnalytics(this IServiceCollection services) =>
+    services.AddHttpClient<AnalyticsClient>(client => client.BaseAddress = new Uri("https://analytics.example/"))
+        .ConfigurePrimaryHttpMessageHandler(() => new FakeAnalyticsHandler());
+```
+
+- **Read all pages.** The totals of the first page alone are too low, and nothing on the tile shows it.
+- **Let failures throw.** A failed page makes the tile show an error and the library logs the exception ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)). Don't return the rows read so far, or an empty list.
+- **Require every field.** The `strict` options refuse an answer that lacks a field. Without them, a service that renames `nextPage` would look like a service with one page.
+- **Pass the cancellation token** to every call. At `ReportingOptions.TileTimeout`, 30 seconds by default, the tile gives up, and the token cancels the call to a service that doesn't answer. The timeout covers all the pages together.
+- **Don't cut rows off.** When there are too many, return more than `MaxRows`, so the library refuses them. The client stops after the page that passes the limit.
+- **Cache to spare the service.** `CacheMinutes = 15` keeps a result for 15 minutes. Tiles with the same view, range and filters share it; another view or range calls the service again ([Caching and limits](caching-and-limits.md#the-result-cache)).
+
+In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, take the address from configuration, and add the service's sign-in, such as a header, in the `AddHttpClient` registration. Keep keys out of the code.
+
 ## Describe the fields
 
 `Describe` receives a `RowReportDataSourceBuilder<TRow>`. Each field has a function that reads it from a row.
@@ -252,6 +391,59 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 | `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 Unlike a row source, your `Query` applies the range and the filters itself.
+
+### Count unique visitors
+
+The example site's **Website visitors** source (`DancingGoat.WebsiteVisitors`) reads the same service as [Website sessions](#read-an-external-api), but visitors can't be added up: a person who visits in two months is one visitor in the total and one in each month. So the service counts each tile's groups. Checked on the example site for September 23 to December 21, 2026, the source had 399 visitors, while adding up the months gives 1,221.
+
+<!-- sample: Analytics/WebsiteVisitorsSource.cs#website-visitors-source -->
+```csharp
+/// <summary>
+/// Unique visitors from the analytics service. A person who comes back on another day counts once per week or month, so the numbers of
+/// single days don't add up, and the service counts each tile's groups itself.
+/// </summary>
+/// <param name="analytics">Reads the service.</param>
+public sealed class WebsiteVisitorsSource(AnalyticsClient analytics) : ReportDataSource
+{
+    /// <summary>Offers the date, the channel and the number of unique visitors. The identifiers are the service's own field names.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(ReportDataSourceBuilder source) => source
+        .TimeDimension("date", "Date")
+        .Dimension("channel", "Channel")
+        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false);
+
+    /// <summary>Passes a tile's grouping, order and limit on to the service. Calls the service once.</summary>
+    /// <param name="query">What the tile shows.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The groups the service counted.</returns>
+    public override async Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken)
+    {
+        // Only a grouping by the date has a grain; the service names it "day", "week" or "month".
+        var groups = await analytics.GetVisitors(
+            query.Context.From,
+            query.Context.To,
+            query.GroupBy.Select(group => group.Grain?.ToString().ToLowerInvariant() ?? group.Identifier),
+            query.Sort is { } sort ? $"{(sort.Descending ? "-" : string.Empty)}{sort.Identifier}" : null,
+            query.Limit,
+            cancellationToken);
+
+        return new ReportRows(query.ResultColumns, [.. groups.Select(group => (IReadOnlyList<object?>)[.. query.ResultColumns.Select(column => Value(group, column))])]);
+    }
+
+    /// <summary>Reads a result column from a group.</summary>
+    /// <param name="group">The group.</param>
+    /// <param name="column">The column: one of the described fields.</param>
+    /// <returns>The value.</returns>
+    private static object? Value(VisitorGroup group, string column) => column switch
+    {
+        "date" => group.Date,
+        "channel" => group.Channel,
+        _ => group.Visitors,
+    };
+}
+```
+
+The sample passes the tile's grouping, sort and limit on to the service, and the range from `query.Context`. It declares no filters. Its field identifiers are the service's own field names, so it can pass them on as they are. The service must start each week on Monday, as [the answer requires](#what-the-query-holds). `additive: false` keeps the library from [adding the numbers up](#measures-that-cant-be-added-up).
 
 ### What the query holds
 
