@@ -199,7 +199,7 @@ public sealed class DashboardProvisioner
 
         foreach (var (identifier, filter) in tile.Filters ?? new Dictionary<string, TileFilter>())
         {
-            if (!component.Filters.Any(declared => string.Equals(declared.Identifier, identifier, StringComparison.OrdinalIgnoreCase)))
+            if (component.FindFilter(identifier) is null)
             {
                 return $"'{component.Identifier}' doesn't read a filter '{identifier}'.";
             }

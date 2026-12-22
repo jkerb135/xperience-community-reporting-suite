@@ -130,7 +130,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
 
         foreach (var (identifier, rule) in wanted)
         {
-            if (registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)
+            if (registry.FindFilter(identifier) is not { } filter)
             {
                 // Kept, so the view isn't silently opened when the filter is registered again.
                 if (existing?.FindFilter(identifier) is { } kept)

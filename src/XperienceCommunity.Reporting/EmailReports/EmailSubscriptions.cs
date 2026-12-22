@@ -220,11 +220,10 @@ internal sealed class EmailSubscriptions(
     /// <returns>The filters with their choices.</returns>
     private async Task<IReadOnlyList<DashboardFilter>> OfferedFilters(int dashboardId, int userId, CancellationToken cancellationToken, bool withUnoffered = false)
     {
-        Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(userId, permission));
-        Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(userId, workspace);
-        var shown = (await visibility.Arrange(dashboardId, userId, Has, CanView, cancellationToken)).Tiles;
-        var tiles = await visibility.List(shown, userId, Has, CanView, cancellationToken);
-        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), userId, CanView, cancellationToken, withHidden: withUnoffered);
+        var viewer = ReportViewer.InAudience(audience, userId);
+        var shown = (await visibility.Arrange(dashboardId, viewer, cancellationToken)).Tiles;
+        var tiles = await visibility.List(shown, viewer, cancellationToken);
+        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), viewer, cancellationToken, withHidden: withUnoffered);
     }
 
     /// <summary>Checks the schedule and filters the client sent.</summary>

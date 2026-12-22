@@ -70,8 +70,7 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
     public static async Task<DashboardSheets> SheetsOf(IDashboardAudience audience, ITileStore store, int userId, StoredDashboard dashboard,
         CancellationToken cancellationToken, IReadOnlyList<StoredView>? views = null) =>
         audience.HasPermission(userId, SystemPermissions.VIEW)
-            ? await DashboardSheets.Find(store, dashboard, userId, permission => Task.FromResult(audience.HasPermission(userId, permission)),
-                workspace => audience.CanView(userId, workspace), cancellationToken, views)
+            ? await DashboardSheets.Find(store, dashboard, ReportViewer.InAudience(audience, userId), cancellationToken, views)
             : DashboardSheets.None;
 
     /// <summary>Reads a dashboard the user can see the whole of. Only such a dashboard can be edited, moved or deleted, by a user with the permission for it.</summary>
@@ -181,5 +180,6 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>What they can see. All views are given only to those who can see each: the permission to edit isn't asked for here.</returns>
     private async Task<DashboardSheets> SheetsOf(StoredDashboard dashboard, CancellationToken cancellationToken) =>
-        await DashboardSheets.Find(store, dashboard, (await users.Get())?.UserID ?? 0, _ => Task.FromResult(false), permissions.CanView, cancellationToken);
+        // Answers false for every permission, because the only one asked for is the one to edit, which would add views the user can't see.
+        await DashboardSheets.Find(store, dashboard, await ReportViewer.SignedIn(users, permissions, hasPermission: _ => Task.FromResult(false)), cancellationToken);
 }

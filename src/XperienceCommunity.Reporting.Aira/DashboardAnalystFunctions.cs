@@ -77,12 +77,13 @@ internal sealed partial class DashboardAnalystFunctions(
         }
 
         var visible = await access.List(cancellationToken);
+        var viewer = await Viewer();
         var dashboards = new List<AnalystDashboard>();
         foreach (var (dashboard, _) in visible.Take(MaxDashboards))
         {
             var tiles = new List<AnalystTile>();
-            var shown = (await visibility.Arrange(dashboard.Id, await UserId(), Has, workspacePermissions.CanView, cancellationToken)).Tiles;
-            foreach (var (tile, isVisible) in await visibility.List(shown, await UserId(), Has, workspacePermissions.CanView, cancellationToken))
+            var shown = (await visibility.Arrange(dashboard.Id, viewer, cancellationToken)).Tiles;
+            foreach (var (tile, isVisible) in await visibility.List(shown, viewer, cancellationToken))
             {
                 if (isVisible && FindUsable(tile) is { } component)
                 {
@@ -147,7 +148,7 @@ internal sealed partial class DashboardAnalystFunctions(
     private async Task<IReadOnlyList<string>?> NameFilters(StoredTile tile, StoredView? view, CancellationToken cancellationToken)
     {
         var dashboard = await store.FindDashboard(tile.DashboardId, cancellationToken);
-        var context = new ReportFilterContext(await UserId(), workspacePermissions.CanView);
+        var context = (await Viewer()).FilterContext;
         var texts = new List<string>();
         foreach (var filter in tileFilters.Of(tile))
         {
@@ -240,7 +241,7 @@ internal sealed partial class DashboardAnalystFunctions(
             return new(false, null, saved.Problems ?? ["The dashboard was deleted right after it was created."]);
         }
 
-        Created(logger, dashboard.Id, (await users.Get())?.UserID ?? 0);
+        Created(logger, dashboard.Id, await ReportViewer.SignedInId(users));
         return new(true, PathOf(dashboard.Id), null);
     }
 
@@ -289,7 +290,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>True when they do.</returns>
     private async Task<bool> CanPublish(StoredTile tile, CancellationToken cancellationToken) =>
-        (await visibility.FindNotPublishable([tile], Has, workspacePermissions.CanView, cancellationToken)).Count == 0;
+        (await visibility.FindNotPublishable([tile], await Viewer(), cancellationToken)).Count == 0;
 
     /// <summary>Finds a tile the user may see on a dashboard they can open, whose data source or widget works on this site.</summary>
     /// <param name="tileId">The tile's ID.</param>
@@ -299,7 +300,7 @@ internal sealed partial class DashboardAnalystFunctions(
         await Has(SystemPermissions.VIEW)
         && await store.Find(tileId, cancellationToken) is { } tile
         && await access.Find(tile.DashboardId, cancellationToken) is not null
-        && await visibility.Check(tile, await UserId(), Has, workspacePermissions.CanView, cancellationToken, cancellationToken) is (true, _, _, var view)
+        && await visibility.Check(tile, await Viewer(), cancellationToken, cancellationToken) is (true, _, _, var view)
         && FindUsable(tile) is { } component ? (tile, component, view) : null;
 
     /// <summary>Finds a tile's data source or widget when it works with the site's contact model.</summary>
@@ -322,9 +323,9 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <returns>The view; null when it has none or it can't be read.</returns>
     private static TileView? ReadView(StoredTile tile) => ReportViews.TryRead(tile.View, out var view) ? view : null;
 
-    /// <summary>Gives the signed-in user's ID.</summary>
-    /// <returns>The ID; 0, which is nobody's, without a user.</returns>
-    private async Task<int> UserId() => (await users.Get())?.UserID ?? 0;
+    /// <summary>Gives the signed-in user with their access.</summary>
+    /// <returns>The user.</returns>
+    private Task<ReportViewer> Viewer() => ReportViewer.SignedIn(users, workspacePermissions, Has);
 
     /// <summary>Loads a tile as the dashboard page does for this user when they open the view.</summary>
     /// <param name="tile">The tile.</param>
@@ -334,7 +335,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>What the tile shows.</returns>
     private async Task<TileOutcome> Load(StoredTile tile, StoredView? view, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await loader.Load(tile.DashboardId, tile.Placement.TileId, await UserId(), from, to, new Dictionary<string, IReadOnlyList<string>>(), Has, workspacePermissions.CanView, canUpdate: false, cancellationToken,
+        await loader.Load(tile.DashboardId, tile.Placement.TileId, await Viewer(), from, to, new Dictionary<string, IReadOnlyList<string>>(), canUpdate: false, cancellationToken,
             viewId: view?.Id ?? 0);
 
     /// <summary>Gives a loaded table as a reading, within the limits on values and text.</summary>

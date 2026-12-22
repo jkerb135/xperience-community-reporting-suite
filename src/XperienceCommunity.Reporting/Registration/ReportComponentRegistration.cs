@@ -58,6 +58,12 @@ internal sealed record ReportComponentRegistration(
     public async Task<bool> IsUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission) =>
         IsAvailable(customerDataPlatform) && await hasPermission(Permission);
 
+    /// <summary>Finds a filter it reads by identifier, ignoring case.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <returns>The filter, or null when it doesn't declare one with that identifier.</returns>
+    public ReportFilterRegistration? FindFilter(string identifier) =>
+        Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Gives the name to show for the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>The Customer Data Platform name when it is on and one was registered; otherwise the display name.</returns>

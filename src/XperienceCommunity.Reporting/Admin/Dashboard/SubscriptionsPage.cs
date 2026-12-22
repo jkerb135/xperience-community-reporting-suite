@@ -5,6 +5,7 @@ using Kentico.Xperience.Admin.Base.Authentication;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.EmailReports;
+using XperienceCommunity.Reporting.Loading;
 
 [assembly: UIPage(
     parentType: typeof(DashboardSectionPage),
@@ -102,7 +103,7 @@ internal sealed class SubscriptionsPage(
 
     /// <summary>Gives the signed-in user's ID.</summary>
     /// <returns>The ID; 0, which is nobody's, without a user.</returns>
-    private async Task<int> UserId() => (await users.Get())?.UserID ?? 0;
+    private Task<int> UserId() => ReportViewer.SignedInId(users);
 
     /// <summary>Turns a refusal into the command's response, and shows a message when there is none.</summary>
     /// <param name="problem">Why it was refused; null when done.</param>

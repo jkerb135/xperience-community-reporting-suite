@@ -221,8 +221,8 @@ internal sealed class TilePropertiesPage(
             settingsJson = TileSettingsJson.Write(settings, settingsType);
         }
 
-        if (await commands.SaveProperties(DashboardId, await Has(SystemPermissions.UPDATE), TileId, Has, Model.TileTitle, Model.TileDescription, viewJson,
-                settingsJson, CancellationToken.None, new TileFilterChange(rules, new ReportFilterContext((await users.Get())?.UserID ?? 0, workspacePermissions.CanView)))
+        if (await commands.SaveProperties(DashboardId, await Has(SystemPermissions.UPDATE), TileId, await ReportViewer.SignedIn(users, workspacePermissions, Has),
+                Model.TileTitle, Model.TileDescription, viewJson, settingsJson, CancellationToken.None, rules)
             is { } refused)
         {
             return await Refuse(items, refused);

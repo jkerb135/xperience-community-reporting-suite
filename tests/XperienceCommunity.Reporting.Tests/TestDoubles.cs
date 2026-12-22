@@ -232,11 +232,11 @@ internal sealed class FakeDrafts : IDraftStore
 /// <summary>The signed-in user of the administration.</summary>
 internal sealed class FakeSignedIn : IAuthenticatedUserAccessor
 {
-    /// <summary>Gets or sets the user's ID.</summary>
+    /// <summary>Gets or sets the user's ID; 0 for nobody.</summary>
     public int UserId { get; set; } = 42;
 
     /// <inheritdoc />
-    public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(new User(UserId));
+    public Task<AdminApplicationUser?> Get() => Task.FromResult<AdminApplicationUser?>(UserId == 0 ? null : new User(UserId));
 
     /// <summary>A user whose ID is set without Kentico's data layer, which needs a database.</summary>
     /// <param name="id">The ID.</param>
@@ -548,6 +548,11 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Gets the loader's log.</summary>
     public ListLogger<TileLoader> Logger { get; } = new();
 
+    /// <summary>Gives a user with every permission and access to every workspace.</summary>
+    /// <param name="userId">The user's ID.</param>
+    /// <returns>The user.</returns>
+    public static ReportViewer AllowedAll(int userId = 42) => new(userId, _ => Task.FromResult(true), _ => Task.FromResult(true));
+
     /// <summary>Loads a tile in a new scope, as one page command would.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="dashboardId">The dashboard of the URL.</param>
@@ -568,12 +573,13 @@ internal sealed class LoaderHarness : IDisposable
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(
             dashboardId,
             tileId,
-            SignedIn.UserId,
+            new ReportViewer(
+                SignedIn.UserId,
+                permission => Task.FromResult(permitted && permission == "Tests.Secret"),
+                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true)),
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],
-            permission => Task.FromResult(permitted && permission == "Tests.Secret"),
-            workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None,
             draft: draft,
@@ -586,8 +592,8 @@ internal sealed class LoaderHarness : IDisposable
     public async Task<ExportResult> Export(params string[] permissions)
     {
         using var scope = provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(), 42,
-            permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false), CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(),
+            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false)), CancellationToken.None);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

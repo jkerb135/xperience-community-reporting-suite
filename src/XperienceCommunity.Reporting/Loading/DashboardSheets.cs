@@ -49,17 +49,15 @@ internal sealed record DashboardSheets(bool Whole, IReadOnlyList<StoredView> Vie
     /// </summary>
     /// <param name="store">Reads the views, the person's roles and whether they are an administrator.</param>
     /// <param name="dashboard">The dashboard.</param>
-    /// <param name="userId">The person; null for the developer's local assistant, which sees everything.</param>
-    /// <param name="hasPermission">Tells whether the person has a permission of the dashboards application.</param>
-    /// <param name="canView">Tells whether the person may view a workspace in an application.</param>
+    /// <param name="viewer">The person; the developer's local assistant sees everything.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <param name="views">The dashboard's views with unsaved changes; null for the saved ones.</param>
     /// <returns>What they can see.</returns>
-    public static async Task<DashboardSheets> Find(ITileStore store, StoredDashboard dashboard, int? userId, Func<string, Task<bool>> hasPermission,
-        Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken, IReadOnlyList<StoredView>? views = null)
+    public static async Task<DashboardSheets> Find(ITileStore store, StoredDashboard dashboard, ReportViewer viewer,
+        CancellationToken cancellationToken, IReadOnlyList<StoredView>? views = null)
     {
         views ??= await store.ListViews(dashboard.Id, cancellationToken);
-        if (userId is not { } person)
+        if (viewer.UserId is not { } person)
         {
             return new DashboardSheets(true, views, 0);
         }
@@ -72,11 +70,11 @@ internal sealed record DashboardSheets(bool Whole, IReadOnlyList<StoredView> Vie
             isAdministrator = await store.IsAdministrator(person, cancellationToken);
         }
 
-        bool isInWorkspace = dashboard.WorkspaceId is not { } workspaceId || await DashboardAccess.CanView(workspaceId, canView);
+        bool isInWorkspace = dashboard.WorkspaceId is not { } workspaceId || await DashboardAccess.CanView(workspaceId, viewer.CanView);
         bool Sees(SheetAudience audience) => audience.IsRestricted ? isAdministrator || audience.Names(person, roles) : isInWorkspace;
 
         bool whole = Sees(dashboard.Audience);
-        if (whole && await hasPermission(SystemPermissions.UPDATE))
+        if (whole && await viewer.HasPermission(SystemPermissions.UPDATE))
         {
             return new DashboardSheets(true, views, 0);
         }

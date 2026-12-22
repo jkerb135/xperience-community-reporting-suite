@@ -108,7 +108,7 @@ public class DashboardAudienceTests
     private static async Task SaveProperties(LoaderHarness harness, int tileId, string properties)
     {
         using var scope = harness.Services.CreateScope();
-        Assert.Null(await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveProperties(1, true, tileId, _ => Task.FromResult(true), "Changed", null, null, properties, CancellationToken.None));
+        Assert.Null(await scope.ServiceProvider.GetRequiredService<DashboardCommands>().SaveProperties(1, true, tileId, LoaderHarness.AllowedAll(), "Changed", null, null, properties, CancellationToken.None));
     }
 
     /// <summary>Saves the signed-in user's changes for everyone.</summary>
@@ -169,6 +169,19 @@ public class DashboardAudienceTests
 
         SignIn(harness, Administrator);
         Assert.Equal([10, 20, 30], await Tiles(harness));
+    }
+
+    // Bug: a request without a signed-in user counts as the developer's local assistant, which has no user either and sees everything.
+    [Fact]
+    public async Task Without_a_signed_in_user_a_restricted_dashboard_stays_closed()
+    {
+        using var harness = WithAudiences();
+        SignIn(harness, 0);
+        AllowWorkspace(harness);
+
+        Assert.False(await CanOpen(harness));
+        Assert.Empty(await Tiles(harness));
+        Assert.Equal(nameof(TileState.NotFound), await Load(harness, 10));
     }
 
     // Bugs: a view's people reach the rest of the dashboard by asking for it; or the permission to edit does, although they were left out.

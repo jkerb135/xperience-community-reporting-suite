@@ -5,6 +5,7 @@ using CMS;
 using CMS.Helpers;
 
 using XperienceCommunity.Reporting.Layout;
+using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Registration;
@@ -77,6 +78,17 @@ internal sealed class ReportRegistry
     /// <param name="identifier">The identifier, for example one a tile stores.</param>
     /// <returns>The registration, or null when nothing is registered under it.</returns>
     public ReportComponentRegistration? FindComponent(string identifier) => components.GetValueOrDefault(identifier);
+
+    /// <summary>Finds the data source or widget of a stored tile.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <returns>The registration; null when nothing is registered under the tile's identifier, or something of another kind.</returns>
+    public ReportComponentRegistration? FindFor(StoredTile tile) =>
+        FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind ? component : null;
+
+    /// <summary>Finds a filter by identifier, ignoring case.</summary>
+    /// <param name="identifier">The identifier, for example one a view stores.</param>
+    /// <returns>The registration, or null when no filter is registered under it.</returns>
+    public ReportFilterRegistration? FindFilter(string identifier) => filters.GetValueOrDefault(identifier);
 
     /// <summary>
     /// Lists the filters a data source or widget class reads. For a class registered more than once, those of all its registrations, because a

@@ -84,5 +84,5 @@ internal sealed class TileFilterValueOptions<TComponent>(ReportRegistry registry
 
     /// <summary>Gives the signed-in user.</summary>
     /// <returns>The user, whose filter choices are offered.</returns>
-    private async Task<ReportFilterContext> Person() => new((await users.Get())?.UserID ?? 0, workspaces.CanView);
+    private async Task<ReportFilterContext> Person() => new(await ReportViewer.SignedInId(users), workspaces.CanView);
 }

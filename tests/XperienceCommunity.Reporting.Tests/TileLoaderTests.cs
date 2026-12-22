@@ -85,7 +85,7 @@ public class TileLoaderTests
         {
             using var scope = harness.Services.CreateScope();
             return await scope.ServiceProvider.GetRequiredService<TileVisibility>().FindNotPublishable([(await harness.Tiles.Find(1, CancellationToken.None))!],
-                _ => Task.FromResult(true), scope.ServiceProvider.GetRequiredService<WorkspaceAccess>().CanView, CancellationToken.None);
+                new ReportViewer(harness.SignedIn.UserId, _ => Task.FromResult(true), scope.ServiceProvider.GetRequiredService<WorkspaceAccess>().CanView), CancellationToken.None);
         }
     }
 

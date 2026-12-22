@@ -49,12 +49,10 @@ internal sealed partial class TileLoader(
     /// </summary>
     /// <param name="dashboardId">The ID of the dashboard in the page's URL.</param>
     /// <param name="tileId">The tile's ID, from the client.</param>
-    /// <param name="userId">The user the tile is loaded for; decides which views are theirs.</param>
+    /// <param name="viewer">Who the tile is loaded for; decides which views are theirs and what they may see.</param>
     /// <param name="from">First day of the range, from the client.</param>
     /// <param name="to">Last day of the range, from the client.</param>
     /// <param name="filterValues">Chosen filter values from the client, by filter identifier: an empty list for "All", nothing for a filter left as the view sets it. Values of filters the tile doesn't follow, the dashboard hides or the view locks are ignored.</param>
-    /// <param name="hasPermission">Tells whether the current user has a permission of the dashboards application.</param>
-    /// <param name="canView">Tells whether the current user may view the data of a workspace.</param>
     /// <param name="canUpdate">Whether the current user may edit the dashboard.</param>
     /// <param name="cancellationToken">Canceled when the request ends; then the load throws instead of giving an outcome.</param>
     /// <param name="withSettingsRules">Whether to check the settings against their class's validation rules. Pass false when nobody is signed in: a rule may ask who is, as a drop-down's does.</param>
@@ -67,13 +65,12 @@ internal sealed partial class TileLoader(
     /// <param name="draftView">With <paramref name="draft"/>, the view the current user is editing; null for the whole dashboard.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public async Task<TileOutcome> Load(int dashboardId, int tileId, int? userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
+    public async Task<TileOutcome> Load(int dashboardId, int tileId, ReportViewer viewer, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
+        bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
         int? exportRows = null, StoredTile? draft = null, int? viewId = null, StoredView? draftView = null)
     {
+        ArgumentNullException.ThrowIfNull(viewer);
         ArgumentNullException.ThrowIfNull(filterValues);
-        ArgumentNullException.ThrowIfNull(hasPermission);
-        ArgumentNullException.ThrowIfNull(canView);
 
         // A tile of another dashboard is refused like a missing one, so the URL can't be used to probe tile IDs.
         var tile = draft ?? await tiles.Find(tileId, cancellationToken);
@@ -87,14 +84,14 @@ internal sealed partial class TileLoader(
 
         // Checked on every load and before the cache, because cached results are shared by every user. Comes before every other answer, so
         // none of them tells that a hidden tile exists.
-        var (isVisible, hasOwnAccess, visibilityFailure, openView) = await visibility.Check(tile, userId, hasPermission, canView, timeout.Token, cancellationToken,
+        var (isVisible, hasOwnAccess, visibilityFailure, openView) = await visibility.Check(tile, viewer, timeout.Token, cancellationToken,
             draft is null ? viewId : null);
         if (!isVisible)
         {
             return TileOutcome.NotFound;
         }
 
-        if (registry.FindComponent(tile.ComponentIdentifier) is not { } component || component.Kind != tile.Kind)
+        if (registry.FindFor(tile) is not { } component)
         {
             // Only users who can edit the dashboard need the identifier, to find and remove the tile.
             return TileOutcome.Unregistered(canUpdate ? tile.ComponentIdentifier : null);
@@ -117,7 +114,7 @@ internal sealed partial class TileLoader(
             var read = tileFilters.Of(component, tile.Properties);
             var dashboard = read.Count == 0 ? null : await tiles.FindDashboard(dashboardId, timeout.Token);
             openView = draft is null ? openView : draftView;
-            if (await SelectFilters(tile, read, filterValues, dashboard, openView, userId, canView, timeout.Token) is not { } selected)
+            if (await SelectFilters(tile, read, filterValues, dashboard, openView, viewer, timeout.Token) is not { } selected)
             {
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
@@ -249,18 +246,17 @@ internal sealed partial class TileLoader(
     /// <param name="filterValues">The client's values by filter identifier.</param>
     /// <param name="dashboard">The dashboard; null when it is gone.</param>
     /// <param name="view">The view the tile is on; null for the whole dashboard.</param>
-    /// <param name="userId">The user; null for the developer's local assistant, which gets no data and so has no limits.</param>
-    /// <param name="canView">Tells whether the user may view a workspace, which a filter may use to offer them fewer options.</param>
+    /// <param name="viewer">Who the tile is loaded for. The developer's local assistant gets no data and so has no limits.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
     /// <returns>
     /// The selected values by filter identifier, sorted and once each, without filters that narrow nothing. An empty list means the user may see
     /// none of the filter's values. Null when a value is not one of the user's options.
     /// </returns>
     private async Task<Dictionary<string, IReadOnlyList<string>>?> SelectFilters(StoredTile tile, IReadOnlyList<ReportFilterRegistration> read,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues, StoredDashboard? dashboard, StoredView? view, int? userId, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues, StoredDashboard? dashboard, StoredView? view, ReportViewer viewer, CancellationToken cancellationToken)
     {
         var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-        var context = new ReportFilterContext(userId ?? 0, canView);
+        var context = viewer.FilterContext;
         foreach (var filter in read)
         {
             var (values, isChosen) = FilterRules.Apply(filter.Identifier, filterValues, dashboard, view, tile);
@@ -274,7 +270,7 @@ internal sealed partial class TileLoader(
             }
 
             // "All" means for a limited person all they may see. Values that leave nothing stay an empty list, never "All".
-            var allowed = userId is null ? null : await filterChoices.FindAllowed(filter, context, cancellationToken);
+            var allowed = viewer.UserId is null ? null : await filterChoices.FindAllowed(filter, context, cancellationToken);
             if (values is not null)
             {
                 selected[filter.Identifier] = FilterChoices.InOrder(allowed is null ? values : values.Intersect(allowed, StringComparer.Ordinal));

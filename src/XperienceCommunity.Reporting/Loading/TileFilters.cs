@@ -13,7 +13,7 @@ internal sealed class TileFilters(ReportRegistry registry, IServiceProvider serv
     /// <param name="tile">The tile.</param>
     /// <returns>The filters; none when its data source or widget is no longer registered.</returns>
     public IReadOnlyList<ReportFilterRegistration> Of(StoredTile tile) =>
-        registry.FindComponent(tile.ComponentIdentifier) is { } component && component.Kind == tile.Kind ? Of(component, tile.Properties) : [];
+        registry.FindFor(tile) is { } component ? Of(component, tile.Properties) : [];
 
     /// <summary>Lists the filters whose dashboard or view value reaches a stored tile: those it reads, less those it ignores or has fixed values for.</summary>
     /// <param name="tile">The tile.</param>

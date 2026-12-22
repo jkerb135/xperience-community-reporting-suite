@@ -217,10 +217,12 @@ internal sealed class ReportingAssistantFunctions(
         var to = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
         var from = to.AddDays(1 - (days ?? dashboard.DefaultRangeDays));
         var states = new List<AssistantTileState>();
+        // Nobody is signed in here: the developer's local assistant has no user ID, and gets no data, only what state the tiles are in.
+        var assistant = new ReportViewer(null, _ => Task.FromResult(true), _ => Task.FromResult(true));
         foreach (var tile in await store.List(dashboard.Id, cancellationToken))
         {
-            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, null, from, to, new Dictionary<string, IReadOnlyList<string>>(),
-                _ => Task.FromResult(true), _ => Task.FromResult(true), canUpdate: true, cancellationToken);
+            var outcome = await loader.Load(dashboard.Id, tile.Placement.TileId, assistant, from, to, new Dictionary<string, IReadOnlyList<string>>(),
+                canUpdate: true, cancellationToken);
             var (shape, count) = Measure(outcome.Result);
 
             // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.

@@ -169,9 +169,9 @@ internal sealed partial class EmailReportSender(
     private async Task<ReportContent> Prepare(StoredDashboard dashboard, AudienceUser user, IReadOnlyDictionary<string, IReadOnlyList<string>> filters,
         CancellationToken cancellationToken)
     {
-        var context = new ReportFilterContext(user.Id, workspace => audience.CanView(user.Id, workspace));
-        var (tiles, sheets, viewId) = await visibility.Arrange(dashboard.Id, user.Id, permission => Task.FromResult(audience.HasPermission(user.Id, permission)),
-            context.CanView, cancellationToken);
+        var viewer = ReportViewer.InAudience(audience, user.Id);
+        var context = viewer.FilterContext;
+        var (tiles, sheets, viewId) = await visibility.Arrange(dashboard.Id, viewer, cancellationToken);
         var view = sheets.Views.FirstOrDefault(view => view.Id == viewId);
         var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, view)).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
         var applied = new List<AppliedFilter>();
@@ -183,7 +183,7 @@ internal sealed partial class EmailReportSender(
                 continue;
             }
 
-            var filter = registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
+            var filter = registry.FindFilter(identifier);
             var options = filter is null ? []
                 : isChosen ? await choices.List(filter, context, cancellationToken)
                 : await choices.Name(filter, values, context, cancellationToken);
@@ -214,15 +214,12 @@ internal sealed partial class EmailReportSender(
         string filterKey = JsonSerializer.Serialize(filters);
         var blocks = new List<EmailReportBlock>();
         int failed = 0;
-        Task<bool> Has(string permission) => Task.FromResult(audience.HasPermission(user.Id, permission));
-        Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(user.Id, workspace);
+        var viewer = ReportViewer.InAudience(audience, user.Id);
         foreach (var tile in content.Tiles)
         {
             var key = (tile.Placement.TileId, content.View?.Id ?? 0, from, to, filterKey);
             var outcome = failedTiles.Contains(key) ? TileOutcome.Error : await loader.Load(
-                dashboard.Id, tile.Placement.TileId, user.Id, from, to, filters,
-                Has,
-                CanView,
+                dashboard.Id, tile.Placement.TileId, viewer, from, to, filters,
                 canUpdate: false, cancellationToken, withSettingsRules: false, viewId: content.View?.Id ?? 0);
 
             // Hidden from this reader, or removed during the run: the email says nothing about it.
@@ -243,7 +240,7 @@ internal sealed partial class EmailReportSender(
             if (outcome.State == TileState.Loaded)
             {
                 // The email names its filters once, at the top, so a tile that ignores one or has values of its own says so.
-                var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, new ReportFilterContext(user.Id, CanView), cancellationToken);
+                var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, viewer.FilterContext, cancellationToken);
                 var ignored = content.Applied.Where(filter => !own.ContainsKey(filter.Identifier)
                     && !tileFilters.Reaching(tile, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
                 block = block with { Notes = [.. block.Notes, .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => $"Not filtered by {filter.Name}.")] };

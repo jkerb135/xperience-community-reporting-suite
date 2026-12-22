@@ -126,7 +126,7 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new LoadTileResult(nameof(TileState.NotFound), TileOutcome.NotFound.Message, null, null));
         }
 
-        var outcome = await loader.Load(DashboardId, arguments.TileId, await UserId(), from, to, arguments.Filters ?? [], Has, workspacePermissions.CanView,
+        var outcome = await loader.Load(DashboardId, arguments.TileId, await Viewer(), from, to, arguments.Filters ?? [],
             await CanUpdate(cancellationToken), cancellationToken, draft: draft, viewId: arguments.ViewId, draftView: draftView);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson)));
@@ -149,7 +149,7 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage(TileOutcome.NotFound.Message!);
         }
 
-        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken, draft,
+        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await Viewer(), cancellationToken, draft,
             arguments.ViewId, draftView);
         var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
         return export.Problem is null
@@ -173,7 +173,7 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<SaveDraftResult>> SaveDraft(SaveDraftArguments arguments, CancellationToken cancellationToken)
     {
         var (problem, isConflict) = await commands.SaveDraft(DashboardId, await CanUpdate(cancellationToken), arguments.ReplaceOthers,
-            await Has(ReportingPermissions.ManageAccess), Has, workspacePermissions.CanView, cancellationToken);
+            await Has(ReportingPermissions.ManageAccess), await Viewer(), cancellationToken);
         var response = ResponseFrom(new SaveDraftResult(problem is null, isConflict, problem));
         return problem is null ? response.AddSuccessMessage("Dashboard saved.") : response;
     }
@@ -225,7 +225,7 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<SaveViewResult>> SaveView(SaveViewArguments arguments, CancellationToken cancellationToken)
     {
         var (viewId, problem) = await Views.Save(DashboardId, await CanUpdate(cancellationToken), await Has(ReportingPermissions.ManageAccess), arguments,
-            new ReportFilterContext(await UserId(), workspacePermissions.CanView), cancellationToken);
+            (await Viewer()).FilterContext, cancellationToken);
         return ResponseFrom(new SaveViewResult(viewId, problem));
     }
 
@@ -235,7 +235,7 @@ internal sealed partial class DashboardPage(
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<ViewFilterList>> ListViewFilters(CancellationToken cancellationToken) =>
         ResponseFrom(new ViewFilterList(await CanUpdate(cancellationToken)
-            ? await filters.List(DashboardId, (await drafts.Read(DashboardId, cancellationToken)).Tiles, await UserId(), workspacePermissions.CanView, cancellationToken, withHidden: true)
+            ? await filters.List(DashboardId, (await drafts.Read(DashboardId, cancellationToken)).Tiles, await Viewer(), cancellationToken, withHidden: true)
             : []));
 
     /// <summary>Deletes a view from the user's draft.</summary>
@@ -281,7 +281,7 @@ internal sealed partial class DashboardPage(
                 ? ((await drafts.Read(DashboardId, cancellationToken)).Tiles, await drafts.ReadViews(DashboardId, cancellationToken),
                     await drafts.ReadAudience(DashboardId, cancellationToken))
                 : null;
-            return ResponseFrom(await finder.Find(DashboardId, await CanUpdate(cancellationToken), await UserId(), cancellationToken, draft));
+            return ResponseFrom(await finder.Find(DashboardId, await CanUpdate(cancellationToken), await ReportViewer.SignedInId(users), cancellationToken, draft));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -303,6 +303,7 @@ internal sealed partial class DashboardPage(
         bool canUpdate = await CanUpdate(cancellationToken);
         bool canManageAccess = canUpdate && await Has(ReportingPermissions.ManageAccess);
         var (edited, since) = canUpdate ? await drafts.Read(DashboardId, cancellationToken) : ([], null);
+        var viewer = await Viewer();
         IReadOnlyList<StoredTile> tiles;
         IReadOnlyList<StoredView> views;
         SheetAudience? audience;
@@ -316,7 +317,7 @@ internal sealed partial class DashboardPage(
         }
         else
         {
-            (tiles, var sheets, int shown) = await visibility.Arrange(DashboardId, await UserId(), Has, workspacePermissions.CanView, cancellationToken, viewId);
+            (tiles, var sheets, int shown) = await visibility.Arrange(DashboardId, viewer, cancellationToken, viewId);
             views = sheets.Views;
             view = views.FirstOrDefault(item => item.Id == shown);
             audience = sheets.Whole ? (await access.FindWhole(DashboardId, cancellationToken))?.Audience : null;
@@ -327,9 +328,9 @@ internal sealed partial class DashboardPage(
                 canManageAccess ? who.IsRestricted : null, canManageAccess ? who.Roles : null, canManageAccess ? who.Users : null, who.HasPeople,
                 canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => new ViewFilterArguments { IsLocked = rule.Value.Mode == ViewFilterMode.Locked, Values = [.. rule.Value.Values] }) : null);
 
-        var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
+        var stored = await visibility.List(tiles, viewer, cancellationToken);
         return new TileListResult(await Describe(stored, view, canUpdate, cancellationToken),
-            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), await UserId(), workspacePermissions.CanView, cancellationToken, view),
+            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), viewer, cancellationToken, view),
             since?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(item => Offer(item, item.Audience))],
             view?.Id ?? 0, audience is null ? null : Offer(null, audience));
@@ -352,9 +353,9 @@ internal sealed partial class DashboardPage(
         return (draft is not null && (arguments.ViewId is null or 0 || view is not null), draft, view);
     }
 
-    /// <summary>Gives the signed-in user's ID.</summary>
-    /// <returns>The ID; 0, which is nobody's, without a user.</returns>
-    private async Task<int> UserId() => (await users.Get())?.UserID ?? 0;
+    /// <summary>Gives the signed-in user with their access.</summary>
+    /// <returns>The user.</returns>
+    private Task<ReportViewer> Viewer() => ReportViewer.SignedIn(users, workspacePermissions, Has);
 
     /// <summary>Logs that missing access couldn't be found out.</summary>
     /// <param name="logger">The logger.</param>
@@ -416,7 +417,7 @@ internal sealed partial class DashboardPage(
     /// <returns>The tile without its data.</returns>
     private async Task<DashboardTile> Describe(StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn, CancellationToken cancellationToken)
     {
-        var component = registry.FindComponent(tile.ComponentIdentifier) is { } found && found.Kind == tile.Kind ? found : null;
+        var component = registry.FindFor(tile);
         var schema = component?.Schema;
         DashboardTileView? view = null;
         if (schema is not null && ReportViews.TryRead(tile.View, out var read) && read!.Kind is { } kind)
@@ -432,7 +433,7 @@ internal sealed partial class DashboardPage(
             + (rules.TrueForAll(rule => rule is null) ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
             [.. tileFilters.Reaching(tile, shownOn).Select(filter => filter.Identifier)],
-            isHidden ? [] : [.. (await filterChoices.DescribeFixed(filters, tile, shownOn, new ReportFilterContext(await UserId(), workspacePermissions.CanView), cancellationToken))
+            isHidden ? [] : [.. (await filterChoices.DescribeFixed(filters, tile, shownOn, (await Viewer()).FilterContext, cancellationToken))
                 .Select(text => new DashboardFixedFilter(text.Key, text.Value))],
             schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,

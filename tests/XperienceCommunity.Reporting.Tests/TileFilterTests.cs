@@ -158,8 +158,8 @@ public class TileFilterTests
         using var harness = await WithTile(null);
         using var scope = harness.Services.CreateScope();
         var commands = scope.ServiceProvider.GetRequiredService<DashboardCommands>();
-        Task<string?> Save(Dictionary<string, TileFilterRule>? rules) => commands.SaveProperties(1, true, 1, _ => Task.FromResult(true), "Renamed", null, null, null, CancellationToken.None,
-            rules is null ? null : new TileFilterChange(rules, new ReportFilterContext(User, _ => Task.FromResult(true))));
+        Task<string?> Save(Dictionary<string, TileFilterRule>? rules) =>
+            commands.SaveProperties(1, true, 1, LoaderHarness.AllowedAll(User), "Renamed", null, null, null, CancellationToken.None, rules);
 
         Assert.NotNull(await Save(new() { [Channel] = TileRule("Fixed:") }));
         Assert.NotNull(await Save(new() { [Channel] = TileRule("Fixed:nowhere") }));

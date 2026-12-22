@@ -11,17 +11,16 @@ internal sealed class DashboardFilters(ITileStore dashboards, TileFilters tileFi
     /// <summary>Lists each filter once, in the order the tiles read them, with the options the person may choose.</summary>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="tiles">The tiles the person sees.</param>
-    /// <param name="userId">The person.</param>
-    /// <param name="canView">Tells whether the person may view a workspace, which a filter may use to offer them fewer options.</param>
+    /// <param name="viewer">The person. A filter may offer them fewer options, by the workspaces they may view.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <param name="view">The view the person sees, whose rules the filters get; null for the whole dashboard, or to leave the rules out.</param>
     /// <param name="withHidden">Whether to list the filters the dashboard hides, marked, and those every tile ignores too, for someone who sets the rules of a view.</param>
     /// <returns>The filters with their choices, without "All".</returns>
-    public async Task<IReadOnlyList<DashboardFilter>> List(int dashboardId, IEnumerable<StoredTile> tiles, int userId, Func<ReportWorkspace, Task<bool>> canView,
+    public async Task<IReadOnlyList<DashboardFilter>> List(int dashboardId, IEnumerable<StoredTile> tiles, ReportViewer viewer,
         CancellationToken cancellationToken, StoredView? view = null, bool withHidden = false)
     {
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
-        var context = new ReportFilterContext(userId, canView);
+        var context = viewer.FilterContext;
         var filters = new List<DashboardFilter>();
         foreach (var filter in tiles
             // A lock reaches also the tiles that ignore the filter, so whoever sets the rules of a view gets those filters too.
