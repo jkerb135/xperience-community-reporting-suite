@@ -15,12 +15,12 @@ Every dashboard has a **Subscriptions** page in the menu on the right when your 
 ## Get a dashboard by email
 
 1. Open the dashboard and select **Subscriptions** in the menu on the right, then **Add subscription**.
-2. If you see **Who gets it**, select **Me**. The list appears only for people who can subscribe others.
+2. If you see **Who gets it**, choose **Me** in it. The field appears only for people who can subscribe others.
 3. Choose **How often**, the **Day** for a weekly email, and the **Time**.
-4. Check filter values, if the dashboard has filters. Each filter is a list of checkboxes, as in [the Filters panel](reading-a-dashboard.md#filter-the-whole-dashboard); check nothing for **All**, or for what [the view you start on](dashboard-views.md#filters-in-a-view) opens with.
+4. Choose filter values, if the dashboard has filters. Each filter is a field you [choose several values in](reading-a-dashboard.md#choose-several-values-from-a-list); choose nothing for **All**, or for what [the view you start on](dashboard-views.md#filters-in-a-view) opens with.
 5. Select **Save**.
 
-![The Add subscription panel with Me chosen, frequency, day, time and a filter](assets/images/email-reports/add-subscription.png)
+![The Add subscription panel with Me chosen under Who gets it, then frequency, day, time and a filter field](assets/images/email-reports/add-subscription.png)
 
 | How often | Each email covers |
 |---|---|
@@ -53,7 +53,7 @@ This needs the **Manage subscriptions** permission ([Permissions](permissions.md
 
 ![The Subscriptions page with three people, how often they get the dashboard and who added them](assets/images/email-reports/subscriptions.png)
 
-1. Select **Add subscription** and choose one or more people under **Who gets it**. They all get the same schedule and filters.
+1. Select **Add subscription** and choose one or more people under **Who gets it** ([how the field works](reading-a-dashboard.md#choose-several-values-from-a-list)). They all get the same schedule and filters.
 2. Set the rest as for yourself and select **Save**.
 
 - The list offers people who can open the dashboard, have an email address and don't get it yet. You can't add an address outside the administration.
@@ -78,7 +78,7 @@ The email starts with the dashboard's name, the days it covers and the filters i
 - "(no longer available)" among a filter's values means a value you chose doesn't exist anymore, or you may no longer choose it, for example a form in a workspace you can't view. Tiles that use the filter show a message instead of figures. Select **Change**, uncheck the value marked "(no longer available)" and select **Save**.
 - A tile that [ignores a filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) says so under it, as on the dashboard: "Not filtered by Country." for an ignored filter named at the top, and "Always filtered by Country: Germany." for fixed values.
 - A filter the dashboard [hides](dashboards.md#hide-filters) isn't named at the top, and nothing you chose for it narrows any figures, unless your view locks it. A tile's fixed values still apply.
-- Your figures follow [the filter settings of the view](dashboard-views.md#filters-in-a-view) you start on. What the subscription saved replaces the values the view opens with, not the values it locks. The subscription panel still lists a locked filter, but what you check there has no effect. A subscription can't choose **All** over values the view opens with: checking nothing gives the view's values.
+- Your figures follow [the filter settings of the view](dashboard-views.md#filters-in-a-view) you start on. What the subscription saved replaces the values the view opens with, not the values it locks. The subscription panel still lists a locked filter, but what you choose there has no effect. A subscription can't choose **All** over values the view opens with: choosing nothing gives the view's values.
 - "None available to you" among a filter's values means you may see none of the values your view sets.
 - If you lose access to the dashboard, the emails stop.
 

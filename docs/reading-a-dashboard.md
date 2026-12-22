@@ -64,25 +64,36 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
 
-1. Select **Filter**. The **Filters** side panel opens with a list of checkboxes for each filter.
-2. Check one or more values. The names of the checked values show above the list; **All** shows when nothing is checked. A filter with more than 10 choices has a search box. To remove a filter, uncheck its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values with "Set by this view." and can't be changed.
+1. Select **Filter**. The **Filters** side panel opens with a field for each filter.
+2. Choose one or more values in a field ([Choose several values from a list](#choose-several-values-from-a-list)). **All** shows while nothing is chosen. To remove a filter, take out its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values as text with "Set by this view." and can't be changed.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
 
-![The Filters side panel with the Payment method checkboxes](assets/images/reading-a-dashboard/filter-bar.png)
+![The Filters side panel with Bank transfer chosen under Payment method and the list open](assets/images/reading-a-dashboard/filter-bar.png)
 
-A tile shows data that matches **any** checked value of a filter. Different filters apply together (AND): two countries and one channel show what is from either country and also on that channel.
+A tile shows data that matches **any** chosen value of a filter. Different filters apply together (AND): two countries and one channel show what is from either country and also on that channel.
 
-The button counts the filters in use, not the checked values, for example **Filter (1)**.
+The button counts the filters in use, not the chosen values, for example **Filter (1)**.
 
 Only the tiles that follow the filter reload; the others keep their data.
 
+### Choose several values from a list
+
+The **Filters** panel, the [view panels](dashboard-views.md#make-a-view) and the [subscription panel](email-reports.md#get-a-dashboard-by-email) use the same field to choose several things.
+
+- Select the field to open the list. Select an option to choose it, and select it again to take it out. The list stays open.
+- Type to filter the list.
+- Each chosen option shows as a tag with an **X** button that takes it out. The circled **X** at the right clears the field.
+- A saved value that the list no longer offers shows as the value and "(no longer available)", so you can take it out.
+
+With a keyboard, the arrow keys open the list and move in it, **Enter** chooses an option or takes it out, **Backspace** takes out the last chosen option, **Escape** closes only the list, and **Tab** leaves the field without choosing.
+
 ### Filter by selecting a chart item
 
-Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as checking only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values checked in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
+Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
 
-To undo it, select the same item again while it's the only checked value, which sets that filter back to **All**. You can also open the **Filters** panel, uncheck the value or select **Clear all**, and select **Apply**.
+To undo it, select the same item again while it's the only chosen value, which sets that filter back to **All**. You can also open the **Filters** panel, take out the value or select **Clear all**, and select **Apply**.
 
 | Chart | With a mouse | With a keyboard |
 |---|---|---|

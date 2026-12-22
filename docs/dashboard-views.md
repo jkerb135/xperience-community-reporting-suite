@@ -10,7 +10,7 @@ nav_order: 35
 
 Show each group of people only the tiles meant for them, in an arrangement of its own, from one master dashboard. You need the application's **Update** permission to make views, and **Manage access** to choose who can see them. Don't confuse this with the [views of a tile](views.md), such as Number or Line.
 
-![The New view panel with a name, tiles and a role chosen](assets/images/dashboard-views/new-view.png)
+![The New view panel with a name, two tiles and a role chosen](assets/images/dashboard-views/new-view.png)
 
 ## How views work
 
@@ -27,7 +27,7 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
 
 1. Select **Edit dashboard**. In edit mode you see **New view** beside the **View** drop-down.
 2. Select **New view**. The **New view** panel opens on the right.
-3. Fill it in:
+3. Fill it in. In **Tiles**, **Roles** and **Users** you [choose several options from a list](reading-a-dashboard.md#choose-several-values-from-a-list); "None chosen" shows while a field is empty.
 
    | Field | What it does |
    |---|---|
@@ -76,7 +76,7 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 | **Opens with chosen values** | Starts with your values. People can choose others, or **All**. |
 | **Locked to chosen values** | Shows only your values. Nobody can choose others in this view, also not an editor. |
 
-For the last two, check at least one of the values the filter offers you. Then select **Apply**, and **Save** in the header.
+For the last two, a field appears under the drop-down: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header.
 
 - You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
 - A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
@@ -86,8 +86,8 @@ For the last two, check at least one of the values the filter offers you. Then s
 
 ### What people see
 
-- With **Opens with chosen values**, the values are checked in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
-- With **Locked to chosen values**, the panel shows the values with "Set by this view." and no checkboxes, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
+- With **Opens with chosen values**, the values are chosen in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
+- With **Locked to chosen values**, the panel shows the values as text with "Set by this view.", with no field to change them, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
 - A filter the dashboard hides is still named in the views that lock it, because the lock narrows the numbers.
 - [Exports](exporting.md), printouts, [emails](email-reports.md#what-the-email-shows) and [AIRA](aira-agent.md) follow the same settings. An email uses the view its reader starts on.
 - The view's people see the names of its values, and their data, even when the filter wouldn't offer them those values, for example a form in a workspace they can't view. A developer's [limit](filters.md#limit-what-a-person-may-see) still applies.
@@ -137,7 +137,7 @@ You need **Manage access**.
 
 1. Select **Edit dashboard**.
 2. On the whole dashboard, select **Who can see this** in the header. The panel **Who can see the whole dashboard** opens. For a view, choose the view and select **View settings**, or use **New view**.
-3. Choose **Everyone with View** or **Only these roles and users**. With the second, choose **Roles** and **Users**.
+3. Choose **Everyone with View** or **Only these roles and users**. With the second, choose in the **Roles** and **Users** fields.
 4. Select **Apply**, then **Save**. Like every change in edit mode, it takes effect on **Save**.
 
 ![The Who can see the whole dashboard panel with Only these roles and users and a role chosen](assets/images/dashboard-views/who-can-see-this.png)

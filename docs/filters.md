@@ -63,19 +63,19 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 
 - `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the browser tab and email subscriptions remember; `Label` is what marketers see.
 - Return the options in display order. The library adds **All** first; don't return an empty value.
-- A person can check one value or several. [What people see](#what-people-see) describes the list.
+- A person can choose one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
 `GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view or a tile sets, and to list the values in a tile's **Fixed filter values**. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
 
 ## What people see
 
-The Filters panel and the subscription panel show each filter as a list of checkboxes:
+The Filters panel and the subscription panel show each filter as a field to [choose several values from a list](reading-a-dashboard.md#choose-several-values-from-a-list). The [view panels](dashboard-views.md#filters-in-a-view) use the same field for the values a view opens with or locks.
 
-- The names of the chosen values show above the list, or **All** when nothing is checked.
-- A search box appears when the filter has more than 10 choices.
-- Data that matches **any** checked value of a filter is shown. Different filters combine with AND: two countries and one channel give the data of either country that is also on that channel.
-- Checking nothing is the same as **All**: the filter narrows nothing.
+- The chosen values show as tags in the field. While nothing is chosen, the Filters panel shows **All**, and the subscription panel "All, or what the reader's view opens with".
+- People type to filter the list, however many choices there are.
+- Data that matches **any** chosen value of a filter is shown. Different filters combine with AND: two countries and one channel give the data of either country that is also on that channel.
+- Choosing nothing is the same as **All**: the filter narrows nothing.
 
 Emails, the **Subscriptions** list and the header of a printed dashboard name every chosen value.
 
@@ -94,7 +94,7 @@ A filter whose choices are the same for everyone ignores the context, as `Paymen
 
 To name the values a [view](dashboard-views.md#filters-in-a-view) sets, the library calls `GetOptions` with a context whose `CanView` answers `true` for every workspace, because the view shows its values to all its people. `UserId` is still that person's. A value `GetOptions` doesn't return is named "(no longer available)".
 
-A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
+A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can take it out.
 
 ## Limit what a person may see
 
