@@ -68,6 +68,13 @@ public sealed class ReportView
     public static ReportView Donut(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
         new(new TileView { Kind = ReportViewKind.Donut, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
 
+    /// <summary>Shows one measure by a dimension that holds countries as a shaded world map of every country.</summary>
+    /// <param name="groupBy">The identifier of a dimension the data source shows on a map.</param>
+    /// <param name="measure">The measure's identifier.</param>
+    /// <returns>The view.</returns>
+    public static ReportView Map(string groupBy, string measure) =>
+        new(new TileView { Kind = ReportViewKind.Map, GroupBy = [groupBy], Measures = [measure] });
+
     /// <summary>Shows 1 to 6 measures grouped by up to 2 fields as a table.</summary>
     /// <param name="groupBy">The fields' identifiers; empty for one row of totals.</param>
     /// <param name="measures">The measures' identifiers.</param>

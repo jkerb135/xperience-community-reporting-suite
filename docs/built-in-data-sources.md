@@ -246,6 +246,10 @@ These match, because both read the same records by the same rule:
 - **[Orders](#orders) and order value:** orders by creation date, all statuses, grand total with tax and shipping.
 - **[Activities](#activities) and page visits over time:** only contacts who consented to tracking, by the activity's channel.
 
+## Show countries on a map
+
+**Contacts**, **Orders** and **Products sold** (the last two are optional) offer the [Map](views.md#map) view. Pick **Country** under **Countries**. For Orders and Products sold, it is the country of the billing address.
+
 ## Filter by country, channel or form
 
 A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read:
@@ -272,7 +276,7 @@ The **Form** drop-down lists, by name, the forms of the workspaces where you hav
 
 ### Select a chart item to filter
 
-In these charts you can select a bar, slice or line to set the filter ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
+In these charts you can select a bar, slice, line or country on a map to set the filter ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
 
 | Data source | Grouped or split by | Sets the filter |
 |---|---|---|

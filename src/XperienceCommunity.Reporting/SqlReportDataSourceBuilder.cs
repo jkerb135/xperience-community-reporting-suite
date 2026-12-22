@@ -196,6 +196,28 @@ public sealed class SqlReportDataSourceBuilder
         where TInfo : BaseInfo, new() =>
         LinksTo(filter, Column(filterValue));
 
+    /// <summary>
+    /// Makes the dimension declared just before one a Map view can show, by giving each group's country:
+    /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").OnMap("co.CountryTwoLetterCode")</c>.
+    /// </summary>
+    /// <param name="countryCode">The expression of the group's ISO 3166-1 two-letter country code; groups whose code is NULL or not two letters show under the map.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension.</exception>
+    public SqlReportDataSourceBuilder OnMap(string countryCode)
+    {
+        inner.MapLastDimension(countryCode);
+        return this;
+    }
+
+    /// <summary>Makes the dimension declared just before one a Map view can show, whose country code is a column of a declared Info class.</summary>
+    /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
+    /// <param name="countryCode">The property holding the ISO 3166-1 two-letter country code, such as <c>co =&gt; co.CountryTwoLetterCode</c>.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension, the column isn't a property, or the class isn't declared.</exception>
+    public SqlReportDataSourceBuilder OnMap<TInfo>(Expression<Func<TInfo, object?>> countryCode)
+        where TInfo : BaseInfo, new() =>
+        OnMap(Column(countryCode));
+
     /// <summary>Declares a field marketers can group by.</summary>
     /// <param name="identifier">The identifier queries use.</param>
     /// <param name="displayName">The name marketers see.</param>

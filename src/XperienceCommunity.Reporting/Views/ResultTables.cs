@@ -33,6 +33,12 @@ internal static class ResultTables
                     [.. values.SelectMany(line => line.Keys).Distinct().Order().Select(day => (IReadOnlyList<object?>)
                         [day, .. values.Select(line => line.TryGetValue(day, out decimal value) ? value : (object?)null)])]);
 
+            case BreakdownResult { Display: BreakdownDisplay.Funnel } funnel:
+                return new(
+                    [new("Step", ReportFormat.Text), new("Value", funnel.Format), new("Of the first step", ReportFormat.Percent), new("From the step before", ReportFormat.Percent)],
+                    [.. funnel.Rows.Select((row, index) => (IReadOnlyList<object?>)
+                        [row.Label, row.Value, Share(row.Value, funnel.Rows[0].Value), index == 0 ? null : Share(row.Value, funnel.Rows[index - 1].Value)])]);
+
             case BreakdownResult groups:
                 return new(
                     [new(component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? "Group", ReportFormat.Text), new("Value", groups.Format)],
@@ -42,4 +48,10 @@ internal static class ResultTables
                 return result as TableResult;
         }
     }
+
+    /// <summary>Gives a funnel step's value as a fraction of another step's.</summary>
+    /// <param name="value">The step's value.</param>
+    /// <param name="of">The other step's value.</param>
+    /// <returns>The fraction; null when the other step is 0, which has no rate.</returns>
+    private static decimal? Share(decimal value, decimal of) => of == 0 ? null : value / of;
 }

@@ -90,6 +90,7 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
 | `Bar(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
 | `Donut(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
+| `Map(groupBy, measure)` | None. `groupBy` is a dimension the data source shows on a map. |
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
 

@@ -49,6 +49,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
         .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
         .TimeDimension<ActivityInfo>("Submitted", "Submitted", a => a.ActivityCreated)
         .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .Dimension<ActivityInfo>("Page", "Page", a => a.ActivityURL)
         .Count("Submissions", "Submissions")
         .CountDistinct<ActivityInfo>("Contacts", "Contacts", a => a.ActivityContactID)

@@ -22,7 +22,7 @@ You can export every tile that shows data. The file holds the tile's data for th
 | View | The file holds |
 |---|---|
 | Number | The figure, and the previous period's when the tile compares them. |
-| Line, Bar, Donut | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. |
+| Line, Bar, Donut, Map, Funnel | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. |
 | Table, Rows | Every row for the range and filters, not only the first ones the tile shows. |
 
 - Column headers are the names you see on the tile, such as "Country" and "New contacts".

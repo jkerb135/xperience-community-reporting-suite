@@ -59,7 +59,8 @@ internal sealed class TilePropertiesPage(
     /// <summary>Which views show each view field; the Grain field has its own rule.</summary>
     private static readonly Dictionary<string, ReportViewKind[]> shownFor = new()
     {
-        [nameof(TilePropertiesModel.TileMeasure)] = [ReportViewKind.Number, ReportViewKind.Bar, ReportViewKind.Donut],
+        [nameof(TilePropertiesModel.TileMeasure)] = [ReportViewKind.Number, ReportViewKind.Bar, ReportViewKind.Donut, ReportViewKind.Map],
+        [nameof(TilePropertiesModel.TileMapBy)] = [ReportViewKind.Map],
         [nameof(TilePropertiesModel.TileMeasures)] = [ReportViewKind.Line, ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileGroupBy)] = [ReportViewKind.Bar, ReportViewKind.Donut],
         [nameof(TilePropertiesModel.TileGroupings)] = [ReportViewKind.Table],
@@ -246,6 +247,8 @@ internal sealed class TilePropertiesPage(
             groupBy.Properties.ExplanationText = $"Grain appears when you group by {time.DisplayName}.";
         }
 
+        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMapBy)]).Properties.Options =
+            Options(schema.Fields.Where(field => field.CountrySql is not null).Select(field => (field.Identifier, field.DisplayName)));
         ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSplitBy)]).Properties.Options =
             Options(schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).Select(field => (field.Identifier, field.DisplayName)));
         ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options = Options(groupings.Concat(measures));
@@ -277,7 +280,7 @@ internal sealed class TilePropertiesPage(
                 ReportViewKind.Table => time is not null
                     && values.TryGet<IEnumerable<string>>(nameof(TilePropertiesModel.TileGroupings), out var groups)
                     && (groups ?? []).Contains(time.Identifier, StringComparer.OrdinalIgnoreCase),
-                ReportViewKind.Number or ReportViewKind.Rows or null or _ => false,
+                ReportViewKind.Number or ReportViewKind.Map or ReportViewKind.Rows or null or _ => false,
             }));
     }
 

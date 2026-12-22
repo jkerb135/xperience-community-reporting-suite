@@ -6,7 +6,7 @@ export interface ReportFormat {
 
 /** A tile's view as the dashboard needs it for footnotes; null for widgets and unreadable views. */
 export interface TileView {
-  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Table" | "Rows";
+  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Map" | "Table" | "Rows";
   readonly grain: "Day" | "Week" | "Month";
   readonly topN: number;
   readonly other: boolean;
@@ -123,7 +123,13 @@ export interface SaveDraftResult {
 export type ReportResult =
   | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
   | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null }[]; readonly format: ReportFormat; readonly filter?: string | null }
-  | { readonly shape: "breakdown"; readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null }[]; readonly format: ReportFormat; readonly display: "Bar" | "Donut"; readonly filter?: string | null }
+  | {
+    readonly shape: "breakdown";
+    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly countryCode?: string | null }[];
+    readonly format: ReportFormat;
+    readonly display: "Bar" | "Donut" | "Map" | "Funnel";
+    readonly filter?: string | null;
+  }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
   | { readonly shape: "empty"; readonly message: string };
 

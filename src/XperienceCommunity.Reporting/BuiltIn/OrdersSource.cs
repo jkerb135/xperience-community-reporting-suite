@@ -58,6 +58,7 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
         .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
         .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
+        .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")
         .Dimension("Customer", "Customer", $"customer.{CustomerColumn}")
         .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
         .Measure("OrderValue", "Order value", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency)

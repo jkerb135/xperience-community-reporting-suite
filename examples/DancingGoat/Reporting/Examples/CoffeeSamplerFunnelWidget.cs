@@ -34,7 +34,7 @@ namespace DancingGoat.Reporting.Examples;
 
 /// <summary>
 /// A custom widget: how many contacts viewed the coffee sampler page, and how many of them then submitted the sampler request form,
-/// as bars or, with conversion rates, as a table.
+/// as a funnel or, with conversion rates, as a table.
 /// </summary>
 /// <param name="activities">Counts the contacts' activities.</param>
 /// <param name="forms">Finds the chosen form's workspace.</param>
@@ -51,7 +51,7 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
     /// <param name="context">The range and filter values.</param>
     /// <param name="properties">The tile's properties.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
-    /// <returns>The steps as bars, or as a table with conversion rates.</returns>
+    /// <returns>The steps as a funnel, or as a table with conversion rates.</returns>
     public override async Task<ReportResult> Load(ReportContext context, CoffeeSamplerFunnelProperties properties, CancellationToken cancellationToken)
     {
         if (properties.SamplerPage.FirstOrDefault()?.WebPageGuid is not { } pageGuid
@@ -67,7 +67,7 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
 
         if (!properties.ShowConversionRates)
         {
-            return new BreakdownResult([new("Viewed the sampler page", views), new("Sent a sampler request", requests)], ReportFormat.Number);
+            return new BreakdownResult([new("Viewed the sampler page", views), new("Sent a sampler request", requests)], ReportFormat.Number, BreakdownDisplay.Funnel);
         }
 
         return new TableResult(
@@ -125,7 +125,7 @@ public sealed class CoffeeSamplerFunnelProperties : IReportWidgetProperties
     [RequiredValidationRule(ErrorMessage = "Choose a form.")]
     public string? Form { get; set; }
 
-    /// <summary>Gets or sets whether the tile shows a table with conversion rates instead of bars.</summary>
+    /// <summary>Gets or sets whether the tile shows a table with conversion rates instead of the funnel.</summary>
     [CheckBoxComponent(Label = "Show conversion rates", Order = 3)]
     public bool ShowConversionRates { get; set; }
 }

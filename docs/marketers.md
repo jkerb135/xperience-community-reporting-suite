@@ -37,6 +37,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Show a trend by day, week or month | [Views › Line](views.md#line) |
 | Show a trend split into its top 5 groups and Other | [Views › Line split by a dimension](views.md#line-split-by-a-dimension) |
 | Compare groups as bars or a donut | [Views › Bar](views.md#bar) and [Views › Donut](views.md#donut) |
+| Compare countries on a world map | [Views › Map](views.md#map) |
 | Show measures grouped in a table | [Views › Table](views.md#table) |
 | Show the detail rows behind the numbers | [Views › Rows](views.md#rows) |
 | Set a data source's own settings, such as which form | [Building a dashboard › Set the data source's own settings](building-a-dashboard.md#set-the-data-sources-own-settings) |

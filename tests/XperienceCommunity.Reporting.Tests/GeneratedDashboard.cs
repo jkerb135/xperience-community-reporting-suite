@@ -71,6 +71,10 @@ public static class TestsEveryViewDashboard
                     Fixed = JsonSerializer.Deserialize<Fixed>("{\"name\":\"n\"}", JsonSerializerOptions.Web),
                 },
             },
+            new("Tests.Source", "Map", 0, 14, 6, 4)
+            {
+                View = ReportView.Map("Country", "Count"),
+            },
         ])
         {
             DefaultRangeDays = 90,

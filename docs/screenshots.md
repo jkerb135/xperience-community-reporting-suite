@@ -53,6 +53,8 @@ Common setup, unless a row says otherwise:
 | `assets/images/views/line-split.png` | Views › Line split by a dimension | **Activities by type**, range **90 days** |
 | `assets/images/views/bar.png` | Views › Bar | **Submissions by form** |
 | `assets/images/views/donut.png` | Views › Donut | **Submissions by form** switched to Donut |
+| `assets/images/views/map.png` | Views › Map | **Marketing overview**, **New contacts by country** switched to **Map**, filters at **All**, range **30 days**. The tile only |
+| `assets/images/views/funnel.png` | Custom widgets › Map and funnel | **Marketing overview**, **Coffee sampler funnel** with **Show conversion rates** unchecked, range **30 days**. The tile only |
 | `assets/images/views/table.png` | Views › Table | **Top pages**: Table grouped by page, two measures, sorted by the first |
 | `assets/images/views/rows.png` | Views › Rows | **Contact Us submissions**: **Form submissions**, Rows, form **Contact Us** |
 | `assets/images/exporting/export-button.png` | Exporting › Export a tile | Pointer over **Submissions by form** |

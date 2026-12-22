@@ -1,10 +1,11 @@
 import { Icon } from "@kentico/xperience-admin-components";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
 import type { ChartLink } from "./charts.ts";
 import { change, dayText, formatValue } from "./format.ts";
 import { colorOf, OTHER_LABEL } from "./palette.ts";
 import { addDays, rangeText } from "./range.ts";
+import { funnelSteps, splitMap } from "./shapes.ts";
 import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
@@ -96,7 +97,46 @@ const periodEnd = (day: string, grain: "Day" | "Week" | "Month") => {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
 };
 
-/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut or a table. */
+/**
+ * A world map of a breakdown's countries, with the rows it can't shade listed under it. Waits for the map's outlines, which say which
+ * countries it has.
+ * @param props The tile's title, the rows in the order to list them, the value formatter, the link and whether it is drawn for paper.
+ * @returns The map and its list; nothing until the outlines have loaded.
+ */
+const MapBody = ({ title, rows, valueText, link, printing }: {
+  readonly title: string;
+  readonly rows: readonly { readonly label: string; readonly value: number; readonly countryCode?: string | null; readonly filterValue?: string | null }[];
+  readonly valueText: (value: number) => string;
+  readonly link: TileLink | null;
+  readonly printing: boolean;
+}) => {
+  const [known, setKnown] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => {
+    let live = true;
+    import(/* webpackChunkName: "map" */ "./map.ts").then((map) => {
+      if (live) {
+        setKnown(map.worldCodes);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!known) {
+    return null;
+  }
+  const { placed, unplaced } = splitMap(rows, known);
+  const parts = placed.map((row) => ({ label: row.label, value: row.value, countryCode: row.countryCode!, filterValue: link ? row.filterValue : null }));
+  return (
+    <>
+      <Chart still={printing} data={{ kind: "map", parts }} format={valueText} link={link}
+        summary={`Map of ${title}: ${parts.length} ${parts.length === 1 ? "country" : "countries"}. Use Show as table for the values.`} />
+      {unplaced.length > 0 && <div className="rp-tfoot">Not on the map: {unplaced.map((row) => `${row.label} ${valueText(row.value)}`).join(" · ")}</div>}
+    </>
+  );
+};
+
+/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut, a funnel, a map or a table. */
 export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo }: TileBodyProps) => {
   const filter = result.shape === "breakdown" || result.shape === "series" ? result.filter : null;
   const link = filter && linkTo ? linkTo(filter) : null;
@@ -171,6 +211,39 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const share = (value: number) => (total === 0 ? "" : `${Math.round((value / total) * 100)}%`);
   const listed = parts.map((part) => `${part.label} ${valueText(part.value)}`).join(", ");
+  if (result.display === "Funnel") {
+    const steps = funnelSteps(parts);
+    const percent = (value: number | null) => (value === null ? "–" : formatValue(value, { kind: "Percent" }));
+    if (asTable) {
+      return (
+        <DataTable
+          title={tile.title}
+          headers={[{ text: "Step", numeric: false }, { text: "Value", numeric: true }, { text: "Of the first step", numeric: true }, { text: "From the step before", numeric: true }]}
+          rows={steps.map((step) => [step.label, valueText(step.value), percent(step.ofFirst), percent(step.fromPrevious)])}
+        />
+      );
+    }
+    return (
+      <div className="rp-dn">
+        <Chart still={printing} data={{ kind: "funnel", parts }} format={valueText} link={link} summary={`Funnel of ${tile.title}: ${listed}.`} />
+        <div className="rp-lg">
+          {steps.map((step, index) => (
+            <LegendEntry key={index} filterValue={parts[index].filterValue} link={link} className="rp-lg-row">
+              <i className="rp-sw" style={{ background: parts[index].color }} />
+              <span className="rp-lg-name">
+                {step.label}
+                {index > 0 && <span className="rp-fn-rate">{percent(step.ofFirst)} of the first · {percent(step.fromPrevious)} from the previous</span>}
+              </span>
+              <span className="rp-lg-val">{valueText(step.value)}</span>
+            </LegendEntry>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (result.display === "Map" && !asTable) {
+    return <MapBody title={tile.title} rows={result.rows} valueText={valueText} link={link} printing={printing} />;
+  }
   if (asTable) {
     return (
       <DataTable

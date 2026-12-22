@@ -103,7 +103,7 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 |---|---|---|---|
 | Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, the change against it | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. |
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. |
-| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | Bars, or a donut with `BreakdownDisplay.Donut` | At most 50 rows (`BreakdownResult.MaxRows`), each labeled; `format` isn't text. |
+| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings; other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
 
@@ -111,9 +111,31 @@ Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 2
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
 
+## Map and funnel
+
+A `BreakdownResult` can also be drawn as a world map or as a funnel.
+
+![The Coffee sampler funnel tile: a two-step funnel with each step's value and the second step's rates](assets/images/views/funnel.png)
+
+The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) returns this funnel unless **Show conversion rates** is checked, which returns a table.
+
+**Funnel.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Funnel)`.
+
+- Steps are drawn top to bottom in the order you return them, never sorted.
+- Each step lists its value; from the second step on, also "X% of the first · Y% from the previous". There is no rate against a step of 0; the table shows "–".
+- 2 to 8 steps (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) and no negative values, otherwise the tile shows an error.
+- **Show as table**, CSV and emails have the columns **Step**, **Value**, **Of the first step** and **From the step before**.
+- Data sources have no Funnel view, because each step is usually a different question.
+
+**Map.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Map)` and set each row's country as the optional last argument of `ReportBreakdownRow`, `CountryCode`, after `FilterValue`: two capital letters, such as `new("Germany", 12, CountryCode: "DE")`.
+
+- A row with a null `CountryCode`, or a code the world map doesn't have, is listed under the map after **Not on the map:**. The library doesn't add such rows up or sort your rows.
+- At most 300 rows (`BreakdownResult.MaxMapRows`). A code that isn't two letters A to Z, lowercase included, makes the tile show an error.
+- Return one row per country.
+
 ## Link chart items to a filter
 
-A Series or Breakdown result can link its lines, bars or slices to a dashboard filter, so selecting one sets that filter:
+A Series or Breakdown result can link its lines, bars, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter:
 
 | Member | What to set |
 |---|---|

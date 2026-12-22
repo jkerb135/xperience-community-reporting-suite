@@ -37,7 +37,7 @@ export interface ChartLink {
  * @param link The chart's link.
  * @returns For example "Select to filter by Country".
  */
-const linkText = (link: ChartLink) => `Select to filter by ${link.name}`;
+export const linkText = (link: ChartLink) => `Select to filter by ${link.name}`;
 
 /**
  * Reads a CSS color, a token as var(--name), at the chart's element, because amCharts needs a real color.
@@ -45,7 +45,7 @@ const linkText = (link: ChartLink) => `Select to filter by ${link.name}`;
  * @param color The color.
  * @returns The amCharts color.
  */
-const resolve = (element: Element, color: string) =>
+export const resolve = (element: Element, color: string) =>
   am5.color(color.startsWith("var(") ? getComputedStyle(element).getPropertyValue(color.slice(4, -1).split(",")[0].trim()).trim() || "#8c8c8c" : color);
 
 /**
@@ -55,7 +55,7 @@ const resolve = (element: Element, color: string) =>
  * @param still Whether to draw it without animation.
  * @returns The root; the caller disposes it.
  */
-const rootIn = (element: HTMLElement, still: boolean) => {
+export const rootIn = (element: HTMLElement, still: boolean) => {
   const root = am5.Root.new(element);
   // Points are dated at midnight UTC; drawn in browser time they would show a day early west of it.
   root.utc = true;
@@ -67,7 +67,7 @@ const rootIn = (element: HTMLElement, still: boolean) => {
 };
 
 /** Escapes amCharts markup brackets in text shown in a tooltip. */
-const plain = (text: string) => text.replace(/\[/g, "[[");
+export const plain = (text: string) => text.replace(/\[/g, "[[");
 
 /**
  * Draws a Line chart by day, week or month with point markers and hover values.
@@ -205,6 +205,37 @@ export const drawDonut = (element: HTMLElement, parts: readonly PartData[], cent
     text: plain(center), centerX: am5.p50, centerY: am5.p50, fontSize: 18, fontWeight: "700",
     fill: resolve(element, "var(--color-text-default-on-light)"), populateText: false,
   }));
+  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
+  return () => root.dispose();
+};
+
+/**
+ * Draws funnel steps top to bottom in the order given; the steps' names, values and rates are markup next to it.
+ * @param element The chart's element.
+ * @param parts The steps.
+ * @param format Formats a value for tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a step does; null when steps aren't linked. The list next to it is the keyboard path to the same choice.
+ * @returns Disposes the chart.
+ */
+export const drawFunnel = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const root = rootIn(element, still);
+  const chart = root.container.children.push(am5percent.SlicedChart.new(root, { layout: root.verticalLayout }));
+  const series = chart.series.push(am5percent.FunnelSeries.new(root, { valueField: "value", categoryField: "label", orientation: "vertical", bottomRatio: 1 }));
+  series.labels.template.set("forceHidden", true);
+  series.ticks.template.set("forceHidden", true);
+  series.links.template.set("height", 4);
+  series.slices.template.setAll({ templateField: "sliceSettings", tooltipText: "" });
+  series.slices.template.adapters.add("tooltipText", (_, target) => {
+    const row = target.dataItem?.dataContext as PartData | undefined;
+    return row ? plain(`${row.label}: ${format(row.value)}${link && row.filterValue ? `. ${linkText(link)}` : ""}`) : "";
+  });
+  series.slices.template.events.on("click", (event) => {
+    const row = event.target.dataItem?.dataContext as PartData | undefined;
+    if (link && row?.filterValue) {
+      link.select(row.filterValue);
+    }
+  });
   series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
   return () => root.dispose();
 };

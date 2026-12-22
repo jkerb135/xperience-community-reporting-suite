@@ -134,7 +134,8 @@ public sealed class SourceProbe
 
 /// <summary>
 /// A data source of contacts by day, country and channel, with an additive count and a non-additive distinct count, whose answers the test
-/// sets through <see cref="SourceProbe"/>. Its channel stands for the Tests.Channel filter, so a channel grouping also asks for the filter value.
+/// sets through <see cref="SourceProbe"/>. Its channel stands for the Tests.Channel filter, so a channel grouping also asks for the filter value;
+/// its country can be shown on a map, so a Map view also asks for the country code.
 /// </summary>
 /// <param name="probe">The test's probe.</param>
 public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
@@ -143,8 +144,9 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
     public override void Describe(ReportDataSourceBuilder source)
     {
         source.TimeDimension("Day", "Day")
-            .Dimension("Country", "Country")
-            .Dimension("Channel", "Channel");
+            .Dimension("Country", "Country");
+        source.MapLastDimension("CountryCode");
+        source.Dimension("Channel", "Channel");
         source.LinkLastDimension("Tests.Channel", "ChannelCodeName");
         source.Measure("Count", "Contacts", ReportFormat.Number)
             .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)

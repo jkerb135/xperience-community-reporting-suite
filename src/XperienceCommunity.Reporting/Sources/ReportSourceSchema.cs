@@ -47,5 +47,5 @@ internal sealed class ReportSourceSchema
     /// <param name="identifier">The identifier from a query.</param>
     /// <returns>The field, or null when the source has none by that identifier.</returns>
     public ReportField? FindQueried(string identifier) =>
-        ReportField.IsLink(identifier, out string dimension) ? Find(dimension)?.Link() : Find(identifier);
+        ReportField.FindHidden(identifier, Find) ?? Find(identifier);
 }

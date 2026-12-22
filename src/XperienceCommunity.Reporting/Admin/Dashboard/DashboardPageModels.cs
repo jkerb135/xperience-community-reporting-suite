@@ -68,11 +68,11 @@ internal sealed record DashboardTile(int Id, string Title, string? Description, 
     IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified, bool IsHidden);
 
 /// <summary>The parts of a tile's view its footnotes mention.</summary>
-/// <param name="Kind">The view: Number, Line, Bar, Donut, Table or Rows.</param>
+/// <param name="Kind">The view: Number, Line, Bar, Donut, Map, Table or Rows.</param>
 /// <param name="Grain">The time grain: Day, Week or Month.</param>
 /// <param name="TopN">The most groups or rows shown.</param>
 /// <param name="Other">Whether the rest of the groups are folded into "Other".</param>
-/// <param name="GroupBy">The display name of the field a Bar or Donut groups by; null otherwise.</param>
+/// <param name="GroupBy">The display name of the field a Bar, Donut or Map groups by; null otherwise.</param>
 internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bool Other, string? GroupBy);
 
 /// <summary>A filter of the bar with its choices.</summary>

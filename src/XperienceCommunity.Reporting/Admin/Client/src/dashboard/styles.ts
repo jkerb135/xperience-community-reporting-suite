@@ -63,6 +63,8 @@ export const STYLES = `
 .rp-lgb[aria-pressed="true"]{font-weight:700}
 .rp-lg-name{flex:1 1 auto;white-space:nowrap}
 .rp-lg-val{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-low-emphasis)}
+.rp-fn-rate{display:block;white-space:normal;line-height:16px;color:var(--color-text-low-emphasis)}
+.rp-lg-row:has(.rp-fn-rate){align-items:flex-start}
 /* A tile too narrow for the legend beside the donut stacks it below. */
 @container (max-width: 460px){.rp-dn{flex-direction:column;align-items:stretch;gap:8px}.rp-dn .rp-chart{width:116px;height:116px;align-self:center}.rp-lg-row{line-height:20px}}
 .rp-scroll{flex:1 1 auto;min-height:0;overflow:auto}

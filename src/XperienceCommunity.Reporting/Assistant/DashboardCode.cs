@@ -193,6 +193,7 @@ internal sealed class DashboardCode
             ReportViewKind.Line => [List(view.Measures), grain],
             ReportViewKind.Bar or ReportViewKind.Donut =>
                 [Text(view.GroupBy[0]), Text(view.Measures[0]), TopN(10), Optional(!view.Other, "other: true"), groupGrain],
+            ReportViewKind.Map => [Text(view.GroupBy[0]), Text(view.Measures[0])],
             ReportViewKind.Table => [List(view.GroupBy), List(view.Measures), sortBy, ascending, TopN(10), groupGrain],
             ReportViewKind.Rows => [sortBy, ascending, TopN(50)],
             _ => throw new InvalidOperationException($"The view {view.Kind} can't be written as code."),

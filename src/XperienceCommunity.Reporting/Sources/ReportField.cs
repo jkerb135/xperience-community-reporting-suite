@@ -11,6 +11,7 @@ namespace XperienceCommunity.Reporting.Sources;
 /// <param name="Sql">The SQL expression of a field of an SQL data source; null for other sources.</param>
 /// <param name="Filter">The identifier of the dashboard filter a dimension's values stand for; null when it links to none.</param>
 /// <param name="FilterSql">The SQL expression of the filter's value for each group of a linked dimension; null when it links to none.</param>
+/// <param name="CountrySql">The SQL expression of each group's ISO 3166-1 two-letter country code, for a dimension shown on a map; null otherwise.</param>
 internal sealed record ReportField(
     string Identifier,
     string DisplayName,
@@ -21,26 +22,35 @@ internal sealed record ReportField(
     Func<object, string>? Labels = null,
     string? Sql = null,
     string? Filter = null,
-    string? FilterSql = null)
+    string? FilterSql = null,
+    string? CountrySql = null)
 {
     /// <summary>Ends the identifier of the hidden grouping that returns a linked dimension's filter values; no declared identifier contains it.</summary>
     private const string LinkSuffix = "|FilterValue";
 
-    /// <summary>Gets the identifier of the hidden grouping that returns this dimension's filter values.</summary>
-    public string LinkIdentifier => Identifier + LinkSuffix;
+    /// <summary>Ends the identifier of the hidden grouping that returns a mapped dimension's country codes; no declared identifier contains it.</summary>
+    private const string CountrySuffix = "|CountryCode";
 
     /// <summary>Gives the hidden grouping that returns this dimension's filter values; null when it links to no filter.</summary>
     /// <returns>A dimension grouped by the filter value's expression.</returns>
-    public ReportField? Link() => FilterSql is null ? null : new(LinkIdentifier, DisplayName, ReportFieldKind.Dimension, Sql: FilterSql);
+    public ReportField? Link() => Hidden(LinkSuffix, FilterSql);
 
-    /// <summary>Tells whether an identifier is a hidden link grouping, and of which dimension.</summary>
+    /// <summary>Gives the hidden grouping that returns this dimension's country codes; null when it isn't shown on a map.</summary>
+    /// <returns>A dimension grouped by the country code's expression.</returns>
+    public ReportField? Country() => Hidden(CountrySuffix, CountrySql);
+
+    /// <summary>Finds the hidden grouping an identifier from a query names.</summary>
     /// <param name="identifier">The identifier from a query.</param>
-    /// <param name="dimension">The linked dimension's identifier.</param>
-    /// <returns>Whether the identifier names a link grouping.</returns>
-    public static bool IsLink(string identifier, out string dimension)
-    {
-        bool link = identifier.EndsWith(LinkSuffix, StringComparison.Ordinal);
-        dimension = link ? identifier[..^LinkSuffix.Length] : identifier;
-        return link;
-    }
+    /// <param name="find">Finds a declared field by identifier.</param>
+    /// <returns>The hidden grouping; null when the identifier doesn't name one of a declared dimension.</returns>
+    public static ReportField? FindHidden(string identifier, Func<string, ReportField?> find) =>
+        identifier.EndsWith(LinkSuffix, StringComparison.Ordinal) ? find(identifier[..^LinkSuffix.Length])?.Link()
+        : identifier.EndsWith(CountrySuffix, StringComparison.Ordinal) ? find(identifier[..^CountrySuffix.Length])?.Country()
+        : null;
+
+    /// <summary>Gives a hidden grouping of this dimension.</summary>
+    /// <param name="suffix">What ends its identifier.</param>
+    /// <param name="sql">Its SQL expression; null when the dimension has none.</param>
+    /// <returns>The grouping, or null.</returns>
+    private ReportField? Hidden(string suffix, string? sql) => sql is null ? null : new(Identifier + suffix, DisplayName, ReportFieldKind.Dimension, Sql: sql);
 }

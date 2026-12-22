@@ -15,6 +15,9 @@ internal enum ReportViewKind
     /// <summary>One measure by one field as a donut, top N with optional "Other".</summary>
     Donut,
 
+    /// <summary>One measure by a dimension that holds countries, as a shaded world map of every country.</summary>
+    Map,
+
     /// <summary>Measures grouped by 0 to 2 fields as a table.</summary>
     Table,
 

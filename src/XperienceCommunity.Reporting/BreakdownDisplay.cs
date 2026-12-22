@@ -8,4 +8,10 @@ public enum BreakdownDisplay
 
     /// <summary>A donut, one slice per row.</summary>
     Donut,
+
+    /// <summary>A world map shaded by value; rows with a <see cref="ReportBreakdownRow.CountryCode"/> are countries, the rest are listed under it.</summary>
+    Map,
+
+    /// <summary>Funnel steps in the order given, each with its share of the first step and of the step before.</summary>
+    Funnel,
 }

@@ -27,12 +27,31 @@ public sealed class ReportDataSourceBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filter);
         ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        ChangeLastDimension(field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter));
+    }
+
+    /// <summary>Makes the last declared dimension one a Map view can show, whose country code for each group is an SQL expression.</summary>
+    /// <param name="sql">The expression of the ISO 3166-1 two-letter country code.</param>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the expression is empty.</exception>
+    internal void MapLastDimension(string sql)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        ChangeLastDimension(field => field with { CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql));
+    }
+
+    /// <summary>Changes the last declared field, which must be a dimension.</summary>
+    /// <param name="change">Gives the changed field.</param>
+    /// <param name="misplaced">The message when the last field isn't a dimension.</param>
+    /// <param name="parameter">The name of the caller's parameter, for the exception.</param>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
+    private void ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
+    {
         if (fields.Count == 0 || fields[^1].Kind != ReportFieldKind.Dimension)
         {
-            throw new ArgumentException($"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter));
+            throw new ArgumentException(misplaced, parameter);
         }
 
-        fields[^1] = fields[^1] with { Filter = filter, FilterSql = sql };
+        fields[^1] = change(fields[^1]);
     }
 
     /// <summary>Gets or sets whether the source is an SQL source, whose fields all need SQL.</summary>

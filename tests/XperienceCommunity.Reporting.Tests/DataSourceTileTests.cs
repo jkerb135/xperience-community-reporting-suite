@@ -20,6 +20,8 @@ public class DataSourceTileTests
     [InlineData("""{"kind":""", true, "NeedsConfiguration")]
     [InlineData(null, true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "Error")]
+    [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Channel"]}""", true, "NeedsConfiguration")]
     public async Task A_view_that_no_longer_fits_its_source_asks_for_configuration_without_querying(string? view, bool canUpdate, string state)
     {
         using var harness = new LoaderHarness();
@@ -98,6 +100,29 @@ public class DataSourceTileTests
         };
         Assert.Equal("Tests.Channel", links.Filter);
         Assert.Equal("Web=web|(none)=|Email=email|C=c|D (d)=d|Other=", string.Join("|", links.Item2));
+    }
+
+    // Bug: the map cuts at the bar chart's top N, or drops the groups without a country, so its countries add up to less than the tile's total;
+    // or adds up unique contacts across those groups, counting people twice.
+    [Theory]
+    [InlineData("Count", "No country=6")]
+    [InlineData("Unique", "(none)=4|Atlantis=2")]
+    public async Task A_map_shows_every_country_and_keeps_the_groups_without_one_added_up_only_when_they_add_up(string measure, string unplaced)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Map","measures":["{{measure}}"],"groupBy":["Country"]}""");
+        var countries = Enumerable.Range(0, 60).Select(index => (object?[])[$"Country {index}", $"{(char)('A' + (index / 26))}{(char)('A' + (index % 26))}", 10 + index]);
+
+        // "XX1" isn't a country code, so Atlantis can't be placed on the map.
+        harness.Source.AnswerWith([.. countries, ["Germany", "de", 5], [null, null, 4], ["Atlantis", "XX1", 2]]);
+
+        var map = Assert.IsType<BreakdownResult>((await harness.Load()).Result);
+
+        Assert.Equal(BreakdownDisplay.Map, map.Display);
+        Assert.Equal(61, map.Rows.Count(row => row.CountryCode is not null));
+        Assert.Contains(map.Rows, row => row is { Label: "Germany", CountryCode: "DE" });
+        Assert.Equal(unplaced, string.Join("|", map.Rows.Where(row => row.CountryCode is null).Select(row => $"{row.Label}={row.Value}")));
+        Assert.Equal(Enumerable.Range(10, 60).Sum() + 5 + 4 + 2, map.Rows.Sum(row => row.Value));
     }
 
     [Theory]

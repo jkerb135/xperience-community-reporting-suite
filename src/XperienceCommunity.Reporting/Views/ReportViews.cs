@@ -27,6 +27,9 @@ internal static class ReportViews
     /// <summary>The label of a group whose value is null.</summary>
     internal const string NoneLabel = "(none)";
 
+    /// <summary>The label of a map's groups without a country, added up when the measure allows.</summary>
+    internal const string NoCountryLabel = "No country";
+
     /// <summary>Reads and writes views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
     private static readonly JsonSerializerOptions serializerOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -58,7 +61,10 @@ internal static class ReportViews
     /// <returns>The JSON.</returns>
     public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
-    /// <summary>Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Rows when it has detail rows.</summary>
+    /// <summary>
+    /// Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Map with a dimension that holds
+    /// countries; Rows when it has detail rows.
+    /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <returns>The views in the order they are declared.</returns>
     public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
@@ -66,6 +72,7 @@ internal static class ReportViews
         {
             ReportViewKind.Line => schema.TimeDimension is not null,
             ReportViewKind.Rows => schema.HasRows,
+            ReportViewKind.Map => schema.Fields.Any(field => field.CountrySql is not null),
             ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
         })];
 
@@ -107,6 +114,8 @@ internal static class ReportViews
             // "Other" takes a row of its own, and a breakdown holds at most 50.
             ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
                 $"A Bar or Donut view keeps 5 to {BreakdownResult.MaxRows} groups, including \"Other\".",
+            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0])?.CountrySql is null =>
+                "A Map view shows one measure by a dimension that holds countries.",
             ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
                 $"A Table view groups by up to 2 fields and shows 1 to {MaxMeasures} measures.",
             ReportViewKind.Table when view.SortBy is not null && !groupBy.Concat(measures).Contains(view.SortBy, StringComparer.OrdinalIgnoreCase) =>
@@ -172,6 +181,18 @@ internal static class ReportViews
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
                 var display = view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar;
                 return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!, display) { Filter = groups[0].Filter };
+
+            case ReportViewKind.Map:
+                // Every country, so no top N; the country code comes after the group and its filter value.
+                var countries = await Ask(Aggregate(context, [.. WithLink(groups[0]), groups[0].Country()!], measures,
+                    new ReportSort(measures[0].Identifier, true), BreakdownResult.MaxMapRows + 1));
+                if (countries.Rows.Count > BreakdownResult.MaxMapRows)
+                {
+                    throw new InvalidOperationException($"The data source has more than {BreakdownResult.MaxMapRows} groups to show on a map.");
+                }
+
+                var map = MapRows(countries, groups[0], measures[0], view.Grain);
+                return map.Count == 0 ? NoData(schema) : new BreakdownResult(map, measures[0].Format!, BreakdownDisplay.Map) { Filter = groups[0].Filter };
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
@@ -353,6 +374,38 @@ internal static class ReportViews
 
         return kept;
     }
+
+    /// <summary>
+    /// Maps the groups of a Map view: those with a country code, largest first, then those without one. A measure that adds up turns the
+    /// groups without a country into one "No country" row; any other keeps them apart, because adding unique counts counts people twice.
+    /// </summary>
+    /// <param name="answer">Rows of group, filter value when linked, country code and measure value.</param>
+    /// <param name="group">The dimension that holds countries.</param>
+    /// <param name="measure">The measure; a group without a value of it is left out.</param>
+    /// <param name="grain">The time grain, for labels.</param>
+    /// <returns>The map's rows.</returns>
+    private static List<ReportBreakdownRow> MapRows(ReportRows answer, ReportField group, ReportField measure, ReportGrain grain)
+    {
+        bool linked = group.Link() is not null;
+        int code = linked ? 2 : 1;
+        var labels = LinkedLabels(answer, group, grain, labelColumn: 0, linked);
+        var rows = answer.Rows.Where(row => Measured(row[^1], measure) is not null)
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[^1]), linked ? FilterValue(row[1]) : null, CountryCode(row[code])))
+            .OrderByDescending(row => row.Value).ToList();
+        var unplaced = rows.Where(row => row.CountryCode is null).ToList();
+        if (measure.Additive && unplaced.Count > 0)
+        {
+            unplaced = [new ReportBreakdownRow(NoCountryLabel, unplaced.Sum(row => row.Value))];
+        }
+
+        return [.. rows.Where(row => row.CountryCode is not null), .. unplaced];
+    }
+
+    /// <summary>Reads a group's country code as maps name countries.</summary>
+    /// <param name="value">The raw value.</param>
+    /// <returns>The code in capitals; null when it isn't two letters A to Z.</returns>
+    private static string? CountryCode(object? value) =>
+        Text(value)?.Trim().ToUpperInvariant() is { } code && BreakdownResult.IsCountryCode(code) ? code : null;
 
     /// <summary>Refuses an answer cut at the fold limit, whose "Other" would be wrong.</summary>
     /// <param name="answer">The answer of a query limited to one row past <see cref="FoldRowLimit"/>.</param>

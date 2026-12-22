@@ -75,6 +75,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
 | `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
+| `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
 | `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
@@ -92,6 +93,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
 | `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
+| `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
 
 A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`. Declare its tables one way or the other: mixing them stops the site at startup. Column lambdas work only with tables declared by `From<TInfo>`, `Join` and `LeftJoin`. With those tables, you can still pass SQL text to a field, using the aliases.
 
@@ -122,6 +124,7 @@ These stop the site at startup. The message begins `{identifier}: Describe threw
 | `Join a table to {Class} only after From<{Class}>.` | Call `From<TInfo>` before the first join. |
 | `From(string) can't follow typed tables; write the whole FROM clause as text, or declare every table typed.` | Use one way for all the tables. |
 | `LinksTo('{filter}') must follow the Dimension it links.` | Call `LinksTo` directly after the `Dimension` it belongs to. |
+| `OnMap must follow the Dimension it maps.` | Call `OnMap` after the `Dimension` it belongs to, before the next field. |
 
 A link to a filter the data source doesn't read stops the site too, with `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` Name the filter in the registration's `Filters`.
 
@@ -155,6 +158,21 @@ The dimension gives the label, the country's name; `LinksTo` gives the value the
 - The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
 
 Only SQL data sources can declare links. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+
+## Show a dimension on a map
+
+To offer the [Map](views.md#map) view, call `OnMap` right after a `Dimension` that holds countries, and give it each group's ISO 3166-1 two-letter country code. Kentico's `CountryInfo.CountryTwoLetterCode` holds that code. After joining `CountryInfo` as `co`, the **Contacts** data source that comes with the library declares:
+
+`.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName).OnMap<CountryInfo>(co => co.CountryTwoLetterCode)`
+
+With text expressions, pass the code's SQL instead: `.OnMap("co.CountryTwoLetterCode")`.
+
+- `OnMap` and `LinksTo` can both follow the same `Dimension`, in either order. A linked map lets marketers select a country to filter.
+- The query also groups by the code. Lowercase codes and surrounding spaces are accepted; a group whose code is NULL or isn't two letters A to Z is listed under the map.
+- A map holds at most 300 groups; more is an error on the tile.
+- In a dashboard created in code, use `ReportView.Map(groupBy, measure)` ([Provisioning dashboards](provisioning-dashboards.md#views)).
+
+Only SQL data sources can declare `OnMap`. A custom widget sets country codes on its result ([Custom widgets › Map and funnel](custom-widgets.md#map-and-funnel)). The example site's **Form leads** data source (`Reporting/Examples/FormLeadsSource.cs`) uses `OnMap` too.
 
 ## Add conditions
 

@@ -69,7 +69,8 @@ The email starts with the dashboard's name, the days it covers and the filters y
 |---|---|
 | **Number** | The figure and its change against the previous period |
 | **Line** | A table of the last 14 days, weeks or months |
-| **Bar**, **Donut**, **Table** | A table of the first 10 rows |
+| **Bar**, **Donut**, **Map**, **Table** | A table of the first 10 rows |
+| Funnels of custom widgets | A table of the steps with their rates |
 | **Rows**, and tables of custom widgets | "Open the dashboard to see this." |
 
 - You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."

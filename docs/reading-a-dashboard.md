@@ -76,7 +76,7 @@ Only the tiles that read the filter reload; the others keep their data.
 
 ### Filter by selecting a chart item
 
-Some charts are linked to a filter: select a bar, a slice or a line, and the dashboard filters to it. It's the same as choosing the value in the **Filters** panel and selecting **Apply**. Every tile that reads the filter reloads, the chart you selected included, the **Filter** button counts the filter, and your other filters keep their values.
+Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to it. It's the same as choosing the value in the **Filters** panel and selecting **Apply**. Every tile that reads the filter reloads, the chart you selected included, the **Filter** button counts the filter, and your other filters keep their values.
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
 
@@ -87,8 +87,10 @@ To undo it, select the same item again, which sets that filter back to **All**. 
 | [Bar](views.md#bar) | Select a bar. | Move to a bar with Tab, then press Enter or Space. |
 | [Donut](views.md#donut) | Select a slice or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
 | [Line split by a dimension](views.md#line-split-by-a-dimension) | Select a line or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+| [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
+| [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
 
-The tooltip of a linked bar, slice or line ends with "Select to filter by" and the filter's name, as does a bar's accessible name. The legend entry of the chosen value is shown as pressed, in bold.
+The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, as does the accessible name of a bar or a country. The legend entry of the chosen value is shown as pressed, in bold.
 
 A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked:
 
@@ -103,15 +105,23 @@ A tile whose data source doesn't read a filter ignores it. While that filter is 
 
 **Not filtered by date** means the data source has no date to filter on: the tile shows the same data whatever range you choose.
 
+## Read a map and a funnel
+
+On a [Map](views.md#map), darker countries have higher values; the scale under the map says which. Read the **Not on the map:** line under it too: those values are part of the figures but have no country to shade.
+
+A funnel lists its steps next to the chart, each with its value. From the second step on it also says, for example, "23.6% of the first · 23.6% from the previous".
+
 ## See a chart's numbers as a table
 
-Every chart (Line, Bar and Donut) can show its data as a table instead.
+Every chart (Line, Bar, Donut, Map and funnel) can show its data as a table instead.
 
 1. Point at the tile, or move the keyboard focus into it. Its buttons appear in its top corner.
 2. Select **Show as table**. The chart is replaced by a table of the same numbers.
 3. Select **Show as table** again to go back to the chart.
 
 ![The weekly figures of a chart shown as a table](assets/images/reading-a-dashboard/show-as-table.png)
+
+A map's table lists the countries by value, with the groups without a country last. A funnel's table has the columns **Step**, **Value**, **Of the first step** and **From the step before**, with "–" where the step compared with is 0.
 
 The table is also what [Export CSV](exporting.md) writes for a chart.
 

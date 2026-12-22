@@ -80,7 +80,7 @@ For a data source tile the panel asks, in this order:
 
 1. **Title**: the tile's heading. Required.
 2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
-3. **View**: how the tile shows the data. Only the views this data source supports are offered.
+3. **View**: how the tile shows the data. Only the views this data source supports are offered; [**Map**](views.md#map) appears for data sources that have countries.
 4. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
 5. The data source's own settings, under a heading with the data source's name, if it has any.
 

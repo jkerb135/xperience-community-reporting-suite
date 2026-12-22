@@ -1,0 +1,41 @@
+/** A funnel step with its rates. */
+export interface FunnelStep {
+  readonly label: string;
+  readonly value: number;
+  /** The step's value as a fraction of the first step's; null when the first step is 0. */
+  readonly ofFirst: number | null;
+  /** The step's value as a fraction of the step before; null for the first step, or when the step before is 0. */
+  readonly fromPrevious: number | null;
+}
+
+/**
+ * Gives a value as a fraction of another.
+ * @param value The value.
+ * @param of The value it is a share of.
+ * @returns The fraction; null when the other value is 0, which has no rate.
+ */
+const rate = (value: number, of: number) => (of === 0 ? null : value / of);
+
+/**
+ * Gives a funnel's steps with their rates, in the order the widget gave them.
+ * @param rows The steps.
+ * @returns The steps with each one's share of the first step and of the step before.
+ */
+export const funnelSteps = (rows: readonly { readonly label: string; readonly value: number }[]): FunnelStep[] =>
+  rows.map((row, index) => ({
+    label: row.label,
+    value: row.value,
+    ofFirst: rate(row.value, rows[0].value),
+    fromPrevious: index === 0 ? null : rate(row.value, rows[index - 1].value),
+  }));
+
+/**
+ * Splits a map's rows into the countries it shades and the rows listed under it.
+ * @param rows The rows, in the order to list them.
+ * @param known The country codes the map has.
+ * @returns The rows with a code the map has, and the others: those without a code or with one the map doesn't have.
+ */
+export const splitMap = <T extends { readonly countryCode?: string | null }>(rows: readonly T[], known: ReadonlySet<string>) => ({
+  placed: rows.filter((row) => row.countryCode && known.has(row.countryCode)),
+  unplaced: rows.filter((row) => !row.countryCode || !known.has(row.countryCode)),
+});

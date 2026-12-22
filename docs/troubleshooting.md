@@ -70,6 +70,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: an SQL data source needs From.` | Call `From<TInfo>(alias)` or `From(from)` in `Describe`. |
 | `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` | Name the filter in the registration's `Filters`, or remove the `LinksTo` ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
+| `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
@@ -113,6 +114,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
 | `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension. |
 | `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
+| `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
 | `The query sorts by a column it doesn't return.` | As above. |
 
@@ -125,6 +127,11 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A series result needs 1 to 6 series.` | Return 1 to 6 series. |
 | `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |
 | `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | 50 rows or fewer, each labeled. |
+| `A map holds at most 300 rows.` | 300 rows or fewer. |
+| `A map row's country code is not two letters A to Z.` | Set `CountryCode` to two capital letters, or null. |
+| `A funnel has 2 to 8 steps.` | Return 2 to 8 rows. |
+| `A funnel step's value is negative.` | Return 0 or more for every step. |
+| `The breakdown's display is not Bar, Donut, Map or Funnel.` | Pass a defined `BreakdownDisplay` value. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |

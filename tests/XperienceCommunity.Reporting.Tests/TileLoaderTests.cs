@@ -263,6 +263,13 @@ public class TileLoaderTests
     [InlineData("more points than days", false)]
     [InlineData("50 breakdown rows", true)]
     [InlineData("51 breakdown rows", false)]
+    [InlineData("300 map rows", true)]
+    [InlineData("301 map rows", false)]
+    [InlineData("map row whose code isn't two capitals", false)]
+    [InlineData("funnel of 1 step", false)]
+    [InlineData("funnel of 8 steps", true)]
+    [InlineData("funnel of 9 steps", false)]
+    [InlineData("funnel with a negative step", false)]
     [InlineData("10 columns", true)]
     [InlineData("11 columns", false)]
     [InlineData("500 table rows", true)]
@@ -279,6 +286,13 @@ public class TileLoaderTests
             "more points than days" => new SeriesResult([new ReportSeries("S", [.. week, new ReportPoint(LoaderHarness.Today.AddDays(-7), 1)])], ReportFormat.Number),
             "50 breakdown rows" => Breakdown(50),
             "51 breakdown rows" => Breakdown(51),
+            "300 map rows" => Breakdown(300, BreakdownDisplay.Map),
+            "301 map rows" => Breakdown(301, BreakdownDisplay.Map),
+            "map row whose code isn't two capitals" => new BreakdownResult([new ReportBreakdownRow("USA", 1, CountryCode: "USA")], ReportFormat.Number, BreakdownDisplay.Map),
+            "funnel of 1 step" => Breakdown(1, BreakdownDisplay.Funnel),
+            "funnel of 8 steps" => Breakdown(8, BreakdownDisplay.Funnel),
+            "funnel of 9 steps" => Breakdown(9, BreakdownDisplay.Funnel),
+            "funnel with a negative step" => new BreakdownResult([new ReportBreakdownRow("Visited", 5), new ReportBreakdownRow("Bought", -1)], ReportFormat.Number, BreakdownDisplay.Funnel),
             "10 columns" => Table(10, 1),
             "11 columns" => Table(11, 1),
             "500 table rows" => Table(1, 500),
@@ -292,8 +306,8 @@ public class TileLoaderTests
         Assert.Equal(loads ? TileState.Loaded : TileState.Error, outcome.State);
         Assert.Equal(loads ? result : null, outcome.Result);
 
-        static BreakdownResult Breakdown(int rows) =>
-            new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number);
+        static BreakdownResult Breakdown(int rows, BreakdownDisplay display = BreakdownDisplay.Bar) =>
+            new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number, display);
 
         static TableResult Table(int columns, int rows) => new(
             Enumerable.Range(0, columns).Select(index => new ReportTableColumn($"C{index}", ReportFormat.Number)).ToList(),

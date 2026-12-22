@@ -8,7 +8,7 @@ nav_order: 1
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application: they add a tile, pick a view (a number, a line, bars, a donut, a table or detail rows), choose the date range and filters, and export what they're allowed to as CSV.
+Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application: they add a tile, pick a view (a number, a line, bars, a donut, a map, a table or detail rows), choose the date range and filters, and export what they're allowed to as CSV.
 
 Nothing runs on the live site, and nothing is copied: every tile queries the database when it loads, with a short cache.
 
