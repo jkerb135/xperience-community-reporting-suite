@@ -166,8 +166,8 @@ Pass `cancellationToken` to every call that takes one. It's canceled when the ti
 |---|---|
 | Number | Aggregate, no grouping, the one measure, limit 1. With **Compare**, a second query with the same view over the previous period. |
 | Line | Aggregate, grouped by the time dimension at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
-| Line split by a dimension | Aggregate, grouped by the time dimension and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. |
-| Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. |
+| Line split by a dimension | Aggregate, grouped by the time dimension and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the time dimension, sorted by the measure descending, limit 5, gives the 5 groups. |
+| Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
 | Table | Aggregate, grouped by 0 to 2 fields, 1 to 6 measures, sorted by the tile's choice (the first measure, descending, by default), limit: the tile's **Top N**. |
 | Rows | Rows, every column from `GetRowColumns`, sorted by the tile's sort column when it still exists, limit: the tile's **Top N**. |
 

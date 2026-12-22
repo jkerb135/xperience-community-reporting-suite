@@ -128,6 +128,8 @@ export type ReportResult =
     readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly countryCode?: string | null }[];
     readonly format: ReportFormat;
     readonly display: "Bar" | "Donut" | "Map" | "Funnel";
+    /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
+    readonly total?: number | null;
     readonly filter?: string | null;
   }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }

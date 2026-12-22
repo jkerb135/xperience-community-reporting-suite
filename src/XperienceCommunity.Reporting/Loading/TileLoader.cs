@@ -313,7 +313,7 @@ internal sealed partial class TileLoader(
         return (offered, result) switch
         {
             (true, _) => result,
-            (_, BreakdownResult breakdown) => new BreakdownResult(breakdown.Rows, breakdown.Format, breakdown.Display),
+            (_, BreakdownResult breakdown) => new BreakdownResult(breakdown.Rows, breakdown.Format, breakdown.Display) { Total = breakdown.Total },
             (_, SeriesResult series) => new SeriesResult(series.Series, series.Format),
             _ => result,
         };

@@ -164,7 +164,15 @@ internal static class ReportViews
                 // A linked dimension also returns its filter value, right after it.
                 var splitBy = schema.Find(view.SplitBy)!;
                 var split = await Ask(Aggregate(context, [schema.TimeDimension!, .. WithLink(splitBy)], measures, null, FoldRowLimit + 1));
-                return split.Rows.Count == 0 ? NoData(schema) : SplitLine(split, splitBy, measures[0], view.Grain, context);
+                if (split.Rows.Count == 0)
+                {
+                    return NoData(schema);
+                }
+
+                // Averages and unique counts of single days don't add up to the range's, so the source gives the range's value per group.
+                var ranking = measures[0].Additive ? null
+                    : await Ask(Aggregate(context, WithLink(splitBy), measures, new ReportSort(measures[0].Identifier, true), SplitSeries));
+                return SplitLine(split, ranking, splitBy, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
@@ -179,8 +187,21 @@ internal static class ReportViews
                 bool fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, WithLink(groups[0]), measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
-                var display = view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar;
-                return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!, display) { Filter = groups[0].Filter };
+                if (breakdown.Count == 0)
+                {
+                    return NoData(schema);
+                }
+
+                if (view.Kind != ReportViewKind.Donut)
+                {
+                    return new BreakdownResult(breakdown, measures[0].Format!) { Filter = groups[0].Filter };
+                }
+
+                // Averages and unique counts of groups don't add up to a whole. A full top N may have cut groups, which the total still counts.
+                decimal? total = !measures[0].Additive ? null
+                    : fold || bars.Rows.Count < view.TopN ? breakdown.Sum(row => row.Value)
+                    : Single(await Ask(Aggregate(context, [], measures, null, 1)), measures[0]);
+                return new BreakdownResult(breakdown, measures[0].Format!, BreakdownDisplay.Donut) { Filter = groups[0].Filter, Total = total };
 
             case ReportViewKind.Map:
                 // Every country, so no top N; the country code comes after the group and its filter value.
@@ -275,15 +296,16 @@ internal static class ReportViews
     /// <returns>The value; 0 when the source found nothing, null for an average of nothing.</returns>
     private static decimal? Single(ReportRows answer, ReportField measure) => answer.Rows.Count == 0 ? 0 : Measured(answer.Rows[0][0], measure);
 
-    /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest totals over the range get a series each, the rest one "Other" series.</summary>
+    /// <summary>Folds a Line view split by a dimension: the 5 groups with the largest values over the range get a series each, the rest one "Other" series.</summary>
     /// <param name="answer">Rows of time bucket, group value and measure value.</param>
+    /// <param name="ranking">The largest groups with their value over the whole range; null for an additive measure, whose values are added up.</param>
     /// <param name="split">The dimension split by.</param>
     /// <param name="measure">The measure; non-additive measures get no "Other".</param>
     /// <param name="grain">The time buckets.</param>
     /// <param name="context">The range.</param>
     /// <returns>Up to 6 series.</returns>
     /// <exception cref="InvalidOperationException">When the answer has more rows than can be folded.</exception>
-    private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
+    private static SeriesResult SplitLine(ReportRows answer, ReportRows? ranking, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
     {
         RefuseOverFoldLimit(answer);
 
@@ -292,8 +314,11 @@ internal static class ReportViews
         var labels = LinkedLabels(answer, split, grain, labelColumn: 1, linked);
         var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Value: row[linked ? 3 : 2])).ToList();
 
-        // Ranked by the total over the whole range, not by any single day.
-        var top = rows.GroupBy(row => row.Group).Select(group => (Group: group.Key, Total: group.Sum(row => Number(row.Value))))
+        // Ranked by the value over the whole range, not by any single day; a group missing from the ranking comes last.
+        (string Label, string? Link) Key(IReadOnlyList<object?> row, int column) => (Label(split, row[column], grain), linked ? FilterValue(row[column + 1]) : null);
+        var ranked = ranking?.Rows.GroupBy(row => Key(row, 0)).ToDictionary(group => group.Key, group => group.Max(row => Measured(row[^1], measure)));
+        var top = answer.Rows.GroupBy(labels).Select(group => (Group: group.Key,
+                Total: ranked is null ? group.Sum(row => Number(row[^1])) : ranked.GetValueOrDefault(Key(group.First(), 1))))
             .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
             .Take(SplitSeries).Select(group => group.Group).ToList();
         var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context),

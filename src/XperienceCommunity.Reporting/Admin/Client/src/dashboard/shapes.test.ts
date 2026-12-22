@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { funnelSteps, splitMap } from "./shapes.ts";
+import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
 
 // Bug: a step after a step of 0 shows "Infinity%" or "NaN%", or the steps get sorted by value and a drop-off reads as a rise.
 test("a funnel keeps its order and has no rate after a step of 0", () => {
@@ -8,6 +8,13 @@ test("a funnel keeps its order and has no rate after a step of 0", () => {
   assert.deepEqual(steps.map((step) => step.label), ["Visited", "Added", "Bought"]);
   assert.deepEqual(steps.map((step) => [step.ofFirst, step.fromPrevious]), [[1, null], [0, 0], [0, null]]);
   assert.deepEqual(funnelSteps([{ label: "A", value: 0 }, { label: "B", value: 0 }]).map((step) => step.ofFirst), [null, null]);
+});
+
+// Bug: a complete donut says it left groups out because 0.1 + 0.2 isn't exactly 0.3, or one that did leave groups out doesn't say so.
+test("a donut leaves something out only when its slices really add up to less than the total", () => {
+  assert.equal(leavesOut([0.1, 0.2], 0.3), false);
+  assert.equal(leavesOut([70, 60], 280), true);
+  assert.equal(leavesOut([70, 60], null), false);
 });
 
 // Bug: a country the map doesn't have vanishes from the tile, so the map adds up to less than its total.

@@ -75,7 +75,7 @@ One measure over time, as one line per group of a dimension: activities by type,
 | **Split by** | The dimension to split by. |
 | **Grain** | **Day**, **Week** or **Month**, as in [Line](#line). |
 
-- The 5 groups with the largest total over the whole range get a line each. A group that peaks on one day but is small overall doesn't push out a steadier one.
+- The 5 groups with the largest value over the whole range get a line each: the total for measures that add up, such as a count of orders, and the range's own value for averages, rates and unique counts. A group whose total is small doesn't get a line for peaking on one day.
 - Every other group is added up into one line called **Other**.
 - There's no **Other** line for measures that can't be added up across groups, such as counts of unique contacts: adding them would count the same person more than once. Those tiles show the top 5 only.
 - A group without a value, such as contacts with no country, is called **(none)**.
@@ -102,6 +102,9 @@ One measure by one field, as horizontal bars from largest to smallest.
 ## Donut
 
 The same fields and rules as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut.
+
+- The total in the center and the shares count every group, also those past **Top N**. When **Other** is off and groups were left out, a line under the donut says so; the ring itself shows only the groups in the legend.
+- Averages, rates and unique counts show no total and no shares, because the values of separate groups don't add up to a whole. A [Bar](#bar) usually suits them better.
 
 ![Submissions by form as a donut with values and shares](assets/images/views/donut.png)
 

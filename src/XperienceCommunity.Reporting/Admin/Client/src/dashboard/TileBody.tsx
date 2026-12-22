@@ -5,7 +5,7 @@ import type { ChartLink } from "./charts.ts";
 import { change, dayText, formatValue } from "./format.ts";
 import { colorOf, OTHER_LABEL } from "./palette.ts";
 import { addDays, rangeText } from "./range.ts";
-import { funnelSteps, splitMap } from "./shapes.ts";
+import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
 import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
@@ -208,8 +208,8 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
 
   const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row.label, index), filterValue: link ? row.filterValue : null }));
   const valueText = format(result.format);
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
-  const share = (value: number) => (total === 0 ? "" : `${Math.round((value / total) * 100)}%`);
+  const total = result.total ?? null;
+  const share = (value: number) => (total ? `${Math.round((value / total) * 100)}%` : "");
   const listed = parts.map((part) => `${part.label} ${valueText(part.value)}`).join(", ");
   if (result.display === "Funnel") {
     const steps = funnelSteps(parts);
@@ -248,25 +248,29 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     return (
       <DataTable
         title={tile.title}
-        headers={[{ text: tile.view?.groupBy ?? "Group", numeric: false }, { text: "Value", numeric: true }, ...(result.display === "Donut" ? [{ text: "Share", numeric: true }] : [])]}
-        rows={parts.map((part) => [part.label, valueText(part.value), ...(result.display === "Donut" ? [share(part.value)] : [])])}
+        headers={[{ text: tile.view?.groupBy ?? "Group", numeric: false }, { text: "Value", numeric: true }, ...(total === null ? [] : [{ text: "Share", numeric: true }])]}
+        rows={parts.map((part) => [part.label, valueText(part.value), ...(total === null ? [] : [share(part.value)])])}
       />
     );
   }
   if (result.display === "Donut") {
     return (
-      <div className="rp-dn">
-        <Chart still={printing} data={{ kind: "donut", parts, center: valueText(total) }} format={valueText} link={link} summary={`Donut chart of ${tile.title}: ${listed}.`} />
-        <div className="rp-lg">
-          {parts.map((part) => (
-            <LegendEntry key={part.label} filterValue={part.filterValue} link={link} className="rp-lg-row">
-              <i className="rp-sw" style={{ background: part.color }} />
-              <span className="rp-lg-name">{part.label}</span>
-              <span className="rp-lg-val">{valueText(part.value)} · {share(part.value)}</span>
-            </LegendEntry>
-          ))}
+      <>
+        <div className="rp-dn">
+          <Chart still={printing} data={{ kind: "donut", parts, center: total === null ? "" : valueText(total) }} format={valueText} link={link} summary={`Donut chart of ${tile.title}: ${listed}.`} />
+          <div className="rp-lg">
+            {parts.map((part) => (
+              <LegendEntry key={part.label} filterValue={part.filterValue} link={link} className="rp-lg-row">
+                <i className="rp-sw" style={{ background: part.color }} />
+                <span className="rp-lg-name">{part.label}</span>
+                <span className="rp-lg-val">{[valueText(part.value), share(part.value)].filter(Boolean).join(" · ")}</span>
+              </LegendEntry>
+            ))}
+          </div>
         </div>
-      </div>
+        {leavesOut(parts.map((part) => part.value), total) && tile.view
+          && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}. The total and shares count every group.</div>}
+      </>
     );
   }
   const folded = parts.some((part) => part.label === OTHER_LABEL);

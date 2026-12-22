@@ -143,6 +143,11 @@ public class DataSourceTileTests
             [monday.AddDays(3), "F", 25],
             [monday, "G", 3], [monday.AddDays(1), "G", 2]);
 
+        // Unique counts don't add up over days, so the source is also asked for each group's value over the whole range.
+        var days = harness.Source.Behavior;
+        harness.Source.Behavior = query => query.GroupBy.Count == 2 ? days(query)
+            : new ReportRows(query.ResultColumns, [.. new object?[][] { ["A", 70], ["B", 60], ["C", 50], ["D", 40], ["E", 30], ["F", 25], ["G", 5] }.Take(query.Limit)]);
+
         var outcome = await harness.Load(from: monday);
 
         var series = Assert.IsType<SeriesResult>(outcome.Result).Series;
@@ -151,6 +156,40 @@ public class DataSourceTileTests
         {
             Assert.Equal(30, series[^1].Points.Sum(point => point.Value));
         }
+    }
+
+    // Bug: averages are ranked by adding up their days, so a group with few days loses its line to groups with lower averages.
+    [Fact]
+    public async Task A_split_line_of_an_average_keeps_the_group_with_the_highest_average_over_the_range()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Line","measures":["Unique"],"splitBy":"Country"}""");
+        string[] steady = ["B", "C", "D", "E", "F"];
+        object?[][] days = [[monday, "A", 100], .. steady.SelectMany(group => Enumerable.Range(0, 7).Select(day => (object?[])[monday.AddDays(day), group, 20]))];
+        object?[][] range = [["A", 100], .. steady.Select(group => (object?[])[group, 20])];
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, [.. (query.GroupBy.Count == 2 ? days : range).Take(query.Limit)]);
+
+        var outcome = await harness.Load(from: monday);
+
+        Assert.Equal("A|B|C|D|E", string.Join("|", Assert.IsType<SeriesResult>(outcome.Result).Series.Select(line => line.Name)));
+    }
+
+    // Bug: a donut that leaves groups out shows shares of the groups it kept as if they were shares of everything, or a donut of unique
+    // contacts adds up its groups and counts people twice.
+    [Theory]
+    [InlineData("Count", false, 280)]
+    [InlineData("Count", true, 280)]
+    [InlineData("Unique", false, null)]
+    public async Task A_donuts_total_counts_every_group_and_is_missing_when_the_groups_do_not_add_up(string measure, bool other, int? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Donut","measures":["{{measure}}"],"groupBy":["Country"],"topN":5,"other":{{(other ? "true" : "false")}}}""");
+        object?[][] groups = [["A", 70], ["B", 60], ["C", 50], ["D", 40], ["E", 30], ["F", 20], ["G", 10]];
+        harness.Source.Behavior = query => new ReportRows(query.ResultColumns, query.GroupBy.Count == 0 ? [[280]] : [.. groups.Take(query.Limit)]);
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Total);
     }
 
     // Bug: a line runs straight across days without orders, or shows an average of 0 for days that have none.

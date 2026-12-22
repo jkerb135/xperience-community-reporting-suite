@@ -175,10 +175,10 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
 };
 
 /**
- * Draws a donut with the total in its center; the legend is markup next to it.
+ * Draws a donut with its total, if it has one, in the center; the legend is markup next to it.
  * @param element The chart's element.
  * @param parts The slices.
- * @param center The total as text.
+ * @param center The total as text; empty for none.
  * @param format Formats a value for tooltips.
  * @param still Whether to draw it without animation.
  * @param link What selecting a slice does; null when slices aren't linked. The legend is the keyboard path to the same choice.

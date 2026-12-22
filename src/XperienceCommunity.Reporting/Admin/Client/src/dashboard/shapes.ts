@@ -30,6 +30,15 @@ export const funnelSteps = (rows: readonly { readonly label: string; readonly va
   }));
 
 /**
+ * Tells whether a donut leaves out part of its total: groups past the tile's top N.
+ * @param values The slices' values.
+ * @param total What the slices are shares of; null when the values don't add up.
+ * @returns True when the slices add up to another value than the total, beyond rounding of decimals.
+ */
+export const leavesOut = (values: readonly number[], total: number | null) =>
+  total !== null && Math.abs(total - values.reduce((sum, value) => sum + value, 0)) > Math.abs(total) * 1e-9;
+
+/**
  * Splits a map's rows into the countries it shades and the rows listed under it.
  * @param rows The rows, in the order to list them.
  * @param known The country codes the map has.

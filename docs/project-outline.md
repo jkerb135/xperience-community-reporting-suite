@@ -12,7 +12,7 @@ XperienceCommunity.Reporting adds report dashboards to the Xperience by Kentico 
 ## Summary
 
 - **Marketers** build dashboards of tiles (numbers, lines, bars, donuts, tables, detail rows) with a date range, filters, a comparison with the previous period, print or PDF, CSV export and email subscriptions.
-- **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles and filters, so one dashboard serves several audiences.
+- **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles and layout, so one dashboard serves several audiences.
 - **Developers** register data sources and widgets as C# classes. SQL data sources can be described with typed tables and columns instead of SQL text.
 - **AI tools** build and check dashboards through a local MCP server, and an experimental AIRA agent answers questions in the administration.
 
