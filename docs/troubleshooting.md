@@ -48,7 +48,8 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | Message | Fix |
 |---|---|
 | `'{identifier}' (Namespace.Type): the extender identifier is not a valid code name.` | Use letters, digits, `.`, `_` and `-` only. |
-| `{identifier}: Namespace.Type is not a concrete extender class.` | Register a non-abstract class that derives from `SqlReportDataSourceExtender`. |
+| `{identifier}: Namespace.Type is not a concrete extender class.` | Register a non-abstract class that derives from `SqlReportDataSourceExtender` or `SqlReportDataSourceExtender<TSettings>`. |
+| `{identifier}: the setting '{name}' of {Class} is also a setting of {OtherClass}, and a tile stores them together. Give it another name.` | Rename the property in the extender's settings class. Names are compared ignoring case, also with the data source's settings ([Add settings](extending-data-sources.md#add-settings)). |
 | `{identifier}: the extender identifier is registered more than once.` | Give each registration its own identifier, ignoring case. |
 | `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
 | `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
@@ -74,7 +75,7 @@ A wrong [ready-made tile](ready-made-tiles.md) stops the site with an `OptionsVa
 | `It has no view, so a tile made from it would ask to be configured.` | Set `View`. |
 | `Tile of {size} is smaller than the minimum of {size}.` or `is outside the 12-column grid or taller than 24 rows.` | Change `Width` and `Height`. |
 
-Other messages are about the title, component, view or properties, and are the same as for [dashboards created in code](provisioning-dashboards.md).
+Other messages are about the title, component, view, properties or extender properties, and are the same as for [dashboards created in code](provisioning-dashboards.md).
 
 ### Description problems
 
@@ -109,6 +110,10 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `ArgumentException: A currency code is three letters, for example USD.` | Give `IncludeDigitalCommerce` three letters, such as `USD`. Thrown when the site starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'TileTimeout' with the error: 'The field TileTimeout must be between 00:00:01 and 00:05:00.'.` | Set `TileTimeout` from 1 second to 5 minutes. Thrown when the host starts. |
 | `OptionsValidationException: DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.` | Set `MaxRangeDays` from 1 to 3,650. |
+
+### Extender properties in code
+
+`DashboardProvisioner.Ensure` throws `ArgumentException`, and a ready-made tile stops the site, with `The extender properties of '{source}' can hold one instance of the settings class of each of its extenders, and {Class} isn't one or is there twice.` Put only instances of the extenders' settings classes in `ExtenderProperties`, one of each; the data source's own settings go in `Properties` ([Provisioning dashboards](provisioning-dashboards.md#define-and-create-a-dashboard)).
 
 ### A data source is missing, with no error
 

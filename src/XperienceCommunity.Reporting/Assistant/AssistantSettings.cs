@@ -9,6 +9,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Assistant;
 
@@ -66,12 +67,27 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
         return settings;
     }
 
+    /// <summary>Describes each setting of several settings classes.</summary>
+    /// <param name="settingsTypes">The settings types of a data source and its extenders, or the properties type of a widget.</param>
+    /// <param name="cancellationToken">Cancels building the forms and listing choices.</param>
+    /// <returns>The settings, class by class.</returns>
+    public async Task<IReadOnlyList<AssistantSetting>> Describe(IEnumerable<Type> settingsTypes, CancellationToken cancellationToken)
+    {
+        var settings = new List<AssistantSetting>();
+        foreach (var type in settingsTypes)
+        {
+            settings.AddRange(await Describe(type, cancellationToken));
+        }
+
+        return settings;
+    }
+
     /// <summary>Reads settings strictly: an unknown name, a value of the wrong type and a failed validation rule are each a problem.</summary>
     /// <param name="json">The settings.</param>
-    /// <param name="settingsType">The settings or properties type.</param>
+    /// <param name="component">The data source or widget the settings are for.</param>
     /// <param name="cancellationToken">Cancels building the form the rules run on.</param>
     /// <returns>The settings, usable only without problems, and a description of each problem.</returns>
-    public async Task<(object? Settings, IReadOnlyList<string> Problems)> Read(JsonElement json, Type settingsType, CancellationToken cancellationToken)
+    public async Task<(TileSettings? Settings, IReadOnlyList<string> Problems)> Read(JsonElement json, ReportComponentRegistration component, CancellationToken cancellationToken)
     {
         if (json.ValueKind != JsonValueKind.Object)
         {
@@ -79,14 +95,15 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
         }
 
         var problems = new List<string>();
-        var fields = TileSettingsJson.Fields(settingsType);
+        var fields = component.SettingsTypes.SelectMany(type => TileSettingsJson.Fields(type).Select(field => (Type: type, field.Name, field.PropertyType))).ToList();
         foreach (var given in json.EnumerateObject())
         {
-            if (fields.FirstOrDefault(field => string.Equals(field.Name, given.Name, StringComparison.OrdinalIgnoreCase)) is not { } field)
+            var field = fields.Find(field => string.Equals(field.Name, given.Name, StringComparison.OrdinalIgnoreCase));
+            if (field.Type is null)
             {
                 problems.Add($"There is no setting '{given.Name}'. The settings are: {string.Join(", ", fields.Select(known => known.Name))}.");
             }
-            else if (!TileSettingsJson.TryRead(JsonSerializer.Serialize(new Dictionary<string, JsonElement> { [field.Name] = given.Value }), settingsType, out _))
+            else if (!TileSettingsJson.TryRead(JsonSerializer.Serialize(new Dictionary<string, JsonElement> { [field.Name] = given.Value }), field.Type, out _))
             {
                 problems.Add($"The setting '{field.Name}' must be of type {field.PropertyType}.");
             }
@@ -97,16 +114,19 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
             return (null, problems);
         }
 
-        if (!TileSettingsJson.TryRead(json.GetRawText(), settingsType, out object? settings) || settings is null)
+        if (!TileSettings.TryRead(json.GetRawText(), component, out var settings))
         {
             return (null, ["The settings can't be read."]);
         }
 
         try
         {
-            await foreach (string problem in rules.FindProblems(settings, cancellationToken))
+            foreach (object one in settings.All)
             {
-                problems.Add(problem);
+                await foreach (string problem in rules.FindProblems(one, cancellationToken))
+                {
+                    problems.Add(problem);
+                }
             }
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)

@@ -4,4 +4,5 @@ namespace XperienceCommunity.Reporting.Registration;
 /// <param name="Identifier">The identifier as registered.</param>
 /// <param name="ExtenderType">The concrete <see cref="SqlReportDataSourceExtender"/> type, resolved from dependency injection.</param>
 /// <param name="Filters">The filters the data source's tiles follow only because of it.</param>
-internal sealed record ReportDataSourceExtenderRegistration(string Identifier, Type ExtenderType, IReadOnlyList<ReportFilterRegistration> Filters);
+/// <param name="SettingsType">Its settings type; null when it has none.</param>
+internal sealed record ReportDataSourceExtenderRegistration(string Identifier, Type ExtenderType, IReadOnlyList<ReportFilterRegistration> Filters, Type? SettingsType);

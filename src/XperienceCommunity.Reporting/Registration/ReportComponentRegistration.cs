@@ -43,6 +43,9 @@ internal sealed record ReportComponentRegistration(
     ReportSourceSchema? Schema,
     IReadOnlyList<ReportDataSourceExtenderRegistration> Extenders)
 {
+    /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
+    public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];
+
     /// <summary>Tells whether it works with the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>True when its tiles may load.</returns>

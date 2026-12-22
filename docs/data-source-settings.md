@@ -68,6 +68,8 @@ Use it as the type argument of the data source's base class, `ReportDataSource<O
 
 In the properties panel, the settings come after **Title**, **Description**, **View** and the view's fields. A `FormCategory` attribute on the class puts them under a heading: here **Orders**. Without one they follow the view's fields directly.
 
+An [extender](extending-data-sources.md#add-settings) can add settings to a data source someone else wrote. They follow the data source's own.
+
 A custom widget's properties are written the same way, implementing `IReportWidgetProperties` ([Custom widgets](custom-widgets.md)).
 
 ## Options providers

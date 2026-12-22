@@ -123,7 +123,7 @@ The analyst first lists the tiles it plans. Nothing is created until you select 
 
 - Read the list above the buttons. The box with the buttons doesn't repeat it.
 - **Allow in this conversation**, in the menu next to **Allow**, creates further dashboards in the same conversation without asking again.
-- A copied tile keeps its settings, such as its form, and its ignored filters and fixed values. A new tile gets the default settings.
+- A copied tile keeps its settings, such as its form, including those [extenders](extending-data-sources.md#add-settings) added, and its ignored filters and fixed values. A new tile gets the default settings.
 - The dashboard is shared, unless tiles were copied from a workspace's dashboard; then it belongs to that workspace.
 - The log records each one as `AIRA_DASHBOARD_CREATED`, with the IDs of the dashboard and the user.
 

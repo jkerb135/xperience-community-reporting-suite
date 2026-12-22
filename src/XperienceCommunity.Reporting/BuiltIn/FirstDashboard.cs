@@ -9,7 +9,7 @@ internal static class FirstDashboard
     public static DashboardDefinition Define(bool customerDataPlatform)
     {
         TileDefinition Place(ReadyMadeTile tile, int x, int y, int width, int height) =>
-            new(tile.ComponentIdentifier, tile.TitleFor(customerDataPlatform), x, y, width, height) { View = tile.View, Properties = tile.Properties };
+            new(tile.ComponentIdentifier, tile.TitleFor(customerDataPlatform), x, y, width, height) { View = tile.View, Properties = tile.Properties, ExtenderProperties = tile.ExtenderProperties };
 
         return new("XperienceReporting.MarketingOverview", "Marketing overview",
         [

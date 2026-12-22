@@ -197,6 +197,16 @@ public sealed class DashboardProvisioner
                 : $"The properties of '{component.Identifier}' must be of type {component.SettingsType.FullName}, not {properties.GetType().FullName}.";
         }
 
+        var extenderTypes = component.SettingsTypes.Where(type => type != component.SettingsType).ToList();
+        foreach (object? extenderProperties in tile.ExtenderProperties ?? [])
+        {
+            // Each type is taken once, so a second instance of it is refused too.
+            if (extenderProperties is null || !extenderTypes.Remove(extenderProperties.GetType()))
+            {
+                return $"The extender properties of '{component.Identifier}' can hold one instance of the settings class of each of its extenders, and {extenderProperties?.GetType().FullName ?? "null"} isn't one or is there twice.";
+            }
+        }
+
         foreach (var (identifier, filter) in tile.Filters ?? new Dictionary<string, TileFilter>())
         {
             if (component.FindFilter(identifier) is null)
@@ -223,7 +233,7 @@ public sealed class DashboardProvisioner
     {
         var component = registry.FindComponent(tile.ComponentIdentifier)!;
         return new StoredTile(0, component.Kind, component.Identifier, tile.View is null ? null : ReportViews.Write(tile.View.View),
-            tile.Properties is null ? null : TileSettingsJson.Write(tile.Properties, component.SettingsType!))
+            TileSettingsJson.Write([.. new[] { tile.Properties }.OfType<object>(), .. tile.ExtenderProperties ?? []]))
         {
             Title = tile.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(tile.Description) ? null : tile.Description.Trim(),

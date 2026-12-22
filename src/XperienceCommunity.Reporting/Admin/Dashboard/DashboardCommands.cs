@@ -261,6 +261,7 @@ internal sealed class DashboardCommands(
             Description = template?.Description,
             View = template?.View,
             Properties = template?.Properties,
+            ExtenderProperties = template?.ExtenderProperties ?? [],
         };
 
         // Below every ID in use: a negative one can't be the ID of a saved tile, and saving gives the tile a real one.

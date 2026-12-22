@@ -22,6 +22,7 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
+[assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -104,6 +105,9 @@ public sealed class SourceProbe
             }
         }
     }
+
+    /// <summary>Gets or sets the settings <see cref="CityLimitExtender"/> received last.</summary>
+    public CityLimitSettings? LastCityLimit { get; set; }
 
     /// <summary>Gets or sets the workspaces the source names; none by default.</summary>
     public IReadOnlyList<ReportWorkspace> Workspaces { get; set; } = [];

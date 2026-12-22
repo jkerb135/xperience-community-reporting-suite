@@ -78,7 +78,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     {
         var description = new ReportDataSourceBuilder();
         Describe(description);
-        foreach (var extender in query.Context.Extenders)
+        foreach (var (extender, _) in query.Context.Extenders)
         {
             description.Sql!.Extend(extender);
         }
@@ -135,10 +135,10 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         data = data.Where(Conditions(schema, query, settings));
 
         // Each on its own, so that an OR in one can't let in rows the other conditions leave out.
-        foreach (var extender in query.Context.Extenders)
+        foreach (var (extender, extenderSettings) in query.Context.Extenders)
         {
             var added = new WhereCondition();
-            extender.Where(added, description.Sql!.Columns, query);
+            extender.WhereWithSettings(added, description.Sql!.Columns, query, extenderSettings);
             data = data.Where(added);
         }
 

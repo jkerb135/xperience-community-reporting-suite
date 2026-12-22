@@ -4,7 +4,7 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// Adds to an SQL data source someone else wrote, such as one of the library: more dimensions, measures and joins, and conditions that every
-/// tile of it follows. Register it with <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>. Extenders are created through
+/// tile of it follows. Derive from <see cref="SqlReportDataSourceExtender{TSettings}"/> for one with settings. Register it with <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>. Extenders are created through
 /// dependency injection, scoped to the request.
 /// It can only add: the data source's own fields, permission and conditions stay as they are.
 /// </summary>
@@ -32,6 +32,14 @@ public abstract class SqlReportDataSourceExtender
     }
 
     /// <summary>Gets whether the extender adds conditions, which may apply a filter.</summary>
-    internal bool HasConditions =>
+    internal virtual bool HasConditions =>
         GetType().GetMethod(nameof(Where), [typeof(WhereCondition), typeof(SqlReportColumns), typeof(ReportQuery)])!.DeclaringType != typeof(SqlReportDataSourceExtender);
+
+    /// <summary>Adds the conditions for a tile's settings; an extender without settings ignores them.</summary>
+    /// <param name="where">Collects this extender's conditions.</param>
+    /// <param name="columns">Writes the columns of the tables the data source and its extenders read.</param>
+    /// <param name="query">The query.</param>
+    /// <param name="settings">The tile's settings of this extender, or null for the defaults.</param>
+    internal virtual void WhereWithSettings(WhereCondition where, SqlReportColumns columns, ReportQuery query, object? settings) =>
+        Where(where, columns, query);
 }

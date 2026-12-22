@@ -205,7 +205,7 @@ internal sealed class ReportRegistry
         {
             var own = FindFilters(extender.Identifier, extender.Filters, errors).Except(declared).ToList();
             declared.AddRange(own);
-            added.Add(new(extender.Identifier, extender.ExtenderType, own));
+            added.Add(new(extender.Identifier, extender.ExtenderType, own, FindSettingsType(extender.ExtenderType)));
         }
 
         if (errors.Count > problems)
@@ -224,6 +224,8 @@ internal sealed class ReportRegistry
         {
             errors.Add($"{attribute.Identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.");
         }
+
+        CheckSettings(FindSettingsType(attribute.ComponentType), added, errors);
 
         // Its tiles would look filtered and show everything.
         foreach (var filter in unapplied)
@@ -369,14 +371,45 @@ internal sealed class ReportRegistry
         }
     }
 
-    /// <summary>Finds the settings type of a data source or the properties type of a widget.</summary>
+    /// <summary>Checks that a tile can store and edit the settings of a data source and its extenders together: no two have the same name.</summary>
+    /// <param name="ownType">The data source's settings type; null when it has none.</param>
+    /// <param name="extenders">Its extenders, in the order they run.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    private static void CheckSettings(Type? ownType, IEnumerable<ReportDataSourceExtenderRegistration> extenders, List<string> errors)
+    {
+        // A tile stores a setting by its JSON name, and the settings form knows it by its property's.
+        static IEnumerable<string> Names(Type type) =>
+            TileSettingsJson.Fields(type).Select(field => field.Name).Concat(type.GetProperties().Select(property => property.Name)).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        var types = new HashSet<Type>();
+        var owners = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (identifier, type) in extenders.Select(extender => (extender.Identifier, extender.SettingsType)).Prepend((string.Empty, ownType)))
+        {
+            // Extenders that share a settings class share its settings.
+            if (type is null || !types.Add(type))
+            {
+                continue;
+            }
+
+            foreach (string name in Names(type).Where(name => !owners.TryAdd(name, type)))
+            {
+                errors.Add($"{identifier}: the setting '{name}' of {type.FullName} is also a setting of {owners[name].FullName}, and a tile stores them together. Give it another name.");
+            }
+        }
+    }
+
+    /// <summary>Finds the settings type of a data source or extender, or the properties type of a widget.</summary>
     /// <param name="componentType">The registered type.</param>
-    /// <returns>The type argument of the <see cref="ReportDataSource{TSettings}"/> or <see cref="ReportWidget{TProperties}"/> it derives from, or null when it has none.</returns>
+    /// <returns>
+    /// The type argument of the <see cref="ReportDataSource{TSettings}"/>, <see cref="SqlReportDataSourceExtender{TSettings}"/> or
+    /// <see cref="ReportWidget{TProperties}"/> it derives from, or null when it has none.
+    /// </returns>
     private static Type? FindSettingsType(Type componentType)
     {
         for (var type = componentType; type is not null; type = type.BaseType)
         {
-            if (type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(ReportWidget<>) || type.GetGenericTypeDefinition() == typeof(ReportDataSource<>)))
+            if (type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+                && (definition == typeof(ReportWidget<>) || definition == typeof(ReportDataSource<>) || definition == typeof(SqlReportDataSourceExtender<>)))
             {
                 return type.GetGenericArguments()[0];
             }

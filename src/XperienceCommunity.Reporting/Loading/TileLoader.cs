@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Loading;
@@ -119,16 +120,14 @@ internal sealed partial class TileLoader(
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
 
-            object? settings = null;
             TileView? view = null;
 
             // A view that no longer fits its source (a field the developer removed), or settings that fail a rule added since they were
             // saved, are refused before any query. Settings never saved are checked at their defaults. The rules see the settings as the
             // signed-in user's form would: a drop-down drops a choice the user may not view. Someone who sees the tile only because the
             // dashboard shows it may lack that access, so the rules don't run for them.
-            bool needsConfiguration = (component.SettingsType is { } settingsType
-                    && (!TileSettingsJson.TryRead(tile.Properties, settingsType, out settings)
-                        || (withSettingsRules && hasOwnAccess && !await settingsRules.Pass(settings ?? Activator.CreateInstance(settingsType)!, timeout.Token))))
+            bool needsConfiguration = !TileSettings.TryRead(tile.Properties, component, out var settings)
+                || (withSettingsRules && hasOwnAccess && !await settingsRules.Pass(settings, timeout.Token))
                 || (component.Kind == ReportComponentKind.DataSource && (!ReportViews.TryRead(tile.View, out view) || ReportViews.FindProblem(view!, component.Schema!) is not null));
 
             if (needsConfiguration)
@@ -158,7 +157,7 @@ internal sealed partial class TileLoader(
             // Not keyed by user: the visibility check above already ran for this user, and the values they are limited to are in the key.
             var key = new TileCacheKey(
                 component.Identifier,
-                component.SettingsType is null ? string.Empty : tile.Properties ?? string.Empty,
+                component.SettingsTypes.Count == 0 ? string.Empty : tile.Properties ?? string.Empty,
                 component.Kind == ReportComponentKind.DataSource ? tile.View! : string.Empty,
                 from,
                 to,
@@ -172,12 +171,13 @@ internal sealed partial class TileLoader(
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
             {
-                Extenders = [.. component.Extenders.Select(extender => (SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType))],
+                Extenders = [.. component.Extenders.Select(extender =>
+                    new AppliedExtender((SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType), settings.Of(extender.SettingsType)))],
             };
             var load = services.GetRequiredService(component.ComponentType) switch
             {
-                ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),
-                var source => ReportViews.Run((ReportDataSource)source, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings, context, timeout.Token, exportRows + 1),
+                ReportWidget widget => widget.LoadWithProperties(context, settings.Own, timeout.Token),
+                var source => ReportViews.Run((ReportDataSource)source, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings.Own, context, timeout.Token, exportRows + 1),
             };
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.

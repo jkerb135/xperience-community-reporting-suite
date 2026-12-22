@@ -1,15 +1,20 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.Json;
 
 using CMS;
 using CMS.ContactManagement;
 using CMS.DataEngine;
 using CMS.Globalization;
 
+using Kentico.Xperience.Admin.Base.FormAnnotations;
+
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -49,7 +54,7 @@ public class DataSourceExtenderTests
 
     /// <summary>Creates a context in which the given extenders run.</summary>
     private static ReportContext Context(params SqlReportDataSourceExtender[] extenders) =>
-        new(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>>(), false) { Extenders = extenders };
+        new(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>>(), false) { Extenders = [.. extenders.Select(extender => new AppliedExtender(extender))] };
 
     // Bug: a site's fields don't reach the pickers, or come in another order after a restart, so a new tile starts with another measure.
     [Fact]
@@ -116,7 +121,7 @@ public class DataSourceExtenderTests
     {
         var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["web"] }, false)
         {
-            Extenders = [new NamedContactsExtender(), new CityConditionExtender()],
+            Extenders = [new(new NamedContactsExtender()), new(new CityConditionExtender())],
         };
 
         string text = new EitherSource().BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Contacts"], [], null, 10), new ContactSettings()).ToString(true);
@@ -147,8 +152,120 @@ public class DataSourceExtenderTests
         var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(harness.Registry.FindComponent("Tests.Particular")!, null);
 
         Assert.Equal(["Tests.Region"], read.Select(filter => filter.Identifier));
-        Assert.NotNull(scope.ServiceProvider.GetService<RegionExtender>());
     }
+
+    // Bug: the panel saves an extender's setting but its condition runs with the default, or tiles saved before the extender existed stop loading.
+    [Theory]
+    [InlineData("""{"segment":"vip","city":"Bergen"}""", "Bergen")]
+    [InlineData("""{"segment":"vip"}""", "Oslo")]
+    [InlineData(null, "Oslo")]
+    public async Task An_extender_gets_the_tiles_settings_and_its_defaults_for_the_rest(string? stored, string city)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, View, "Tests.Particular", stored);
+
+        // There is no database to query, so the load ends in an error, after the conditions were asked for.
+        await harness.Load();
+
+        Assert.Equal(city, harness.Source.LastCityLimit?.City);
+    }
+
+    // Bug: a rule on an extender's setting is checked in the panel only, so a tile written in code shows figures for a setting nobody allowed.
+    [Theory]
+    [InlineData("""{"city":""}""")]
+    [InlineData("""{"smallest":"many"}""")]
+    public async Task A_tile_with_an_extender_setting_that_is_refused_asks_to_be_configured(string stored)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, View, "Tests.Particular", stored);
+
+        Assert.Equal(TileState.NeedsConfiguration, (await harness.Load()).State);
+        Assert.Null(harness.Source.LastCityLimit);
+    }
+
+    // Bug: two classes have a setting of the same name, so changing one in the panel silently changes the other.
+    [Fact]
+    public void Two_settings_of_one_name_stop_the_site() =>
+        Assert.Contains("the setting 'segment' of", Assert.Throws<InvalidOperationException>(() =>
+            Register((typeof(SegmentExtender), "Acme.Extender", 0, "Acme.Contacts", []))).Message, StringComparison.OrdinalIgnoreCase);
+
+    // Bug: an assistant doesn't see an extender's settings, or its value, or the data source's own, is lost on the way to the tile or to the code.
+    [Fact]
+    public async Task An_assistant_reads_and_writes_the_settings_of_a_data_source_and_its_extenders_together()
+    {
+        using var harness = new LoaderHarness();
+        using var scope = harness.Services.CreateScope();
+        var functions = scope.ServiceProvider.GetRequiredService<ReportingAssistantFunctions>();
+        static AssistantDashboard Dashboard(string settings) => new("Tests.Extended", "Extended", 30, null,
+            [new AssistantTile { Component = "Tests.Particular", Title = "Contacts", View = new AssistantView { Kind = "number", Measures = ["Contacts"] }, Settings = JsonElement.Parse(settings) }]);
+
+        var described = await functions.GetSettings("Tests.Particular", CancellationToken.None);
+        var refused = await functions.Save(Dashboard("""{"town":"Bergen"}"""), replace: false, CancellationToken.None);
+        var saved = await functions.Save(Dashboard("""{"segment":"vip","city":"Bergen"}"""), replace: false, CancellationToken.None);
+        var read = await functions.GetDashboard("Tests.Extended", CancellationToken.None);
+        var code = await functions.GetCode("Tests.Extended", CancellationToken.None);
+
+        Assert.Equal(["segment", "city", "smallest"], described!.Select(setting => setting.Name));
+        Assert.Contains("town", Assert.Single(refused.Problems!), StringComparison.Ordinal);
+        Assert.Null(saved.Problems);
+        Assert.Equal("""{"segment":"vip","city":"Bergen","smallest":0}""", read!.Tiles![0].Settings!.Value.GetRawText());
+        Assert.Contains("Segment = \"vip\"", code!.Code, StringComparison.Ordinal);
+        Assert.Contains("new CityLimitSettings", code.Code, StringComparison.Ordinal);
+        Assert.Contains("City = \"Bergen\"", code.Code, StringComparison.Ordinal);
+    }
+
+    // Bug: a tile written in code holds settings no extender reads, and the mistake shows only as wrong figures.
+    [Fact]
+    public void Settings_of_no_extender_of_the_data_source_are_refused()
+    {
+        using var harness = new LoaderHarness();
+        static TileDefinition Tile(params object[] settings) => new("Tests.Particular", "Contacts", 0, 0, 4, 3) { ExtenderProperties = settings };
+
+        Assert.Null(DashboardProvisioner.FindProblem(Tile(new CityLimitSettings()), harness.Registry));
+        Assert.NotNull(DashboardProvisioner.FindProblem(Tile(new CityLimitSettings(), new CityLimitSettings()), harness.Registry));
+        Assert.NotNull(DashboardProvisioner.FindProblem(Tile(new ProbeProperties()), harness.Registry));
+        Assert.NotNull(DashboardProvisioner.FindProblem(Tile(new ContactSettings()), harness.Registry));
+    }
+
+    /// <summary>A view of the test data source.</summary>
+    private const string View = """{"kind":"Number","measures":["Contacts"]}""";
+}
+
+/// <summary>Settings of <see cref="CityLimitExtender"/>.</summary>
+public sealed class CityLimitSettings : IReportSettings
+{
+    /// <summary>Gets or sets the city kept.</summary>
+    [RequiredValidationRule]
+    [TextInputComponent(Label = "City", Order = 1)]
+    public string City { get; set; } = "Oslo";
+
+    /// <summary>Gets or sets a number.</summary>
+    [NumberInputComponent(Label = "Smallest", Order = 2)]
+    public int Smallest { get; set; }
+}
+
+/// <summary>Keeps contacts of the chosen city, and records the settings.</summary>
+/// <param name="probe">The test's probe.</param>
+public sealed class CityLimitExtender(SourceProbe probe) : SqlReportDataSourceExtender<CityLimitSettings>
+{
+    /// <inheritdoc />
+    public override void Where(WhereCondition where, SqlReportColumns columns, ReportQuery query, CityLimitSettings settings)
+    {
+        probe.LastCityLimit = settings;
+        where.WhereEquals(columns.Of<ContactInfo>(c => c.ContactCity), settings.City);
+    }
+}
+
+/// <summary>Settings with the name of a setting of <see cref="ContactSettings"/>.</summary>
+public sealed class SegmentSettings : IReportSettings
+{
+    /// <summary>Gets or sets a text.</summary>
+    public string Segment { get; set; } = string.Empty;
+}
+
+/// <summary>Has a setting the data source has too.</summary>
+public sealed class SegmentExtender : SqlReportDataSourceExtender<SegmentSettings>
+{
 }
 
 /// <summary>Adds the city.</summary>

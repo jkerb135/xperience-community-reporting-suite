@@ -31,4 +31,10 @@ public sealed record TileDefinition(string ComponentIdentifier, string Title, in
     /// null for its defaults.
     /// </summary>
     public object? Properties { get; init; }
+
+    /// <summary>
+    /// Gets the settings of the data source's extenders: at most one instance of each settings class of an
+    /// <see cref="SqlReportDataSourceExtender{TSettings}"/>. Extenders without one here use their defaults.
+    /// </summary>
+    public IReadOnlyList<object> ExtenderProperties { get; init; } = [];
 }

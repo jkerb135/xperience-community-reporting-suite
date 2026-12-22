@@ -8,14 +8,14 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender` and register it for the data source's identifier. This page adds **New or returning** and **Repeat orders** to the library's **Orders** data source, then adds **Job title** to **Contacts** and leaves your own company's people out of its tiles.
+Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** to **Contacts** and leaves your own company's people out of its tiles.
 
 ## Extend or write your own
 
 | Extend the data source when | [Write your own](writing-a-data-source.md) when |
 |---|---|
 | Marketers should find the new field in the data source they already use, next to its other fields. | The figures are about something else, or a row of the data means something else. |
-| Every tile of it should follow an extra condition. | Only some tiles should be narrowed. |
+| Every tile of it should follow an extra condition, or marketers should choose one per tile with a [setting](#add-settings). | A condition of the data source has to be removed or loosened. |
 | The new data is for the same people as the data source's own. | The new data needs a stricter permission, or AIRA may read the data source but must not read your data. |
 | The data source is an [SQL data source](sql-data-sources.md). | It is a row source or answers queries itself. |
 
@@ -47,8 +47,8 @@ The attribute also has two properties:
 
 <!-- sample: DataSourceExtenders.cs#returning-customers-extender -->
 ```csharp
-/// <summary>Lets Orders tiles tell a customer's first order from the later ones.</summary>
-public sealed class ReturningCustomersExtender : SqlReportDataSourceExtender
+/// <summary>Lets Orders tiles tell a customer's first order from the later ones, and count only one of the two.</summary>
+public sealed class ReturningCustomersExtender : SqlReportDataSourceExtender<ReturningCustomersSettings>
 {
     /// <summary>Counts the customer's earlier orders beside each order, and adds a field and a measure from the count.</summary>
     /// <param name="source">The Orders data source.</param>
@@ -58,6 +58,23 @@ public sealed class ReturningCustomersExtender : SqlReportDataSourceExtender
             + $" AND previous.OrderID < {source.Columns.Of<OrderInfo>(order => order.OrderID)}) dancingGoatEarlier")
         .Dimension("CustomerType", "New or returning", "CASE WHEN dancingGoatEarlier.Orders = 0 THEN 'First order' ELSE 'Returning customer' END")
         .Measure("RepeatOrders", "Repeat orders", "SUM(CASE WHEN dancingGoatEarlier.Orders > 0 THEN 1 ELSE 0 END)", ReportFormat.Number);
+
+    /// <summary>Keeps the orders the tile asks for.</summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="columns">Not used.</param>
+    /// <param name="query">Not used.</param>
+    /// <param name="settings">The tile's settings of this extender.</param>
+    public override void Where(WhereCondition where, SqlReportColumns columns, ReportQuery query, ReturningCustomersSettings settings)
+    {
+        if (settings.CustomerType == ReturningCustomersSettings.First)
+        {
+            where.WhereEquals("dancingGoatEarlier.Orders", 0);
+        }
+        else if (settings.CustomerType == ReturningCustomersSettings.Returning)
+        {
+            where.WhereGreaterThan("dancingGoatEarlier.Orders", 0);
+        }
+    }
 }
 ```
 
@@ -67,8 +84,44 @@ Marketers now find **New or returning** among the fields of **Orders** and **Rep
 - `Join(string)` adds a join, written with its keyword, after the data source's tables. `OUTER APPLY` with `COUNT(*)` gives one row for every order, so no order is counted twice.
 - `Dimension` and `Measure` take SQL text and can use the alias of your join.
 - An order counts as a repeat order when the same customer has an order with a lower ID, whatever its status or date. An order without a customer counts as a first order.
+- `Where` keeps the orders the tile's setting asks for ([Add settings](#add-settings)).
 
 `Describe` takes the same [builder](sql-data-sources.md#declare-the-expressions) as a data source, apart from `From` and `Rows`.
+
+## Add settings
+
+To let marketers choose something per tile, derive from `SqlReportDataSourceExtender<TSettings>`, as `ReturningCustomersExtender` above does, and override the `Where` that receives the settings. The settings class is written like a [data source's settings class](data-source-settings.md#write-the-settings-class):
+
+<!-- sample: DataSourceExtenders.cs#returning-customers-settings -->
+```csharp
+/// <summary>What <see cref="ReturningCustomersExtender"/> adds to the settings of an Orders tile.</summary>
+public sealed class ReturningCustomersSettings : IReportSettings
+{
+    /// <summary>The value for first orders.</summary>
+    public const string First = "first";
+
+    /// <summary>The value for later orders.</summary>
+    public const string Returning = "returning";
+
+    /// <summary>Gets or sets which orders count; empty for all of them.</summary>
+    [DropDownComponent(Label = "New or returning customers", Options = ";All orders\r\nfirst;First orders\r\nreturning;Orders of returning customers")]
+    public string CustomerType { get; set; } = string.Empty;
+}
+```
+
+An **Orders** tile now has **New or returning customers** in its properties panel. `Where` receives the chosen value, typed, and narrows the tile. Settings can change conditions only: `Describe` doesn't receive them, so the fields are the same for every tile.
+
+| What | How it works |
+|---|---|
+| Place in the panel | After the data source's own settings, under the same heading. Put a `FormCategory` attribute on your class to give its settings a heading of their own. `Order` places a setting among those of your class; it doesn't move it above the data source's settings. |
+| Storage | Per tile, together with the data source's settings. |
+| Tiles that already exist | They use the defaults of your properties. Make the default change nothing, as the empty **All orders** does, so that adding the extender doesn't change what tiles show. A required setting without a default makes existing tiles ask to be configured. |
+| Validation | Kentico's [validation rules](data-source-settings.md#validation-rules) and [visibility conditions](data-source-settings.md#visibility-conditions) work, and are [checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) like those of a data source. |
+| Names | A setting's name, ignoring case, must differ from those of the data source and of its other extenders, or the site stops at startup. |
+| A shared class | Two extenders of one data source may use the same settings class on purpose. Its settings show once, and both extenders get the same values. |
+| Removing the extender | Its settings are ignored, and the tiles keep loading. A tile whose view uses one of its fields still asks to be configured ([Remove an extender](#remove-an-extender)). |
+
+In code, set them with `ExtenderProperties`, both for [dashboards created in code](provisioning-dashboards.md#define-and-create-a-dashboard) and for [ready-made tiles](ready-made-tiles.md#add-a-ready-made-tile).
 
 ## Add a column and a condition to Contacts
 
@@ -175,11 +228,12 @@ Startup checks the registration and what `Describe` declares, not the SQL itself
 
 ## Remove an extender
 
-When you remove an extender, or one of its fields, tiles whose view uses the field ask to be configured. Its conditions and filters are gone too, so other tiles of the data source show figures that are no longer narrowed by them.
+When you remove an extender, or one of its fields, tiles whose view uses the field ask to be configured. Its settings, conditions and filters are gone too, so other tiles of the data source show figures that are no longer narrowed by them.
 
 ### Related pages
 
 - [SQL data sources](sql-data-sources.md)
+- [Data source settings](data-source-settings.md)
 - [Data sources that come with the library](built-in-data-sources.md)
 - [Writing a data source](writing-a-data-source.md)
 - [Filters](filters.md)
