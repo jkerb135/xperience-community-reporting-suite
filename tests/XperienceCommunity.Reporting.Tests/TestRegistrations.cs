@@ -20,6 +20,8 @@ using XperienceCommunity.Reporting.Tests;
     Filters = ["Tests.Channel"], Availability = ReportAvailability.WithCustomerDataPlatform)]
 [assembly: RegisterReportDataSource<SalesSource>("Tests.Sales", "Sales", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
+[assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
+[assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
 
 namespace XperienceCommunity.Reporting.Tests;
 

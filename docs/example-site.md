@@ -78,6 +78,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | `Analytics/WebsiteVisitorsSource.cs` | Data source **Website visitors** (`DancingGoat.WebsiteVisitors`) | [Writing a data source › Count unique visitors](writing-a-data-source.md#count-unique-visitors) |
 | `Analytics/AnalyticsClient.cs`, `Analytics/FakeAnalyticsHandler.cs` | The analytics client both sources use, and the fake service behind it | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
 | `SqlDataSources.cs` | Data source **Orders** (`DancingGoat.Orders`); the form submissions data source, unregistered | [SQL data sources](sql-data-sources.md), [Detail rows](detail-rows.md) |
+| `DataSourceExtenders.cs` | Extenders of the library's **Orders** (`DancingGoat.ReturningCustomers`) and **Contacts** (`DancingGoat.ContactDetails`) data sources. The second also leaves contacts with a `@dancinggoat.example` email address out of the library's Contacts tiles | [Extending a data source](extending-data-sources.md) |
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `FilterLimits.cs` | Filter **Country** (`ReportingFilters.Country`), replacing the library's with one that limits the `GermanTeam` role to Germany. It limits nobody until a role with that code name exists and has members | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |

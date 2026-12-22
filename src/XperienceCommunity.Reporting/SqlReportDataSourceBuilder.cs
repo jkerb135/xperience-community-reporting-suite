@@ -14,31 +14,72 @@ public sealed class SqlReportDataSourceBuilder
 {
     private readonly ReportDataSourceBuilder inner;
 
-    /// <summary>The alias of each Info class declared with <see cref="From{TInfo}(string)"/> or a join, which typed columns are read through.</summary>
-    private readonly Dictionary<Type, string> aliases = [];
-
-    /// <summary>Writes the parts of a typed <c>FROM</c> clause, in order; empty when <see cref="From(string)"/> was used.</summary>
+    /// <summary>Writes the parts of the data source's own <c>FROM</c> clause, in order.</summary>
     private readonly List<Func<string>> tables = [];
+
+    /// <summary>Writes the joins extenders added, in order.</summary>
+    private readonly List<Func<string>> joined = [];
+
+    /// <summary>Whether an extender is adding to the data source's own description.</summary>
+    private bool extending;
 
     /// <summary>Creates a builder that declares into a source's description.</summary>
     /// <param name="inner">The description being built.</param>
     internal SqlReportDataSourceBuilder(ReportDataSourceBuilder inner)
     {
         this.inner = inner;
-        inner.IsSql = true;
+        inner.Sql = this;
     }
 
-    /// <summary>Declares the table or join the fields read, for example <c>OM_Contact c</c>. Required.</summary>
+    /// <summary>Gets what writes the columns of the declared Info classes, to use in an SQL expression: <c>$"SUM({source.Columns.Of&lt;OrderInfo&gt;(o =&gt; o.OrderTotalTax)})"</c>.</summary>
+    public SqlReportColumns Columns { get; } = new();
+
+    /// <summary>Lets an extender add to the data source, whose own fields, tables and Rows view it can't change.</summary>
+    /// <param name="extender">The extender.</param>
+    internal void Extend(SqlReportDataSourceExtender extender)
+    {
+        extending = true;
+        inner.KeepFields();
+        extender.Describe(this);
+    }
+
+    /// <summary>
+    /// Declares the table or join the fields read, for example <c>OM_Contact c</c>. Name the Info classes it reads with <see cref="Reads{TInfo}"/>,
+    /// so typed columns, joins and extenders can use them.
+    /// </summary>
     /// <param name="from">The <c>FROM</c> clause, without the keyword; trusted SQL written by the developer.</param>
     /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When a table was already declared, typed or as text.</exception>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
     public SqlReportDataSourceBuilder From(string from)
     {
+        RefuseWhileExtending(nameof(From));
         if (tables.Count > 0)
         {
-            throw new ArgumentException("From(string) can't follow typed tables; write the whole FROM clause as text, or declare every table typed.", nameof(from));
+            throw new ArgumentException("From(string) can't follow another table; write the whole FROM clause as text, or declare every table typed.", nameof(from));
         }
 
-        inner.SqlFrom = string.IsNullOrWhiteSpace(from) ? null : () => from;
+        // Without a table the description is reported as incomplete, with its other problems.
+        if (!string.IsNullOrWhiteSpace(from))
+        {
+            Add(() => from);
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Names the Info class a table written as text belongs to: <c>.From("Commerce_Order o").Reads&lt;OrderInfo&gt;("o")</c>. It adds nothing to the
+    /// query; typed columns, joins and extenders can then use the class without knowing the alias.
+    /// </summary>
+    /// <typeparam name="TInfo">The Info class whose columns the alias has.</typeparam>
+    /// <param name="alias">The table's alias in the text.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the alias isn't a plain name, or the alias or class is already used.</exception>
+    public SqlReportDataSourceBuilder Reads<TInfo>(string alias)
+        where TInfo : BaseInfo
+    {
+        Columns.Add<TInfo>(alias);
         return this;
     }
 
@@ -50,15 +91,18 @@ public sealed class SqlReportDataSourceBuilder
     /// <param name="alias">The table's alias in the query, such as <c>c</c>; letters, digits and underscores.</param>
     /// <returns>The builder.</returns>
     /// <exception cref="ArgumentException">When the alias isn't a plain name, or a table was already declared, typed or as text.</exception>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
     public SqlReportDataSourceBuilder From<TInfo>(string alias)
         where TInfo : BaseInfo, new()
     {
-        if (tables.Count > 0 || inner.SqlFrom is not null)
+        RefuseWhileExtending(nameof(From));
+        if (tables.Count > 0)
         {
             throw new ArgumentException($"From<{typeof(TInfo).Name}> comes after another table; declare one table with From, then add others with Join or LeftJoin.", nameof(alias));
         }
 
-        AddTable<TInfo>(alias, table => $"{table} {alias}");
+        Columns.Add<TInfo>(alias);
+        Add(() => $"{TableName<TInfo>()} {alias}");
         return this;
     }
 
@@ -94,6 +138,25 @@ public sealed class SqlReportDataSourceBuilder
         where TInfo : BaseInfo, new() =>
         AddJoin("LEFT JOIN", alias, fromColumn, column);
 
+    /// <summary>
+    /// Adds a join written as text, for a table without an Info class, a table that is read twice, or a condition on more than one column:
+    /// <c>source.Join($"LEFT JOIN Acme_Score s ON s.ScoreContactID = {source.Columns.Of&lt;ContactInfo&gt;(c =&gt; c.ContactID)}")</c>.
+    /// </summary>
+    /// <param name="join">The join, with its keyword; trusted SQL written by the developer.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the text is empty, or no table was declared before.</exception>
+    public SqlReportDataSourceBuilder Join(string join)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(join);
+        if (tables.Count == 0)
+        {
+            throw new ArgumentException("Join a table only after From.", nameof(join));
+        }
+
+        Add(() => join);
+        return this;
+    }
+
     /// <summary>Declares the date the range filters on: from the range's first day, inclusive, to the day after its last, exclusive.</summary>
     /// <param name="identifier">The identifier queries use.</param>
     /// <param name="displayName">The name marketers see.</param>
@@ -114,7 +177,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder TimeDimension<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column)
         where TInfo : BaseInfo, new() =>
-        TimeDimension(identifier, displayName, Column(column));
+        TimeDimension(identifier, displayName, Columns.Of(column));
 
     /// <summary>Declares a field marketers can group by, as a column of a declared Info class.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
@@ -128,7 +191,24 @@ public sealed class SqlReportDataSourceBuilder
     public SqlReportDataSourceBuilder Dimension<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column,
         ReportDimensionType type = ReportDimensionType.Text, Func<object, string>? labels = null)
         where TInfo : BaseInfo, new() =>
-        Dimension(identifier, displayName, Column(column), type, labels);
+        Dimension(identifier, displayName, Columns.Of(column), type, labels);
+
+    /// <summary>
+    /// Declares a field marketers can group by, as a column named in text, for a field added to the class in the administration:
+    /// <c>Dimension&lt;ContactInfo&gt;("Industry", "Industry", "ContactIndustry")</c>.
+    /// </summary>
+    /// <typeparam name="TInfo">The Info class, declared with From, a join or Reads.</typeparam>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="column">The name of the column grouped by.</param>
+    /// <param name="type">The kind of its values.</param>
+    /// <param name="labels">Maps a non-null raw value to the label shown; null to show values as they are. Runs after the query.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the column isn't a plain name or the class isn't declared.</exception>
+    public SqlReportDataSourceBuilder Dimension<TInfo>(string identifier, string displayName, string column,
+        ReportDimensionType type = ReportDimensionType.Text, Func<object, string>? labels = null)
+        where TInfo : BaseInfo =>
+        Dimension(identifier, displayName, Columns.Of<TInfo>(column), type, labels);
 
     /// <summary>Declares a count of the rows, as a number whose groups add up.</summary>
     /// <param name="identifier">The identifier queries use.</param>
@@ -146,7 +226,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder CountDistinct<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column)
         where TInfo : BaseInfo, new() =>
-        Measure(identifier, displayName, $"COUNT(DISTINCT {Column(column)})", ReportFormat.Number, additive: false);
+        Measure(identifier, displayName, $"COUNT(DISTINCT {Columns.Of(column)})", ReportFormat.Number, additive: false);
 
     /// <summary>Declares the total of a column, whose groups add up.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
@@ -158,7 +238,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder Sum<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column, ReportFormat format)
         where TInfo : BaseInfo, new() =>
-        Measure(identifier, displayName, $"SUM({Column(column)})", format);
+        Measure(identifier, displayName, $"SUM({Columns.Of(column)})", format);
 
     /// <summary>Declares the average of a column, with decimals even for a whole-number column; groups don't add up.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
@@ -170,7 +250,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder Average<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column, ReportFormat format)
         where TInfo : BaseInfo, new() =>
-        Measure(identifier, displayName, $"AVG(CAST({Column(column)} AS decimal(38, 6)))", format, additive: false);
+        Measure(identifier, displayName, $"AVG(CAST({Columns.Of(column)} AS decimal(38, 6)))", format, additive: false);
 
     /// <summary>
     /// Narrows every query to the values selected in a dashboard filter: only rows whose expression equals one of them are read. Nothing is
@@ -196,7 +276,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the filter is empty, the column isn't a property, or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder FilterBy<TInfo>(string filter, Expression<Func<TInfo, object?>> column)
         where TInfo : BaseInfo, new() =>
-        FilterBy(filter, Column(column));
+        FilterBy(filter, Columns.Of(column));
 
     /// <summary>
     /// Makes the dimension declared just before stand for a dashboard filter the source reads, so clicking its bar, slice or line sets that filter:
@@ -221,7 +301,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the field declared just before isn't a dimension, the column isn't a property, or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder LinksTo<TInfo>(string filter, Expression<Func<TInfo, object?>> filterValue)
         where TInfo : BaseInfo, new() =>
-        LinksTo(filter, Column(filterValue));
+        LinksTo(filter, Columns.Of(filterValue));
 
     /// <summary>
     /// Makes the dimension declared just before one a Map view can show, by giving each group's country:
@@ -244,7 +324,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the field declared just before isn't a dimension, the column isn't a property, or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder OnMap<TInfo>(Expression<Func<TInfo, object?>> countryCode)
         where TInfo : BaseInfo, new() =>
-        OnMap(Column(countryCode));
+        OnMap(Columns.Of(countryCode));
 
     /// <summary>Declares a field marketers can group by.</summary>
     /// <param name="identifier">The identifier queries use.</param>
@@ -278,8 +358,10 @@ public sealed class SqlReportDataSourceBuilder
     /// each column's identifier must be a column name of the <c>FROM</c> clause.
     /// </summary>
     /// <returns>The builder.</returns>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
     public SqlReportDataSourceBuilder Rows()
     {
+        RefuseWhileExtending(nameof(Rows));
         inner.Rows();
         return this;
     }
@@ -298,58 +380,44 @@ public sealed class SqlReportDataSourceBuilder
     {
         if (tables.Count == 0)
         {
-            throw new ArgumentException($"Join a table to {typeof(TFrom).Name} only after From<{typeof(TFrom).Name}>.", nameof(fromColumn));
+            throw new ArgumentException($"Join a table to {typeof(TFrom).Name} only after From.", nameof(fromColumn));
         }
 
-        string left = Column(fromColumn);
-        string right = $"{alias}.{Property(column)}";
-        AddTable<TInfo>(alias, table => $"{join} {table} {alias} ON {right} = {left}");
+        string left = Columns.Of(fromColumn);
+        Columns.Add<TInfo>(alias);
+        string right = Columns.Of(column);
+        Add(() => $"{join} {TableName<TInfo>()} {alias} ON {right} = {left}");
         return this;
     }
 
-    /// <summary>Declares a table of an Info class under an alias; its name is read from Kentico's class when a query is built.</summary>
+    /// <summary>Reads the table name of an Info class from Kentico's class, which exists only once Kentico has started.</summary>
     /// <typeparam name="TInfo">The Info class.</typeparam>
-    /// <param name="alias">The table's alias.</param>
-    /// <param name="write">Writes the table's part of the <c>FROM</c> clause from its name.</param>
-    private void AddTable<TInfo>(string alias, Func<string, string> write)
-        where TInfo : BaseInfo, new()
+    /// <returns>The table's name.</returns>
+    private static string TableName<TInfo>()
+        where TInfo : BaseInfo, new() => new TInfo().TypeInfo.ClassStructureInfo.TableName;
+
+    /// <summary>Adds a part of the <c>FROM</c> clause, to the data source's own or, while an extender runs, after them.</summary>
+    /// <param name="part">Writes the part.</param>
+    private void Add(Func<string> part)
     {
-        if (string.IsNullOrEmpty(alias) || !alias.All(character => char.IsAsciiLetterOrDigit(character) || character == '_') || !char.IsAsciiLetter(alias[0]))
-        {
-            throw new ArgumentException($"The alias '{alias}' of {typeof(TInfo).Name} must be letters, digits and underscores, starting with a letter.", nameof(alias));
-        }
-
-        if (aliases.Values.Any(used => string.Equals(used, alias, StringComparison.OrdinalIgnoreCase)) || !aliases.TryAdd(typeof(TInfo), alias))
-        {
-            throw new ArgumentException($"{typeof(TInfo).Name} or the alias '{alias}' is declared twice; a typed source reads each class once. Use From(string) to read a table twice.", nameof(alias));
-        }
-
-        tables.Add(() => write(new TInfo().TypeInfo.ClassStructureInfo.TableName));
-        var parts = tables;
-        inner.SqlFrom = () => string.Join(" ", parts.Select(part => part()));
+        (extending ? joined : tables).Add(part);
+        inner.SqlFrom = WriteFrom;
     }
 
-    /// <summary>Writes a typed column as the alias of its class and its name.</summary>
-    /// <typeparam name="TInfo">The Info class.</typeparam>
-    /// <param name="column">The property.</param>
-    /// <returns>For example <c>c.ContactCreated</c>.</returns>
-    /// <exception cref="ArgumentException">When the class wasn't declared with From or a join.</exception>
-    private string Column<TInfo>(Expression<Func<TInfo, object?>> column) =>
-        aliases.TryGetValue(typeof(TInfo), out string? alias)
-            ? $"{alias}.{Property(column)}"
-            : throw new ArgumentException($"{typeof(TInfo).Name} isn't declared; add it with From or a join before reading its columns.", nameof(column));
+    /// <summary>Writes the <c>FROM</c> clause: the data source's own tables, then what extenders joined.</summary>
+    /// <param name="replacement">What the data source reads instead of its own tables for a tile's settings; null for its own tables.</param>
+    /// <returns>The clause, without the keyword.</returns>
+    private string WriteFrom(string? replacement) =>
+        string.Join(" ", [.. replacement is null ? tables.Select(part => part()) : [replacement], .. joined.Select(part => part())]);
 
-    /// <summary>Reads the property a column lambda names.</summary>
-    /// <typeparam name="TInfo">The Info class.</typeparam>
-    /// <param name="column">The lambda, such as <c>c =&gt; c.ContactCreated</c>.</param>
-    /// <returns>The property's name, which is the column's.</returns>
-    /// <exception cref="ArgumentException">When the lambda is anything but one property of its parameter.</exception>
-    private static string Property<TInfo>(Expression<Func<TInfo, object?>> column)
+    /// <summary>Refuses what only the data source itself may declare.</summary>
+    /// <param name="method">The method called.</param>
+    /// <exception cref="InvalidOperationException">While an extender runs.</exception>
+    private void RefuseWhileExtending(string method)
     {
-        // Value-type properties arrive boxed, inside a conversion to object.
-        var body = column.Body is UnaryExpression { NodeType: ExpressionType.Convert } conversion ? conversion.Operand : column.Body;
-        return body is MemberExpression { Member: System.Reflection.PropertyInfo property, Expression: ParameterExpression }
-            ? property.Name
-            : throw new ArgumentException($"The column '{column}' of {typeof(TInfo).Name} must be one of its properties, such as x => x.Name.", nameof(column));
+        if (extending)
+        {
+            throw new InvalidOperationException($"An extender can't call {method}, which belongs to the data source; it can add joins, dimensions, measures and filters.");
+        }
     }
 }

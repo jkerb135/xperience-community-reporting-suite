@@ -170,7 +170,10 @@ internal sealed partial class TileLoader(
                 return TileOutcome.Loaded(Offered(cached, read, dashboard, openView));
             }
 
-            var context = new ReportContext(from, to, selected, withCustomerDataPlatform);
+            var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
+            {
+                Extenders = [.. component.Extenders.Select(extender => (SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType))],
+            };
             var load = services.GetRequiredService(component.ComponentType) switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings, timeout.Token),

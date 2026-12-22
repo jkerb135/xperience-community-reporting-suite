@@ -296,6 +296,9 @@ No other grouping is linked.
 In code, for example in [Provisioning dashboards](provisioning-dashboards.md), use these names. A name never changes with Customer Data Platform.
 {: .developer }
 
+To add fields, filters or conditions to one of these data sources, write an [extender](extending-data-sources.md) instead of a copy of it.
+{: .developer }
+
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
 | Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `NewContacts` | `ContactsSettings`, which is empty |

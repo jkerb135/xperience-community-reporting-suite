@@ -70,7 +70,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `Join<TFrom, TInfo>(alias, fromColumn, column)` | An `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
 | `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | The same as a `LEFT JOIN`: rows without a match stay, with NULL in the joined columns. |
 | `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on. |
-| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. |
+| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. `column` is a lambda, or the column's name as text ([Name a column by text](#name-a-column-by-text)). |
 | `Count(identifier, displayName)` | `COUNT(*)`, shown as a number. |
 | `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
 | `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
@@ -82,7 +82,13 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
 
-An alias is letters, digits and underscores, starting with a letter. Each class and each alias is used once per data source. Conditions in [Where](#add-conditions) are SQL text that uses the same aliases.
+An alias is letters, digits and underscores, and doesn't start with a digit. Each class and each alias is used once per data source. Conditions in [Where](#add-conditions) are SQL text that uses the same aliases.
+
+### Name a column by text
+
+A field added to a class in the administration has no property. Name its column as text instead: `Dimension<ContactInfo>("Industry", "Industry", "ContactIndustry")`. Elsewhere, `source.Columns.Of<ContactInfo>("ContactIndustry")` writes the column with its alias, for example `c.ContactIndustry`. `Columns.Of` takes a property lambda too.
+
+A text column must be a plain name: letters, digits and underscores, not starting with a digit. Startup doesn't check that the column exists.
 
 ### Methods that take SQL text
 
@@ -91,6 +97,8 @@ The same builder takes SQL text where Info classes aren't enough:
 | Method | SQL |
 |---|---|
 | `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. |
+| `Reads<TInfo>(alias)` | Nothing in the query. It names the Info class an alias in your text belongs to, such as `.From("Commerce_Order o").Reads<OrderInfo>("o")`, so lambdas, `Columns.Of`, typed joins and [extenders](extending-data-sources.md) can use the class. |
+| `Join(join)` | One more join, with its keyword, after the tables declared so far. It needs a `From` before it. |
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
@@ -98,13 +106,15 @@ The same builder takes SQL text where Info classes aren't enough:
 | `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
 | `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
 
-A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`. Declare its tables one way or the other: mixing them stops the site at startup. Column lambdas work only with tables declared by `From<TInfo>`, `Join` and `LeftJoin`. With those tables, you can still pass SQL text to a field, using the aliases.
+A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`, and only one of them: a second one stops the site at startup. Either can be followed by `Join`, `LeftJoin` and `Join(join)`. Column lambdas work with the classes declared by `From<TInfo>`, `Join`, `LeftJoin` and `Reads<TInfo>`. With typed tables, you can still pass SQL text to a field, using the aliases.
+
+If your data source is meant to be [extended](extending-data-sources.md), declare the classes behind a text `FROM` clause with `Reads<TInfo>`.
 
 Expressions are your code, compiled into the site; nothing a marketer types ever becomes SQL.
 
 ### When to write SQL text instead
 
-Use `From(from)` for the tables when you need:
+Use `From(from)` or `Join(join)` for the tables when you need:
 
 - `CROSS APPLY` or `OUTER APPLY`;
 - a derived table (a subquery);
@@ -119,13 +129,14 @@ These stop the site at startup. The message begins `{identifier}: Describe threw
 
 | Message | Fix |
 |---|---|
-| `{Class} isn't declared; add it with From or a join before reading its columns.` | Declare the class with `From<TInfo>`, `Join` or `LeftJoin` before the line that reads it. |
+| `{Class} isn't declared; add it with From or a join, or name its alias with Reads, before reading its columns.` | Declare the class with `From<TInfo>`, `Join`, `LeftJoin` or `Reads<TInfo>` before the line that reads it. |
+| `The column '{column}' of {Class} must be letters, digits and underscores, not starting with a digit.` | Pass the column's plain name, or use a text expression. |
 | `The column '{lambda}' of {Class} must be one of its properties, such as x => x.Name.` | Read one property. For anything else, use a text expression. |
-| `The alias '{alias}' of {Class} must be letters, digits and underscores, starting with a letter.` | Change the alias. |
-| `{Class} or the alias '{alias}' is declared twice; a typed source reads each class once. Use From(string) to read a table twice.` | Use another alias, or write the tables as text. |
+| `The alias '{alias}' of {Class} must be letters, digits and underscores, not starting with a digit.` | Change the alias. |
+| `{Class} or the alias '{alias}' is declared twice; each class is read through one alias. Write a second join of the same table as text.` | Use another alias, or write the second join with `Join(join)`. |
 | `From<{Class}> comes after another table; declare one table with From, then add others with Join or LeftJoin.` | Keep one `From<TInfo>`. |
-| `Join a table to {Class} only after From<{Class}>.` | Call `From<TInfo>` before the first join. |
-| `From(string) can't follow typed tables; write the whole FROM clause as text, or declare every table typed.` | Use one way for all the tables. |
+| `Join a table to {Class} only after From.` or `Join a table only after From.` | Call `From<TInfo>` or `From(from)` before the first join. |
+| `From(string) can't follow another table; write the whole FROM clause as text, or declare every table typed.` | Call `From` once. |
 | `LinksTo('{filter}') must follow the Dimension it links.` | Call `LinksTo` directly after the `Dimension` it belongs to. |
 | `OnMap must follow the Dimension it maps.` | Call `OnMap` after the `Dimension` it belongs to, before the next field. |
 
@@ -231,7 +242,7 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
 
 ## Pick the table from the settings
 
-Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`. The text you return replaces the whole `FROM` clause, joins included, so give it the aliases your expressions use.
+Some data lives in a different table per object: every Form Builder form has its own table. Override `From(TSettings)` to return the table for the tile's settings; return null to use the one declared in `Describe`. The text you return replaces the whole `FROM` clause you declared, joins included, so give it the aliases your expressions use. Joins that [extenders](extending-data-sources.md) added still follow it.
 
 <!-- sample: SqlDataSources.cs#form-entries-source -->
 ```csharp
@@ -311,6 +322,7 @@ The rest of the SQL, the tables and the expressions, comes from your compiled co
 ### Related pages
 
 - [Writing a data source](writing-a-data-source.md)
+- [Extending a data source](extending-data-sources.md)
 - [Data source settings](data-source-settings.md)
 - [Filters](filters.md)
 - [Detail rows](detail-rows.md)

@@ -90,6 +90,7 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From($"{Mailouts} s INNER JOIN {Emails} e ON e.EmailConfigurationID = s.ConfigurationID")
+        .Reads<EmailConfigurationInfo>("e")
         .TimeDimension("Sent", "Date sent", "s.Sent")
         .Dimension("Email", "Email", "e.EmailLabel")
         .Dimension("Purpose", "Purpose", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))

@@ -22,8 +22,9 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportDataSourceAttribute{TSource}"/>,
-    /// <see cref="RegisterReportWidgetAttribute{TWidget}"/> and <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies
-    /// now, runs each data source's description, registers the data source, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
+    /// <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>, <see cref="RegisterReportWidgetAttribute{TWidget}"/> and
+    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies now, runs each data source's description with its
+    /// extenders, registers the data source, extender, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
     /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -56,6 +57,12 @@ public static class ReportingServiceCollectionExtensions
         foreach (var component in registry.Components)
         {
             services.AddScoped(component.ComponentType);
+        }
+
+        // One class may extend several data sources.
+        foreach (var extender in registry.Components.SelectMany(component => component.Extenders))
+        {
+            services.TryAddScoped(extender.ExtenderType);
         }
 
         foreach (var filter in registry.Filters)

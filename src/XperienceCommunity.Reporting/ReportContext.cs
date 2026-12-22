@@ -52,7 +52,10 @@ public sealed class ReportContext
     /// </summary>
     public bool CustomerDataPlatform { get; }
 
+    /// <summary>Gets the extenders of the data source being loaded, in the order they run; none for a context created in a test.</summary>
+    internal IReadOnlyList<SqlReportDataSourceExtender> Extenders { get; init; } = [];
+
     /// <summary>Gives the context of the previous period, for a comparison query.</summary>
     /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
-    internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform);
+    internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform) { Extenders = Extenders };
 }

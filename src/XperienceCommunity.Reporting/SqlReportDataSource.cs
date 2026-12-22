@@ -9,7 +9,7 @@ namespace XperienceCommunity.Reporting;
 /// A data source over SQL tables whose queries the library builds with Kentico's <see cref="DataQuery"/>: the declared expressions as columns,
 /// the date range on the time dimension, day, week and month buckets, grouping, ordering and a row limit. Kentico sends values as query parameters, or
 /// writes a list of texts as quoted, escaped strings.
-/// Register it with <see cref="RegisterReportDataSourceAttribute{TSource}"/>.
+/// Register it with <see cref="RegisterReportDataSourceAttribute{TSource}"/>. A <see cref="SqlReportDataSourceExtender"/> can add to it.
 /// </summary>
 /// <typeparam name="TSettings">The settings class marketers edit per tile.</typeparam>
 public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSettings>
@@ -28,7 +28,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
 
     /// <summary>
     /// Picks the table or join for a tile's settings, for example the table of the chosen form. Look table names up from Kentico's classes,
-    /// never from the settings' text.
+    /// never from the settings' text. Extenders join their tables to what it returns, so keep the aliases of the declared tables.
     /// </summary>
     /// <param name="settings">The tile's settings.</param>
     /// <returns>The source, or null (the default) for the one declared with <see cref="SqlReportDataSourceBuilder.From"/>.</returns>
@@ -78,6 +78,11 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     {
         var description = new ReportDataSourceBuilder();
         Describe(description);
+        foreach (var extender in query.Context.Extenders)
+        {
+            description.Sql!.Extend(extender);
+        }
+
         var schema = description.Build([]);
         var columns = new List<IQueryColumn>();
         var groupBy = new List<string>();
@@ -114,7 +119,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
 
         var data = new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }
-            .From(From(settings) ?? schema.SqlFrom!)
+            .From(schema.SqlFrom(From(settings)))
             .Columns(columns.ToArray())
             .TopN(query.Limit);
 
@@ -128,6 +133,14 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
 
         data = data.Where(Conditions(schema, query, settings));
+
+        // Each on its own, so that an OR in one can't let in rows the other conditions leave out.
+        foreach (var extender in query.Context.Extenders)
+        {
+            var added = new WhereCondition();
+            extender.Where(added, description.Sql!.Columns, query);
+            data = data.Where(added);
+        }
 
         if (groupBy.Count > 0)
         {
@@ -164,8 +177,10 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             }
         }
 
-        Where(where, query, settings);
-        return where;
+        // On its own, so that an OR in it can't let in rows the filters leave out.
+        var own = new WhereCondition();
+        Where(own, query, settings);
+        return where.Where(own);
     }
 
     /// <summary>Gives a result column's alias: <c>g</c> for groups, <c>m</c> for measures, <c>c</c> for row columns, numbered within each.</summary>

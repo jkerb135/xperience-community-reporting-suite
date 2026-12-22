@@ -50,6 +50,10 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From(OrdersWithCustomer)
+        .Reads<OrderInfo>("o")
+        .Reads<OrderStatusInfo>("s")
+        .Reads<CountryInfo>("co")
+        .Reads<CustomerInfo>("c")
         .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
         .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
         .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")

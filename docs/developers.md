@@ -26,6 +26,7 @@ Install the package, register data sources, filters and custom widgets with asse
 | Let the library write the SQL | [SQL data sources › Declare the expressions](sql-data-sources.md#declare-the-expressions) |
 | Narrow every query with `Where` and Kentico's `WhereCondition` | [SQL data sources › Add conditions](sql-data-sources.md#add-conditions) |
 | Read a different table per tile, such as one per form | [SQL data sources › Pick the table from the settings](sql-data-sources.md#pick-the-table-from-the-settings) |
+| Add fields, filters or conditions to an SQL data source someone else wrote, such as one of the library | [Extending a data source](extending-data-sources.md) |
 | Find out why marketers' choices can't inject SQL | [SQL data sources › Why values can't inject SQL](sql-data-sources.md#why-values-cant-inject-sql) |
 | Give a data source settings with Kentico's form controls | [Data source settings › Write the settings class](data-source-settings.md#write-the-settings-class) |
 | Fill a drop-down from the database | [Data source settings › Options providers](data-source-settings.md#options-providers) |

@@ -9,21 +9,10 @@ namespace XperienceCommunity.Reporting.Tests;
 /// <summary>The queries an SQL data source builds, read as text without a database, and the C# time buckets that match them.</summary>
 public class SqlReportDataSourceTests
 {
-    /// <summary>Starts Kentico's services once, which DataQuery needs to write its text; no database connection is opened.</summary>
-    private static readonly Lazy<bool> kentico = new(() =>
-    {
-        CMSApplication.PreInit(true);
-
-        // Typed sources read table names from Kentico's classes, which live in the database.
-        new ContactInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(ContactInfo.OBJECT_TYPE, string.Empty, "OM_Contact");
-        new CountryInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(CountryInfo.OBJECT_TYPE, string.Empty, "CMS_Country");
-        return true;
-    });
-
     private static readonly DateOnly to = new(2026, 6, 14);
 
     /// <summary>Starts Kentico's services.</summary>
-    public SqlReportDataSourceTests() => _ = kentico.Value;
+    public SqlReportDataSourceTests() => KenticoText.Start();
 
     /// <summary>Builds a query of <see cref="ContactSource"/> with a channel filter value.</summary>
     private static (ContactSource Source, ReportQuery Query) Query(ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,

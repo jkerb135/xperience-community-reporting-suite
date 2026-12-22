@@ -2,6 +2,7 @@ using CMS.ContentEngine;
 using CMS.ContentEngine.Internal;
 using CMS.ContentWorkflowEngine;
 using CMS.DataEngine;
+using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
@@ -54,6 +55,13 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From(fromTables)
+        .Reads<ContentItemLanguageMetadataInfo>("m")
+        .Reads<ContentItemInfo>("i")
+        .Reads<DataClassInfo>("t")
+        .Reads<ChannelInfo>("ch")
+        .Reads<ContentLanguageInfo>("l")
+        .Reads<ContentWorkflowStepInfo>("w")
+        .Reads<UserInfo>("u")
         .Dimension("Status", "Status", $"x.{StatusColumn}")
         .Dimension("WorkflowStep", "Workflow step", $"w.{nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName)}")
         .Dimension("ContentType", "Content type", $"t.{nameof(DataClassInfo.ClassDisplayName)}")

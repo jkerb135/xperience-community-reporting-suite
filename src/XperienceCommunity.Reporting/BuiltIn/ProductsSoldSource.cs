@@ -38,6 +38,10 @@ internal sealed class ProductsSoldSource : SqlReportDataSource<OrdersSettings>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From($"{OrdersSource.Orders} INNER JOIN Commerce_OrderItem i ON i.OrderItemOrderID = o.OrderID"
             + $" LEFT JOIN {Products} product ON product.OrderItemSKU = i.OrderItemSKU")
+        .Reads<OrderInfo>("o")
+        .Reads<OrderStatusInfo>("s")
+        .Reads<CountryInfo>("co")
+        .Reads<OrderItemInfo>("i")
         .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
         .Dimension("Product", "Product", $"ISNULL(product.ProductLabel, i.{nameof(OrderItemInfo.OrderItemName)})")
         .Dimension("Sku", "SKU", $"i.{nameof(OrderItemInfo.OrderItemSKU)}")

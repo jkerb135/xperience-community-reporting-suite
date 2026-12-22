@@ -11,16 +11,28 @@ public sealed class ReportDataSourceBuilder
     private readonly List<ReportField> fields = [];
     private bool rows;
 
+    /// <summary>The number of fields declared before the extender that is running, which it can't change.</summary>
+    private int kept;
+
     /// <summary>Creates an empty builder; the library creates one per source at startup.</summary>
     internal ReportDataSourceBuilder()
     {
     }
 
-    /// <summary>Gets or sets what writes the <c>FROM</c> clause an SQL source declared; called for each query, when table names can be read.</summary>
-    internal Func<string>? SqlFrom { get; set; }
+    /// <summary>
+    /// Gets or sets what writes the <c>FROM</c> clause an SQL source declared, with other tables than its own when given some; called for each
+    /// query, when table names can be read.
+    /// </summary>
+    internal Func<string?, string>? SqlFrom { get; set; }
+
+    /// <summary>Gets or sets the builder of an SQL source, whose fields all need SQL; null for other sources.</summary>
+    internal SqlReportDataSourceBuilder? Sql { get; set; }
 
     /// <summary>Gets the filters the library applies itself, in declaration order, each with the SQL expression of an SQL source; a filter named twice is a problem.</summary>
     internal List<(string Filter, string? Sql)> FilterColumns { get; } = [];
+
+    /// <summary>Keeps the fields declared so far from being linked or mapped by what follows.</summary>
+    internal void KeepFields() => kept = fields.Count;
 
     /// <summary>Makes the last declared dimension stand for a dashboard filter.</summary>
     /// <param name="filter">The filter's identifier.</param>
@@ -48,16 +60,13 @@ public sealed class ReportDataSourceBuilder
     /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
     private ReportField ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
     {
-        if (fields.Count == 0 || fields[^1].Kind != ReportFieldKind.Dimension)
+        if (fields.Count == kept || fields[^1].Kind != ReportFieldKind.Dimension)
         {
             throw new ArgumentException(misplaced, parameter);
         }
 
         return fields[^1] = change(fields[^1]);
     }
-
-    /// <summary>Gets or sets whether the source is an SQL source, whose fields all need SQL.</summary>
-    internal bool IsSql { get; set; }
 
     /// <summary>Declares the date the range filters on. A source without one ignores the range.</summary>
     /// <param name="identifier">The identifier queries use.</param>
@@ -133,13 +142,13 @@ public sealed class ReportDataSourceBuilder
                 problems.Add($"the measure '{field.Identifier}' needs a format other than text.");
             }
 
-            if (IsSql && string.IsNullOrWhiteSpace(field.Sql))
+            if (Sql is not null && string.IsNullOrWhiteSpace(field.Sql))
             {
                 problems.Add($"the field '{field.Identifier}' has no SQL expression.");
             }
         }
 
-        if (IsSql && SqlFrom is null)
+        if (Sql is not null && SqlFrom is null)
         {
             problems.Add("an SQL data source needs From.");
         }

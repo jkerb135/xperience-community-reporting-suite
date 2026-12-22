@@ -15,7 +15,7 @@ Find what a startup error or a failing tile means and how to fix it. The library
 An invalid registration makes `AddXperienceReporting` throw `InvalidOperationException`, and the site doesn't start. The message lists every problem, one per line:
 
 ```text
-Report data source, widget and filter registrations are not valid:
+Report data source, extender, widget and filter registrations are not valid:
 - DancingGoat.Orders: the filter 'DancingGoat.Region' is not registered.
 - DancingGoat.Orders: the measure 'Count' needs a format other than text.
 ```
@@ -40,6 +40,27 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: MinWidth and MinHeight must be at least 1.` | Use 1 or more. |
 | `{identifier}: DefaultWidth and DefaultHeight must not be below MinWidth and MinHeight.` | Raise the default size or lower the minimum. |
 | `{identifier}: a tile is at most 12 columns wide and 24 rows high.` | Keep sizes within the grid. |
+
+### Extender problems
+
+An [extender](extending-data-sources.md) that doesn't fit its data source stops the site too. `{identifier}` is the extender's and `{source}` the data source's.
+
+| Message | Fix |
+|---|---|
+| `'{identifier}' (Namespace.Type): the extender identifier is not a valid code name.` | Use letters, digits, `.`, `_` and `-` only. |
+| `{identifier}: Namespace.Type is not a concrete extender class.` | Register a non-abstract class that derives from `SqlReportDataSourceExtender`. |
+| `{identifier}: the extender identifier is registered more than once.` | Give each registration its own identifier, ignoring case. |
+| `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
+| `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
+| `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
+| `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
+| `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
+| `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date as a `Dimension`. |
+| `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. |
+
+A filter the extender names and nothing applies is reported under the data source: `{source}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` Add `FilterBy` or `Where` to the extender, or remove the filter from its `Filters`. A `FilterBy` or `LinksTo` in an extender for a filter that neither the data source nor the extender names is also reported under the data source ([Description problems](#description-problems)).
 
 ### Ready-made tiles
 

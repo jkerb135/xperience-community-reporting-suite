@@ -21,6 +21,7 @@ namespace XperienceCommunity.Reporting.Registration;
 /// <param name="ComponentType">The concrete type, resolved from dependency injection.</param>
 /// <param name="SettingsType">The settings or properties type; null when it has none.</param>
 /// <param name="Schema">A data source's description; null for a widget.</param>
+/// <param name="Extenders">A data source's extenders, in the order they run.</param>
 internal sealed record ReportComponentRegistration(
     ReportComponentKind Kind,
     string Identifier,
@@ -39,7 +40,8 @@ internal sealed record ReportComponentRegistration(
     bool AllowAssistant,
     Type ComponentType,
     Type? SettingsType,
-    ReportSourceSchema? Schema)
+    ReportSourceSchema? Schema,
+    IReadOnlyList<ReportDataSourceExtenderRegistration> Extenders)
 {
     /// <summary>Tells whether it works with the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>

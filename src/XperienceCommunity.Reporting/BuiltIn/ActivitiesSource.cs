@@ -78,6 +78,10 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From(ByContact)
+        .Reads<ActivityInfo>("a")
+        .Reads<ActivityTypeInfo>("t")
+        .Reads<ChannelInfo>("ch")
+        .Reads<BizFormInfo>("f")
         .TimeDimension("Logged", "Logged", $"a.{nameof(ActivityInfo.ActivityCreated)}")
         .Dimension("Type", "Activity type", $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})")
 

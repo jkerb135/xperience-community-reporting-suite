@@ -34,6 +34,8 @@ internal sealed class TileFilters(ReportRegistry registry, IServiceProvider serv
         }
 
         var source = (ReportDataSource)services.GetRequiredService(component.ComponentType);
-        return [.. component.Filters.Where(filter => source.ReadsFilterWithSettings(filter.Identifier, settings))];
+
+        // The data source doesn't know the filters an extender added, so it isn't asked about them.
+        return [.. component.Filters.Where(filter => component.Extenders.Any(extender => extender.Filters.Contains(filter)) || source.ReadsFilterWithSettings(filter.Identifier, settings))];
     }
 }
