@@ -329,6 +329,24 @@ public class TileLoaderTests
         Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
     }
 
+    // Bug: a click sets a filter the dashboard hides or the tile doesn't read, which the loader then drops, so the page seems to filter but nothing changes.
+    [Theory]
+    [InlineData("Tests.Probe", false, "Tests.Channel")]
+    [InlineData("Tests.Probe", true, null)]
+    [InlineData("Tests.ProbeWithoutFilters", false, null)]
+    public async Task A_chart_links_only_to_a_filter_the_dashboard_offers(string widget, bool hidden, string? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1, widget: widget);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(
+            new BreakdownResult([new ReportBreakdownRow("Web", 3, "web")], ReportFormat.Number) { Filter = "Tests.Channel" });
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Filter);
+    }
+
     [Fact]
     public async Task A_load_that_outlasts_the_timeout_becomes_an_error_tile()
     {

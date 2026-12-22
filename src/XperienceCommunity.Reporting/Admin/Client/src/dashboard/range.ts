@@ -105,6 +105,23 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
 };
 
 /**
+ * The filter choices after a chart item was selected: its value, or "All" when it was already chosen. Other filters keep their values.
+ * @param filters The chosen values now.
+ * @param filter The identifier of the filter the item stands for.
+ * @param value The item's value of that filter.
+ * @returns The new choices.
+ */
+export const selectLinked = (filters: Readonly<Record<string, string>>, filter: string, value: string): Readonly<Record<string, string>> => {
+  const next = { ...filters };
+  if (next[filter] === value) {
+    delete next[filter];
+  } else {
+    next[filter] = value;
+  }
+  return next;
+};
+
+/**
  * The sessionStorage key of a dashboard's state; state lives per tab and never in the URL.
  * @param dashboardId The dashboard.
  * @returns The key.

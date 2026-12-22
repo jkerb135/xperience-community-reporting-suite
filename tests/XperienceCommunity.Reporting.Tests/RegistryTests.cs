@@ -36,10 +36,15 @@ public class RegistryTests
             named.Select(argument => argument.Value).ToArray());
     }
 
-    /// <summary>Builds a data source registration.</summary>
-    private static CustomAttributeBuilder Source<TSource>(string identifier)
-        where TSource : ReportDataSource =>
-        new(typeof(RegisterReportDataSourceAttribute<TSource>).GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"]);
+    /// <summary>Builds a data source registration, reading the given filters.</summary>
+    private static CustomAttributeBuilder Source<TSource>(string identifier, params string[] filters)
+        where TSource : ReportDataSource
+    {
+        var type = typeof(RegisterReportDataSourceAttribute<TSource>);
+        return filters.Length == 0
+            ? new(type.GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"])
+            : new(type.GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"], [type.GetProperty("Filters")!], [filters]);
+    }
 
     /// <summary>Builds a filter registration.</summary>
     private static CustomAttributeBuilder Filter<TFilter>(string identifier)
@@ -87,6 +92,8 @@ public class RegistryTests
     [InlineData("negative cache", "Acme.One")]
     [InlineData("typed column of an undeclared class", "Acme.One")]
     [InlineData("typed column that isn't a property", "Acme.One")]
+    // Bug: a link to a filter the source never applies makes clicking a bar appear to do nothing.
+    [InlineData("link to a filter the source doesn't read", "Acme.One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -104,6 +111,7 @@ public class RegistryTests
             "negative cache" => [Widget<ProbeWidget>("Acme.One", ("CacheMinutes", -1))],
             "typed column of an undeclared class" => [Source<UndeclaredClassSource>("Acme.One")],
             "typed column that isn't a property" => [Source<NotAPropertySource>("Acme.One")],
+            "link to a filter the source doesn't read" => [Filter<ChannelFilter>("Tests.Channel"), Source<ProbeSource>("Acme.One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 
@@ -133,7 +141,7 @@ public class RegistryTests
     public void An_invalid_data_source_description_fails_startup_naming_the_source(Type source)
     {
         var registration = (CustomAttributeBuilder)typeof(RegistryTests).GetMethod(nameof(Source), BindingFlags.NonPublic | BindingFlags.Static)!
-            .MakeGenericMethod(source).Invoke(null, ["Acme.Source"])!;
+            .MakeGenericMethod(source).Invoke(null, ["Acme.Source", Array.Empty<string>()])!;
 
         var exception = Assert.Throws<InvalidOperationException>(() => new ReportRegistry([Assembly(true, registration)]));
 
@@ -143,7 +151,7 @@ public class RegistryTests
     [Fact]
     public void A_valid_data_source_is_described_once_at_startup()
     {
-        var registry = new ReportRegistry([Assembly(true, Source<ProbeSource>("Acme.Source"))]);
+        var registry = new ReportRegistry([Assembly(true, Filter<ChannelFilter>("Tests.Channel"), Source<ProbeSource>("Acme.Source", "Tests.Channel"))]);
 
         var source = registry.FindComponent("Acme.Source");
         Assert.NotNull(source);

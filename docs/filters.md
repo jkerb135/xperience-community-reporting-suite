@@ -107,6 +107,8 @@ A filter named in `Filters` must be registered: a missing one stops the site at 
 
 A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
 
+A filter can also be set from a chart: an SQL data source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+
 ## Let a tile leave a filter out
 
 A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` inherits:

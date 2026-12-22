@@ -74,6 +74,32 @@ public class DataSourceTileTests
         Assert.Equal(expected, string.Join("|", breakdown.Rows.Select(row => $"{row.Label}={row.Value}")));
     }
 
+    // Bug: a filter value paired with the wrong label makes a click filter the page to another channel than the one clicked.
+    [Theory]
+    [InlineData("Bar")]
+    [InlineData("Line")]
+    public async Task Each_bar_or_line_of_a_linked_dimension_carries_its_own_filter_value_and_none_carries_none(string kind)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, kind == "Bar"
+            ? """{"kind":"Bar","measures":["Count"],"groupBy":["Channel"],"topN":5,"other":true}"""
+            : """{"kind":"Line","measures":["Count"],"splitBy":"Channel"}""");
+        // Two channels share the name "D"; they stay two items, told apart by their values.
+        object?[][] rows = [["Web", "web", 9], [null, null, 7], ["Email", "email", 5], ["F", "f", 1], ["D", "e", 2], ["D", "d", 3], ["C", "c", 4]];
+        harness.Source.AnswerWith(kind == "Bar" ? rows : [.. rows.Select(row => (object?[])[monday, .. row])]);
+
+        var outcome = await harness.Load(from: monday);
+
+        var links = outcome.Result switch
+        {
+            BreakdownResult breakdown => (breakdown.Filter, breakdown.Rows.Select(row => $"{row.Label}={row.FilterValue}")),
+            SeriesResult series => (series.Filter, series.Series.Select(line => $"{line.Name}={line.FilterValue}")),
+            _ => throw new InvalidOperationException("Not a chart."),
+        };
+        Assert.Equal("Tests.Channel", links.Filter);
+        Assert.Equal("Web=web|(none)=|Email=email|C=c|D (d)=d|Other=", string.Join("|", links.Item2));
+    }
+
     [Theory]
     [InlineData("Count", "A|B|C|D|E|Other")]
     [InlineData("Unique", "A|B|C|D|E")]

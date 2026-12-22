@@ -51,6 +51,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
         .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn}, CAST(NULL AS nvarchar(200)) AS {FormCodeNameColumn} WHERE 1 = 0) s")
         .TimeDimension("Submitted", "Submitted", $"s.{Submitted}")
         .Dimension("Form", "Form", $"s.{FormNameColumn}")
+        .LinksTo(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
         .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
         .Rows();
 

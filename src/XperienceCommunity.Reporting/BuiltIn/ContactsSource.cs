@@ -35,6 +35,7 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
         .TimeDimension<ContactInfo>("Created", "Created", c => c.ContactCreated)
         .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .CountDistinct<ContactInfo>("NewContacts", "New contacts", c => c.ContactID);
 
     /// <summary>

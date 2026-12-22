@@ -96,6 +96,7 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Dimension("Email", "Email", "e.EmailLabel")
         .Dimension("Purpose", "Purpose", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
         .Dimension("Channel", "Channel", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
         .Measure("EmailsSent", "Sent", "COUNT(*)", ReportFormat.Number)
         .Measure("Delivered", "Delivered", Delivered, ReportFormat.Number)
         .Measure("Opened", "Opened", "SUM(s.Opened)", ReportFormat.Number)

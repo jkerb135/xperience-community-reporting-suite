@@ -172,6 +172,30 @@ public sealed class SqlReportDataSourceBuilder
         where TInfo : BaseInfo, new() =>
         Measure(identifier, displayName, $"AVG(CAST({Column(column)} AS decimal(38, 6)))", format, additive: false);
 
+    /// <summary>
+    /// Makes the dimension declared just before stand for a dashboard filter the source reads, so clicking its bar, slice or line sets that filter:
+    /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").LinksTo(ReportingFilters.Country, "c.ContactCountryID")</c>.
+    /// </summary>
+    /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
+    /// <param name="filterValue">The expression of the filter's value for each group, such as an ID; groups whose value is NULL get no link.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension.</exception>
+    public SqlReportDataSourceBuilder LinksTo(string filter, string filterValue)
+    {
+        inner.LinkLastDimension(filter, filterValue);
+        return this;
+    }
+
+    /// <summary>Makes the dimension declared just before stand for a dashboard filter, whose value is a column of a declared Info class.</summary>
+    /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
+    /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
+    /// <param name="filterValue">The property holding the filter's value, such as <c>c =&gt; c.ContactCountryID</c>.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension, the column isn't a property, or the class isn't declared.</exception>
+    public SqlReportDataSourceBuilder LinksTo<TInfo>(string filter, Expression<Func<TInfo, object?>> filterValue)
+        where TInfo : BaseInfo, new() =>
+        LinksTo(filter, Column(filterValue));
+
     /// <summary>Declares a field marketers can group by.</summary>
     /// <param name="identifier">The identifier queries use.</param>
     /// <param name="displayName">The name marketers see.</param>

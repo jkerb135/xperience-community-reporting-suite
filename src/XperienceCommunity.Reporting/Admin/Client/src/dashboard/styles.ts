@@ -56,6 +56,11 @@ export const STYLES = `
 .rp-dn .rp-chart{width:170px;height:170px;flex:none}
 .rp-lg{flex:1 1 auto;min-width:0}
 .rp-lg-row{display:flex;gap:8px;align-items:center;font-size:12px;line-height:22px}
+.rp-lgb{font:inherit;color:inherit;background:none;border:0;padding:0 4px;margin:0 -4px;border-radius:4px;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rp-lgb.rp-lg-row{display:flex;width:calc(100% + 8px)}
+.rp-lgb:hover{text-decoration:underline}
+.rp-lgb:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px}
+.rp-lgb[aria-pressed="true"]{font-weight:700}
 .rp-lg-name{flex:1 1 auto;white-space:nowrap}
 .rp-lg-val{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-low-emphasis)}
 /* A tile too narrow for the legend beside the donut stacks it below. */

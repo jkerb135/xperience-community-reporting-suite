@@ -68,6 +68,8 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: the measure '{field}' needs a format other than text.` | Use `Number`, `Percent`, `Duration` or `Currency(...)`. |
 | `{identifier}: the field '{field}' has no SQL expression.` | Pass an expression to every field of an `SqlReportDataSource`. |
 | `{identifier}: an SQL data source needs From.` | Call `From<TInfo>(alias)` or `From(from)` in `Describe`. |
+| `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` | Name the filter in the registration's `Filters`, or remove the `LinksTo` ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
+| `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |

@@ -163,7 +163,7 @@ internal sealed partial class TileLoader(
             bool cacheable = component.CacheMinutes > 0 && exportRows is null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
-                return TileOutcome.Loaded(cached);
+                return TileOutcome.Loaded(await Offered(cached, read, dashboardId, timeout.Token));
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform);
@@ -192,7 +192,7 @@ internal sealed partial class TileLoader(
                 cache.Set(key, result, TimeSpan.FromMinutes(component.CacheMinutes));
             }
 
-            return TileOutcome.Loaded(result!);
+            return TileOutcome.Loaded(await Offered(result!, read, dashboardId, timeout.Token));
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -285,6 +285,39 @@ internal sealed partial class TileLoader(
     /// <param name="timeout">The tile timeout.</param>
     [LoggerMessage(EventId = 11, EventName = "LOAD_TIMED_OUT", Level = LogLevel.Warning, Message = "Report component {Identifier} didn't load tile {TileId} within {Timeout}.")]
     private static partial void TimedOut(ILogger logger, string identifier, int tileId, TimeSpan timeout);
+
+    /// <summary>
+    /// Keeps a result's links from chart items only while the dashboard offers their filter: the tile reads it and the dashboard doesn't hide it.
+    /// Otherwise a click would set a filter that changes nothing. Reads the dashboard only for a result with links.
+    /// </summary>
+    /// <param name="result">The result, possibly shared through the cache; it isn't changed.</param>
+    /// <param name="read">The filters the tile reads.</param>
+    /// <param name="dashboardId">The tile's dashboard.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The result, or a copy without links.</returns>
+    private async Task<ReportResult> Offered(ReportResult result, IReadOnlyList<ReportFilterRegistration> read, int dashboardId, CancellationToken cancellationToken)
+    {
+        string? filter = result switch
+        {
+            BreakdownResult breakdown => breakdown.Filter,
+            SeriesResult series => series.Filter,
+            _ => null,
+        };
+        if (filter is null)
+        {
+            return result;
+        }
+
+        bool offered = read.Any(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase))
+            && await tiles.FindDashboard(dashboardId, cancellationToken) is { } dashboard && !dashboard.Hides(filter);
+        return (offered, result) switch
+        {
+            (true, _) => result,
+            (_, BreakdownResult breakdown) => new BreakdownResult(breakdown.Rows, breakdown.Format, breakdown.Display),
+            (_, SeriesResult series) => new SeriesResult(series.Series, series.Format),
+            _ => result,
+        };
+    }
 
     /// <summary>Logs a result refused for its shape's limits.</summary>
     /// <param name="logger">The logger.</param>

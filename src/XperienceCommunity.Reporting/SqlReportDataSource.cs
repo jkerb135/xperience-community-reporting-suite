@@ -158,7 +158,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     /// <returns>The field.</returns>
     /// <exception cref="InvalidOperationException">When the field is missing or has another role.</exception>
     private static ReportField Require(ReportSourceSchema schema, string identifier, params ReportFieldKind[] kinds) =>
-        schema.Find(identifier) is { } field && kinds.Contains(field.Kind)
+        schema.FindQueried(identifier) is { } field && kinds.Contains(field.Kind)
             ? field
             : throw new InvalidOperationException($"The query names a field the data source doesn't describe as {string.Join(" or ", kinds)}.");
 }

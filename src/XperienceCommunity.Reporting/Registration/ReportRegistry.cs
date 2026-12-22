@@ -130,6 +130,11 @@ internal sealed class ReportRegistry
         }
 
         var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, errors) : null;
+        foreach (var field in schema?.Fields.Where(field => field.Filter is not null && !declared.Exists(filter => string.Equals(filter.Identifier, field.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        {
+            errors.Add($"{attribute.Identifier}: the dimension '{field.Identifier}' links to the filter '{field.Filter}', which the data source doesn't read.");
+        }
+
         return errors.Count > problems
             ? null
             : new ReportComponentRegistration(attribute.Kind, attribute.Identifier, attribute.DisplayName, attribute.CustomerDataPlatformDisplayName,

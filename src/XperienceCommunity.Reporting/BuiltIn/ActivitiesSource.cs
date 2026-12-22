@@ -85,7 +85,9 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         // was deleted, has only its address: without the query string, or every campaign link would count as a page of its own.
         .Dimension("Page", "Page", $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))")
         .Dimension("Form", "Form", $"f.{nameof(BizFormInfo.FormDisplayName)}")
+        .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .Dimension("Channel", "Channel", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Dimension("ReferringSite", "Referring site", "referrer.Site")
         .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false);

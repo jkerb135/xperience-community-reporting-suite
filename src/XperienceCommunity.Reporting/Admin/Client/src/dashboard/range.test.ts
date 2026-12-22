@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { previousPeriod, presetState, readState, stepRange } from "./range.ts";
+import { previousPeriod, presetState, readState, selectLinked, stepRange } from "./range.ts";
 
 const today = "2026-12-20";
 
@@ -13,6 +13,14 @@ test("stepping moves by the range's length and never past today", () => {
   assert.deepEqual(stepRange(range, -1, today), { ...range, from: "2026-10-22", to: "2026-11-20" });
   assert.equal(stepRange(range, 1, today), null);
   assert.deepEqual(stepRange(stepRange(range, -1, today)!, 1, today), range);
+});
+
+// Bug: clicking a bar clears the reader's other filters, or clicking it again doesn't go back to All.
+test("selecting a chart item sets its filter, selecting it again sets it back to All, and other filters stay", () => {
+  const chosen = selectLinked({ country: "5" }, "channel", "2");
+  assert.deepEqual(chosen, { country: "5", channel: "2" });
+  assert.deepEqual(selectLinked(chosen, "channel", "2"), { country: "5" });
+  assert.deepEqual(selectLinked(chosen, "channel", "3"), { country: "5", channel: "3" });
 });
 
 test("the comparison period is the same length just before the range", () =>

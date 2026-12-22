@@ -14,6 +14,12 @@ public sealed class SeriesResult(IReadOnlyList<ReportSeries> series, ReportForma
     /// <summary>Gets how the values show.</summary>
     public ReportFormat Format { get; } = format;
 
+    /// <summary>
+    /// Gets or sets the identifier of the dashboard filter that the series' <c>FilterValue</c> belong to; clicking an item with a value sets that
+    /// filter. Null for no links. The tile shows links only while the dashboard offers the filter and the component reads it.
+    /// </summary>
+    public string? Filter { get; init; }
+
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays)
     {

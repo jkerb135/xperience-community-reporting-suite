@@ -32,6 +32,7 @@ Common setup, unless a row says otherwise:
 | `assets/images/reading-a-dashboard/date-range.png` | Reading a dashboard › Change the date range | **Marketing overview**, range **30 days** |
 | `assets/images/reading-a-dashboard/custom-range.png` | Reading a dashboard › Change the date range | **Custom** selected and the calendar open |
 | `assets/images/reading-a-dashboard/filter-bar.png` | Reading a dashboard › Filter the whole dashboard | **Store performance**; **Filter** selected |
+| `assets/images/reading-a-dashboard/chart-link.png` | Reading a dashboard › Filter by selecting a chart item | **Marketing overview**, filters at **All**; the pointer on the first bar (USA) of **New contacts by country**, so its tooltip shows. The tile cut out with a 12 px margin |
 | `assets/images/reading-a-dashboard/show-as-table.png` | Reading a dashboard › See a chart's numbers as a table | **New contacts by week** switched to **Show as table** |
 | `assets/images/reading-a-dashboard/small-screen.png` | Reading a dashboard › On a small screen | **Marketing overview**, window 390 pixels wide |
 | `assets/images/dashboard-views/new-view.png` | Views of a dashboard › intro | Dashboard **Form submissions detail** in edit mode, **New view** open: name **Sales**, tiles **Submissions by country** and **Monthly submissions**, **Only these roles and users**, role **Dashboards viewer**. Whole panel, window 1,440 x 900. The only user, `reporter@example.com`, is a sample address |

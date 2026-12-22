@@ -25,6 +25,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Step back or forward by one range | [Reading a dashboard › Step back and forward](reading-a-dashboard.md#step-back-and-forward) |
 | Read the change against the previous period | [Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period) |
 | Filter every tile at once, for example by country | [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard) |
+| Filter the dashboard by selecting a bar, slice or line | [Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) |
 | Find out why a tile says "Not filtered by" | [Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by) |
 | See the numbers behind a chart | [Reading a dashboard › See a chart's numbers as a table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) |
 | Read a dashboard on a small screen | [Reading a dashboard › On a small screen](reading-a-dashboard.md#on-a-small-screen) |

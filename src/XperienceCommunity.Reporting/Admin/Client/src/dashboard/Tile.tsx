@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Icon, Spinner } from "@kentico/xperience-admin-components";
 import { rangeText } from "./range.ts";
 import { SolidIcon } from "./SolidIcon.tsx";
-import { TileBody } from "./TileBody.tsx";
+import { TileBody, type TileBodyProps } from "./TileBody.tsx";
 import { TileDescription } from "./TileDescription.ts";
 import type { DashboardTile, LoadTileResult, ReportResult } from "./types.ts";
 
@@ -43,6 +43,8 @@ interface TileProps {
   readonly onAsTable: () => void;
   /** Whether the tile is drawn for paper: no buttons, charts without animation. */
   readonly printing?: boolean;
+  /** Gives what selecting a chart item does for a filter; null when charts don't link, as in edit mode and on paper. */
+  readonly linkTo: TileBodyProps["linkTo"];
 }
 
 /** The pane of a tile that isn't showing data: an icon, a bold line, an explanation and at most one action. */
@@ -114,7 +116,7 @@ export const Tile = (props: TileProps) => {
         ? <State icon="xp-graph" title="No data for this range">{rangeText(props.from, props.to)}. Try a longer range.</State>
         : <State icon="xp-graph" title={result.message} />;
     }
-    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} />;
+    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} />;
   };
 
   const tableToggle = isChart && (

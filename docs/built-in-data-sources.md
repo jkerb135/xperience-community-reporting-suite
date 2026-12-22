@@ -270,6 +270,21 @@ The **Form** drop-down lists, by name, the forms of the workspaces where you hav
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
 - Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
 
+### Select a chart item to filter
+
+In these charts you can select a bar, slice or line to set the filter ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
+
+| Data source | Grouped or split by | Sets the filter |
+|---|---|---|
+| Contacts | Country | Country |
+| Activities | Channel | Channel |
+| Activities, with **Activity type** set to **Form submission** | Form | Form |
+| Form submissions | Form | Form |
+| Emails (optional) | Channel | Channel |
+| Orders, Products sold (optional) | Country | Country |
+
+No other grouping is linked.
+
 ## Use them in code
 
 In code, for example in [Provisioning dashboards](provisioning-dashboards.md), use these names. A name never changes with Customer Data Platform.

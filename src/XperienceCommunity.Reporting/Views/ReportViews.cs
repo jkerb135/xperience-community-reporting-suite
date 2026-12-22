@@ -152,8 +152,10 @@ internal static class ReportViews
                 return new KpiResult(value, previous, measures[0].Format!);
 
             case ReportViewKind.Line when view.SplitBy is not null:
-                var split = await Ask(Aggregate(context, [schema.TimeDimension!, schema.Find(view.SplitBy)!], measures, null, FoldRowLimit + 1));
-                return split.Rows.Count == 0 ? NoData(schema) : SplitLine(split, schema.Find(view.SplitBy)!, measures[0], view.Grain, context);
+                // A linked dimension also returns its filter value, right after it.
+                var splitBy = schema.Find(view.SplitBy)!;
+                var split = await Ask(Aggregate(context, [schema.TimeDimension!, .. WithLink(splitBy)], measures, null, FoldRowLimit + 1));
+                return split.Rows.Count == 0 ? NoData(schema) : SplitLine(split, splitBy, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
                 var time = schema.TimeDimension!;
@@ -166,10 +168,10 @@ internal static class ReportViews
             case ReportViewKind.Bar or ReportViewKind.Donut:
                 // Folding needs every group; without it the source cuts at top N itself.
                 bool fold = view.Other && measures[0].Additive;
-                var bars = await Ask(Aggregate(context, groups, measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
+                var bars = await Ask(Aggregate(context, WithLink(groups[0]), measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
                 var breakdown = Breakdown(bars, groups[0], measures[0], view, fold);
-                return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!,
-                    view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
+                var display = view.Kind == ReportViewKind.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar;
+                return breakdown.Count == 0 ? NoData(schema) : new BreakdownResult(breakdown, measures[0].Format!, display) { Filter = groups[0].Filter };
 
             case ReportViewKind.Table:
                 var sortBy = view.SortBy is null ? measures[0] : schema.Find(view.SortBy)!;
@@ -185,6 +187,16 @@ internal static class ReportViews
                 return await Rows(source, schema, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
         }
     }
+
+    /// <summary>Gives a grouping and, for a dimension linked to a filter, the hidden grouping of its filter values right after it.</summary>
+    /// <param name="field">The field grouped by.</param>
+    /// <returns>One or two fields.</returns>
+    private static IEnumerable<ReportField> WithLink(ReportField field) => field.Link() is { } link ? [field, link] : [field];
+
+    /// <summary>Reads a group's filter value as the filter takes it.</summary>
+    /// <param name="value">The raw value; null for none.</param>
+    /// <returns>The value as invariant text, or null.</returns>
+    private static string? FilterValue(object? value) => value is null ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
 
     /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
     /// <param name="source">The data source.</param>
@@ -253,13 +265,18 @@ internal static class ReportViews
     private static SeriesResult SplitLine(ReportRows answer, ReportField split, ReportField measure, ReportGrain grain, ReportContext context)
     {
         RefuseOverFoldLimit(answer);
-        var rows = answer.Rows.Select(row => (Day: row[0], Group: Label(split, row[1], grain), Value: row[2])).ToList();
+
+        // A linked split has its filter value after the group, so the measure moves one column right.
+        bool linked = split.Link() is not null;
+        var labels = LinkedLabels(answer, split, grain, labelColumn: 1, linked);
+        var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Value: row[linked ? 3 : 2])).ToList();
 
         // Ranked by the total over the whole range, not by any single day.
         var top = rows.GroupBy(row => row.Group).Select(group => (Group: group.Key, Total: group.Sum(row => Number(row.Value))))
             .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
             .Take(SplitSeries).Select(group => group.Group).ToList();
-        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context))).ToList();
+        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context),
+            SingleLink(rows.Where(row => row.Group == group).Select(row => row.Link)))).ToList();
 
         var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
         if (measure.Additive && rest.Count > 0)
@@ -267,7 +284,43 @@ internal static class ReportViews
             series.Add(new ReportSeries(OtherLabel, Points(rest.Select(row => (row.Day, row.Value)), measure, grain, context)));
         }
 
-        return new SeriesResult(series, measure.Format!);
+        return new SeriesResult(series, measure.Format!) { Filter = split.Filter };
+    }
+
+    /// <summary>
+    /// Labels the groups of an answer. A linked dimension is grouped by its label and its filter value, so two groups can share a label, such as
+    /// two forms with the same name; those get their filter value added, as in "Contact Us (ContactUs2)", to stay apart on the chart.
+    /// </summary>
+    /// <param name="answer">The answer; for a linked dimension the filter value is the column after the label.</param>
+    /// <param name="field">The dimension.</param>
+    /// <param name="grain">The time grain, for time labels.</param>
+    /// <param name="labelColumn">The column of the label.</param>
+    /// <param name="linked">Whether the answer has the filter values.</param>
+    /// <returns>Gives a row's label.</returns>
+    private static Func<IReadOnlyList<object?>, string> LinkedLabels(ReportRows answer, ReportField field, ReportGrain grain, int labelColumn, bool linked)
+    {
+        if (!linked)
+        {
+            return row => Label(field, row[labelColumn], grain);
+        }
+
+        var shared = answer.Rows.GroupBy(row => Label(field, row[labelColumn], grain))
+            .Where(group => group.Select(row => FilterValue(row[labelColumn + 1])).Distinct(StringComparer.Ordinal).Skip(1).Any())
+            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        return row =>
+        {
+            string label = Label(field, row[labelColumn], grain);
+            return shared.Contains(label) && FilterValue(row[labelColumn + 1]) is { } value ? $"{label} ({value})" : label;
+        };
+    }
+
+    /// <summary>Gives the filter value of a series, which links only when all its rows share one value.</summary>
+    /// <param name="links">The filter values of the series' rows.</param>
+    /// <returns>The one value, or null when there is none or more than one.</returns>
+    private static string? SingleLink(IEnumerable<string?> links)
+    {
+        var distinct = links.Distinct(StringComparer.Ordinal).Take(2).ToList();
+        return distinct is [{ } only] ? only : null;
     }
 
     /// <summary>Keeps the top N groups by value, largest first, and folds the rest into "Other" when asked and something was cut.</summary>
@@ -285,8 +338,13 @@ internal static class ReportViews
             RefuseOverFoldLimit(answer);
         }
 
-        var ranked = answer.Rows.Where(row => Measured(row[1], measure) is not null)
-            .Select(row => new ReportBreakdownRow(Label(group, row[0], view.Grain), Number(row[1]))).OrderByDescending(row => row.Value).ToList();
+        // A linked group has its filter value after it, so the measure moves one column right.
+        bool linked = group.Link() is not null;
+        int value = linked ? 2 : 1;
+        var labels = LinkedLabels(answer, group, view.Grain, labelColumn: 0, linked);
+        var ranked = answer.Rows.Where(row => Measured(row[value], measure) is not null)
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null))
+            .OrderByDescending(row => row.Value).ToList();
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)
         {

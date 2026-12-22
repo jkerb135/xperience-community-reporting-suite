@@ -74,6 +74,29 @@ The button counts the filters in use, for example **Filter (1)**.
 
 Only the tiles that read the filter reload; the others keep their data.
 
+### Filter by selecting a chart item
+
+Some charts are linked to a filter: select a bar, a slice or a line, and the dashboard filters to it. It's the same as choosing the value in the **Filters** panel and selecting **Apply**. Every tile that reads the filter reloads, the chart you selected included, the **Filter** button counts the filter, and your other filters keep their values.
+
+![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
+
+To undo it, select the same item again, which sets that filter back to **All**. You can also open the **Filters** panel, choose **All** or **Clear all**, and select **Apply**.
+
+| Chart | With a mouse | With a keyboard |
+|---|---|---|
+| [Bar](views.md#bar) | Select a bar. | Move to a bar with Tab, then press Enter or Space. |
+| [Donut](views.md#donut) | Select a slice or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+| [Line split by a dimension](views.md#line-split-by-a-dimension) | Select a line or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+
+The tooltip of a linked bar, slice or line ends with "Select to filter by" and the filter's name, as does a bar's accessible name. The legend entry of the chosen value is shown as pressed, in bold.
+
+A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked:
+
+- a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
+- a chart over time that isn't split, tables, **Show as table** and Number tiles;
+- the **Other** and **(none)** items;
+- a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter.
+
 ### Not filtered by
 
 A tile whose data source doesn't read a filter ignores it. While that filter is in use, such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.

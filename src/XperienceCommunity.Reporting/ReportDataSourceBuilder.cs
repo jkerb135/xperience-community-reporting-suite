@@ -19,6 +19,22 @@ public sealed class ReportDataSourceBuilder
     /// <summary>Gets or sets what writes the <c>FROM</c> clause an SQL source declared; called for each query, when table names can be read.</summary>
     internal Func<string>? SqlFrom { get; set; }
 
+    /// <summary>Makes the last declared dimension stand for a dashboard filter, whose value for each group is an SQL expression.</summary>
+    /// <param name="filter">The filter's identifier.</param>
+    /// <param name="sql">The expression of the filter's value.</param>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the filter or expression is empty.</exception>
+    internal void LinkLastDimension(string filter, string sql)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filter);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        if (fields.Count == 0 || fields[^1].Kind != ReportFieldKind.Dimension)
+        {
+            throw new ArgumentException($"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter));
+        }
+
+        fields[^1] = fields[^1] with { Filter = filter, FilterSql = sql };
+    }
+
     /// <summary>Gets or sets whether the source is an SQL source, whose fields all need SQL.</summary>
     internal bool IsSql { get; set; }
 

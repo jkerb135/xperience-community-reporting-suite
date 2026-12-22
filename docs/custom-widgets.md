@@ -111,6 +111,17 @@ Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 2
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
 
+## Link chart items to a filter
+
+A Series or Breakdown result can link its lines, bars or slices to a dashboard filter, so selecting one sets that filter:
+
+| Member | What to set |
+|---|---|
+| `BreakdownResult.Filter`, `SeriesResult.Filter` | The filter's identifier, such as `ReportingFilters.Country`. Set it in an object initializer. Null, the default, means no links. |
+| `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | The value of that filter the item stands for, passed as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
+
+Name the filter in the registration's `Filters`, and read the selected value from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
+
 ## Widgets and the result cache
 
 The result is cached for `CacheMinutes` (5 by default) per range, filter values, properties and Customer Data Platform mode, and shared by every user allowed to see it. Don't return anything that depends on who is looking. Set `CacheMinutes = 0` for a widget whose result must always be fresh ([Caching and limits](caching-and-limits.md)).

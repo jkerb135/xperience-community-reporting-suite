@@ -9,9 +9,10 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { presetState, readState, stateKey, type ViewState } from "./range.ts";
+import { presetState, readState, selectLinked, stateKey, type ViewState } from "./range.ts";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
+import type { TileLink } from "./TileBody.tsx";
 import { ViewPanel } from "./ViewPanel.tsx";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
 
@@ -660,9 +661,32 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     navigate(`${basePath}/${tile.id}`);
   };
 
+  /**
+   * Applies new filter choices and reloads only the tiles that read a filter whose value changed.
+   * @param chosen The chosen value per filter identifier; a filter on All is absent.
+   */
+  const chooseFilters = (chosen: Readonly<Record<string, string>>) => {
+    const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
+    applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
+  };
+
+  /**
+   * Gives what selecting a chart item does for a filter: sets it, or back to All when the item's value is already chosen.
+   * @param identifier The filter the items stand for.
+   * @returns The link; null when the page doesn't offer that filter.
+   */
+  const linkTo = (identifier: string): TileLink | null => {
+    const filter = filters.find((item) => item.identifier === identifier);
+    return filter
+      ? { name: filter.displayName, current: view.filters[identifier], select: (value) => chooseFilters(selectLinked(view.filters, identifier, value)) }
+      : null;
+  };
+
   const renderTile = (tile: DashboardTile, forPaper = false) => (
     <Tile
       printing={forPaper}
+      // Clicks in edit mode belong to the layout, and paper has nothing to click.
+      linkTo={editing || forPaper ? null : linkTo}
       asTable={asTables.has(tile.id)}
       onAsTable={() => setAsTables((current) => {
         const next = new Set(current);
@@ -785,11 +809,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         onRange={(next) => applyView(next, tiles)}
         onPrint={editing ? null : startPrinting}
         printButton={printButton}
-        onFilters={(chosen) => {
-          // Only tiles that read a filter whose value changed reload.
-          const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
-          applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
-        }}
+        onFilters={chooseFilters}
       />
       {movable && (
         <div id={HINT_ID} className="rp-hint">

@@ -43,6 +43,7 @@ internal sealed class ProductsSoldSource : SqlReportDataSource<OrdersSettings>
         .Dimension("Sku", "SKU", $"i.{nameof(OrderItemInfo.OrderItemSKU)}")
         .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
         .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
+        .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .Measure("Units", "Units", $"SUM(i.{nameof(OrderItemInfo.OrderItemQuantity)})", ReportFormat.Number)
         .Measure("Sales", "Sales", $"SUM(i.{nameof(OrderItemInfo.OrderItemTotalPrice)})", ReportFormat.SiteCurrency)
         .Measure("Orders", "Orders", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false);

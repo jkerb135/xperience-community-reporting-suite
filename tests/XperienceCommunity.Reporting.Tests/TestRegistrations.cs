@@ -12,11 +12,12 @@ using XperienceCommunity.Reporting.Tests;
     MinWidth = 3,
     MinHeight = 2)]
 [assembly: RegisterReportWidget<ProbeWidget>("Tests.Marketing", "Marketing", Permission = ReportingPermissions.MarketingData)]
+[assembly: RegisterReportWidget<ProbeWidget>("Tests.ProbeWithoutFilters", "Probe without filters", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.Source", "Source", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithoutCdp", "Without Customer Data Platform", Permission = "Tests.Secret",
-    Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+    Filters = ["Tests.Channel"], Availability = ReportAvailability.WithoutCustomerDataPlatform)]
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithCdp", "With Customer Data Platform", Permission = "Tests.Secret",
-    Availability = ReportAvailability.WithCustomerDataPlatform)]
+    Filters = ["Tests.Channel"], Availability = ReportAvailability.WithCustomerDataPlatform)]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -133,20 +134,23 @@ public sealed class SourceProbe
 
 /// <summary>
 /// A data source of contacts by day, country and channel, with an additive count and a non-additive distinct count, whose answers the test
-/// sets through <see cref="SourceProbe"/>.
+/// sets through <see cref="SourceProbe"/>. Its channel stands for the Tests.Channel filter, so a channel grouping also asks for the filter value.
 /// </summary>
 /// <param name="probe">The test's probe.</param>
 public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
 {
     /// <inheritdoc />
-    public override void Describe(ReportDataSourceBuilder source) => source
-        .TimeDimension("Day", "Day")
-        .Dimension("Country", "Country")
-        .Dimension("Channel", "Channel")
-        .Measure("Count", "Contacts", ReportFormat.Number)
-        .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
-        .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
-        .Rows();
+    public override void Describe(ReportDataSourceBuilder source)
+    {
+        source.TimeDimension("Day", "Day")
+            .Dimension("Country", "Country")
+            .Dimension("Channel", "Channel");
+        source.LinkLastDimension("Tests.Channel", "ChannelCodeName");
+        source.Measure("Count", "Contacts", ReportFormat.Number)
+            .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
+            .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
+            .Rows();
+    }
 
     /// <inheritdoc />
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(CancellationToken cancellationToken) =>

@@ -74,6 +74,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
 | `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
 | `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
+| `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
 | `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
@@ -90,6 +91,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
+| `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
 
 A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`. Declare its tables one way or the other: mixing them stops the site at startup. Column lambdas work only with tables declared by `From<TInfo>`, `Join` and `LeftJoin`. With those tables, you can still pass SQL text to a field, using the aliases.
 
@@ -119,6 +121,9 @@ These stop the site at startup. The message begins `{identifier}: Describe threw
 | `From<{Class}> comes after another table; declare one table with From, then add others with Join or LeftJoin.` | Keep one `From<TInfo>`. |
 | `Join a table to {Class} only after From<{Class}>.` | Call `From<TInfo>` before the first join. |
 | `From(string) can't follow typed tables; write the whole FROM clause as text, or declare every table typed.` | Use one way for all the tables. |
+| `LinksTo('{filter}') must follow the Dimension it links.` | Call `LinksTo` directly after the `Dimension` it belongs to. |
+
+A link to a filter the data source doesn't read stops the site too, with `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` Name the filter in the registration's `Filters`.
 
 ### What the library writes
 
@@ -133,6 +138,23 @@ For each query the library builds one `SELECT` from your declarations:
 It runs on its own connection, because the tiles of a dashboard load in parallel, and passes the tile's cancellation token to the database.
 
 Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)).
+
+## Link a dimension to a filter
+
+A dimension that stands for a dashboard filter can set it: marketers select a bar, slice or line, and the dashboard filters to that item. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links its country with these two calls in `Describe`, after joining `CountryInfo` as `co`:
+
+- `.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)`
+- `.LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
+
+The dimension gives the label, the country's name; `LinksTo` gives the value the filter takes, the country's ID.
+
+- The value must be what the filter's options use as `Value` ([Filters](filters.md#register-a-filter)). A dimension whose data holds only a name can't link to a filter whose values are IDs.
+- The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and your [`Where`](#add-conditions) must narrow by it, as for any filter.
+- The query groups by the label and the value. A group whose value is NULL has no link.
+- Groups with the same label and different values, such as two forms with one name, stay apart: each gets its value added in parentheses, for example "Contact Us (ContactUs2)".
+- The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
+
+Only SQL data sources can declare links. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
 ## Add conditions
 
