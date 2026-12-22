@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, Checkbox, Inline, MenuItem, NotificationBarAlert, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, Inline, MenuItem, NotificationBarAlert, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { FilterChoices } from "./FiltersPanel.tsx";
+import { MultiSelect } from "./MultiSelect.tsx";
 import type { ChangeResult, SubscriptionList, SubscriptionRequest, SubscriptionRow } from "./types.ts";
 
 interface SubscriptionPanelProps {
@@ -100,19 +101,10 @@ export const SubscriptionPanel = ({ list, edited, onClose }: SubscriptionPanelPr
             {draft && (
               <Stack spacing={Spacing.XL}>
                 <div><p>Everyone gets what they are allowed to see. Lists of single records stay out of the email.</p></div>
-                {!edited && list.canManage && (
-                  <div><fieldset className="rp-people">
-                    <legend>Who gets it</legend>
-                    {offered.length === 0 && <p>Everyone who can open this dashboard and has an email address already gets it.</p>}
-                    {offered.map((person) => (
-                      <Checkbox
-                        key={person.userId}
-                        label={person.name}
-                        checked={draft.recipients.includes(person.userId)}
-                        onChange={(_, checked) => change({ recipients: checked ? [...draft.recipients, person.userId] : draft.recipients.filter((id) => id !== person.userId) })}
-                      />
-                    ))}
-                  </fieldset></div>
+                {!edited && list.canManage && (offered.length === 0
+                  ? <div><p>Everyone who can open this dashboard and has an email address already gets it.</p></div>
+                  : <MultiSelect label="Who gets it" options={offered.map((person) => ({ value: String(person.userId), label: person.name }))} chosen={draft.recipients.map(String)}
+                      none="Choose at least one person" onChange={(chosen) => change({ recipients: chosen.map(Number) })} />
                 )}
                 {(edited ? edited.isMe : !list.canManage) && (
                   <div><p>{list.email ? <>Goes to {list.email}.</> : "Your user has no email address. Ask an administrator to add one."}</p></div>

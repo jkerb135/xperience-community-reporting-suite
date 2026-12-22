@@ -17,7 +17,8 @@
     "@kentico/xperience-admin-components": "32.0.2",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-grid-layout": "2.4.0"
+    "react-grid-layout": "2.4.0",
+    "react-select": "5.10.2"
   },
   "devDependencies": {
     "@babel/core": "7.29.7",

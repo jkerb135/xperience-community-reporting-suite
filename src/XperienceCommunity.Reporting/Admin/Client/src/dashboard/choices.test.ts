@@ -1,0 +1,25 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chosenAfter, optionsOf } from "./choices.ts";
+import type { DashboardFilter } from "./types.ts";
+
+const option = (value: string) => ({ value, label: `Option ${value}` });
+const options = ["1", "2", "3"].map(option);
+const filter = (ruleValues?: readonly string[]): DashboardFilter =>
+  ({ identifier: "country", displayName: "Country", options, isHidden: false, rule: ruleValues ? { isLocked: false, values: ruleValues.map(option) } : null });
+
+// Bug: choosing the same values in another order counts as a change and loads every tile again.
+test("the chosen values follow the order of the options, however they were chosen", () => assert.deepEqual(chosenAfter(options, ["3"], ["3", "1"]), ["1", "3"]));
+
+// Bug: changing a view's users silently takes access from someone the list doesn't show.
+test("a chosen value without an option survives a change", () => {
+  assert.deepEqual(chosenAfter(options, ["9", "1"], ["1", "2"]), ["9", "1", "2"]);
+  assert.deepEqual(chosenAfter(options, ["9", "1"], []), ["9"]);
+});
+
+// Bug: a stored value that is gone still filters the tiles, but nothing on the panel shows it or takes it out.
+test("a chosen value that is no longer offered gets an option that says so", () =>
+  assert.deepEqual(optionsOf(filter(), ["2", "9"]), [...options, { value: "9", label: "9 (no longer available)" }]));
+
+// Bug: a value of the view's rule is listed twice, or named as gone.
+test("the values a view opens with are listed once, with their label", () => assert.deepEqual(optionsOf(filter(["2", "7"]), ["2", "7"]), [...options, option("7")]));

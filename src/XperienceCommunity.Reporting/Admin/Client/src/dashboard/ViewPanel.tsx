@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, Checkbox, Input, MenuItem, NotificationBarAlert, RadioButton, RadioGroup, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, Input, MenuItem, NotificationBarAlert, RadioButton, RadioGroup, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { focusOnMount } from "./focus.ts";
+import { MultiSelect } from "./MultiSelect.tsx";
 import { ViewFilterRules } from "./ViewFilterRules.tsx";
 import type { ChangeResult, DashboardFilter, DashboardTile, DashboardView, SaveViewResult, ViewFilters, ViewPeople } from "./types.ts";
 
@@ -123,19 +124,14 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
   const change = (part: Partial<Fields>) => setFields((current) => current && { ...current, ...part });
 
   /**
-   * A group of checkboxes.
-   * @param legend Its heading.
+   * A multi-select, left out when there is nothing to choose.
+   * @param label Its label.
    * @param field The IDs it changes.
    * @param items What can be chosen.
    */
-  const choices = (legend: string, field: "tileIds" | "roleIds" | "userIds", items: readonly { readonly id: number; readonly name: string }[]) => fields && items.length > 0 && (
-    <div><fieldset className="rp-people">
-      <legend>{legend}</legend>
-      {items.map(({ id, name }) => (
-        <Checkbox key={id} label={name} checked={fields[field].includes(id)}
-          onChange={(_, checked) => change({ [field]: checked ? [...fields[field], id] : fields[field].filter((other) => other !== id) })} />
-      ))}
-    </fieldset></div>
+  const choices = (label: string, field: "tileIds" | "roleIds" | "userIds", items: readonly { readonly id: number; readonly name: string }[]) => fields && items.length > 0 && (
+    <MultiSelect label={label} options={items.map(({ id, name }) => ({ value: String(id), label: name }))} chosen={fields[field].map(String)} none="None chosen"
+      onChange={(chosen) => change({ [field]: chosen.map(Number) })} />
   );
 
   const ready = fields !== null && tiles !== null && filters !== null && (!canManageAccess || people !== null) && busy === null;
