@@ -182,7 +182,10 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             .ToDictionary(tile => tile.TileGUID, tile => tile.TileID);
         return [.. rows.Select(row => new StoredView(row.ViewID, row.ViewName,
             [.. Read<ViewPlace>(row.ViewTiles).Where(place => ids.ContainsKey(place.Tile)).Select(place => new TilePlacement(ids[place.Tile], place.X, place.Y, place.Width, place.Height))],
-            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers), row.ViewIsRestricted))];
+            Read<int>(row.ViewRoles), Read<int>(row.ViewUsers), row.ViewIsRestricted)
+        {
+            Filters = row.ViewFilters.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, ViewFilterRule>>(row.ViewFilters)!,
+        })];
     }
 
     /// <inheritdoc />
@@ -288,6 +291,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.ViewIsRestricted = view.IsRestricted;
         row.ViewRoles = JsonSerializer.Serialize(view.Roles);
         row.ViewUsers = JsonSerializer.Serialize(view.Users);
+        row.ViewFilters = view.Filters.Count == 0 ? string.Empty : JsonSerializer.Serialize(view.Filters);
     }
 
     /// <summary>Maps a dashboard row to what the library reads.</summary>

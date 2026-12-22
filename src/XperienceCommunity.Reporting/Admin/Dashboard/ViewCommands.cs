@@ -3,6 +3,7 @@ using CMS.Membership;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
@@ -13,7 +14,9 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="drafts">Keeps the unsaved changes.</param>
 /// <param name="dashboards">Reads the dashboard.</param>
 /// <param name="audience">Lists the people and roles a view can be for.</param>
-internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, IDashboardAudience audience)
+/// <param name="registry">The registered filters.</param>
+/// <param name="choices">Reads the values the user may choose in a filter.</param>
+internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, IDashboardAudience audience, ReportRegistry registry, FilterChoices choices)
 {
     /// <summary>Refuses a change to a view that is gone.</summary>
     internal const string MissingMessage = "This view no longer exists. Reload the page to see the current views.";
@@ -29,9 +32,11 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="canManageAccess">Whether the user may choose people.</param>
     /// <param name="request">What the client sent; whatever is null in it stays as it is.</param>
+    /// <param name="person">The user, whose filter choices the view's rules can have.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
     /// <returns>The view's ID, or why it was refused.</returns>
-    public async Task<(int ViewId, string? Problem)> Save(int dashboardId, bool canUpdate, bool canManageAccess, SaveViewArguments request, CancellationToken cancellationToken)
+    public async Task<(int ViewId, string? Problem)> Save(int dashboardId, bool canUpdate, bool canManageAccess, SaveViewArguments request, ReportFilterContext person,
+        CancellationToken cancellationToken)
     {
         if (!canUpdate)
         {
@@ -85,12 +90,18 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return (0, "Choose at least one tile.");
         }
 
+        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, person, cancellationToken);
+        if (filterProblem is not null)
+        {
+            return (0, filterProblem);
+        }
+
         // A new view is for everyone unless its author may not choose that; then it stays closed until someone who may opens it.
         var before = existing?.Audience ?? (canManageAccess ? SheetAudience.Everyone : new SheetAudience(true, [], []));
         var (isRestricted, roles, users) = await Choose(before, request.IsRestricted, request.RoleIds, request.UserIds, cancellationToken);
 
         // Below every ID in use: a negative one can't be the ID of a saved view, and saving gives the view a real one.
-        var changed = new StoredView(existing?.Id ?? (views.Select(view => view.Id).Append(0).Min() - 1), name, places, roles, users, isRestricted);
+        var changed = new StoredView(existing?.Id ?? (views.Select(view => view.Id).Append(0).Min() - 1), name, places, roles, users, isRestricted) { Filters = filters };
         await drafts.ChangeViews(dashboardId, all =>
         {
             var others = all.ToList();
@@ -100,6 +111,53 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return others;
         }, cancellationToken);
         return (changed.Id, null);
+    }
+
+    /// <summary>Checks the filter rules the client sent.</summary>
+    /// <param name="wanted">The rules; null keeps those of the view.</param>
+    /// <param name="existing">The view as it is; null for a new one.</param>
+    /// <param name="person">The user. A value they can't choose is refused, unless the view already has it for that filter.</param>
+    /// <param name="cancellationToken">Cancels reading the filters' options.</param>
+    /// <returns>The rules by filter identifier, or why they were refused.</returns>
+    private async Task<(IReadOnlyDictionary<string, ViewFilterRule> Rules, string? Problem)> ReadFilters(Dictionary<string, ViewFilterArguments>? wanted, StoredView? existing,
+        ReportFilterContext person, CancellationToken cancellationToken)
+    {
+        var rules = new SortedDictionary<string, ViewFilterRule>(StringComparer.OrdinalIgnoreCase);
+        if (wanted is null)
+        {
+            return (existing?.Filters ?? rules, null);
+        }
+
+        foreach (var (identifier, rule) in wanted)
+        {
+            if (registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase)) is not { } filter)
+            {
+                // Kept, so the view isn't silently opened when the filter is registered again.
+                if (existing?.FindFilter(identifier) is { } kept)
+                {
+                    rules[identifier] = kept;
+                    continue;
+                }
+
+                return (rules, "One of the filters no longer exists. Close this panel and try again.");
+            }
+
+            var values = FilterChoices.InOrder(rule.Values ?? []);
+            if (values.Count == 0)
+            {
+                return (rules, $"Choose at least one value for the filter “{filter.DisplayName}”, or leave it open.");
+            }
+
+            var options = (await choices.List(filter, person, cancellationToken)).Select(option => option.Value);
+            if (values.Except(options.Concat(existing?.FindFilter(identifier)?.Values ?? []), StringComparer.Ordinal).Any())
+            {
+                return (rules, $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.");
+            }
+
+            rules[filter.Identifier] = new ViewFilterRule(rule.IsLocked ? ViewFilterMode.Locked : ViewFilterMode.Preset, values);
+        }
+
+        return (rules, null);
     }
 
     /// <summary>Deletes a view. Once this is saved, its people see only what else they can see of the dashboard.</summary>

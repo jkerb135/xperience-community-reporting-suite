@@ -25,7 +25,7 @@ export const MissingAccess = ({ tiles, views, whole, draft }: MissingAccessProps
   const { executeCommand } = usePageCommandProvider();
   const [result, setResult] = useState<MissingAccessResult | null>(null);
   const [open, setOpen] = useState(false);
-  const version = tiles.map((tile) => `${tile.id}:${tile.lastModified}`).sort().join() + JSON.stringify([views, whole]);
+  const version = tiles.map((tile) => `${tile.id}:${tile.version}`).sort().join() + JSON.stringify([views, whole]);
 
   useEffect(() => {
     let current = true;

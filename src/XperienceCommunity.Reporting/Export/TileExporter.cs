@@ -36,10 +36,13 @@ internal sealed partial class TileExporter(
     /// <param name="canView">Tells whether the user may view the data of a workspace.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
+    /// <param name="viewId">The saved view the user opened, 0 for the whole dashboard; null to find where they see the tile. Ignored with <paramref name="draft"/>.</param>
+    /// <param name="draftView">With <paramref name="draft"/>, the view the current user is editing; null for the whole dashboard.</param>
     /// <returns>The file, or why there is none.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<ExportResult> Export(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filters, int userId,
-        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken, StoredTile? draft = null)
+        Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken, StoredTile? draft = null,
+        int? viewId = null, StoredView? draftView = null)
     {
         ExportResult Refuse(string message)
         {
@@ -53,7 +56,8 @@ internal sealed partial class TileExporter(
         }
 
         int maxRows = options.Value.MaxExportRows;
-        var outcome = await loader.Load(dashboardId, tileId, userId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft);
+        var outcome = await loader.Load(dashboardId, tileId, userId, from, to, filters, hasPermission, canView, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft,
+            viewId: viewId, draftView: draftView);
         if (outcome.Result is null)
         {
             return Refuse(outcome.Message ?? TileOutcome.Error.Message!);

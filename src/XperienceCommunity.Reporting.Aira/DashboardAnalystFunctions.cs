@@ -25,6 +25,8 @@ namespace XperienceCommunity.Reporting.Aira;
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="visibility">Tells which tiles the user may see.</param>
 /// <param name="loader">Loads tiles, with the same checks as the dashboard page.</param>
+/// <param name="tileFilters">Tells which filters a tile reads.</param>
+/// <param name="filterChoices">Names filter values.</param>
 /// <param name="assistant">Describes data sources and creates dashboards.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="permissions">Evaluates the permissions of the dashboards application.</param>
@@ -37,6 +39,8 @@ internal sealed partial class DashboardAnalystFunctions(
     ReportRegistry registry,
     TileVisibility visibility,
     TileLoader loader,
+    TileFilters tileFilters,
+    FilterChoices filterChoices,
     ReportingAssistantFunctions assistant,
     CustomerDataPlatformDetector customerDataPlatform,
     IApplicationPermissionEvaluator permissions,
@@ -93,7 +97,7 @@ internal sealed partial class DashboardAnalystFunctions(
         return new(dashboards, visible.Count > MaxDashboards ? $"Only the first {MaxDashboards} of {visible.Count} dashboards are listed." : null);
     }
 
-    /// <summary>Reads the numbers a tile shows with every filter at "All". Refuses, before any query, what may not go to the AI service.</summary>
+    /// <summary>Reads the numbers a tile shows where the user sees it, with every filter as the view opens. Refuses, before any query, what may not go to the AI service.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="from">First day of the range.</param>
     /// <param name="to">Last day of the range.</param>
@@ -101,7 +105,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <returns>The numbers, cut to a limit and marked when cut; or why there are none.</returns>
     public async Task<AnalystReading> ReadTile(int tileId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        if (await FindTile(tileId, cancellationToken) is not var (tile, component))
+        if (await FindTile(tileId, cancellationToken) is not var (tile, component, view))
         {
             return new(MissingTile);
         }
@@ -111,7 +115,7 @@ internal sealed partial class DashboardAnalystFunctions(
             return new(refusal);
         }
 
-        var outcome = await Load(tile, from, to, cancellationToken);
+        var outcome = await Load(tile, view, from, to, cancellationToken);
         if (outcome.State is TileState.NotFound)
         {
             return new(MissingTile);
@@ -129,9 +133,33 @@ internal sealed partial class DashboardAnalystFunctions(
         }
 
         // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.
-        return outcome.Result is EmptyReportResult || ResultTables.From(tile, outcome.Result, component) is not { } table
+        var reading = outcome.Result is EmptyReportResult || ResultTables.From(tile, outcome.Result, component) is not { } table
             ? new(ReportViews.NoDataMessage) { Tile = tile.Title, From = from, To = to }
             : ToReading(tile, component, outcome.Result, table, from, to);
+        return reading with { Filters = await NameFilters(tile, view, cancellationToken) };
+    }
+
+    /// <summary>Names the filters a tile is narrowed by, because of the view or because the user may see only some values, so the analyst doesn't give its numbers as those of all data.</summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="view">The view the user sees it on; null for the whole dashboard.</param>
+    /// <param name="cancellationToken">Cancels reading the filters' options.</param>
+    /// <returns>A text for each filter, such as "Country: Germany"; null for none.</returns>
+    private async Task<IReadOnlyList<string>?> NameFilters(StoredTile tile, StoredView? view, CancellationToken cancellationToken)
+    {
+        var dashboard = await store.FindDashboard(tile.DashboardId, cancellationToken);
+        var context = new ReportFilterContext(await UserId(), workspacePermissions.CanView);
+        var texts = new List<string>();
+        foreach (var filter in tileFilters.Of(tile))
+        {
+            if ((FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), dashboard, view).Values
+                ?? await filterChoices.FindAllowed(filter, context, cancellationToken)) is { } values)
+            {
+                var names = (await filterChoices.Name(filter, values, context, cancellationToken)).Select(value => value.Label);
+                texts.Add($"{filter.DisplayName}: {string.Join(", ", names.DefaultIfEmpty("none available to the user"))}");
+            }
+        }
+
+        return texts.Count == 0 ? null : texts;
     }
 
     /// <summary>Lists the data sources and widgets the user may use on a new dashboard.</summary>
@@ -235,7 +263,7 @@ internal sealed partial class DashboardAnalystFunctions(
                 : (null, null, $"There is no data source or widget '{tile.Component}'.");
         }
 
-        if (await FindTile(tileId, cancellationToken) is not var (copied, _))
+        if (await FindTile(tileId, cancellationToken) is not var (copied, _, _))
         {
             return (null, null, MissingTile);
         }
@@ -266,13 +294,13 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <summary>Finds a tile the user may see on a dashboard they can open, whose data source or widget works on this site.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <returns>The tile and its component; null when there is none for this user.</returns>
-    private async Task<(StoredTile Tile, ReportComponentRegistration Component)?> FindTile(int tileId, CancellationToken cancellationToken) =>
+    /// <returns>The tile, its component and the view they see it on, null for the whole dashboard; null when there is none for this user.</returns>
+    private async Task<(StoredTile Tile, ReportComponentRegistration Component, StoredView? View)?> FindTile(int tileId, CancellationToken cancellationToken) =>
         await Has(SystemPermissions.VIEW)
         && await store.Find(tileId, cancellationToken) is { } tile
         && await access.Find(tile.DashboardId, cancellationToken) is not null
-        && (await visibility.Check(tile, await UserId(), Has, workspacePermissions.CanView, cancellationToken, cancellationToken)).IsVisible
-        && FindUsable(tile) is { } component ? (tile, component) : null;
+        && await visibility.Check(tile, await UserId(), Has, workspacePermissions.CanView, cancellationToken, cancellationToken) is (true, _, _, var view)
+        && FindUsable(tile) is { } component ? (tile, component, view) : null;
 
     /// <summary>Finds a tile's data source or widget when it works with the site's contact model.</summary>
     /// <param name="tile">The tile.</param>
@@ -298,14 +326,16 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <returns>The ID; 0, which is nobody's, without a user.</returns>
     private async Task<int> UserId() => (await users.Get())?.UserID ?? 0;
 
-    /// <summary>Loads a tile as the dashboard page does for this user, without filters.</summary>
+    /// <summary>Loads a tile as the dashboard page does for this user when they open the view.</summary>
     /// <param name="tile">The tile.</param>
+    /// <param name="view">The view; null for the whole dashboard.</param>
     /// <param name="from">First day of the range.</param>
     /// <param name="to">Last day of the range.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>What the tile shows.</returns>
-    private async Task<TileOutcome> Load(StoredTile tile, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await loader.Load(tile.DashboardId, tile.Placement.TileId, await UserId(), from, to, new Dictionary<string, IReadOnlyList<string>>(), Has, workspacePermissions.CanView, canUpdate: false, cancellationToken);
+    private async Task<TileOutcome> Load(StoredTile tile, StoredView? view, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        await loader.Load(tile.DashboardId, tile.Placement.TileId, await UserId(), from, to, new Dictionary<string, IReadOnlyList<string>>(), Has, workspacePermissions.CanView, canUpdate: false, cancellationToken,
+            viewId: view?.Id ?? 0);
 
     /// <summary>Gives a loaded table as a reading, within the limits on values and text.</summary>
     /// <param name="tile">The tile.</param>

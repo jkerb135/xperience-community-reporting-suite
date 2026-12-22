@@ -558,9 +558,10 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
+    /// <param name="viewId">The view the user opened; null when none is named.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false)
+        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null)
     {
         var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
@@ -575,7 +576,8 @@ internal sealed class LoaderHarness : IDisposable
             workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
             canUpdate,
             CancellationToken.None,
-            draft: draft);
+            draft: draft,
+            viewId: viewId);
     }
 
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>

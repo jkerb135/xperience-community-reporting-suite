@@ -145,7 +145,7 @@ public class DashboardAccessTests
         Assert.Equal(CommandResponseMessageLevel.Error, Assert.Single(response.Messages).Level);
     }
 
-    // Bugs: the copy misses a tile's settings, its default range or who can open it, or its views point at the original's tiles.
+    // Bugs: the copy misses a tile's settings, its default range or who can open it, its views point at the original's tiles, or a locked view opens.
     [Fact]
     public async Task A_copy_has_the_tiles_range_audience_and_views_of_the_original_under_a_name_and_code_name_of_its_own()
     {
@@ -154,7 +154,10 @@ public class DashboardAccessTests
         var audience = new SheetAudience(true, [7], [42]);
         harness.Tiles.Dashboards[1] = harness.Tiles.Dashboards[1] with { DefaultRangeDays = 90, Audience = audience };
         harness.Tiles.Add(3, dashboardId: Team, properties: """{"Name":"Chosen"}""");
-        harness.Tiles.Views[Team] = [new StoredView(1, "Sales", [new TilePlacement(3, 0, 0, 6, 4)], [7], [8])];
+        harness.Tiles.Views[Team] = [new StoredView(1, "Sales", [new TilePlacement(3, 0, 0, 6, 4)], [7], [8])
+        {
+            Filters = new Dictionary<string, ViewFilterRule> { ["Tests.Channel"] = new(ViewFilterMode.Locked, ["web"]) },
+        }];
 
         var response = await Listing(harness).Clone(Team, new CloneDashboardModel { Workspace = "5" });
 
@@ -173,6 +176,7 @@ public class DashboardAccessTests
         var view = Assert.Single(await harness.Tiles.ListViews(copy.Id, CancellationToken.None));
         Assert.Equal("Sales", view.Name);
         Assert.Equal([7, 8], [.. view.Roles, .. view.Users]);
+        Assert.Equal(ViewFilterMode.Locked, view.FindFilter("Tests.Channel")!.Mode);
         var shown = copies.Single(tile => tile.Placement.TileId == Assert.Single(view.Places).TileId);
         Assert.Equal("""{"Name":"Chosen"}""", shown.Properties);
         Assert.Equal((0, 0, 6, 4), (view.Places[0].X, view.Places[0].Y, view.Places[0].Width, view.Places[0].Height));

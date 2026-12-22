@@ -36,6 +36,9 @@ internal sealed record AnalystReading(string? Problem = null)
     /// <summary>Gets the last day of the range.</summary>
     public DateOnly? To { get; init; }
 
+    /// <summary>Gets the filters the numbers are narrowed by, such as "Country: Germany"; null when they are of all data.</summary>
+    public IReadOnlyList<string>? Filters { get; init; }
+
     /// <summary>Gets the columns, each with the unit of its numbers.</summary>
     public IReadOnlyList<string>? Columns { get; init; }
 

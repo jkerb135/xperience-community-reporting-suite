@@ -104,10 +104,10 @@ The change applies when you select **Save** on **General**. It isn't part of the
 For a hidden filter:
 
 - the **Filters** panel doesn't offer it, to anyone or in any view;
-- tiles show every value, as with **All**, also on a page that was already open with a value chosen;
-- dashboard emails ignore the values a subscription saved for it and don't name it. The subscription keeps them, so they apply again when you show the filter.
+- tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view);
+- dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
 
-Hiding a filter doesn't restrict what people can see: the tiles include all of its values.
+Hiding a filter doesn't restrict what people can see: apart from a view's lock and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
 
 [Clone](#clone-a-dashboard) copies the hidden filters. Dashboards saved through the MCP server or AIRA keep theirs, and a [provisioned](provisioning-dashboards.md) dashboard definition doesn't include them.
 
@@ -138,7 +138,7 @@ The list reloads with the message "Dashboard cloned." The copy is made from the 
 - the default range;
 - the hidden filters;
 - who can open it: **Everyone with View**, or only the same roles and users;
-- the views, with their names, order, layouts and people.
+- the views, with their names, order, layouts, filter settings and people.
 
 It doesn't get the email subscriptions, so nobody gets a second email they didn't ask for, or anyone's unsaved changes. Kentico makes it a code name of its own from its name.
 

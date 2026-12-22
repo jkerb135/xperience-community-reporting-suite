@@ -74,7 +74,7 @@ Open the tile's **Properties** and narrow **Kind** or **Content types** to what 
 
 ## No data for this range
 
-The data source has nothing for the range and filters you chose: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
+The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
 
 A tile that doesn't follow the date range, such as one about **Content items**, says "No data" instead: nothing matches its settings.
 
@@ -84,7 +84,7 @@ A [Number](views.md#number) tile shows 0 rather than this message, unless its me
 
 ## None of this data is available to you
 
-Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
+Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by, or none of the values [your view](dashboard-views.md#filters-in-a-view) sets. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
 
 ## Configure this tile
 

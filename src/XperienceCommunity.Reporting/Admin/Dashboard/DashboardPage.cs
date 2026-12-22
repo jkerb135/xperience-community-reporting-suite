@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -118,13 +119,13 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), "The range isn't a valid pair of dates.", null, null));
         }
 
-        if (await FindDraft(arguments, cancellationToken) is not (true, var draft))
+        if (await FindDraft(arguments, cancellationToken) is not (true, var draft, var draftView))
         {
             return ResponseFrom(new LoadTileResult(nameof(TileState.NotFound), TileOutcome.NotFound.Message, null, null));
         }
 
         var outcome = await loader.Load(DashboardId, arguments.TileId, await UserId(), from, to, arguments.Filters ?? [], Has, workspacePermissions.CanView,
-            await CanUpdate(cancellationToken), cancellationToken, draft: draft);
+            await CanUpdate(cancellationToken), cancellationToken, draft: draft, viewId: arguments.ViewId, draftView: draftView);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson)));
     }
@@ -141,12 +142,13 @@ internal sealed partial class DashboardPage(
             return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage("The range isn't a valid pair of dates.");
         }
 
-        if (await FindDraft(arguments, cancellationToken) is not (true, var draft))
+        if (await FindDraft(arguments, cancellationToken) is not (true, var draft, var draftView))
         {
             return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage(TileOutcome.NotFound.Message!);
         }
 
-        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken, draft);
+        var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await UserId(), Has, workspacePermissions.CanView, cancellationToken, draft,
+            arguments.ViewId, draftView);
         var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
         return export.Problem is null
             ? response.AddSuccessMessage(export.Rows == 1 ? "Exported 1 row." : $"Exported {export.Rows.ToString("N0", CultureInfo.CurrentCulture)} rows.")
@@ -220,9 +222,19 @@ internal sealed partial class DashboardPage(
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<SaveViewResult>> SaveView(SaveViewArguments arguments, CancellationToken cancellationToken)
     {
-        var (viewId, problem) = await Views.Save(DashboardId, await CanUpdate(cancellationToken), await Has(ReportingPermissions.ManageAccess), arguments, cancellationToken);
+        var (viewId, problem) = await Views.Save(DashboardId, await CanUpdate(cancellationToken), await Has(ReportingPermissions.ManageAccess), arguments,
+            new ReportFilterContext(await UserId(), workspacePermissions.CanView), cancellationToken);
         return ResponseFrom(new SaveViewResult(viewId, problem));
     }
+
+    /// <summary>Lists the filters a view can have rules for: those any tile of the dashboard reads in the user's draft, also hidden ones.</summary>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The filters with the values the user may choose; none without the permission to edit.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<ViewFilterList>> ListViewFilters(CancellationToken cancellationToken) =>
+        ResponseFrom(new ViewFilterList(await CanUpdate(cancellationToken)
+            ? await filters.List(DashboardId, (await drafts.Read(DashboardId, cancellationToken)).Tiles, await UserId(), workspacePermissions.CanView, cancellationToken, withHidden: true)
+            : []));
 
     /// <summary>Deletes a view from the user's draft.</summary>
     /// <param name="arguments">The view.</param>
@@ -292,46 +304,50 @@ internal sealed partial class DashboardPage(
         IReadOnlyList<StoredTile> tiles;
         IReadOnlyList<StoredView> views;
         SheetAudience? audience;
-        int shown;
+        StoredView? view;
         if (draft && canUpdate)
         {
             audience = await drafts.ReadAudience(DashboardId, cancellationToken);
             views = await drafts.ReadViews(DashboardId, cancellationToken);
-            var view = views.FirstOrDefault(view => view.Id == viewId);
-            (tiles, shown) = (StoredView.Arrange(edited, view), view?.Id ?? 0);
+            view = views.FirstOrDefault(item => item.Id == viewId);
+            tiles = StoredView.Arrange(edited, view);
         }
         else
         {
-            (tiles, var sheets, shown) = await visibility.Arrange(DashboardId, await UserId(), Has, workspacePermissions.CanView, cancellationToken, viewId);
+            (tiles, var sheets, int shown) = await visibility.Arrange(DashboardId, await UserId(), Has, workspacePermissions.CanView, cancellationToken, viewId);
             views = sheets.Views;
+            view = views.FirstOrDefault(item => item.Id == shown);
             audience = sheets.Whole ? (await access.FindWhole(DashboardId, cancellationToken))?.Audience : null;
         }
 
-        DashboardView Offer(int id, string name, IReadOnlyList<TilePlacement>? places, SheetAudience who) =>
-            new(id, name, canUpdate ? places?.Select(place => place.TileId).ToList() : null,
-                canManageAccess ? who.IsRestricted : null, canManageAccess ? who.Roles : null, canManageAccess ? who.Users : null, who.HasPeople);
+        DashboardView Offer(StoredView? item, SheetAudience who) =>
+            new(item?.Id ?? 0, item?.Name ?? "Whole dashboard", canUpdate ? item?.Places.Select(place => place.TileId).ToList() : null,
+                canManageAccess ? who.IsRestricted : null, canManageAccess ? who.Roles : null, canManageAccess ? who.Users : null, who.HasPeople,
+                canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => new ViewFilterArguments { IsLocked = rule.Value.Mode == ViewFilterMode.Locked, Values = [.. rule.Value.Values] }) : null);
 
         var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
-        return new TileListResult(Describe(stored, canUpdate),
-            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), await UserId(), workspacePermissions.CanView, cancellationToken),
+        return new TileListResult(Describe(stored, view, canUpdate),
+            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), await UserId(), workspacePermissions.CanView, cancellationToken, view),
             since?.ToString("O", CultureInfo.InvariantCulture),
-            [.. views.Select(view => Offer(view.Id, view.Name, view.Places, view.Audience))],
-            shown, audience is null ? null : Offer(0, "Whole dashboard", null, audience));
+            [.. views.Select(item => Offer(item, item.Audience))],
+            view?.Id ?? 0, audience is null ? null : Offer(null, audience));
     }
 
-    /// <summary>Finds the tile a load or export names among the user's unsaved changes, when it asks for those.</summary>
+    /// <summary>Finds the tile and view a load or export names among the user's unsaved changes, when it asks for those.</summary>
     /// <param name="arguments">The tile, and whether the unsaved changes count.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>False when it asks for a tile the user isn't editing; the tile, or null when the saved one is meant.</returns>
-    private async Task<(bool Found, StoredTile? Draft)> FindDraft(LoadTileArguments arguments, CancellationToken cancellationToken)
+    /// <returns>False when it asks for a tile or view the user isn't editing; the tile, or null when the saved one is meant; the view, or null for the whole dashboard.</returns>
+    private async Task<(bool Found, StoredTile? Draft, StoredView? View)> FindDraft(LoadTileArguments arguments, CancellationToken cancellationToken)
     {
         if (!arguments.Draft || !await CanUpdate(cancellationToken))
         {
-            return (true, null);
+            return (true, null, null);
         }
 
         var draft = await commands.Find(DashboardId, arguments.TileId, cancellationToken);
-        return (draft is not null, draft);
+        var view = arguments.ViewId is null or 0 ? null
+            : (await drafts.ReadViews(DashboardId, cancellationToken)).FirstOrDefault(item => item.Id == arguments.ViewId && item.Shows(arguments.TileId));
+        return (draft is not null && (arguments.ViewId is null or 0 || view is not null), draft, view);
     }
 
     /// <summary>Gives the signed-in user's ID.</summary>
@@ -361,26 +377,28 @@ internal sealed partial class DashboardPage(
     /// layout for everyone. Others get only the tiles they may see, moved up over the rows the hidden ones leave empty.
     /// </summary>
     /// <param name="stored">Every tile of the dashboard, and whether the user may see it.</param>
+    /// <param name="view">The view they are on; null for the whole dashboard.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
     /// <returns>The tiles without their data.</returns>
-    private IReadOnlyList<DashboardTile> Describe(IReadOnlyList<(StoredTile Tile, bool IsVisible)> stored, bool canUpdate)
+    private IReadOnlyList<DashboardTile> Describe(IReadOnlyList<(StoredTile Tile, bool IsVisible)> stored, StoredView? view, bool canUpdate)
     {
         if (canUpdate)
         {
-            return [.. stored.Select(item => Describe(item.Tile, item.Tile.Placement, !item.IsVisible))];
+            return [.. stored.Select(item => Describe(item.Tile, item.Tile.Placement, !item.IsVisible, view))];
         }
 
         StoredTile[] shown = [.. stored.Where(item => item.IsVisible).Select(item => item.Tile)];
         var places = TileLayoutRules.CloseRows([.. shown.Select(tile => tile.Placement)], stored.Where(item => !item.IsVisible).Select(item => item.Tile.Placement));
-        return [.. shown.Zip(places, (tile, place) => Describe(tile, place, isHidden: false))];
+        return [.. shown.Zip(places, (tile, place) => Describe(tile, place, isHidden: false, view))];
     }
 
     /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
     /// <param name="tile">The tile.</param>
     /// <param name="place">Where the client shows it.</param>
     /// <param name="isHidden">Whether the user may not see its data.</param>
+    /// <param name="shownOn">The view it is on; null for the whole dashboard.</param>
     /// <returns>The tile without its data.</returns>
-    private DashboardTile Describe(StoredTile tile, TilePlacement place, bool isHidden)
+    private DashboardTile Describe(StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn = null)
     {
         var component = registry.FindComponent(tile.ComponentIdentifier) is { } found && found.Kind == tile.Kind ? found : null;
         var schema = component?.Schema;
@@ -391,10 +409,15 @@ internal sealed partial class DashboardPage(
                 read.GroupBy.Count > 0 ? schema.Find(read.GroupBy[0])?.DisplayName : null);
         }
 
+        // The view's rules are part of the version, because the client keeps the data of tiles whose version stays the same when it opens another view.
+        var filters = tileFilters.Of(tile);
+        var rules = filters.Select(filter => shownOn?.FindFilter(filter.Identifier)).ToList();
+        string version = tile.LastModified.ToString("O", CultureInfo.InvariantCulture)
+            + (rules.TrueForAll(rule => rule is null) ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
-            [.. tileFilters.Of(tile).Select(filter => filter.Identifier)], schema is null || schema.TimeDimension is not null,
+            [.. filters.Select(filter => filter.Identifier)], schema is null || schema.TimeDimension is not null,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
-            tile.LastModified.ToString("O", CultureInfo.InvariantCulture), isHidden);
+            version, isHidden);
     }
 
     /// <summary>Reads the places the client sent.</summary>

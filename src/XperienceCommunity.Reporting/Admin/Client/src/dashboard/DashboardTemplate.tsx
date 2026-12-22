@@ -9,7 +9,7 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { presetState, readState, selectLinked, stateKey, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, presetState, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileLink } from "./TileBody.tsx";
@@ -32,13 +32,16 @@ const FREE_BOX = { w: 4, h: 3, minW: 1, minH: 1 };
 const placeOf = (tile: DashboardTile): Place => ({ id: tile.id, x: tile.x, y: tile.y, w: tile.width, h: tile.height, minW: tile.minWidth, minH: tile.minHeight });
 
 /**
- * What the LoadTile and ExportTile commands read: the tile, the range, and only the filters the tile reads. The server checks each value again.
+ * What the LoadTile and ExportTile commands read: the tile, the view it is on, the range, and only the filters the tile reads. The server checks
+ * each value again.
  * @param tile The tile.
+ * @param viewId The view; 0 for the whole dashboard.
  * @param state The chosen range and filters.
  * @returns The command's arguments.
  */
-const requestOf = (tile: DashboardTile, state: ViewState) => ({
+const requestOf = (tile: DashboardTile, viewId: number, state: ViewState) => ({
   tileId: tile.id,
+  viewId,
   from: state.from,
   to: state.to,
   filters: Object.fromEntries(tile.filters.filter((id) => state.filters[id]).map((id) => [id, state.filters[id]])),
@@ -171,7 +174,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [gridVersion, setGridVersion] = useState(0);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), props.today, props.maxRangeDays,
-      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, filter.options.map((option) => option.value)])))
+      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
     ?? presetState(props.defaultRangeDays, props.today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
@@ -233,7 +236,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setLoads((current) => ({ ...current, [tile.id]: { status: "loading" } }));
     let load: TileLoad;
     try {
-      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { ...requestOf(tile, state), draft: editingRef.current }, undefined, controller);
+      const answer = await executeCommand<LoadTileResult, object>("LoadTile", { ...requestOf(tile, dashboardViewRef.current, state), draft: editingRef.current }, undefined, controller);
       load = answer ? { status: "done", answer, result: answer.result ? (JSON.parse(answer.result) as ReportResult) : null } : { status: "failed" };
     } catch {
       load = { status: "failed" };
@@ -301,9 +304,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   /**
    * Shows the tiles and layout as stored now, with the user's changes in edit mode, and loads the data of tiles that are new or changed.
    * @param loaded The tiles whose data the page has.
+   * @param opening Whether another view is being opened: it then starts with its own filter values instead of those chosen before.
    * @returns False when they couldn't be read; the page then stays as it was.
    */
-  const reloadTiles = async (loaded = tiles): Promise<boolean> => {
+  const reloadTiles = async (loaded = tiles, opening = false): Promise<boolean> => {
     const wanted = dashboardViewRef.current;
     const answer = await executeCommand<TileList, object>("ListTiles", { draft: editingRef.current, viewId: wanted }).catch(() => undefined);
     if (!answer) {
@@ -315,19 +319,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (same && same.id !== answer.viewId) {
       setViews(answer.views);
       dashboardViewRef.current = same.id;
-      return reloadTiles(loaded);
+      return reloadTiles(loaded, opening);
     }
     setDashboardView(answer.viewId);
     setViews(answer.views);
     setWhole(answer.whole);
-    const before = new Map(loaded.map((tile) => [tile.id, tile.lastModified]));
+    const before = new Map(loaded.map((tile) => [tile.id, tile.version]));
+    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, answer.filters) : []);
+    if (reset.size > 0) {
+      applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !reset.has(id))) }, []);
+    }
     setTiles(answer.tiles);
     setFilters(answer.filters);
     setDraftSince(answer.draftSince);
     saved.current = answer.tiles.map(placeOf);
     setLayout(saved.current);
     setGridVersion((version) => version + 1);
-    answer.tiles.filter((tile) => before.get(tile.id) !== tile.lastModified).forEach((tile) => void loadTile(tile, viewRef.current));
+    answer.tiles.filter((tile) => before.get(tile.id) !== tile.version || tile.filters.some((id) => reset.has(id))).forEach((tile) => void loadTile(tile, viewRef.current));
     return true;
   };
 
@@ -341,7 +349,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const previous = dashboardViewRef.current;
     setFree(null);
     dashboardViewRef.current = id;
-    if (await reloadTiles()) {
+    if (await reloadTiles(tiles, true)) {
       setProblem(null);
     } else {
       dashboardViewRef.current = previous;
@@ -645,7 +653,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
   const exportTile = async (tile: DashboardTile) => {
-    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, viewRef.current), draft: editingRef.current }).catch(() => undefined);
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current }).catch(() => undefined);
     if (!answer) {
       setProblem("The tile couldn't be exported. Try again.");
     } else if (answer.fileName !== null && answer.content !== null) {
@@ -663,23 +671,26 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /**
    * Applies new filter choices and reloads only the tiles that read a filter whose value changed.
-   * @param chosen The chosen values per filter identifier; a filter on All is absent.
+   * @param wanted The new values in use per filter identifier; a filter on All is absent.
    */
-  const chooseFilters = (chosen: FilterValues) => {
+  const chooseFilters = (wanted: FilterValues) => {
+    const chosen = choicesFor(wanted, filters, view.filters);
     const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => JSON.stringify(chosen[id]) !== JSON.stringify(view.filters[id])));
-    applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
+    applyView({ ...view, filters: chosen }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
   };
+
+  const inUse = valuesInUse(view.filters, filters);
 
   /**
    * Gives what selecting a chart item does for a filter: sets it to the item alone, or back to All when only that item is chosen.
    * @param identifier The filter the items stand for.
-   * @returns The link; null when the page doesn't offer that filter.
+   * @returns The link; null when the page doesn't offer that filter or the view locks it.
    */
   const linkTo = (identifier: string): TileLink | null => {
     const filter = filters.find((item) => item.identifier === identifier);
-    const chosen = view.filters[identifier];
-    return filter
-      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(view.filters, identifier, value)) }
+    const chosen = inUse[identifier];
+    return filter && !filter.rule?.isLocked
+      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(inUse, identifier, value)) }
       : null;
   };
 
@@ -706,7 +717,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
         ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
-        ...filters.filter((filter) => view.filters[filter.identifier] && !tile.filters.includes(filter.identifier))
+        ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier))
           .map((filter) => `Not filtered by ${filter.displayName}`),
       ]}
       from={view.from}

@@ -17,7 +17,7 @@ Download what a tile shows as a CSV file you can open in Excel or any spreadshee
 
 ![The Export CSV button in a tile's top corner](assets/images/exporting/export-button.png)
 
-You can export every tile that shows data. The file holds the tile's data for the range and filters selected right now:
+You can export every tile that shows data. The file holds the tile's data for the range and filters in use right now, including what the [view](dashboard-views.md#filters-in-a-view) sets:
 
 | View | The file holds |
 |---|---|

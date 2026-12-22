@@ -17,6 +17,15 @@ internal sealed record StoredView(int Id, string Name, IReadOnlyList<TilePlaceme
     [JsonIgnore]
     public SheetAudience Audience => new(IsRestricted, Roles, Users);
 
+    /// <summary>Gets its rules for dashboard filters by filter identifier; a filter without one is open.</summary>
+    public IReadOnlyDictionary<string, ViewFilterRule> Filters { get; init; } = new Dictionary<string, ViewFilterRule>();
+
+    /// <summary>Finds its rule for a filter.</summary>
+    /// <param name="identifier">The filter's identifier; its case doesn't matter.</param>
+    /// <returns>The rule; null when the filter is open.</returns>
+    public ViewFilterRule? FindFilter(string identifier) =>
+        Filters.FirstOrDefault(filter => string.Equals(filter.Key, identifier, StringComparison.OrdinalIgnoreCase)).Value;
+
     /// <summary>Tells whether the view shows a tile.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <returns>True when it does.</returns>

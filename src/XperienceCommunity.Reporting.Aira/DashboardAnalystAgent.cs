@@ -31,7 +31,7 @@ internal sealed partial class DashboardAnalystAgent(TimeProvider timeProvider, I
         Reading:
         - Call list_dashboards first, then read_tile. Never state a number that didn't come from read_tile in this conversation.
         - Name the tile and the dates behind every number. Numbers are for whole days.
-        - Tiles are read with no filter applied. Say so when the user mentions a filter.
+        - You can't choose filters. When a reading has filters, its numbers are only of that part of the data: always say which. Without them no filter is applied; say so when the user mentions one.
         - Separate what the data shows from what could have caused it. The data can show that a number fell, rarely why; call causes possible.
         - When data is cut, missing, or not available to the assistant, say so. Don't guess it.
         - Use a tile's totals instead of adding numbers up yourself.

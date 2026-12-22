@@ -20,13 +20,21 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
 - **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone.
-- **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the chosen values, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
+- **Filter options are read on every load.** Each tile load where the reader chose a filter value calls the filter's `GetOptions` to check it, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
 - **Hung tiles can hold up the others.** Over HTTP/1.1 a browser opens about six connections to a site. When a service a data source calls doesn't answer, the seventh and later tiles of a dashboard can wait until earlier ones time out, even tiles that don't use the service. Serve the administration over HTTP/2, or give the calls to the service a short timeout of their own, such as `HttpClient.Timeout`.
 - **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
 - **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
 - **Only SQL data sources and row sources can offer a Map view.** `OnMap` is a member of their builders, not of `ReportDataSourceBuilder`. For a data source that answers queries itself, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
+
+## Filters in views
+
+- **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing checked for that filter uses them. Check the values you want instead.
+- **The subscription panel doesn't show what the view sets.** It lists a locked filter with checkboxes, which have no effect.
+- **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.
+- **An editor can see an ID instead of a name.** **View settings** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
+- **Filter values aren't translated between environments.** Continuous integration and deployment carry a view's values as stored, and the ID of a country or a channel can differ on the target.
 
 ## Data sources
 
@@ -80,7 +88,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## AIRA
 
 - **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
-- **No filters.** AIRA reads tiles with every filter at **All**.
+- **No choice of filters.** AIRA reads tiles with the filter values of the person's [view](dashboard-views.md#filters-in-a-view), and otherwise at **All**. It can't choose others.
 - **The data sources that come with the library have a fixed setting.** Contacts, form submissions and products sold can be read, activities and orders can't.
 
 ## Widgets

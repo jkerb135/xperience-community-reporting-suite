@@ -18,8 +18,8 @@ test("tiles print in reading order with their share of the 12 columns", () =>
 test("the header names the view, the range, the compared period, the filters set and the tiles that couldn't load", () => {
   const state = { preset: 30, from: "2026-11-21", to: "2026-12-20", filters: { country: ["US", "FR"] } } as const;
   const filters = [
-    { identifier: "country", displayName: "Country", options: [{ value: "US", label: "United States" }, { value: "FR", label: "France" }] },
-    { identifier: "channel", displayName: "Channel", options: [{ value: "1", label: "Dancing Goat" }] },
+    { identifier: "country", displayName: "Country", options: [{ value: "US", label: "United States" }, { value: "FR", label: "France" }], rule: null, isHidden: false },
+    { identifier: "channel", displayName: "Channel", options: [{ value: "1", label: "Dancing Goat" }], rule: null, isHidden: false },
   ];
   const lines = printHeader(state, filters, "Sales", new Date("2026-12-21T10:00:00Z"), 2);
   assert.deepEqual(lines.slice(0, 4), [

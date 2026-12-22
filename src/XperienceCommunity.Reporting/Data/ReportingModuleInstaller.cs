@@ -197,6 +197,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(ViewInfo.ViewIsRestricted), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewRoles), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewUsers), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(ViewInfo.ViewFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewLastModified), FieldDataType.DateTime);
         return form;
     }

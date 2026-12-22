@@ -12,7 +12,7 @@ XperienceCommunity.Reporting adds report dashboards to the Xperience by Kentico 
 ## Summary
 
 - **Marketers** build dashboards of tiles (numbers, lines, bars, donuts, tables, detail rows) with a date range, filters, a comparison with the previous period, print or PDF, CSV export and email subscriptions.
-- **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles and layout, so one dashboard serves several audiences.
+- **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles, layout and filter values, so one dashboard serves several audiences.
 - **Developers** register data sources and widgets as C# classes. SQL data sources can be described with typed tables and columns instead of SQL text, and row sources group data loaded from anywhere.
 - **AI tools** build and check dashboards through a local MCP server, and an experimental AIRA agent answers questions in the administration.
 
@@ -34,7 +34,7 @@ Every tile load goes through the tile loader, which checks access and filters, t
 |---|---|
 | Dashboards | Grid layout with drag and resize, Save and Cancel, clone, workspaces with a switcher, views per role or user, print and save as PDF ([Dashboards](dashboards.md)) |
 | Tiles | Number with the change from the previous period, Line (by measure or split by a dimension), Bar, Donut, Table, detail Rows, ready-made tiles ([Views](views.md)) |
-| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
+| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard, and preset or locked per view; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
 | Data sources | Activities, Contacts, Form submissions, Emails, Orders, Products sold, Members, Content items, with Customer Data Platform support ([Data sources that come with the library](built-in-data-sources.md)) |
 | Sharing data | CSV export of a tile, dashboards by email on a schedule with saved filters ([Exporting](exporting.md), [Dashboards by email](email-reports.md)) |
 | Setup | Options that leave out the tiles of an area a site doesn't use, such as digital commerce ([Getting started](getting-started.md)) |

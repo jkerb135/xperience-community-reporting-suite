@@ -76,27 +76,29 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
     /// <param name="canView">Tells whether the person may view the data of a workspace.</param>
     /// <param name="timeout">Ends reading the workspaces.</param>
     /// <param name="cancellationToken">Canceled when the request ends; only then the check throws because of time.</param>
+    /// <param name="viewId">The saved view the person opened, 0 for the whole dashboard; null to find where they see the tile.</param>
     /// <returns>
-    /// Whether the tile is visible; whether the person has the access to its data on their own, without the dashboard; and what went wrong
-    /// when a tile that isn't saved like this couldn't be checked, then it may give no data.
+    /// Whether the tile is visible there; whether the person has the access to its data on their own, without the dashboard; what went wrong
+    /// when a tile that isn't saved like this couldn't be checked, then it may give no data; and the view, null for the whole dashboard.
     /// </returns>
-    public async Task<(bool IsVisible, bool HasOwnAccess, Exception? Failure)> Check(StoredTile tile, int? userId, Func<string, Task<bool>> hasPermission,
-        Func<ReportWorkspace, Task<bool>> canView, CancellationToken timeout, CancellationToken cancellationToken)
+    public async Task<(bool IsVisible, bool HasOwnAccess, Exception? Failure, StoredView? View)> Check(StoredTile tile, int? userId, Func<string, Task<bool>> hasPermission,
+        Func<ReportWorkspace, Task<bool>> canView, CancellationToken timeout, CancellationToken cancellationToken, int? viewId = null)
     {
         var sheets = await SheetsOf(tile.DashboardId, userId, hasPermission, canView, cancellationToken);
-        if (!sheets.Shows(tile.Placement.TileId))
+        var (found, view) = sheets.Locate(tile.Placement.TileId, viewId);
+        if (!found)
         {
-            return (false, false, null);
+            return (false, false, null, null);
         }
 
         bool isShared = (await SharedWith(tile.DashboardId, sheets, cancellationToken))(tile);
         if (isShared && !await HasDeveloperPermission(tile, hasPermission))
         {
-            return (false, false, null);
+            return (false, false, null, null);
         }
 
         var (isAllowed, failure) = await CheckOwnAccess(tile, hasPermission, canView, timeout, cancellationToken);
-        return isShared ? (true, isAllowed && failure is null, null) : (isAllowed, isAllowed && failure is null, failure);
+        return isShared ? (true, isAllowed && failure is null, null, view) : (isAllowed, isAllowed && failure is null, failure, view);
     }
 
     /// <summary>Finds the tiles a person can't publish, because they don't have the access to the data on their own or it can't be checked. That a dashboard shows them the tile doesn't count.</summary>

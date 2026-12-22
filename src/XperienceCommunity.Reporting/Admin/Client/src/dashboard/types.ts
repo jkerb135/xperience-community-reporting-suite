@@ -31,8 +31,8 @@ export interface DashboardTile {
   /** The data source's or widget's display name; null when it's no longer registered. */
   readonly componentName: string | null;
   readonly view: TileView | null;
-  /** When the tile last changed, as an ISO date; a change after the properties panel closes reloads the tile. */
-  readonly lastModified: string;
+  /** Changes with the tile's settings and with the view's rules for its filters; the tile then loads again. */
+  readonly version: string;
   /** The user may not see it: only edit mode shows it, as a box without data. The server sends such a tile only to editors. */
   readonly isHidden: boolean;
 }
@@ -41,8 +41,21 @@ export interface DashboardTile {
 export interface DashboardFilter {
   readonly identifier: string;
   readonly displayName: string;
-  readonly options: readonly { readonly value: string; readonly label: string }[];
+  readonly options: readonly FilterOption[];
+  /** What the view shown does with it; null when it is open. */
+  readonly rule: { readonly isLocked: boolean; readonly values: readonly FilterOption[] } | null;
+  /** The dashboard hides it; only listed where the rules of a view are set. */
+  readonly isHidden: boolean;
 }
+
+/** One value of a filter. */
+export interface FilterOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** A view's rules by filter identifier: it opens with the values or, locked, shows only them. A filter without one is open. */
+export type ViewFilters = Readonly<Record<string, { readonly isLocked: boolean; readonly values: readonly string[] }>>;
 
 /** What the server passes to the Dashboard template. */
 export interface DashboardProperties {
@@ -96,6 +109,8 @@ export interface DashboardView {
   readonly userIds: readonly number[] | null;
   /** Whether anyone but administrators can see it. */
   readonly hasPeople: boolean;
+  /** Null for the whole dashboard, and for a user who can't edit it. */
+  readonly filters: ViewFilters | null;
 }
 
 /** Who can be chosen to see the dashboard or a view. */

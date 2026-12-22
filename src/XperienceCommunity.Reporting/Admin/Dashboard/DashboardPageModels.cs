@@ -62,10 +62,10 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <param name="FilteredByDate">False for a data source without a time dimension, which ignores the range.</param>
 /// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
 /// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
-/// <param name="LastModified">When it was last saved, as a round-trip timestamp; a change means its settings changed.</param>
+/// <param name="Version">Changes with the tile's settings, and with the view's rules for the filters it reads: then its data has to load again.</param>
 /// <param name="IsHidden">True for a tile only the user's edit mode shows, because they may not see its data.</param>
 internal sealed record DashboardTile(int Id, string Title, string? Description, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
-    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string LastModified, bool IsHidden);
+    IReadOnlyList<string> Filters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string Version, bool IsHidden);
 
 /// <summary>The parts of a tile's view its footnotes mention.</summary>
 /// <param name="Kind">The view: Number, Line, Bar, Donut, Map, Table or Rows.</param>
@@ -79,7 +79,28 @@ internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bo
 /// <param name="Identifier">The filter's identifier.</param>
 /// <param name="DisplayName">Its label.</param>
 /// <param name="Options">Its choices, without "All".</param>
-internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options);
+/// <param name="Rule">What the view shown does with it; null when it is open.</param>
+/// <param name="IsHidden">Whether the dashboard hides it; only listed for someone who sets the rules of a view.</param>
+internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false);
+
+/// <summary>What the view shown does with a filter.</summary>
+/// <param name="IsLocked">True when nobody can choose other values in the view; false when it only opens with these.</param>
+/// <param name="Values">The view's values the user may see, with their labels; empty when they may see none.</param>
+internal sealed record DashboardFilterRule(bool IsLocked, IReadOnlyList<ReportFilterOption> Values);
+
+/// <summary>A view's rule for a filter, as the panel changes it.</summary>
+internal sealed class ViewFilterArguments
+{
+    /// <summary>Gets or sets whether the view shows only the values; false when it opens with them.</summary>
+    public bool IsLocked { get; set; }
+
+    /// <summary>Gets or sets the filter's values.</summary>
+    public List<string> Values { get; set; } = [];
+}
+
+/// <summary>The filters a view can have rules for.</summary>
+/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard hides.</param>
+internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters);
 
 /// <summary>A ready-made tile, data source or widget the picker offers.</summary>
 /// <param name="Identifier">Its identifier.</param>
@@ -116,7 +137,9 @@ internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadO
 /// <param name="RoleIds">The IDs of the roles that can see it; null for a user who can't choose people.</param>
 /// <param name="UserIds">The IDs of the users who can see it; null for a user who can't choose people.</param>
 /// <param name="HasPeople">Whether anyone but administrators can see it.</param>
-internal sealed record DashboardView(int Id, string Name, IReadOnlyList<int>? TileIds, bool? IsRestricted, IReadOnlyList<int>? RoleIds, IReadOnlyList<int>? UserIds, bool HasPeople);
+/// <param name="Filters">Its rules by filter identifier; null for the whole dashboard, and for a user who can't edit it.</param>
+internal sealed record DashboardView(int Id, string Name, IReadOnlyList<int>? TileIds, bool? IsRestricted, IReadOnlyList<int>? RoleIds, IReadOnlyList<int>? UserIds, bool HasPeople,
+    IReadOnlyDictionary<string, ViewFilterArguments>? Filters);
 
 /// <summary>A role or user who can be chosen to see a dashboard or view.</summary>
 /// <param name="Id">The ID.</param>
@@ -166,6 +189,9 @@ internal sealed class SaveViewArguments : ViewArguments
     /// <summary>Gets or sets the IDs of the users who can see it.</summary>
     public List<int>? UserIds { get; set; }
 
+    /// <summary>Gets or sets its rules by filter identifier; a filter that is missing is open.</summary>
+    public Dictionary<string, ViewFilterArguments>? Filters { get; set; }
+
     /// <summary>Gets or sets its place among the views, from 0.</summary>
     public int? Position { get; set; }
 }
@@ -210,7 +236,7 @@ internal sealed class LoadTileArguments : DraftArguments
     /// <summary>Gets or sets the last day of the range, yyyy-MM-dd.</summary>
     public string? To { get; set; }
 
-    /// <summary>Gets or sets the bar's chosen values by filter identifier; a filter that is missing or has none is "All".</summary>
+    /// <summary>Gets or sets the chosen values by filter identifier; an empty list is "All", and a filter that is missing is as the view sets it.</summary>
     public Dictionary<string, IReadOnlyList<string>> Filters { get; set; } = [];
 }
 

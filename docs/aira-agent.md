@@ -95,6 +95,7 @@ These can't be changed. To make activities readable, register a data source of y
 | Numbers of other tiles | Never |
 | Tiles with the **Rows** view, which list single records | Never |
 | Tables of custom widgets | Never |
+| Names of the filter values a view sets, such as a country or a form | Yes, with the numbers they narrow |
 | What people type in the chat | Yes, as with any AIRA question |
 
 ## Who can see and do what
@@ -130,7 +131,7 @@ Open the new dashboard and check it: change or remove tiles as on any other ([Bu
 
 ## Limits
 
-- It reads tiles with every filter at **All**. It can't apply a filter.
+- It can't choose filters. It reads a tile as the view you see it on opens: a view's [locked values and the values it opens with](dashboard-views.md#filters-in-a-view) apply, and so do your [limits](filters.md#limit-what-a-person-may-see). The answer says which of them narrow the numbers. Other filters are at **All**.
 - It lists at most 50 dashboards, and creates at most 12 tiles.
 - Text in your data, such as a form's name, is passed to the AI, which is told not to follow instructions in it. That isn't a guarantee, which is why creating needs your approval and nothing can be changed or deleted.
 - The links it gives always use `/admin`.

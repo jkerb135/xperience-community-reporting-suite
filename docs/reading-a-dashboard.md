@@ -62,10 +62,10 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 ## Filter the whole dashboard
 
-When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard. A dashboard with no filter to offer has no Filter button.
+When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
 
 1. Select **Filter**. The **Filters** side panel opens with a list of checkboxes for each filter.
-2. Check one or more values. The names of the checked values show above the list; **All** shows when nothing is checked. A filter with more than 10 choices has a search box. To remove a filter, uncheck its values; **Clear all** sets every filter to **All**.
+2. Check one or more values. The names of the checked values show above the list; **All** shows when nothing is checked. A filter with more than 10 choices has a search box. To remove a filter, uncheck its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values with "Set by this view." and can't be changed.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
 
 ![The Filters side panel with the Payment method checkboxes](assets/images/reading-a-dashboard/filter-bar.png)
@@ -99,7 +99,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
 - a chart over time that isn't split, tables, **Show as table** and Number tiles;
 - the **Other** and **(none)** items;
-- a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter.
+- a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter.
 
 ### Not filtered by
 
@@ -131,7 +131,7 @@ Wide tables scroll sideways inside their tile, and every table scrolls down; cel
 
 ## Views of a dashboard
 
-An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). You can switch between everything you may see: the whole dashboard and the views open to you. A **View** drop-down above the date range appears when there is more than one. You start on the first view that lists you, otherwise on the whole dashboard, otherwise on the first view you can see. Date range, filters and exports work the same in every view, and a tile that needs a permission you lack is still hidden from you.
+An editor can give roles or people their own selection of a dashboard's tiles, called a view ([Views of a dashboard](dashboard-views.md)). You can switch between everything you may see: the whole dashboard and the views open to you. A **View** drop-down above the date range appears when there is more than one. You start on the first view that lists you, otherwise on the whole dashboard, otherwise on the first view you can see. Date range and exports work the same in every view, and a tile that needs a permission you lack is still hidden from you. A view can [set filters](dashboard-views.md#filters-in-a-view): when you open one, the filters it opens with values start at those, and your other choices stay.
 
 People who can edit the dashboard start on the whole dashboard, and the drop-down lists **Whole dashboard** and every view. If you can see nothing of a dashboard, it isn't in your list and its link says "This dashboard no longer exists."
 

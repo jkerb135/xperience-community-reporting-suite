@@ -14,7 +14,7 @@ Show each group of people only the tiles meant for them, in an arrangement of it
 
 ## How views work
 
-A view is a named selection of the dashboard's tiles, with its own layout and its own setting for [who can see it](#who-can-see-this).
+A view is a named selection of the dashboard's tiles, with its own layout, its own [filter values](#filters-in-a-view) and its own setting for [who can see it](#who-can-see-this).
 
 - The dashboard stays the master. Titles, data and settings belong to the tile, not to the view. If you open **Properties** from a view and change a tile, it changes everywhere.
 - Someone switches between everything they may see: the whole dashboard and the views that are open to them. The **View** drop-down appears when there is more than one choice.
@@ -33,12 +33,13 @@ A view is a named selection of the dashboard's tiles, with its own layout and it
    |---|---|
    | **Name** | Required. Names must be different within a dashboard. |
    | **Tiles** | The tiles the view shows. Choose at least one. |
+   | **Filter:** and the filter's name | One for each filter: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
    | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**. |
    | **Roles** | Everyone in these roles can see the view. Shown with **Only these roles and users**. |
    | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. Shown with **Only these roles and users**. |
    | **Order** | Where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. Shown when there is more than one view. |
 
-4. Select **Apply**. **Apply** stays unavailable until the view has a name and a tile.
+4. Select **Apply**. **Apply** stays unavailable until the view has a name, a tile, and a value for every filter that isn't **Open**.
 5. Select **Save** in the header when you are done.
 
 The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Choose who can see the view only if you have **Manage access**. A new view by someone with it starts as **Everyone with View**. A view added without it is for administrators only until someone with **Manage access** chooses, and the drop-down says "(administrators only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is for administrators only too.
@@ -64,6 +65,48 @@ Choose the view and select **View settings**. The panel has the same fields, wit
 - You can rename a view, choose its tiles and arrange it with **Update** alone.
 - **Manage access** is needed to change who can see it, and to delete a view that anyone but administrators can see.
 - Saving is refused if who can see the dashboard or its views changed since you started and you don't have **Manage access**. The message says to select **Cancel** and go on from the saved dashboard.
+
+## Filters in a view
+
+A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. The **New view** and **View settings** panels have a drop-down for each filter that a tile of the dashboard reads:
+
+| Choice | What the view does |
+|---|---|
+| **Open** (default) | Sets nothing. People choose for themselves, starting at **All**. |
+| **Opens with chosen values** | Starts with your values. People can choose others, or **All**. |
+| **Locked to chosen values** | Shows only your values. Nobody can choose others in this view, also not an editor. |
+
+For the last two, check at least one of the values the filter offers you. Then select **Apply**, and **Save** in the header.
+
+- You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
+- A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
+- The whole dashboard has no filter settings of its own.
+- The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
+
+### What people see
+
+- With **Opens with chosen values**, the values are checked in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
+- With **Locked to chosen values**, the panel shows the values with "Set by this view." and no checkboxes, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
+- A filter the dashboard hides is still named in the views that lock it, because the lock narrows the numbers.
+- [Exports](exporting.md), printouts, [emails](email-reports.md#what-the-email-shows) and [AIRA](aira-agent.md) follow the same settings. An email uses the view its reader starts on.
+- The view's people see the names of its values, and their data, even when the filter wouldn't offer them those values, for example a form in a workspace they can't view. A developer's [limit](filters.md#limit-what-a-person-may-see) still applies.
+- If a value is deleted later, the view keeps it and it matches nothing. A view locked only to deleted values shows no data.
+
+### Which value wins
+
+For each filter, the first of these that applies counts:
+
+1. The view's locked values, also when the dashboard hides the filter.
+2. **All**, when the dashboard hides the filter.
+3. What the reader chose, including **All**. In an email, that is what the subscription saved.
+4. The values the view opens with.
+5. **All**.
+
+Last, a developer's [limit](filters.md#limit-what-a-person-may-see) keeps only the values the reader may see. If none is left, the tile says [None of this data is available to you](tile-messages.md#none-of-this-data-is-available-to-you). It never falls back to **All**.
+
+### A lock is not a permission
+
+A lock narrows what one view shows. Someone who can also see the whole dashboard, or another view, sees all the data there. To keep data from people, [restrict](#who-can-see-this) the whole dashboard and let them see only views that are locked, or have a developer add a [filter limit](filters.md#limit-what-a-person-may-see) or a [permission](developer-permissions.md#require-a-permission). And check that every tile in the view reads the locked filter.
 
 ## Tiles in no view
 
@@ -105,7 +148,7 @@ Editing a dashboard, including its **General** page, moving it and deleting it, 
 
 ### What seeing a dashboard opens
 
-Seeing a dashboard or a view is enough to see the data of its saved tiles. Choosing who can see it is the consent to show them this data.
+Seeing a dashboard or a view is enough to see the data of its saved tiles, within the view's [locked filters](#filters-in-a-view). Choosing who can see it is the consent to show them this data.
 
 - Viewers don't need **Marketing data**, nor **View** in the workspaces a tile reads, such as **Forms**.
 - A permission a developer declared on a data source or widget (anything except **Marketing data**) is still needed, and the tile stays hidden without it ([Permissions in code](developer-permissions.md#what-is-checked-and-when)).
@@ -128,8 +171,9 @@ If a role or a user is deleted, the people who were listed lose what only that l
 ## Views and other pages
 
 - **Warning for editors.** "Some tiles are hidden from N users" counts only tiles with a permission a developer declared, and only for the people who can see them ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)).
-- **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard.
-- **Continuous integration.** Views and their tiles, and the choice **Only these roles and users**, move between environments, their people don't. A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
+- **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard. Their filter settings are in its `ViewFilters` column, which the site adds when it starts.
+- **Clone.** A [copy of the dashboard](dashboards.md#clone-a-dashboard) gets the views with their filter settings.
+- **Continuous integration.** Views, their tiles and filter settings, and the choice **Only these roles and users**, move between environments, their people don't. Filter values move as stored, such as a country's or a channel's ID ([Deployment](deployment.md#what-to-check-after-the-move)). A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
 - **AIRA.** It lists what the person can see, and refuses to copy a tile from a restricted dashboard, or one whose data the person couldn't see on their own ([Asking AIRA about dashboards](aira-agent.md)).
 - **MCP server and C# export.** They don't show or create views, and the code for a restricted dashboard doesn't say who can see it, so it creates one for everyone who can open Dashboards and has access to its workspace. Replacing a dashboard through the MCP server keeps its views. A tile stays in them when its data source and title are the same ([Building dashboards with a coding agent](mcp-server.md)).
 

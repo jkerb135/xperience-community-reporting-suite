@@ -130,7 +130,8 @@ export const SubscriptionPanel = ({ list, edited, onClose }: SubscriptionPanelPr
                   onChange={(value) => value && change({ hour: Number(value) })}>
                   {HOURS.map((name, hour) => <MenuItem key={hour} primaryLabel={name} value={String(hour)} selected={draft.hour === hour} />)}
                 </Select>
-                {list.filters.map((filter) => <FilterChoices key={filter.identifier} filter={filter} values={draft.filters} onChange={(values) => change({ filters: values })} />)}
+                {list.filters.map((filter) => <FilterChoices key={filter.identifier} filter={filter} values={draft.filters} none="All, or what the reader's view opens with"
+                  onChange={(values) => change({ filters: values })} />)}
               </Stack>
             )}
           </div>

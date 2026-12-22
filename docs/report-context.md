@@ -8,7 +8,7 @@ nav_order: 110
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Every load gets a `ReportContext` with the range the dashboard shows, the previous period to compare with, the selected filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
+Every load gets a `ReportContext` with the range the dashboard shows, the previous period to compare with, the filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
 
 ## Read the context
 
@@ -69,7 +69,7 @@ public sealed class ActivePeopleWidget : ReportWidget
 | `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
 | `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
 | `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
-| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The selected values of each filter the registration reads, keyed by identifier, ignoring case. Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
+| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The values of each filter the registration reads, keyed by identifier, ignoring case: what the reader chose, or what their [view](dashboard-views.md#filters-in-a-view) sets. Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
 | `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
 
 For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22 and `PreviousTo` is November 20.
@@ -86,7 +86,7 @@ Before your code runs, the library has refused, with a message on the tile and n
 - a range that ends after today in the server's time zone: "The range ends after today.";
 - a range longer than `MaxRangeDays`: "The range is longer than 366 days.";
 - a range whose previous period would start before the first day the calendar holds: "The range starts too early to compare it with a previous period.";
-- a filter value that isn't one of the filter's options: "A filter value is not one of the filter's options."
+- a chosen filter value that is neither one of the filter's options nor one the view opens with: "A filter value is not one of the filter's options." A view's own values aren't checked.
 
 ## The comparison query
 

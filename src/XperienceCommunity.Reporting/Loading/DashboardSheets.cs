@@ -25,6 +25,25 @@ internal sealed record DashboardSheets(bool Whole, IReadOnlyList<StoredView> Vie
     public bool Shows(int tileId) => Whole || Views.Any(view => view.Shows(tileId));
 
     /// <summary>
+    /// Finds where they see a tile, which decides its filter rules. A view they can't see, or one without the tile, isn't replaced by another,
+    /// because its numbers would then stand under the wrong name.
+    /// </summary>
+    /// <param name="tileId">The tile's ID; the tile is on the dashboard.</param>
+    /// <param name="viewId">The view they opened, 0 for the whole dashboard; null for what they start on, or else the first place that has the tile.</param>
+    /// <returns>Whether they see the tile there, and the view; null for the whole dashboard.</returns>
+    public (bool Found, StoredView? View) Locate(int tileId, int? viewId)
+    {
+        if (viewId == 0 || (viewId is null && Whole && Views.FirstOrDefault(view => view.Id == StartId)?.Shows(tileId) != true))
+        {
+            return (Whole, null);
+        }
+
+        var showing = Views.Where(view => view.Shows(tileId));
+        var found = viewId is null ? showing.OrderByDescending(view => view.Id == StartId).FirstOrDefault() : showing.FirstOrDefault(view => view.Id == viewId);
+        return (found is not null, found);
+    }
+
+    /// <summary>
     /// Finds what a person can see. Someone who may edit the dashboard sees every view, because they arrange them. A person starts on the
     /// first view that names them, otherwise on the whole dashboard, otherwise on the first view they can see.
     /// </summary>
