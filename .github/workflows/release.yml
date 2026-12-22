@@ -1,0 +1,94 @@
+name: Release
+
+# A version tag publishes all packages. A manual run only builds and checks them, and leaves them as a download on the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  pack:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The packages, the tag and the release notes must name the same version.
+      - name: Check the version and read its release notes
+        run: |
+          mkdir artifacts
+          version=$(dotnet msbuild src/XperienceCommunity.Reporting -getProperty:Version)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME doesn't match the version $version in Directory.Build.props."
+            exit 1
+          fi
+          awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > artifacts/notes.md
+          if ! grep -q '[^[:space:]]' artifacts/notes.md; then
+            echo "::error::CHANGELOG.md has no notes under '## $version'."
+            exit 1
+          fi
+
+      - name: Pack
+        run: |
+          for project in src/*/; do
+            dotnet restore "$project" --locked-mode
+            dotnet pack "$project" --configuration Release --no-restore --output artifacts -p:ContinuousIntegrationBuild=true
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts
+          if-no-files-found: error
+
+  # Runs no code of the repository or of npm, because it can publish.
+  publish:
+    if: github.event_name == 'push'
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # creates the GitHub release
+      id-token: write # signs in to nuget.org without a stored key
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+
+      - name: Sign in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # The symbol packages beside them are pushed too.
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) prerelease=--prerelease ;; *) prerelease= ;; esac
+          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --verify-tag --title "$GITHUB_REF_NAME" --notes-file artifacts/notes.md $prerelease
