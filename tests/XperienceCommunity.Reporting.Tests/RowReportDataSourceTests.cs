@@ -24,7 +24,7 @@ public class RowReportDataSourceTests
     [InlineData("""{"kind":"Bar","measures":["Sales"],"groupBy":["Channel"]}""", "Website=3 (web)|shop=1 (shop)|(none)=1")]
     [InlineData("""{"kind":"Map","measures":["Sales"],"groupBy":["Country"]}""", "Germany=2 [DE]|No country=3")]
     [InlineData("""{"kind":"Line","measures":["Sales"],"grain":"Week"}""", "Sales: 06-01=2 06-08=2 06-15=1")]
-    [InlineData("""{"kind":"Line","measures":["Buyers"],"splitBy":"Product","grain":"Week"}""", "(none): 06-08=1|Coffee: 06-01=1|Tea: 06-08=1 06-15=1")]
+    [InlineData("""{"kind":"Line","measures":["Buyers"],"splitBy":"Product","grain":"Week"}""", "(none): 06-01=0 06-08=1 06-15=0|Coffee: 06-01=1 06-08=0 06-15=0|Tea: 06-01=0 06-08=1 06-15=1")]
     [InlineData("""{"kind":"Table","measures":["Sales","Average"],"groupBy":["Product","At"],"grain":"Month","sortBy":"Product","sortDescending":false}""",
         "(none),2026-06-01,1,|Coffee,2026-06-01,2,15|Tea,2026-06-01,2,6")]
     [InlineData("""{"kind":"Rows","sortBy":"Amount","sortDescending":true,"topN":2}""", "ANN,20|ann,10")]
@@ -44,6 +44,21 @@ public class RowReportDataSourceTests
         ];
 
         var outcome = await harness.Load(from: wednesday);
+
+        Assert.Equal(expected, Text(outcome.Result));
+    }
+
+    // Bugs: a line of different buyers leaves out the days without any, or a line of averages drops to 0 on them.
+    [Theory]
+    [InlineData("Buyers", "Buyers: 06-03=2 06-04=0 06-05=1")]
+    [InlineData("Average", "Average sale: 06-03=15 06-05=6")]
+    public async Task An_empty_day_is_zero_for_a_distinct_count_and_a_gap_for_an_average(string measure, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Line","measures":["{{measure}}"]}""", "Tests.Sales");
+        harness.Sales.Sales = [new(new(2026, 6, 3), null, 10, "ann"), new(new(2026, 6, 3), null, 20, "bob"), new(new(2026, 6, 5), null, 6, "ann")];
+
+        var outcome = await harness.Load(from: wednesday, to: wednesday.AddDays(2));
 
         Assert.Equal(expected, Text(outcome.Result));
     }

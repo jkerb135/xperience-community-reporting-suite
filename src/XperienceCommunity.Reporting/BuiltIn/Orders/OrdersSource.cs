@@ -65,7 +65,7 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
         .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
         .Measure("OrderValue", "Order value", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency)
         .Measure("AverageOrderValue", "Average order value", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency, additive: false)
-        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false)
+        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true)
         .Measure("Tax", "Tax", $"SUM(o.{nameof(OrderInfo.OrderTotalTax)})", ReportFormat.SiteCurrency)
         .Measure("Shipping", "Shipping", $"SUM(o.{nameof(OrderInfo.OrderTotalShipping)})", ReportFormat.SiteCurrency)
         .Rows();

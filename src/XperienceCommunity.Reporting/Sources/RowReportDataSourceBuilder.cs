@@ -95,7 +95,7 @@ public sealed class RowReportDataSourceBuilder<TRow>
         ArgumentNullException.ThrowIfNull(value);
         return Measure(identifier, displayName,
             rows => rows.Select(value).OfType<object>().Select(found => found is string text ? text.ToUpperInvariant() : found).Distinct().Count(),
-            ReportFormat.Number, additive: false);
+            ReportFormat.Number, additive: false, zeroWhenEmpty: true);
     }
 
     /// <summary>
@@ -134,11 +134,16 @@ public sealed class RowReportDataSourceBuilder<TRow>
     /// <param name="compute">Computes the value from a group's rows; the list is empty when a view without groups finds nothing. Null means there is no value.</param>
     /// <param name="format">How its values show; not <see cref="ReportFormat.Text"/>.</param>
     /// <param name="additive">False when values of groups can't be summed, as with rates, averages and distinct counts.</param>
+    /// <param name="zeroWhenEmpty">
+    /// True when the value of nothing is 0, as with distinct counts, so a line shows 0 for days without data; false when there is no value then,
+    /// as with averages and rates, so the line has a gap. Null for the same as <paramref name="additive"/>.
+    /// </param>
     /// <returns>The builder.</returns>
-    public RowReportDataSourceBuilder<TRow> Measure(string identifier, string displayName, Func<IReadOnlyList<TRow>, decimal?> compute, ReportFormat format, bool additive = true)
+    public RowReportDataSourceBuilder<TRow> Measure(string identifier, string displayName, Func<IReadOnlyList<TRow>, decimal?> compute, ReportFormat format, bool additive = true,
+        bool? zeroWhenEmpty = null)
     {
         ArgumentNullException.ThrowIfNull(compute);
-        inner.Measure(identifier, displayName, format, additive);
+        inner.Measure(identifier, displayName, format, additive, zeroWhenEmpty);
         Plan.Measures[identifier] = compute;
         return this;
     }

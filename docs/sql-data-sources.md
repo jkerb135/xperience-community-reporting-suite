@@ -101,7 +101,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `Join(join)` | One more join, with its keyword, after the tables declared so far. It needs a `From` before it. |
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
-| `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
+| `Measure(identifier, displayName, sql, format, additive, zeroWhenEmpty)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive`; for `COUNT(DISTINCT ...)` pass `additive: false, zeroWhenEmpty: true`. |
 | `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
 | `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
 | `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
@@ -155,7 +155,7 @@ For each query the library builds one `SELECT` from your declarations:
 
 It runs on its own connection, because the tiles of a dashboard load in parallel, and passes the tile's cancellation token to the database.
 
-Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)).
+Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)). Distinct counts also have `zeroWhenEmpty: true`, so a line shows 0 for days without data instead of a gap.
 
 ## Narrow by a filter
 

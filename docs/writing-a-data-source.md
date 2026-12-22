@@ -310,7 +310,7 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 | `CountDistinct(identifier, displayName, value)` | The number of different values, such as people. | null isn't counted, and texts that differ only in case count once. Not additive. |
 | `Sum(identifier, displayName, value, format)` | The total of a `decimal?` value. | null counts as nothing. Additive. |
 | `Average(identifier, displayName, value, format)` | The average of a `decimal?` value. | Rows with null are left out. Not additive. |
-| `Measure(identifier, displayName, compute, format, additive)` | A number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default. |
+| `Measure(identifier, displayName, compute, format, additive, zeroWhenEmpty)` | A number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default; `zeroWhenEmpty` is the same as `additive` by default. |
 | `FilterBy(filter, value)` or `FilterBy(filter, matches)` | How a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way). |
 | `LinksTo(filter, filterValue)` | Selecting the bar, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
 | `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
@@ -335,7 +335,17 @@ The library calls `Describe` while `AddXperienceReporting` runs, on an instance 
 
 ### Measures that can't be added up
 
-Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. `CountDistinct` and `Average` set it for you. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding. If a [Number](views.md#number) tile asks for such a measure and there is no value, such as an average of no rows, the tile says "No data for this range" and has no comparison, instead of showing 0.
+Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. `CountDistinct` and `Average` set it for you. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding.
+
+`zeroWhenEmpty` says what the measure is when there is no data. By default it is the same as `additive`:
+
+| Measure | Pass | Days without data on a [Line](views.md#line) | A [Number](views.md#number) tile without a value |
+|---|---|---|---|
+| Counts and sums | Nothing | 0 | 0 |
+| Distinct counts | `additive: false, zeroWhenEmpty: true` | 0 | 0 |
+| Averages and rates | `additive: false` | The line breaks | "No data for this range", and no comparison |
+
+`CountDistinct` sets both for you.
 
 Use `Sum` only for numbers that can be added. Rows that hold the number of users per day don't add up to users per month, because the same person can be in both days. The library can't detect this: the tile shows a wrong number that looks right. Load one row per visit and use `CountDistinct`, or let the API [answer the query](#answer-the-query).
 
@@ -387,7 +397,7 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 |---|---|---|
 | `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. | At most one. A source without one ignores the range. |
 | `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
-| `Measure(identifier, displayName, format, additive)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
+| `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
 | `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
 Unlike a row source, your `Query` applies the range and the filters itself.
@@ -410,7 +420,7 @@ public sealed class WebsiteVisitorsSource(AnalyticsClient analytics) : ReportDat
     public override void Describe(ReportDataSourceBuilder source) => source
         .TimeDimension("date", "Date")
         .Dimension("channel", "Channel")
-        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false);
+        .Measure("visitors", "Visitors", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Passes a tile's grouping, order and limit on to the service. Calls the service once.</summary>
     /// <param name="query">What the tile shows.</param>
@@ -443,7 +453,7 @@ public sealed class WebsiteVisitorsSource(AnalyticsClient analytics) : ReportDat
 }
 ```
 
-The sample passes the tile's grouping, sort and limit on to the service, and the range from `query.Context`. It declares no filters. Its field identifiers are the service's own field names, so it can pass them on as they are. The service must start each week on Monday, as [the answer requires](#what-the-query-holds). `additive: false` keeps the library from [adding the numbers up](#measures-that-cant-be-added-up).
+The sample passes the tile's grouping, sort and limit on to the service, and the range from `query.Context`. It declares no filters. Its field identifiers are the service's own field names, so it can pass them on as they are. The service must start each week on Monday, as [the answer requires](#what-the-query-holds). `additive: false` keeps the library from [adding the numbers up](#measures-that-cant-be-added-up), and `zeroWhenEmpty: true` shows days without visitors as 0 on a line.
 
 ### What the query holds
 
@@ -463,7 +473,7 @@ The sample passes the tile's grouping, sort and limit on to the service, and the
 The answer must hold exactly `ResultColumns`, in that order and spelling, at most `Limit` rows, and one value per column in each row:
 
 - grouping values are text, numbers, Booleans or dates (`DateOnly`, `DateTime` or `DateTimeOffset`); a time grouping holds the first day of its bucket: the day, the Monday of the ISO week, or the first of the month;
-- measure values are numbers; null counts as 0;
+- measure values are numbers; null counts as 0, or as no value for a measure that [isn't 0 when empty](#measures-that-cant-be-added-up);
 - any other answer is refused: the tile shows an error and the refusal is logged ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
 
 Pass `cancellationToken` to every call that takes one. It's canceled when the tile's timeout passes or the user leaves the page; a data source that ignores it keeps the database busy after the tile has already given up.

@@ -445,8 +445,8 @@ internal static class ReportViews
     }
 
     /// <summary>
-    /// Turns (time value, measure value) pairs into points at the bucket start, summing values that land in the same bucket. An additive
-    /// measure gets a 0 for each bucket of the range without a value; any other measure keeps the gap, because an average of nothing isn't 0.
+    /// Turns (time value, measure value) pairs into points at the bucket start, summing values that land in the same bucket. A measure
+    /// that is 0 when empty, such as a sum or a count, gets a 0 for each bucket of the range without a value; an average or a rate keeps the gap.
     /// </summary>
     /// <param name="values">The pairs.</param>
     /// <param name="measure">The measure.</param>
@@ -457,7 +457,7 @@ internal static class ReportViews
     {
         var found = values.Where(value => Measured(value.Value, measure) is not null)
             .Select(value => (Day: Day(value.Day), Value: Number(value.Value)));
-        var empty = Enumerable.Range(0, measure.Additive ? context.To.DayNumber - context.From.DayNumber + 1 : 0)
+        var empty = Enumerable.Range(0, measure.ZeroWhenEmpty ? context.To.DayNumber - context.From.DayNumber + 1 : 0)
             .Select(offset => (Day: context.From.AddDays(offset), Value: 0m));
         return [.. found.Concat(empty).GroupBy(value => ReportGrains.BucketStart(value.Day, grain))
             .Select(bucket => new ReportPoint(bucket.Key, bucket.Sum(value => value.Value)))
@@ -494,9 +494,9 @@ internal static class ReportViews
     /// <summary>Reads a measure value that can be missing: an average or a rate of nothing isn't 0.</summary>
     /// <param name="value">The raw value: any number type, or null.</param>
     /// <param name="measure">The measure.</param>
-    /// <returns>The number; for null, 0 when the measure is additive and null otherwise.</returns>
+    /// <returns>The number; for null, 0 when the measure is 0 when empty and null otherwise.</returns>
     /// <exception cref="InvalidOperationException">When the value isn't a finite number.</exception>
-    private static decimal? Measured(object? value, ReportField measure) => value is null && !measure.Additive ? null : Number(value);
+    private static decimal? Measured(object? value, ReportField measure) => value is null && !measure.ZeroWhenEmpty ? null : Number(value);
 
     /// <summary>Reads a measure value.</summary>
     /// <param name="value">The raw value: any number type, or null.</param>

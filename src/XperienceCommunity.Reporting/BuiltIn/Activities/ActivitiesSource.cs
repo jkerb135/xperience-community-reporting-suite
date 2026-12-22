@@ -95,7 +95,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .FilterBy(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number)
-        .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false);
+        .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Counts profiles instead of contacts while Customer Data Platform is on; a contact without a profile is nobody then.</summary>
     /// <param name="settings">Not used: the people don't depend on them.</param>
