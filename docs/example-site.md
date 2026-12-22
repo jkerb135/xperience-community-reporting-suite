@@ -67,12 +67,13 @@ In Development the example has [email reports](email-reports.md) turned on. No e
 
 ## The samples
 
-The samples are in `examples/DancingGoat/Reporting/Docs/`, one file per page. A page shows the code between a `// docs:start <name>` and a `// docs:end <name>` comment, and a test fails when a page and its file differ.
+The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per page. A page shows the code between a `// docs:start <name>` and a `// docs:end <name>` comment, and a test fails when a page and its file differ.
 
 | File | Registers | Page |
 |---|---|---|
 | `GettingStarted.cs` | | [Getting started](getting-started.md) |
 | `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`) | [Writing a data source](writing-a-data-source.md) |
+| `ContentItems.cs` | Data source **Articles** (`DancingGoat.Articles`) | [Writing a data source › Read content items](writing-a-data-source.md#read-content-items) |
 | `SqlDataSources.cs` | Data source **Orders** (`DancingGoat.Orders`); the form submissions data source, unregistered | [SQL data sources](sql-data-sources.md), [Detail rows](detail-rows.md) |
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |

@@ -15,7 +15,7 @@ A data source tells the library what marketers can measure and group by, and giv
 | Your data | Derive from | Who groups it |
 |---|---|---|
 | Kentico tables, especially large ones | [`SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
-| `ObjectQuery` results, content items read with `ContentItemQueryBuilder`, a CRM, a file | `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
+| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, a file | `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
 | An API that returns its own totals that can't be added up, such as users | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
 
 An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
@@ -94,9 +94,68 @@ The data source class is created through dependency injection, scoped to the req
 - When you limit the request, ask for `MaxRows + 1`, as `TopN(MaxRows + 1)` does above. Asking for exactly `MaxRows` would cut rows off without anyone knowing; one row more lets the library see that there were too many.
 - A tile load calls `Load` once per period, even when the view asks twice, such as a donut with its total. A [Number](views.md#number) tile with **Compare** also loads the previous period.
 - Pass `cancellationToken` to every call that takes one. It's canceled when the tile's timeout passes or the user leaves the page.
-- Content items read with `ContentItemQueryBuilder` are rows like any other. State the language and whether to include preview content in the query.
 
 Join sources, rename or calculate fields with LINQ in `Load`, before the library shapes the rows. For example, to add each order's customer segment: `orders.Join(customers, order => order.CustomerId, customer => customer.Id, (order, customer) => new SaleRow(order.Date, customer.Segment, order.Total))`, where `SaleRow` is your own record and becomes `TRow`.
+
+### Read content items
+
+Content items are rows like any other. The example site's **Articles** source counts published English articles by publish date, with or without a description for search engines. Its Rows view lists their titles.
+
+<!-- sample: ContentItems.cs#articles-registration -->
+```csharp
+[assembly: RegisterReportDataSource<ArticlesSource>(
+    "DancingGoat.Articles",
+    "Articles",
+    Description = "Published English articles by publish date, with or without a description for search engines.",
+    IconName = Icons.Newspaper)]
+```
+
+<!-- sample: ContentItems.cs#articles-source -->
+```csharp
+/// <summary>The site's published articles, read with Kentico's content item query; the library groups and counts them as each tile's view asks.</summary>
+/// <param name="executor">Runs content item queries.</param>
+public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDataSource<ArticlePage, NoReportSettings>
+{
+    /// <summary>Offers the publish date, whether the article has a description for search engines, a count, and the titles as detail rows.</summary>
+    /// <param name="source">Collects the fields.</param>
+    public override void Describe(RowReportDataSourceBuilder<ArticlePage> source) => source
+        .TimeDimension("Published", "Published", article => article.ArticlePagePublishDate)
+        .Dimension("HasDescription", "Has a search description", article => !string.IsNullOrWhiteSpace(article.SEOFieldsDescription), ReportDimensionType.Boolean)
+        .Count("Articles", "Articles")
+        .Column("Title", "Title", article => article.ArticleTitle)
+        .Column("Published", "Published", article => article.ArticlePagePublishDate.ToString("yyyy-MM-dd"));
+
+    /// <summary>Loads every published English article, those only signed-in members can read included. Reads the database.</summary>
+    /// <param name="context">The range; not used, because the library leaves out the articles outside it.</param>
+    /// <param name="settings">The tile's settings; there are none.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The articles, with only the columns that <see cref="Describe"/> reads.</returns>
+    public override Task<IEnumerable<ArticlePage>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken)
+    {
+        var query = new ContentItemQueryBuilder()
+            .ForContentType(ArticlePage.CONTENT_TYPE_NAME, parameters => parameters
+                .Columns(nameof(ArticlePage.ArticleTitle), nameof(ArticlePage.ArticlePagePublishDate), nameof(ArticlePage.SEOFieldsDescription))
+                .TopN(MaxRows + 1))
+            .InLanguage("en", useLanguageFallbacks: false);
+
+        // Tiles also load in the scheduled email task, where there is no request to take the language or preview mode from, so the query states them.
+        return executor.GetMappedResult<ArticlePage>(query, new ContentQueryExecutionOptions { ForPreview = false, IncludeSecuredItems = true }, cancellationToken);
+    }
+}
+```
+
+Tiles also load in the scheduled email task, where there is no request to take the language or preview mode from. So the query states everything itself:
+
+- `InLanguage` names the language. Without it, the query returns every language version as its own row, so an article in two languages counts twice.
+- `useLanguageFallbacks: false` counts only articles that exist in that language. With fallbacks, which are on by default, an article missing in it is returned in a [fallback language](https://docs.kentico.com/documentation/developers-and-admins/configuration/languages#language-fallbacks).
+- `ForPreview = false` reads published versions only. Drafts are left out.
+- `IncludeSecuredItems = true` includes articles only signed-in members can read. Without it they're left out of the totals.
+- `ForWebsite("channel name")`, not used here, limits the query to one website channel.
+- `Columns(...)` limits what is read. Include every field `Describe` reads.
+
+The sample uses `IContentQueryExecutor` with `ContentItemQueryBuilder`. Kentico's [`IContentRetriever`](https://docs.kentico.com/documentation/developers-and-admins/api/content-item-api/content-retriever-api#request-context-requirements) takes the channel, language and preview mode from the current request unless you pass them.
+
+The example sets no `Permission`, so everyone with the Dashboards application's **View** permission sees its numbers and titles, those of members-only articles included. If your content is restricted, [require a permission](developer-permissions.md#require-a-permission).
 
 ## Describe the fields
 
