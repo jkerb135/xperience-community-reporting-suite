@@ -84,7 +84,7 @@ public class DashboardDraftTests
     {
         using var harness = WithDashboard();
         harness.Audience.Add(Colleague, "Reader", [SystemPermissions.VIEW, "Tests.Secret"], email: "reader@example.com");
-        harness.Subscriptions.Items.Add(new(1, 1, Colleague, new(EmailReports.ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, string?>(),
+        harness.Subscriptions.Items.Add(new(1, 1, Colleague, new(EmailReports.ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, IReadOnlyList<string>>(),
             LoaderHarness.Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), null));
         await ChangeEverything(harness);
         harness.SignedIn.UserId = Colleague;

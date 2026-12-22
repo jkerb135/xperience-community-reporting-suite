@@ -110,7 +110,7 @@ internal sealed partial class EmailReportSender(
     /// <param name="filters">The filter values by filter identifier.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
     /// <returns>Null when sent, or why it wasn't.</returns>
-    public async Task<string?> SendNow(int dashboardId, int userId, ReportSchedule schedule, IReadOnlyDictionary<string, string?> filters, CancellationToken cancellationToken)
+    public async Task<string?> SendNow(int dashboardId, int userId, ReportSchedule schedule, IReadOnlyDictionary<string, IReadOnlyList<string>> filters, CancellationToken cancellationToken)
     {
         if ((await audience.ListUsers(cancellationToken)).FirstOrDefault(user => user.Id == userId) is not { } user
             || await FindFor(user, dashboardId, cancellationToken) is not { } dashboard)
@@ -166,17 +166,17 @@ internal sealed partial class EmailReportSender(
     /// <param name="filters">The filter values by filter identifier.</param>
     /// <param name="cancellationToken">Cancels reading the filters' options.</param>
     /// <returns>Each filter's identifier and name, and what it is set to.</returns>
-    private async Task<IReadOnlyList<AppliedFilter>> Describe(StoredDashboard dashboard, AudienceUser user, IReadOnlyDictionary<string, string?> filters,
+    private async Task<IReadOnlyList<AppliedFilter>> Describe(StoredDashboard dashboard, AudienceUser user, IReadOnlyDictionary<string, IReadOnlyList<string>> filters,
         CancellationToken cancellationToken)
     {
         var context = new ReportFilterContext(workspace => audience.CanView(user.Id, workspace));
         var applied = new List<AppliedFilter>();
-        foreach (var (identifier, value) in filters.Where(filter => !dashboard.Hides(filter.Key)))
+        foreach (var (identifier, values) in filters.Where(filter => !dashboard.Hides(filter.Key)))
         {
             var filter = registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
             var options = filter is null ? [] : await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken);
             applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier,
-                options.FirstOrDefault(option => option.Value == value)?.Label ?? "(no longer available)"));
+                string.Join(", ", values.Select(value => options.FirstOrDefault(option => option.Value == value)?.Label ?? "(no longer available)"))));
         }
 
         return applied;
@@ -193,7 +193,7 @@ internal sealed partial class EmailReportSender(
     /// <param name="failedTiles">The tiles that failed to load in this run, by period and filters; gets those that fail now.</param>
     /// <param name="cancellationToken">Stops before the next tile.</param>
     /// <returns>False, without an email, when the user may see no tile or none loaded.</returns>
-    private async Task<bool> Deliver(StoredDashboard dashboard, AudienceUser user, (DateOnly From, DateOnly To) period, IReadOnlyDictionary<string, string?> filters,
+    private async Task<bool> Deliver(StoredDashboard dashboard, AudienceUser user, (DateOnly From, DateOnly To) period, IReadOnlyDictionary<string, IReadOnlyList<string>> filters,
         IReadOnlyList<AppliedFilter> applied, string reason, string? link, HashSet<(int TileId, DateOnly From, DateOnly To, string Filters)> failedTiles, CancellationToken cancellationToken)
     {
         var (from, to) = period;

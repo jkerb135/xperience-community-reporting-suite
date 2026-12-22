@@ -133,7 +133,7 @@ public class HiddenTileTests
         harness.Audience.Add(2, "Analyst", [SystemPermissions.VIEW, "Tests.Secret"], email: "analyst@example.com");
         using var scope = harness.Services.CreateScope();
         var subscriptions = scope.ServiceProvider.GetRequiredService<EmailSubscriptions>();
-        static SubscriptionRequest Request(int id) => new() { Recipients = [id], IsNew = true, Frequency = "Daily", Hour = 8, Filters = { ["Tests.Channel"] = "web" } };
+        static SubscriptionRequest Request(int id) => new() { Recipients = [id], IsNew = true, Frequency = "Daily", Hour = 8, Filters = { ["Tests.Channel"] = ["web"] } };
 
         Assert.Empty((await subscriptions.List(1, 1, canManage: false, CancellationToken.None)).Filters);
         Assert.Single((await subscriptions.List(1, 2, canManage: false, CancellationToken.None)).Filters);

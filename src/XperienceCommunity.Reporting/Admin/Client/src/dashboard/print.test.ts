@@ -16,16 +16,16 @@ test("tiles print in reading order with their share of the 12 columns", () =>
 
 // Bug: paper doesn't say which view, period or country it shows, or shows a filter's value instead of its label.
 test("the header names the view, the range, the compared period, the filters set and the tiles that couldn't load", () => {
-  const state = { preset: 30, from: "2026-11-21", to: "2026-12-20", filters: { country: "US" } } as const;
+  const state = { preset: 30, from: "2026-11-21", to: "2026-12-20", filters: { country: ["US", "FR"] } } as const;
   const filters = [
-    { identifier: "country", displayName: "Country", options: [{ value: "US", label: "United States" }] },
+    { identifier: "country", displayName: "Country", options: [{ value: "US", label: "United States" }, { value: "FR", label: "France" }] },
     { identifier: "channel", displayName: "Channel", options: [{ value: "1", label: "Dancing Goat" }] },
   ];
   const lines = printHeader(state, filters, "Sales", new Date("2026-12-21T10:00:00Z"), 2);
   assert.deepEqual(lines.slice(0, 4), [
     "View: Sales",
     `${rangeText("2026-11-21", "2026-12-20")}, compared with ${rangeText("2026-10-22", "2026-11-20")}`,
-    "Country: United States",
+    "Country: United States, France",
     "2 tiles couldn't load",
   ]);
   assert.match(lines[4]!, /^Printed /);

@@ -105,7 +105,7 @@ For a hidden filter:
 
 - the **Filters** panel doesn't offer it, to anyone or in any view;
 - tiles show every value, as with **All**, also on a page that was already open with a value chosen;
-- dashboard emails ignore the value a subscription saved for it and don't name it. The subscription keeps the value, so it applies again when you show the filter.
+- dashboard emails ignore the values a subscription saved for it and don't name it. The subscription keeps them, so they apply again when you show the filter.
 
 Hiding a filter doesn't restrict what people can see: the tiles include all of its values.
 
@@ -161,7 +161,7 @@ The printout shows the dashboard as you see it: the same view, tiles, date range
 
 - the view, if the dashboard has [views](dashboard-views.md);
 - the date range, and the period it's compared with;
-- every filter that is set, with its label;
+- every filter that is set, with its label and every chosen value;
 - how many tiles couldn't load, if any;
 - when it was printed. It doesn't say who printed it.
 

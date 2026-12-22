@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, Checkbox, Inline, MenuItem, NotificationBarAlert, Select, SidePanel, SidePanelSize, Spacing, Stack } from "@kentico/xperience-admin-components";
-import { FilterSelects } from "./FiltersPanel.tsx";
+import { FilterChoices } from "./FiltersPanel.tsx";
 import type { ChangeResult, SubscriptionList, SubscriptionRequest, SubscriptionRow } from "./types.ts";
 
 interface SubscriptionPanelProps {
@@ -22,8 +22,8 @@ const FREQUENCIES = [
 const WEEKDAYS = Array.from({ length: 7 }, (_, day) => new Intl.DateTimeFormat(undefined, { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2026, 0, 4 + day)));
 const HOURS = Array.from({ length: 24 }, (_, hour) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).format(Date.UTC(2026, 0, 4, hour)));
 
-// Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
+// Module-level so the callback ref is stable: it focuses the panel content once, when it mounts, without scrolling past its top.
+const focusOnMount = (element: HTMLElement | null) => element?.focus({ preventScroll: true });
 
 /**
  * Says when a subscription is sent.
@@ -130,7 +130,7 @@ export const SubscriptionPanel = ({ list, edited, onClose }: SubscriptionPanelPr
                   onChange={(value) => value && change({ hour: Number(value) })}>
                   {HOURS.map((name, hour) => <MenuItem key={hour} primaryLabel={name} value={String(hour)} selected={draft.hour === hour} />)}
                 </Select>
-                <FilterSelects filters={list.filters} values={draft.filters} onChange={(values) => change({ filters: values })} />
+                {list.filters.map((filter) => <FilterChoices key={filter.identifier} filter={filter} values={draft.filters} onChange={(values) => change({ filters: values })} />)}
               </Stack>
             )}
           </div>

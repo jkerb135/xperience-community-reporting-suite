@@ -2,7 +2,7 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// The filters that come with the library, for a data source's or widget's <see cref="RegisterReportComponentAttribute.Filters"/>. A dashboard shows
-/// one drop-down for all its tiles that name the same filter.
+/// one list of choices for all its tiles that name the same filter.
 /// </summary>
 public static class ReportingFilters
 {

@@ -34,7 +34,7 @@ Every tile load goes through the tile loader, which checks access and filters, t
 |---|---|
 | Dashboards | Grid layout with drag and resize, Save and Cancel, clone, workspaces with a switcher, views per role or user, print and save as PDF ([Dashboards](dashboards.md)) |
 | Tiles | Number with the change from the previous period, Line (by measure or split by a dimension), Bar, Donut, Table, detail Rows, ready-made tiles ([Views](views.md)) |
-| Filtering | Date range presets and a custom range; Country, Channel and Form filters; choices limited per person; filters hidden per dashboard; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
+| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices limited per person; filters hidden per dashboard; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
 | Data sources | Activities, Contacts, Form submissions, Emails, Orders, Products sold, Members, Content items, with Customer Data Platform support ([Data sources that come with the library](built-in-data-sources.md)) |
 | Sharing data | CSV export of a tile, dashboards by email on a schedule with saved filters ([Exporting](exporting.md), [Dashboards by email](email-reports.md)) |
 | Setup | Options that leave out the tiles of an area a site doesn't use, such as digital commerce ([Getting started](getting-started.md)) |
@@ -47,9 +47,10 @@ Developers add data by registering classes; marketers then build tiles from them
 |---|---|
 | `ReportDataSource` | Describes fields (time dimension, dimensions, measures, detail rows) and answers queries ([Writing a data source](writing-a-data-source.md)) |
 | `SqlReportDataSource` | Lets the library write the query from declared expressions, as SQL text or typed with `From<TInfo>`, `Join`, `Dimension<T>`, `Count`, `Sum<T>` and `Average<T>` ([SQL data sources](sql-data-sources.md)) |
+| `FilterBy` | Narrows an SQL data source to the values chosen in a filter ([SQL data sources](sql-data-sources.md#narrow-by-a-filter)) |
 | `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, slice or line sets the filter |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
-| `ReportFilter` | A drop-down in the Filters panel, whose options can depend on the person viewing ([Filters](filters.md)) |
+| `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing ([Filters](filters.md)) |
 | Dashboards in code | Dashboards declared in C# and created at startup ([Provisioning dashboards](provisioning-dashboards.md)) |
 
 Startup refuses a registration that can't work, with a message naming the problem ([Troubleshooting](troubleshooting.md)).

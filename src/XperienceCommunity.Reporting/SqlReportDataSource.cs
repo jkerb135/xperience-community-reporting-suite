@@ -7,7 +7,8 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// A data source over SQL tables whose queries the library builds with Kentico's <see cref="DataQuery"/>: the declared expressions as columns,
-/// the date range on the time dimension, day, week and month buckets, grouping, ordering and a row limit. Every value is a query parameter.
+/// the date range on the time dimension, day, week and month buckets, grouping, ordering and a row limit. Kentico sends values as query parameters, or
+/// writes a list of texts as quoted, escaped strings.
 /// Register it with <see cref="RegisterReportDataSourceAttribute{TSource}"/>.
 /// </summary>
 /// <typeparam name="TSettings">The settings class marketers edit per tile.</typeparam>
@@ -34,15 +35,19 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
     public virtual string? From(TSettings settings) => null;
 
     /// <summary>
-    /// Adds conditions to every query, for example the declared filters' values or a setting. Pass values through the condition's
-    /// <c>Where…</c> methods, such as <c>where.WhereEquals("FormID", settings.FormId)</c>, so each one is sent as a parameter.
+    /// Adds conditions to every query, for example for a setting, or for a filter that <c>FilterBy</c> can't express. Pass values through the
+    /// condition's <c>Where…</c> methods, such as <c>where.WhereEquals("FormID", settings.FormId)</c>, which keep them from becoming SQL.
     /// </summary>
-    /// <param name="where">Collects the conditions; they are joined to the range with <c>AND</c>.</param>
+    /// <param name="where">Collects the conditions; they are joined to the range and the <c>FilterBy</c> filters with <c>AND</c>.</param>
     /// <param name="query">The query, with the filter values in its <see cref="ReportQuery.Context"/>.</param>
     /// <param name="settings">The tile's settings.</param>
     public virtual void Where(WhereCondition where, ReportQuery query, TSettings settings)
     {
     }
+
+    /// <inheritdoc />
+    internal sealed override bool HasOwnConditions =>
+        GetType().GetMethod(nameof(Where), [typeof(WhereCondition), typeof(ReportQuery), typeof(TSettings)])!.DeclaringType != typeof(SqlReportDataSource<TSettings>);
 
     /// <summary>Runs the query the library builds against Kentico's database, on its own connection.</summary>
     /// <param name="query">What to read.</param>
@@ -122,9 +127,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
                 .WhereLessThan(date, query.Context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
         }
 
-        var where = new WhereCondition();
-        Where(where, query, settings);
-        data = data.Where(where);
+        data = data.Where(Conditions(schema, query, settings));
 
         if (groupBy.Count > 0)
         {
@@ -142,6 +145,27 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
 
         return data;
+    }
+
+    /// <summary>Gives the conditions besides the range: the filters described with <c>FilterBy</c>, then the source's own.</summary>
+    /// <param name="schema">The source's description.</param>
+    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The conditions, joined with <c>AND</c>.</returns>
+    internal WhereCondition Conditions(ReportSourceSchema schema, ReportQuery query, TSettings settings)
+    {
+        var where = new WhereCondition();
+        foreach (var (filter, sql) in schema.FilterColumns)
+        {
+            if (query.Context.Filters.TryGetValue(filter, out var values))
+            {
+                // One value stays a query parameter. SQL Server converts the texts for a column of numbers.
+                where = values.Count == 1 ? where.WhereEquals($"({sql})", values[0]) : where.WhereIn($"({sql})", [.. values]);
+            }
+        }
+
+        Where(where, query, settings);
+        return where;
     }
 
     /// <summary>Gives a result column's alias: <c>g</c> for groups, <c>m</c> for measures, <c>c</c> for row columns, numbered within each.</summary>

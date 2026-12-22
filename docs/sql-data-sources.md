@@ -8,7 +8,7 @@ nav_order: 30
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-For data in Kentico's database, declare the tables and the fields, and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, your conditions and every value sent as parameters. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
+For data in Kentico's database, declare the tables and the fields, and let the library write the query: it builds a Kentico `DataQuery` for every view, with the range, the chosen filter values and your conditions. This page builds **Orders**, a data source over the store's orders with revenue in US dollars, a payment method filter and settings.
 
 ## Register it
 
@@ -52,6 +52,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
         .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
         .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
         .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)
         .Count("Orders", "Orders")
         .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
         .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
@@ -74,6 +75,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
 | `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
 | `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
+| `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
 | `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
 | `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
@@ -92,6 +94,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true. |
+| `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
 | `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
 | `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
 
@@ -135,6 +138,7 @@ For each query the library builds one `SELECT` from your declarations:
 - the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL;
 - the time dimension grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
 - `WHERE` the time dimension is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day;
+- `AND`, for each filter with a chosen value, the condition of its [`FilterBy`](#narrow-by-a-filter);
 - `AND` your conditions from [Where](#add-conditions);
 - `GROUP BY` the groupings, `ORDER BY` the sort column, and `TOP` the query's limit.
 
@@ -142,17 +146,35 @@ It runs on its own connection, because the tiles of a dashboard load in parallel
 
 Average and distinct-count measures are declared with `additive: false`: two payment methods' customers can overlap, so the library never adds them up into an **Other** group ([Writing a data source › Measures that can't be added up](writing-a-data-source.md#measures-that-cant-be-added-up)).
 
+## Narrow by a filter
+
+Call `FilterBy` in `Describe` with the filter's identifier and what its values are compared with. The **Orders** data source above does it with `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`. With SQL text, pass the column or expression instead: `.FilterBy(ReportingFilters.Country, "c.ContactCountryID")`.
+
+| Chosen in the panel | Condition |
+|---|---|
+| Nothing (**All**) | None. |
+| One value | The expression equals the value, sent as a query parameter. |
+| Several values | The expression is one of them (`IN`). Kentico writes a list of texts as quoted, escaped strings; SQL Server converts them for a column of numbers. |
+
+- The filter must be in the registration's `Filters`, and the filter's `Value`s must be what the column or expression holds.
+- Different filters combine with `AND`. Rows where the expression is NULL aren't read while the filter has a value.
+- Name each filter once. A second `FilterBy` for the same filter stops the site at startup with `{identifier}: FilterBy names the filter '{filter}' more than once.`
+- `FilterBy` doesn't need to follow a `Dimension`, and it doesn't make a chart item selectable; that is [`LinksTo`](#link-a-dimension-to-a-filter).
+
+For a condition `FilterBy` can't express, such as a nested query, override [`Where`](#add-conditions). Startup refuses a registered filter that has neither a `FilterBy` nor an overridden `Where`. It can't look inside `Where`: once you override it, even only for settings, make sure every filter without a `FilterBy` is handled there, or its tiles look filtered and show everything.
+
 ## Link a dimension to a filter
 
-A dimension that stands for a dashboard filter can set it: marketers select a bar, slice or line, and the dashboard filters to that item. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links its country with these two calls in `Describe`, after joining `CountryInfo` as `co`:
+A dimension that stands for a dashboard filter can set it: marketers select a bar, slice or line, and the dashboard filters to that item alone. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links and filters by its country with these three calls in `Describe`, after joining `CountryInfo` as `co`:
 
 - `.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)`
 - `.LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
+- `.FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
 
 The dimension gives the label, the country's name; `LinksTo` gives the value the filter takes, the country's ID.
 
 - The value must be what the filter's options use as `Value` ([Filters](filters.md#register-a-filter)). A dimension whose data holds only a name can't link to a filter whose values are IDs.
-- The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and your [`Where`](#add-conditions) must narrow by it, as for any filter.
+- The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and the data source must narrow by it, with [`FilterBy`](#narrow-by-a-filter) or in `Where`, as for any filter.
 - The query groups by the label and the value. A group whose value is NULL has no link.
 - Groups with the same label and different values, such as two forms with one name, stay apart: each gets its value added in parentheses, for example "Contact Us (ContactUs2)".
 - The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
@@ -176,11 +198,11 @@ Only SQL data sources can declare `OnMap`. A custom widget sets country codes on
 
 ## Add conditions
 
-Override `Where` to narrow every query of a tile. Add conditions to the `WhereCondition` you're given, with Kentico's usual methods:
+Override `Where` to narrow every query of a tile, for example by its settings. Add conditions to the `WhereCondition` you're given, with Kentico's usual methods:
 
 <!-- sample: SqlDataSources.cs#orders-where -->
 ```csharp
-/// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
+/// <summary>Narrows every query to the tile's settings; the library adds the range and the FilterBy filters.</summary>
 /// <param name="where">Collects the conditions.</param>
 /// <param name="query">The query, with the selected filter values.</param>
 /// <param name="settings">The tile's settings.</param>
@@ -200,18 +222,12 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
     {
         where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
     }
-
-    // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
-    {
-        where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
-    }
 }
 ```
 
 - Settings come typed in `settings` ([Data source settings](data-source-settings.md)).
-- Filter values come from `query.Context.Filters`, keyed by filter identifier. A filter set to **All** has no entry. The library has already refused values that aren't among the filter's options ([Filters › Read the selected value](filters.md#read-the-selected-value)).
-- The conditions are joined to the range with `AND`.
+- Don't repeat a filter here that [`FilterBy`](#narrow-by-a-filter) applies. For a filter it can't express, read the list of values in `query.Context.Filters` ([Filters › Read the selected values](filters.md#read-the-selected-values)).
+- The conditions are joined to the range and the `FilterBy` conditions with `AND`.
 
 ## Pick the table from the settings
 
@@ -279,12 +295,13 @@ The data source also overrides `GetWorkspaces`, so only people who can view the 
 The library comes with a [Form submissions](built-in-data-sources.md#form-submissions) data source that does this; this sample shows how to build one like it.
 {: .developer }
 
-## Why values are always parameters
+## Why values can't inject SQL
 
-Marketers choose settings, filter values and ranges, and those reach the database only as parameters:
+Marketers choose settings, filter values and ranges, and none of them can become SQL:
 
 - **The range** is two `DateTime` parameters.
-- **Your conditions** pass values through `WhereEquals`, `WhereIn`, `WhereGreaterOrEquals` and the other `WhereCondition` methods, which send each value as a parameter. Don't build condition text from values with `Where(string)` or string interpolation.
+- **`FilterBy`** sends one chosen value as a query parameter. Several values go into a list, and Kentico writes a list of texts into the query as quoted, escaped strings.
+- **Your conditions** pass values through `WhereEquals`, `WhereIn`, `WhereGreaterOrEquals` and the other `WhereCondition` methods. A single value is sent as a parameter; a list of texts given to `WhereIn` is quoted and escaped. Don't build condition text from values with `Where(string)` or string interpolation.
 - **Field identifiers, groupings and sorts** in a query are checked against your description before the SQL is built: a query naming a field you didn't declare throws, and the tile shows an error. Sorting uses the positional alias, never the identifier.
 - **Row columns** come from your `GetRowColumns`, never from the request.
 - **Filter values** are checked against the filter's options first.

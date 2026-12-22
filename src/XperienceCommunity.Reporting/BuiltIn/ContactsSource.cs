@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CMS.ContactManagement;
 using CMS.DataEngine;
 using CMS.Globalization;
@@ -37,22 +35,18 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
         .LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
+        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .CountDistinct<ContactInfo>("NewContacts", "New contacts", c => c.ContactID);
 
     /// <summary>
-    /// Keeps the contacts of the selected country and, while Customer Data Platform is on, only contacts with a profile. A profile has no creation
-    /// date of its own, so its contact's counts.
+    /// While Customer Data Platform is on, keeps only contacts with a profile. A profile has no creation date of its own, so its contact's
+    /// counts.
     /// </summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="query">Not used.</param>
     /// <param name="settings">Not used: there are none.</param>
     public override void Where(WhereCondition where, ReportQuery query, ContactsSettings settings)
     {
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
-        {
-            where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
-        }
-
         if (customerDataPlatform.IsEnabled)
         {
             where.WhereIn($"c.{nameof(ContactInfo.ContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }

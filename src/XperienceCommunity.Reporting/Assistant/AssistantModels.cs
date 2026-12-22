@@ -52,7 +52,7 @@ internal sealed record AssistantField(string Identifier, string Name, string Typ
 
 /// <summary>A filter a data source or widget reads.</summary>
 /// <param name="Identifier">The filter's identifier.</param>
-/// <param name="Name">The label of its drop-down.</param>
+/// <param name="Name">The label of its choices.</param>
 internal sealed record AssistantFilter(string Identifier, string Name);
 
 /// <summary>One setting of a data source or widget.</summary>

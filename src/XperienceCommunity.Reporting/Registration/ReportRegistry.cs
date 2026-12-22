@@ -129,10 +129,22 @@ internal sealed class ReportRegistry
             return null;
         }
 
-        var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, errors) : null;
+        bool hasOwnConditions = true;
+        var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, errors, out hasOwnConditions) : null;
         foreach (var field in schema?.Fields.Where(field => field.Filter is not null && !declared.Exists(filter => string.Equals(filter.Identifier, field.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
         {
             errors.Add($"{attribute.Identifier}: the dimension '{field.Identifier}' links to the filter '{field.Filter}', which the data source doesn't read.");
+        }
+
+        foreach (var (filter, _) in schema?.FilterColumns.Where(column => !declared.Exists(filter => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        {
+            errors.Add($"{attribute.Identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.");
+        }
+
+        // Its tiles would look filtered and show everything.
+        foreach (var filter in schema is null || hasOwnConditions ? [] : declared.Where(filter => !schema.FilterColumns.Any(column => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase))))
+        {
+            errors.Add($"{attribute.Identifier}: the registration names the filter '{filter.Identifier}', but nothing applies it; add FilterBy, or override Where.");
         }
 
         return errors.Count > problems
@@ -145,11 +157,13 @@ internal sealed class ReportRegistry
     /// <summary>Runs a data source's description and checks it.</summary>
     /// <param name="attribute">The data source's registration; its type is concrete.</param>
     /// <param name="errors">Receives one sentence per problem.</param>
+    /// <param name="hasOwnConditions">Whether the source's own code may apply filters.</param>
     /// <returns>The description; usable only when no problem was added.</returns>
-    private static ReportSourceSchema? Describe(RegisterReportComponentAttribute attribute, List<string> errors)
+    private static ReportSourceSchema? Describe(RegisterReportComponentAttribute attribute, List<string> errors, out bool hasOwnConditions)
     {
         // Describe declares fields only, so it runs once here on an instance without its injected services, before any container exists.
         var source = (ReportDataSource)RuntimeHelpers.GetUninitializedObject(attribute.ComponentType);
+        hasOwnConditions = source.HasOwnConditions;
         var builder = new ReportDataSourceBuilder();
         try
         {

@@ -17,10 +17,10 @@ Every dashboard has a **Subscriptions** page in the menu on the right when your 
 1. Open the dashboard and select **Subscriptions** in the menu on the right, then **Add subscription**.
 2. If you see **Who gets it**, select **Me**. The list appears only for people who can subscribe others.
 3. Choose **How often**, the **Day** for a weekly email, and the **Time**.
-4. Choose filters, if the dashboard has any.
+4. Check filter values, if the dashboard has filters. Each filter is a list of checkboxes, as in [the Filters panel](reading-a-dashboard.md#filter-the-whole-dashboard); check nothing for **All**.
 5. Select **Save**.
 
-![The Add subscription panel with two people chosen, frequency, day, time and a filter](assets/images/email-reports/add-subscription.png)
+![The Add subscription panel with Me chosen, frequency, day, time and a filter](assets/images/email-reports/add-subscription.png)
 
 | How often | Each email covers |
 |---|---|
@@ -43,7 +43,7 @@ Open **Subscriptions** on the same dashboard and select **Change** beside your s
 - To change it, choose something else and select **Save**.
 - To stop the emails, select **End subscription**. You can do that also when someone else added you.
 
-Editing a subscription keeps the saved value of a filter the dashboard [hides](dashboards.md#hide-filters).
+Editing a subscription keeps the saved values of a filter the dashboard [hides](dashboards.md#hide-filters).
 
 You have at most one subscription for each dashboard. When the dashboard is deleted, your subscription goes with it.
 
@@ -63,7 +63,7 @@ This needs the **Manage subscriptions** permission ([Permissions](permissions.md
 
 ## What the email shows
 
-The email starts with the dashboard's name, the days it covers and the filters you chose. The tiles follow in reading order. They are those of the saved dashboard, and only the tiles of the view the subscriber starts on, in its order ([Views of a dashboard](dashboard-views.md)). Changes an editor hasn't saved yet aren't in any email. A subscriber who can see nothing of the dashboard gets nothing ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
+The email starts with the dashboard's name, the days it covers and the filters you chose, with every chosen value. The **Subscriptions** list names them all too. The tiles follow in reading order. They are those of the saved dashboard, and only the tiles of the view the subscriber starts on, in its order ([Views of a dashboard](dashboard-views.md)). Changes an editor hasn't saved yet aren't in any email. A subscriber who can see nothing of the dashboard gets nothing ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
 
 | Tile | In the email |
 |---|---|
@@ -75,7 +75,7 @@ The email starts with the dashboard's name, the days it covers and the filters y
 
 - You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."
 - "Not filtered by Country." under a tile means its data can't be filtered that way, so its figures cover everything ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
-- "(no longer available)" next to a filter means the value you chose doesn't exist anymore, or you may no longer choose it, for example a form in a workspace you can't view. Tiles that use the filter show a message instead of figures. Choose another value in the panel.
+- "(no longer available)" among a filter's values means a value you chose doesn't exist anymore, or you may no longer choose it, for example a form in a workspace you can't view. Tiles that use the filter show a message instead of figures. Select **Change**, uncheck the value marked "(no longer available)" and select **Save**.
 - A filter the dashboard [hides](dashboards.md#hide-filters) isn't named and doesn't narrow any figures.
 - If you lose access to the dashboard, the emails stop.
 

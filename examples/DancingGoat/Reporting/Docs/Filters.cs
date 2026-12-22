@@ -20,7 +20,7 @@ using XperienceCommunity.Reporting;
 namespace DancingGoat.Reporting.Docs;
 
 // docs:start payment-method-filter
-/// <summary>A drop-down in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
+/// <summary>A list of choices in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
 /// <param name="paymentMethods">Reads the store's payment methods.</param>
 public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> paymentMethods) : ReportFilter
 {

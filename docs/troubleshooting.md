@@ -69,6 +69,9 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: the field '{field}' has no SQL expression.` | Pass an expression to every field of an `SqlReportDataSource`. |
 | `{identifier}: an SQL data source needs From.` | Call `From<TInfo>(alias)` or `From(from)` in `Describe`. |
 | `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` | Name the filter in the registration's `Filters`, or remove the `LinksTo` ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
+| `{identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.` | Name the filter in the registration's `Filters`, or remove the `FilterBy`. |
+| `{identifier}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` | Add `FilterBy` in `Describe`, or apply the filter in `Where`; or remove it from `Filters` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)). |
+| `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |

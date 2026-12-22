@@ -63,7 +63,7 @@ internal sealed partial class TileLoader(
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public async Task<TileOutcome> Load(int dashboardId, int tileId, int? userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, string?> filterValues,
+    public async Task<TileOutcome> Load(int dashboardId, int tileId, int? userId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
         Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView, bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
         int? exportRows = null, StoredTile? draft = null)
     {
@@ -237,27 +237,29 @@ internal sealed partial class TileLoader(
     /// <param name="filterValues">The client's values by filter identifier.</param>
     /// <param name="canView">Tells whether the user may view a workspace, which a filter may use to offer them fewer options.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
-    /// <returns>The selected values by filter identifier, without filters left at "All"; null when a value is not one of the user's options.</returns>
-    private async Task<Dictionary<string, string>?> SelectFilters(IReadOnlyList<ReportFilterRegistration> read, IReadOnlyDictionary<string, string?> filterValues,
+    /// <returns>The selected values by filter identifier, sorted and once each, without filters left at "All"; null when a value is not one of the user's options.</returns>
+    private async Task<Dictionary<string, IReadOnlyList<string>>?> SelectFilters(IReadOnlyList<ReportFilterRegistration> read, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
         Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
-        var selected = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         var context = new ReportFilterContext(canView);
         foreach (var filter in read)
         {
-            // No value, or an empty one, is the filter's "All" choice.
-            if (!filterValues.TryGetValue(filter.Identifier, out string? value) || string.IsNullOrEmpty(value))
+            // No value is the filter's "All" choice.
+            if (!filterValues.TryGetValue(filter.Identifier, out var values) || values is not { Count: > 0 })
             {
                 continue;
             }
 
-            var options = await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken);
-            if (!options.Any(option => string.Equals(option.Value, value, StringComparison.Ordinal)))
+            var options = (await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken))
+                .Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
+            if (!values.All(options.Contains))
             {
                 return null;
             }
 
-            selected[filter.Identifier] = value;
+            // In one order and once each, so the same choice always finds the same cached result.
+            selected[filter.Identifier] = [.. values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
         }
 
         return selected;
@@ -333,7 +335,7 @@ internal sealed partial class TileLoader(
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
     /// <param name="From">First day of the range.</param>
     /// <param name="To">Last day of the range.</param>
-    /// <param name="Filters">The declared filters' values as a JSON array in declaration order, null for "All".</param>
+    /// <param name="Filters">The declared filters' values as a JSON array of arrays in declaration order, null for "All".</param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform);
 }

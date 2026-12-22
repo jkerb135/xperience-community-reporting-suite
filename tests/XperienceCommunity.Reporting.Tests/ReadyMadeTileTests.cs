@@ -41,7 +41,7 @@ public class ReadyMadeTileTests
     {
         using var scope = harness.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileLoader>().Load(1, tile.Placement.TileId, 42, LoaderHarness.Today, LoaderHarness.Today,
-            new Dictionary<string, string?>(), _ => Task.FromResult(true), _ => Task.FromResult(true), true, CancellationToken.None, draft: tile);
+            new Dictionary<string, IReadOnlyList<string>>(), _ => Task.FromResult(true), _ => Task.FromResult(true), true, CancellationToken.None, draft: tile);
     }
 
     /// <summary>Turns every optional data source on.</summary>

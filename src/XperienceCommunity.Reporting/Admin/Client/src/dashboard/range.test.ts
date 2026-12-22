@@ -17,10 +17,10 @@ test("stepping moves by the range's length and never past today", () => {
 
 // Bug: clicking a bar clears the reader's other filters, or clicking it again doesn't go back to All.
 test("selecting a chart item sets its filter, selecting it again sets it back to All, and other filters stay", () => {
-  const chosen = selectLinked({ country: "5" }, "channel", "2");
-  assert.deepEqual(chosen, { country: "5", channel: "2" });
-  assert.deepEqual(selectLinked(chosen, "channel", "2"), { country: "5" });
-  assert.deepEqual(selectLinked(chosen, "channel", "3"), { country: "5", channel: "3" });
+  const chosen = selectLinked({ country: ["5", "6"] }, "channel", "2");
+  assert.deepEqual(chosen, { country: ["5", "6"], channel: ["2"] });
+  assert.deepEqual(selectLinked(chosen, "channel", "2"), { country: ["5", "6"] });
+  assert.deepEqual(selectLinked(chosen, "country", "5"), { country: ["5"], channel: ["2"] });
 });
 
 test("the comparison period is the same length just before the range", () =>
@@ -28,8 +28,9 @@ test("the comparison period is the same length just before the range", () =>
 
 // Bug: a stale saved state (a later day, a longer range, a removed filter option, damaged JSON) reaches the server.
 for (const [name, saved, expected] of [
-  ["a valid state", { preset: 7, from: "2026-12-14", to: today, filters: { c: "us" } }, { preset: 7, from: "2026-12-14", to: today, filters: { c: "us" } }],
-  ["a filter value no longer offered", { preset: 7, from: "2026-12-14", to: today, filters: { c: "xx", gone: "1" } }, { preset: 7, from: "2026-12-14", to: today, filters: {} }],
+  ["a valid state", { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us", "cz"] } }, { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us", "cz"] } }],
+  ["a filter value no longer offered", { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us", "xx"], gone: ["1"] } }, { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us"] } }],
+  ["filters saved as one text each", { preset: 7, from: "2026-12-14", to: today, filters: { c: "us" } }, { preset: 7, from: "2026-12-14", to: today, filters: {} }],
   ["a range past today", { preset: 7, from: "2026-12-15", to: "2026-12-21", filters: {} }, null],
   ["a range over the maximum", { preset: "custom", from: "2025-01-01", to: today, filters: {} }, null],
   ["damaged JSON", "{", null],

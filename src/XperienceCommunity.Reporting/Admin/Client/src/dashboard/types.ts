@@ -187,7 +187,7 @@ interface SubscriptionChoice {
   /** The hour on the server, 0 to 23. */
   readonly hour: number;
   /** The chosen values by filter identifier; "All" is left out. */
-  readonly filters: Readonly<Record<string, string>>;
+  readonly filters: Readonly<Record<string, readonly string[]>>;
 }
 
 /** What the panel sends to add subscriptions or change one. */

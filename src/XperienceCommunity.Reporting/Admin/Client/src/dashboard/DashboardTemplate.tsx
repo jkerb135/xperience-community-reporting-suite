@@ -9,7 +9,7 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { presetState, readState, selectLinked, stateKey, type ViewState } from "./range.ts";
+import { presetState, readState, selectLinked, stateKey, type FilterValues, type ViewState } from "./range.ts";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileLink } from "./TileBody.tsx";
@@ -663,22 +663,23 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /**
    * Applies new filter choices and reloads only the tiles that read a filter whose value changed.
-   * @param chosen The chosen value per filter identifier; a filter on All is absent.
+   * @param chosen The chosen values per filter identifier; a filter on All is absent.
    */
-  const chooseFilters = (chosen: Readonly<Record<string, string>>) => {
-    const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => chosen[id] !== view.filters[id]));
+  const chooseFilters = (chosen: FilterValues) => {
+    const changed = new Set([...Object.keys(chosen), ...Object.keys(view.filters)].filter((id) => JSON.stringify(chosen[id]) !== JSON.stringify(view.filters[id])));
     applyView({ ...view, filters: { ...chosen } }, tiles.filter((tile) => tile.filters.some((id) => changed.has(id))));
   };
 
   /**
-   * Gives what selecting a chart item does for a filter: sets it, or back to All when the item's value is already chosen.
+   * Gives what selecting a chart item does for a filter: sets it to the item alone, or back to All when only that item is chosen.
    * @param identifier The filter the items stand for.
    * @returns The link; null when the page doesn't offer that filter.
    */
   const linkTo = (identifier: string): TileLink | null => {
     const filter = filters.find((item) => item.identifier === identifier);
+    const chosen = view.filters[identifier];
     return filter
-      ? { name: filter.displayName, current: view.filters[identifier], select: (value) => chooseFilters(selectLinked(view.filters, identifier, value)) }
+      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(view.filters, identifier, value)) }
       : null;
   };
 

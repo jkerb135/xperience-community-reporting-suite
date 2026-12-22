@@ -185,7 +185,7 @@ public class DashboardAccessTests
     {
         using var harness = WithDashboards();
         var saved = await harness.Tiles.List(Shared, CancellationToken.None);
-        harness.Subscriptions.Items.Add(new Subscription(1, Shared, 42, new ReportSchedule(ReportFrequency.Daily, DayOfWeek.Sunday, 8), new Dictionary<string, string?>(), new DateTime(2026, 1, 1)));
+        harness.Subscriptions.Items.Add(new Subscription(1, Shared, 42, new ReportSchedule(ReportFrequency.Daily, DayOfWeek.Sunday, 8), new Dictionary<string, IReadOnlyList<string>>(), new DateTime(2026, 1, 1)));
         var drafts = harness.Services.GetRequiredService<IDraftStore>();
         await drafts.Save(Shared, 42, new StoredDraft(saved, [.. saved, saved[0] with { Title = "Unsaved", Placement = new TilePlacement(-1, 4, 0, 4, 3) }], new DateTime(2026, 6, 1)), CancellationToken.None);
 

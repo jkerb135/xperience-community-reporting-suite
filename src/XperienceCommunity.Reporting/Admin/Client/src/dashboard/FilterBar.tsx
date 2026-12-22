@@ -1,7 +1,7 @@
 import { useState, type Ref } from "react";
 import { Button, ButtonColor, DateTimeRangeInput, Icon, NameToggleButtons } from "@kentico/xperience-admin-components";
 import { FiltersPanel } from "./FiltersPanel.tsx";
-import { lengthOf, presetState, previousPeriod, rangeText, stepRange, toDate, toDay, type ViewState } from "./range.ts";
+import { lengthOf, presetState, previousPeriod, rangeText, stepRange, toDate, toDay, type FilterValues, type ViewState } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 interface FilterBarProps {
@@ -12,7 +12,7 @@ interface FilterBarProps {
   /** A new range; every tile reloads. */
   readonly onRange: (state: ViewState) => void;
   /** The filters' new values by identifier ("All" is left out); the tiles that read a changed filter reload. */
-  readonly onFilters: (values: Readonly<Record<string, string>>) => void;
+  readonly onFilters: (values: FilterValues) => void;
   /** Prints the dashboard; null hides the Print button. */
   readonly onPrint: (() => void) | null;
   /** The Print button, which gets the focus back after printing. */
@@ -24,7 +24,7 @@ const PRESETS = [7, 30, 90] as const;
 /** The dashboard's filter bar: range presets and Custom, stepping, the comparison period,, a Filter button that opens the filters side panel, and Print. */
 export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilters, onPrint, printButton }: FilterBarProps) => {
   const [custom, setCustom] = useState(state.preset === "custom");
-  const [draft, setDraft] = useState<Readonly<Record<string, string>> | undefined>(undefined);
+  const [draft, setDraft] = useState<FilterValues | undefined>(undefined);
   const chosen = Object.keys(state.filters).length;
   const days = lengthOf(state.from, state.to);
   const previous = previousPeriod(state);

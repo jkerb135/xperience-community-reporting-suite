@@ -143,7 +143,7 @@ Pass `additive: false` for a measure whose values can't be summed across groups:
 
 | Member | Holds |
 |---|---|
-| `Context` | The range (`From`, `To`), the previous period, the values of the filters the data source declared, and whether Customer Data Platform is on ([Report context](report-context.md)). |
+| `Context` | The range (`From`, `To`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
 | `Kind` | `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
 | `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or the time dimension, and for the time dimension the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
 | `Measures` | 1 to 6 measure identifiers. Empty for rows. |

@@ -30,7 +30,7 @@ public class SqlReportDataSourceTests
         IReadOnlyList<string>? columns = null, ReportSort? sort = null)
     {
         var source = new ContactSource();
-        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, string> { ["Tests.Channel"] = "filter-secret' OR 1=1--" }, false);
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["filter-secret' OR 1=1--"] }, false);
         return (source, new ReportQuery(context, kind, groupBy, measures, columns ?? [], sort, 10));
     }
 
@@ -55,13 +55,27 @@ public class SqlReportDataSourceTests
         Assert.Contains(to.AddDays(1).ToDateTime(TimeOnly.MinValue), values);
     }
 
+    // Bug: only the first of several chosen values narrows the query, or a quote in one ends the SQL string.
+    [Fact]
+    public void Every_chosen_filter_value_reaches_the_query_as_an_escaped_text()
+    {
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>> { ["Tests.Channel"] = ["web", "x' OR 1=1--"] }, false);
+        var query = new ReportQuery(context, ReportQueryKind.Aggregate, [], ["Contacts"], [], null, 10);
+
+        string text = new ContactSource().BuildQuery(query, new ContactSettings()).ToString(true);
+
+        Assert.Contains("c.ContactChannel", text, StringComparison.Ordinal);
+        Assert.Contains("'web'", text, StringComparison.Ordinal);
+        Assert.Contains("'x'' OR 1=1--'", text, StringComparison.Ordinal);
+    }
+
     // Bug: a typed join or column comes out with the wrong table, alias or ON clause, so tiles count the wrong rows or fail to load.
     [Theory]
     [InlineData(ReportGrain.Day)]
     [InlineData(null)]
     public void A_typed_description_writes_the_same_query_as_its_SQL_text(ReportGrain? grain)
     {
-        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, string>(), false);
+        var context = new ReportContext(to.AddDays(-6), to, new Dictionary<string, IReadOnlyList<string>>(), false);
         IReadOnlyList<ReportGrouping> groupBy = grain is { } time ? [new("Created", time)] : [new("Country", null)];
         var query = new ReportQuery(context, ReportQueryKind.Aggregate, groupBy, ["Contacts", "People", "Score", "AverageScore"], [], null, 10);
 
@@ -141,17 +155,11 @@ public sealed class ContactSource : SqlReportDataSource<ContactSettings>
         .TimeDimension("Created", "Created", "c.ContactCreated")
         .Dimension("Country", "Country", "c.ContactCountryID", ReportDimensionType.Number)
         .Measure("Contacts", "Contacts", "COUNT(*)", ReportFormat.Number)
+        .FilterBy("Tests.Channel", "c.ContactChannel")
         .Rows();
 
     /// <inheritdoc />
-    public override void Where(WhereCondition where, ReportQuery query, ContactSettings settings)
-    {
-        where.WhereEquals("c.ContactSegment", settings.Segment);
-        if (query.Context.Filters.TryGetValue("Tests.Channel", out string? channel))
-        {
-            where.WhereEquals("c.ContactChannel", channel);
-        }
-    }
+    public override void Where(WhereCondition where, ReportQuery query, ContactSettings settings) => where.WhereEquals("c.ContactSegment", settings.Segment);
 }
 
 /// <summary>Contacts by country, declared as SQL text.</summary>

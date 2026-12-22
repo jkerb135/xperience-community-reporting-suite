@@ -35,6 +35,9 @@ public abstract class ReportDataSource
     /// <returns>Exactly the query's <see cref="ReportQuery.ResultColumns"/> and at most <see cref="ReportQuery.Limit"/> rows.</returns>
     public abstract Task<ReportRows> Query(ReportQuery query, CancellationToken cancellationToken);
 
+    /// <summary>Gets whether the source's own code may apply filters; false when only the filters it describes with <c>FilterBy</c> narrow it.</summary>
+    internal virtual bool HasOwnConditions => true;
+
     /// <summary>Names the workspaces for a tile's settings; a source without settings ignores them.</summary>
     /// <param name="settings">The tile's settings object, or null for the defaults.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>

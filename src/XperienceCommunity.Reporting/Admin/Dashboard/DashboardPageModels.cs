@@ -210,8 +210,8 @@ internal sealed class LoadTileArguments : DraftArguments
     /// <summary>Gets or sets the last day of the range, yyyy-MM-dd.</summary>
     public string? To { get; set; }
 
-    /// <summary>Gets or sets the bar's filter values by filter identifier; a missing or empty value is "All".</summary>
-    public Dictionary<string, string?> Filters { get; set; } = [];
+    /// <summary>Gets or sets the bar's chosen values by filter identifier; a filter that is missing or has none is "All".</summary>
+    public Dictionary<string, IReadOnlyList<string>> Filters { get; set; } = [];
 }
 
 /// <summary>What a tile shows: its state and, when loaded, its data.</summary>

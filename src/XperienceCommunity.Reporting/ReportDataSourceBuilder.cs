@@ -19,6 +19,9 @@ public sealed class ReportDataSourceBuilder
     /// <summary>Gets or sets what writes the <c>FROM</c> clause an SQL source declared; called for each query, when table names can be read.</summary>
     internal Func<string>? SqlFrom { get; set; }
 
+    /// <summary>Gets what each filter's values are compared with, as SQL expressions, in declaration order; a filter named twice is a problem.</summary>
+    internal List<(string Filter, string Sql)> FilterColumns { get; } = [];
+
     /// <summary>Makes the last declared dimension stand for a dashboard filter, whose value for each group is an SQL expression.</summary>
     /// <param name="filter">The filter's identifier.</param>
     /// <param name="sql">The expression of the filter's value.</param>
@@ -142,8 +145,13 @@ public sealed class ReportDataSourceBuilder
             problems.Add("an SQL data source needs From.");
         }
 
+        foreach (var duplicate in FilterColumns.GroupBy(column => column.Filter, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once.");
+        }
+
         // Duplicates are reported above; the description keeps the first of each so it can still be built.
         var distinct = fields.Where(field => field.Identifier is not null).DistinctBy(field => field.Identifier, StringComparer.OrdinalIgnoreCase).ToList();
-        return new ReportSourceSchema(distinct, rows, SqlFrom);
+        return new ReportSourceSchema(distinct, rows, SqlFrom, FilterColumns);
     }
 }

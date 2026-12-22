@@ -22,14 +22,14 @@ Install the package, register data sources, filters and custom widgets with asse
 | Let the library write the SQL | [SQL data sources › Declare the expressions](sql-data-sources.md#declare-the-expressions) |
 | Narrow every query with `Where` and Kentico's `WhereCondition` | [SQL data sources › Add conditions](sql-data-sources.md#add-conditions) |
 | Read a different table per tile, such as one per form | [SQL data sources › Pick the table from the settings](sql-data-sources.md#pick-the-table-from-the-settings) |
-| Find out why marketers' choices can't inject SQL | [SQL data sources › Why values are always parameters](sql-data-sources.md#why-values-are-always-parameters) |
+| Find out why marketers' choices can't inject SQL | [SQL data sources › Why values can't inject SQL](sql-data-sources.md#why-values-cant-inject-sql) |
 | Give a data source settings with Kentico's form controls | [Data source settings › Write the settings class](data-source-settings.md#write-the-settings-class) |
 | Fill a drop-down from the database | [Data source settings › Options providers](data-source-settings.md#options-providers) |
 | Validate settings and show fields conditionally | [Data source settings › Validation rules](data-source-settings.md#validation-rules) and [Visibility conditions](data-source-settings.md#visibility-conditions) |
 | Know when settings are checked | [Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) |
 | Offer detail rows | [Detail rows › Offer detail rows](detail-rows.md#offer-detail-rows) |
 | Add a filter to the dashboard's Filters panel | [Filters › Register a filter](filters.md#register-a-filter) |
-| Read a filter's value in a data source or widget | [Filters › Read the selected value](filters.md#read-the-selected-value) |
+| Apply a filter in a data source or widget | [Filters › Apply the filter](filters.md#apply-the-filter) |
 | Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |
 | Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |
 | Offer finished tiles in the **Add tile** dialog | [Ready-made tiles › Add a ready-made tile](ready-made-tiles.md#add-a-ready-made-tile) |

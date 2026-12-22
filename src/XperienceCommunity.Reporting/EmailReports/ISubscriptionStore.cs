@@ -44,5 +44,5 @@ internal interface ISubscriptionStore
 /// <param name="Filters">The chosen filter values by filter identifier; a filter without one shows everything.</param>
 /// <param name="LastDue">When the last report that was sent, or skipped before subscribing, was due.</param>
 /// <param name="AddedBy">The user who added it; null when the user subscribed themself.</param>
-internal sealed record Subscription(int Id, int DashboardId, int UserId, ReportSchedule Schedule, IReadOnlyDictionary<string, string?> Filters, DateTime LastDue,
+internal sealed record Subscription(int Id, int DashboardId, int UserId, ReportSchedule Schedule, IReadOnlyDictionary<string, IReadOnlyList<string>> Filters, DateTime LastDue,
     int? AddedBy = null);

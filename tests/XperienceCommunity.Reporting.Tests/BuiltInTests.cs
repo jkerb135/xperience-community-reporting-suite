@@ -1,5 +1,4 @@
 using CMS.Activities;
-using CMS.DataEngine;
 
 using Kentico.Xperience.Admin.Base.Forms;
 
@@ -39,7 +38,7 @@ public class BuiltInTests
         _ = KenticoForms.Provider;
         using var harness = new LoaderHarness { CustomerDataPlatform = isEnabled };
         var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
-        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), isEnabled);
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, IReadOnlyList<string>>(), isEnabled);
         ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
 
         string contacts = new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(false);
@@ -63,7 +62,7 @@ public class BuiltInTests
         const string page = "4c3c5b1e-8a5d-4f61-9e43-1c2b3a4d5e6f";
         var chosen = new ActivitiesSettings { ActivityType = activityType, Pages = [page], Forms = ["ContactUs"] };
         Assert.True(TileSettingsJson.TryRead(TileSettingsJson.Write(chosen, typeof(ActivitiesSettings)), typeof(ActivitiesSettings), out object? stored));
-        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, IReadOnlyList<string>>(), false);
 
         string query = new ActivitiesSource(harness.Services.GetRequiredService<CustomerDataPlatformDetector>())
             .BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Activities"], [], null, 10), (ActivitiesSettings)stored!)
@@ -88,7 +87,7 @@ public class BuiltInTests
         var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
         string Query(string? filter)
         {
-            var values = filter is null ? [] : new Dictionary<string, string> { [filter] = "731" };
+            var values = filter is null ? [] : new Dictionary<string, IReadOnlyList<string>> { [filter] = ["731", "842"] };
             var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), values, false);
             ReportQuery Count(string measure) => new(context, ReportQueryKind.Aggregate, [], [measure], [], null, 10);
             return source switch
@@ -106,7 +105,12 @@ public class BuiltInTests
 
         Assert.Equal(filters, harness.Registry.FindComponent(source)!.Filters.Select(filter => filter.Identifier));
         Assert.DoesNotContain("731", Query(null), StringComparison.Ordinal);
-        Assert.All(filters, filter => Assert.Contains("731", Query(filter), StringComparison.Ordinal));
+        Assert.All(filters, filter =>
+        {
+            string text = Query(filter);
+            Assert.Contains("731", text, StringComparison.Ordinal);
+            Assert.Contains("842", text, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>Gives the conditions the Form submissions source adds to a query.</summary>
@@ -114,9 +118,10 @@ public class BuiltInTests
     /// <returns>The conditions with their values written in.</returns>
     private static string FormSubmissionsWhere(ReportQuery query)
     {
-        var where = new WhereCondition();
-        new FormSubmissionsSource(null!, null!).Where(where, query, new FormSubmissionsSettings());
-        return where.ToString(true);
+        var source = new FormSubmissionsSource(null!, null!);
+        var description = new ReportDataSourceBuilder();
+        source.Describe(new SqlReportDataSourceBuilder(description));
+        return source.Conditions(description.Build([])!, query, new FormSubmissionsSettings()).ToString(true);
     }
 
     // Bug: picking a form narrows a page visits tile to nothing, or a form submissions tile ignores the form and says nothing.
@@ -144,7 +149,7 @@ public class BuiltInTests
         _ = KenticoForms.Provider;
         using var harness = new LoaderHarness();
         var chosen = new OrdersSettings { OrderStatuses = ["PaymentReceived"] };
-        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, IReadOnlyList<string>>(), false);
         ReportQuery total = new(context, ReportQueryKind.Aggregate, [], ["Orders"], [], null, 10);
         ReportQuery rows = new(context, ReportQueryKind.Rows, [], [], ["OrderNumber"], null, 10);
         var orders = new OrdersSource(Options.Create(new ReportingOptions()));
@@ -161,7 +166,7 @@ public class BuiltInTests
     {
         _ = KenticoForms.Provider;
         var chosen = new ContentItemsSettings { Kind = "Reusable", ContentTypes = ["Tests.Cafe"], Statuses = ["Draft"], WorkflowSteps = ["Tests.Review"] };
-        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, string>(), false);
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, IReadOnlyList<string>>(), false);
         ReportQuery total = new(context, ReportQueryKind.Aggregate, [], ["Items"], [], null, 10);
         ReportQuery rows = new(context, ReportQueryKind.Rows, [], [], ["ContentItemLanguageMetadataDisplayName"], null, 10);
         var content = new ContentItemsSource(null!);

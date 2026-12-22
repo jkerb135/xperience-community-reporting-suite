@@ -22,7 +22,7 @@ export interface TileBodyProps {
   readonly linkTo: ((filter: string) => TileLink | null) | null;
 }
 
-/** What selecting a chart item does, with the filter's chosen value. */
+/** What selecting a chart item does, with the filter's value when only one is chosen, which selecting it again takes out. */
 export type TileLink = ChartLink & { readonly current: string | undefined };
 
 /**

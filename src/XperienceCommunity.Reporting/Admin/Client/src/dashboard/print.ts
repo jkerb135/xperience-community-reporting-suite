@@ -1,5 +1,5 @@
 import { COLUMNS, readingOrder, type Place } from "./layout.ts";
-import { previousPeriod, rangeText, type ViewState } from "./range.ts";
+import { filterTexts, previousPeriod, rangeText, type ViewState } from "./range.ts";
 import type { DashboardFilter, DashboardTile } from "./types.ts";
 import type { TileLoad } from "./Tile.tsx";
 
@@ -28,14 +28,10 @@ export const printOrder = (layout: readonly Place[]) =>
  */
 export const printHeader = (state: ViewState, filters: readonly DashboardFilter[], viewName: string | null, printedAt: Date, missing: number) => {
   const previous = previousPeriod(state);
-  const chosen = filters.filter((filter) => state.filters[filter.identifier]).map((filter) => {
-    const value = state.filters[filter.identifier]!;
-    return `${filter.displayName}: ${filter.options.find((option) => option.value === value)?.label ?? value}`;
-  });
   return [
     ...(viewName === null ? [] : [`View: ${viewName}`]),
     `${rangeText(state.from, state.to)}, compared with ${rangeText(previous.from, previous.to)}`,
-    ...chosen,
+    ...filterTexts(state.filters, filters),
     ...(missing === 0 ? [] : [`${missing} ${missing === 1 ? "tile" : "tiles"} couldn't load`]),
     `Printed ${printedAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`,
   ];

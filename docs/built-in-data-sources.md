@@ -116,7 +116,7 @@ Counts the submissions stored for one form, or for all of them.
 - With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With several forms, or all of them, it lists the date and the form's name, because every form has its own fields.
 - To add the tile or change its forms you need **View** for the **Forms** application in the form's workspace, and the drop-down offers only those forms. With several forms that means the workspace of each; with none chosen, every workspace that has a form. Whoever can see the dashboard or view sees the saved tile, without that access ([Permissions › What a person without the permission sees](permissions.md#what-a-person-without-the-permission-sees)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 - Submissions that were deleted no longer count, and a tile whose settings name a deleted form asks to be configured.
-- The **Form** filter narrows the tile to the chosen form. If that isn't one of the tile's own forms, the tile counts nothing. A Rows tile of several forms still lists only the date and the form's name.
+- The **Form** filter narrows the tile to the chosen forms. Only those that are also the tile's own forms count; if none is, the tile counts nothing. A Rows tile of several forms still lists only the date and the form's name.
 
 [Walkthrough: form submissions](walkthrough-form-submissions.md) builds two tiles from this data source step by step.
 
@@ -161,7 +161,7 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 - **Open rate** and **Click rate** divide opens and clicks by the delivered emails. **Unsubscribe rate** divides unsubscriptions by the sent emails. This is how the Statistics page of an email in Kentico does it. The list of emails in Kentico divides opens and clicks by the sent emails, so it shows slightly lower rates when emails bounced.
 - An email that bounced at first and was opened later counts as delivered. Opens of an email whose sending isn't recorded are left out. Kentico's own totals differ in these two small ways.
 - **Purpose** in the tile's settings keeps one purpose. Leave it at **All purposes** for all of them.
-- The **Channel** filter keeps one email channel. A website channel shows no data. The **Country** filter doesn't apply, because the records are anonymous.
+- The **Channel** filter keeps the emails of the chosen channels. A website channel adds no data. The **Country** filter doesn't apply, because the records are anonymous.
 - It has no **Rows** view.
 - The open rate of a period without emails shows "No data for this range".
 - Kentico's Statistics page covers all time. A tile covers the emails sent in its range, so to compare, choose a range that covers all sendings.
@@ -264,11 +264,13 @@ A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders*
 | Content items | Not filtered | Not filtered | Not filtered |
 | Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel | Not filtered |
 
-The **Form** drop-down lists, by name, the forms of the workspaces where you have **View** for the **Forms** application. In a dashboard email, the access of the person who gets it counts.
+Check one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
 
-![The Filters panel with the Form drop-down open, listing three forms](assets/images/built-in-data-sources/form-filter.png)
+The **Form** filter lists, by name, the forms of the workspaces where you have **View** for the **Forms** application. In a dashboard email, the access of the person who gets it counts.
 
-![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
+![The Filters panel with checkboxes for three forms under Form](assets/images/built-in-data-sources/form-filter.png)
+
+![The Filters panel with a country and a channel checked](assets/images/built-in-data-sources/filters.png)
 
 - A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
@@ -276,7 +278,7 @@ The **Form** drop-down lists, by name, the forms of the workspaces where you hav
 
 ### Select a chart item to filter
 
-In these charts you can select a bar, slice, line or country on a map to set the filter ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
+In these charts you can select a bar, slice, line or country on a map to set the filter to that item alone ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
 
 | Data source | Grouped or split by | Sets the filter |
 |---|---|---|

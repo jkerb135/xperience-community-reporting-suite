@@ -64,23 +64,25 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 When at least one tile on the dashboard reads a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard. A dashboard with no filter to offer has no Filter button.
 
-1. Select **Filter**. The **Filters** side panel opens with a drop-down for each filter.
-2. Choose values. **All** removes a filter; **Clear all** sets every filter to **All**.
+1. Select **Filter**. The **Filters** side panel opens with a list of checkboxes for each filter.
+2. Check one or more values. The names of the checked values show above the list; **All** shows when nothing is checked. A filter with more than 10 choices has a search box. To remove a filter, uncheck its values; **Clear all** sets every filter to **All**.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
 
-![The Filters side panel with a Payment method drop-down](assets/images/reading-a-dashboard/filter-bar.png)
+![The Filters side panel with the Payment method checkboxes](assets/images/reading-a-dashboard/filter-bar.png)
 
-The button counts the filters in use, for example **Filter (1)**.
+A tile shows data that matches **any** checked value of a filter. Different filters apply together (AND): two countries and one channel show what is from either country and also on that channel.
+
+The button counts the filters in use, not the checked values, for example **Filter (1)**.
 
 Only the tiles that read the filter reload; the others keep their data.
 
 ### Filter by selecting a chart item
 
-Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to it. It's the same as choosing the value in the **Filters** panel and selecting **Apply**. Every tile that reads the filter reloads, the chart you selected included, the **Filter** button counts the filter, and your other filters keep their values.
+Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as checking only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values checked in that filter. Every tile that reads the filter reloads, the chart you selected included, the **Filter** button counts the filter, and your other filters keep their values.
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
 
-To undo it, select the same item again, which sets that filter back to **All**. You can also open the **Filters** panel, choose **All** or **Clear all**, and select **Apply**.
+To undo it, select the same item again while it's the only checked value, which sets that filter back to **All**. You can also open the **Filters** panel, uncheck the value or select **Clear all**, and select **Apply**.
 
 | Chart | With a mouse | With a keyboard |
 |---|---|---|
@@ -90,7 +92,7 @@ To undo it, select the same item again, which sets that filter back to **All**. 
 | [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
 | [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
 
-The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, as does the accessible name of a bar or a country. The legend entry of the chosen value is shown as pressed, in bold.
+The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, as does the accessible name of a bar or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
 
 A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked:
 

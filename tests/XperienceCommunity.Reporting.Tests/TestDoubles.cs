@@ -547,7 +547,7 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, string?>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false)
+        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false)
     {
         var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
@@ -571,7 +571,7 @@ internal sealed class LoaderHarness : IDisposable
     public async Task<ExportResult> Export(params string[] permissions)
     {
         using var scope = provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, string?>(), 42,
+        return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(), 42,
             permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false), CancellationToken.None);
     }
 

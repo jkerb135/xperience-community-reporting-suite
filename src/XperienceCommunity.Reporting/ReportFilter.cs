@@ -1,7 +1,7 @@
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
-/// A report filter: a single-select drop-down in the dashboard's Filters panel, with an "All" choice added by the library. Register it with
+/// A report filter: a list of choices in the dashboard's Filters panel, of which a person picks one or more; none is "All". Register it with
 /// <see cref="RegisterReportFilterAttribute{TFilter}"/>. Filters are created through dependency injection, scoped to the request.
 /// </summary>
 public abstract class ReportFilter

@@ -114,6 +114,7 @@ export const STYLES = `
 .rp-subs-problem{display:block;font-size:13px;color:var(--color-text-low-emphasis)}
 .rp-people{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
 .rp-people legend{padding:0;margin-bottom:8px;font-weight:700}
+.rp-choices{max-height:264px;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:8px}
 /* picker */
 .rp-pick{display:flex;flex-direction:column;gap:20px}
 .rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}

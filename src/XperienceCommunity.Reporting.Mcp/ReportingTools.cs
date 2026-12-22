@@ -24,7 +24,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         - A "dataSource" is queried through a view you choose. Use its "measures" identifiers as the view's measures and its "fields" identifiers as groupBy or splitBy. Only the kinds in "views" work.
         - A "widget" draws itself and takes no view.
         "identifier" goes into a tile's "component". Widths are in columns, heights in rows. Skip components whose "availableOnThisSite" is false: their tiles don't load here.
-        "filters" are drop-downs the dashboard's viewer sets; you can't set them.
+        "filters" are lists of choices the dashboard's viewer sets; you can't set them.
         Next: for each component you want whose "hasSettings" is true, call get_component_settings. Then call save_dashboard.
         """)]
     public IReadOnlyList<AssistantComponent> ListComponents()

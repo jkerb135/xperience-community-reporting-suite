@@ -36,6 +36,7 @@ It reads the registrations of the assemblies marked `AssemblyDiscoverable` that 
 What it checks:
 
 - identifiers: valid code names, unique, filters registered;
+- for SQL data sources, every `FilterBy` names a filter of the registration, once, and each registered filter has a `FilterBy` unless the data source overrides `Where`;
 - display names, permissions, sizes, `CacheMinutes` and `Availability`;
 - that every class is concrete and derives from the right base class;
 - every `Describe`: at most one time dimension, at least one measure, unique field identifiers, no text measures, SQL expressions and `From` for SQL data sources, valid currency codes.
@@ -55,7 +56,7 @@ public static class NewCustomersSourceCheck
     /// <exception cref="InvalidOperationException">When a row isn't in the range, or the rows aren't in order.</exception>
     public static async Task Run(IInfoProvider<CustomerInfo> customers, CancellationToken cancellationToken)
     {
-        var january = new ReportContext(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), new Dictionary<string, string>(), customerDataPlatform: false);
+        var january = new ReportContext(new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 31), new Dictionary<string, IReadOnlyList<string>>(), customerDataPlatform: false);
         var query = new ReportQuery(january, ReportQueryKind.Aggregate, [new ReportGrouping("Created", ReportGrain.Week)], ["Customers"], [],
             new ReportSort("Created", Descending: false), limit: 31);
 
@@ -77,7 +78,7 @@ What the constructors take:
 
 | Type | Parameters |
 |---|---|
-| `ReportContext` | The first and last day, the selected filter values by filter identifier, and whether Customer Data Platform is on. The previous period is worked out from the range. |
+| `ReportContext` | The first and last day, the selected filter values by filter identifier (an `IReadOnlyDictionary<string, IReadOnlyList<string>>`), and whether Customer Data Platform is on. Leave a filter out for **All**, and give every entry at least one value. The previous period is worked out from the range. |
 | `ReportQuery` | The context, `ReportQueryKind.Aggregate` or `Rows`, the groupings and measures (for `Aggregate`) or the columns (for `Rows`), the sort and the limit. |
 
 The library also refuses answers with other columns than `query.ResultColumns`, or with more rows than `query.Limit`. Check both when you build the rows yourself.

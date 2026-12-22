@@ -12,11 +12,13 @@ internal sealed class ReportSourceSchema
     /// <param name="fields">The fields, in declaration order.</param>
     /// <param name="hasRows">Whether the source offers the Rows view.</param>
     /// <param name="sqlFrom">Writes the <c>FROM</c> clause of an SQL source; null for other sources.</param>
-    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string>? sqlFrom)
+    /// <param name="filterColumns">What each filter's values are compared with, as SQL expressions.</param>
+    public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string>? sqlFrom, IReadOnlyList<(string Filter, string Sql)> filterColumns)
     {
         Fields = fields;
         HasRows = hasRows;
         this.sqlFrom = sqlFrom;
+        FilterColumns = filterColumns;
         byIdentifier = fields.ToDictionary(field => field.Identifier, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -25,6 +27,9 @@ internal sealed class ReportSourceSchema
 
     /// <summary>Gets whether the source offers the Rows view.</summary>
     public bool HasRows { get; }
+
+    /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with.</summary>
+    public IReadOnlyList<(string Filter, string Sql)> FilterColumns { get; }
 
     /// <summary>Gets the <c>FROM</c> clause of an SQL source; null for other sources. Reads table names from Kentico's classes, so call it only to query.</summary>
     public string? SqlFrom => sqlFrom?.Invoke();
@@ -36,7 +41,7 @@ internal sealed class ReportSourceSchema
     /// <param name="currencyCode">The site's ISO 4217 code.</param>
     /// <returns>The description with formats ready to show.</returns>
     public ReportSourceSchema InCurrency(string? currencyCode) =>
-        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom);
+        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom, FilterColumns);
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

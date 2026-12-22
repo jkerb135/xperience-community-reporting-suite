@@ -89,6 +89,10 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Dimension("Channel", "Channel", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Dimension("ReferringSite", "Referring site", "referrer.Site")
+
+        // Read only by a tile of form submissions; a form outside the tile's own forms leaves no rows.
+        .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
+        .FilterBy(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false);
 
@@ -108,7 +112,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     public override bool ReadsFilter(string filterIdentifier, ActivitiesSettings settings) =>
         filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, for the selected country, channel and form.</summary>
+    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, by contacts of the selected countries.</summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -137,22 +141,11 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
         }
 
-        // Reaches the query only for a tile of form submissions; a form outside the tile's own forms leaves no rows.
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Form, out string? form))
-        {
-            where.WhereEquals($"f.{nameof(BizFormInfo.FormName)}", form);
-        }
-
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out string? channel))
-        {
-            where.WhereEquals($"a.{nameof(ActivityInfo.ActivityChannelID)}", int.Parse(channel, CultureInfo.InvariantCulture));
-        }
-
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
+        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var countries))
         {
             where.WhereIn($"a.{nameof(ActivityInfo.ActivityContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }.From("OM_Contact")
                 .Column(nameof(ContactInfo.ContactID))
-                .WhereEquals(nameof(ContactInfo.ContactCountryID), int.Parse(country, CultureInfo.InvariantCulture)));
+                .WhereIn(nameof(ContactInfo.ContactCountryID), [.. countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture))]));
         }
     }
 }

@@ -78,7 +78,7 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
             ]);
     }
 
-    /// <summary>Builds the query of contacts with an activity of a type on one item in the range and selected country.</summary>
+    /// <summary>Builds the query of contacts with an activity of a type on one item in the range and the selected countries.</summary>
     /// <param name="context">The range and filter values.</param>
     /// <param name="activityType">The activity type.</param>
     /// <param name="item">The condition that picks the item: the page or the form.</param>
@@ -93,12 +93,12 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
             .WhereGreaterOrEquals(nameof(ActivityInfo.ActivityCreated), context.From.ToDateTime(TimeOnly.MinValue))
             .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
-        // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
+        // The library has already checked that each value is one of the filter's options, so it is a country ID.
+        if (context.Filters.TryGetValue(ReportingFilters.Country, out var countries))
         {
             query.WhereIn(nameof(ActivityInfo.ActivityContactID), new ObjectQuery<ContactInfo>()
                 .Column(nameof(ContactInfo.ContactID))
-                .WhereEquals(nameof(ContactInfo.ContactCountryID), int.Parse(country, System.Globalization.CultureInfo.InvariantCulture)));
+                .WhereIn(nameof(ContactInfo.ContactCountryID), countries.Select(country => int.Parse(country, System.Globalization.CultureInfo.InvariantCulture)).ToList()));
         }
 
         return query;

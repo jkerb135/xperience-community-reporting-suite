@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add a drop-down to the dashboard's **Filters** side panel, such as a website channel or a payment method, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
+Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it. Write one filter class, register it once, and name it in each registration that should follow it.
 
 ## Register a filter
 
@@ -20,7 +20,7 @@ Add a drop-down to the dashboard's **Filters** side panel, such as a website cha
 `RegisterReportFilter<TFilter>(identifier, displayName)`:
 
 - `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
-- `displayName` is the drop-down's label in the Filters panel.
+- `displayName` is the label of the filter's choices in the Filters panel.
 
 The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it and the dashboard doesn't [hide it](dashboards.md#hide-filters).
 
@@ -34,7 +34,7 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 
 The **Form** filter offers only the forms in workspaces where the person has **View** for the **Forms** application: the signed-in user on a dashboard, the recipient in a scheduled email.
 
-Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. A dashboard then has one **Country** drop-down for all its tiles; two filters with the same label would be two drop-downs.
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
 ## Give the options
 
@@ -42,7 +42,7 @@ Derive from `ReportFilter` and return the options:
 
 <!-- sample: Filters.cs#payment-method-filter -->
 ```csharp
-/// <summary>A drop-down in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
+/// <summary>A list of choices in the dashboard's Filters panel that narrows order tiles to one payment method.</summary>
 /// <param name="paymentMethods">Reads the store's payment methods.</param>
 public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> paymentMethods) : ReportFilter
 {
@@ -63,10 +63,21 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 
 - `ReportFilterOption(Value, Label)`: `Value` is what data sources receive and what the browser tab and email subscriptions remember; `Label` is what marketers see.
 - Return the options in display order. The library adds **All** first; don't return an empty value.
-- A filter is a single-choice drop-down.
+- A person can check one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the value. Keep it fast.
+`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the values. Keep it fast.
+
+## What people see
+
+The Filters panel and the subscription panel show each filter as a list of checkboxes:
+
+- The names of the chosen values show above the list, or **All** when nothing is checked.
+- A search box appears when the filter has more than 10 choices.
+- Data that matches **any** checked value of a filter is shown. Different filters combine with AND: two countries and one channel give the data of either country that is also on that channel.
+- Checking nothing is the same as **All**: the filter narrows nothing.
+
+Emails, the **Subscriptions** list and the header of a printed dashboard name every chosen value.
 
 ## Offer choices by who is asking
 
@@ -80,7 +91,7 @@ To offer only what the person may view, ask for each workspace your choices come
 
 A filter whose choices are the same for everyone ignores the context, as `PaymentMethodFilter` above does.
 
-A value that isn't one of the person's choices is refused when a tile loads. In a scheduled email the filter is named with "(no longer available)", and the tiles that read it show a message instead of figures.
+A value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
 
 ### Upgrade a custom filter
 
@@ -109,6 +120,52 @@ A tile whose data source or widget doesn't read a filter ignores it, and says so
 
 A filter can also be set from a chart: an SQL data source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
+## Apply the filter
+
+How the chosen values narrow the data depends on the kind of component:
+
+| Component | What to do |
+|---|---|
+| SQL data source, values compared with one column or expression | Describe it with `FilterBy`. The library writes the condition for one value or several. |
+| SQL data source, a condition `FilterBy` can't express, such as a nested query | Override `Where` and read [the selected values](#read-the-selected-values). |
+| Any other data source, or a custom widget | Read [the selected values](#read-the-selected-values) and keep the data that matches any of them. |
+
+The **Orders** data source applies the payment method filter with one line of `Describe`, `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`:
+
+<!-- sample: SqlDataSources.cs#orders-source -->
+```csharp
+/// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
+{
+    /// <summary>Declares the tables and every field with its SQL expression.</summary>
+    /// <param name="source">Collects the table and the fields.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .From<OrderInfo>("o")
+        .Join<OrderInfo, OrderStatusInfo>("s", o => o.OrderOrderStatusID, s => s.OrderStatusID)
+        .LeftJoin<OrderInfo, CustomerInfo>("c", o => o.OrderCustomerID, c => c.CustomerID)
+        .TimeDimension<OrderInfo>("Created", "Order date", o => o.OrderCreatedWhen)
+        .Dimension<OrderStatusInfo>("Status", "Status", s => s.OrderStatusDisplayName)
+        .Dimension<OrderInfo>("PaymentMethod", "Payment method", o => o.OrderPaymentMethodDisplayName)
+        .Dimension<OrderInfo>("ShippingMethod", "Shipping method", o => o.OrderShippingMethodDisplayName)
+        .FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)
+        .Count("Orders", "Orders")
+        .Sum<OrderInfo>("Revenue", "Revenue", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .Average<OrderInfo>("AverageOrder", "Average order", o => o.OrderGrandTotal, ReportFormat.Currency("USD"))
+        .CountDistinct<OrderInfo>("Customers", "Customers", o => o.OrderCustomerID)
+        .Rows();
+```
+
+`FilterBy` has two forms, both on `SqlReportDataSourceBuilder` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)):
+
+| Method | What the values are compared with |
+|---|---|
+| `FilterBy<TInfo>(filter, column)` | A property of an Info class declared with `From`, `Join` or `LeftJoin`, such as `c => c.ContactCountryID`. |
+| `FilterBy(filter, sql)` | A column or SQL expression, such as `"c.ContactCountryID"`. |
+
+The filter's `Value`s must be what the column or expression holds. Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`, and an SQL data source that registers a filter but has neither a `FilterBy` for it nor its own `Where` ([Troubleshooting › Description problems](troubleshooting.md#description-problems)).
+
+The second check has a limit. Once a data source overrides `Where`, even only for its settings, the library can't tell whether the code applies a filter, so it checks none of them. Give each filter a `FilterBy` or handle it in `Where`; otherwise its tiles look filtered and show everything.
+
 ## Let a tile leave a filter out
 
 A data source with settings can declare a filter that only some of its tiles can follow. Override `ReportDataSource<TSettings>.ReadsFilter`, which `SqlReportDataSource<TSettings>` inherits:
@@ -128,54 +185,37 @@ For a filter a tile doesn't read:
 
 Custom widgets read every filter their registration names.
 
-## Read the selected value
+## Read the selected values
 
-The value arrives in `ReportContext.Filters`, keyed by the filter's identifier, ignoring case. The **Orders** data source reads it in `Where`:
+The values arrive in `ReportContext.Filters`, an `IReadOnlyDictionary<string, IReadOnlyList<string>>` keyed by the filter's identifier, ignoring case. You need it only for what `FilterBy` can't do. Read the list with `TryGetValue(identifier, out var values)`, and keep data that matches any of the values, for example with `WhereIn`.
 
-<!-- sample: SqlDataSources.cs#orders-where -->
-```csharp
-/// <summary>Narrows every query to the tile's settings and the selected payment method; each value becomes a query parameter.</summary>
-/// <param name="where">Collects the conditions.</param>
-/// <param name="query">The query, with the selected filter values.</param>
-/// <param name="settings">The tile's settings.</param>
-public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings)
-{
-    if (!string.IsNullOrEmpty(settings.OrderStatus))
-    {
-        where.WhereEquals($"s.{nameof(OrderStatusInfo.OrderStatusName)}", settings.OrderStatus);
-    }
-
-    if (settings.PaymentMethods?.ToList() is { Count: > 0 } paymentMethods)
-    {
-        where.WhereIn($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", paymentMethods);
-    }
-
-    if (settings.OnlyLargeOrders && settings.MinimumTotal is int minimumTotal)
-    {
-        where.WhereGreaterOrEquals($"o.{nameof(OrderInfo.OrderGrandTotal)}", minimumTotal);
-    }
-
-    // The library has already checked that the value is one of the filter's options, so it is a payment method ID.
-    if (query.Context.Filters.TryGetValue(PaymentMethodFilter.Identifier, out string? paymentMethod))
-    {
-        where.WhereEquals($"o.{nameof(OrderInfo.OrderPaymentMethodID)}", int.Parse(paymentMethod, CultureInfo.InvariantCulture));
-    }
-}
-```
+The library's **Activities** data source does this in `Where` for **Country**: an activity has no country, so the condition keeps the activities whose contact is in one of the chosen countries, with a nested query on the contacts. The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) narrows its queries the same way.
 
 What you can rely on:
 
 | Case | `Filters` |
 |---|---|
 | The filter is at **All** | Has no entry for it. |
-| A value is selected | Has the value, which is always one of the values `GetOptions` gave for that person. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| One or more values are selected | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
 | A filter `ReadsFilter` returns `false` for | Has no entry for it. |
 | A filter the dashboard [hides](dashboards.md#hide-filters) | Has no entry for it, as for **All**, whatever value is sent. |
 
-Still pass the value as a parameter, as `WhereEquals` does above, and parse it with the invariant culture.
+Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.
 
-Cached results are kept per filter value, for the filters the registration reads ([Caching and limits](caching-and-limits.md)).
+### Upgrade code that reads a filter
+
+`ReportContext.Filters` was `IReadOnlyDictionary<string, string>` and is now `IReadOnlyDictionary<string, IReadOnlyList<string>>`. This is a breaking change for custom widgets and data sources that read it: code that takes one `string` no longer compiles.
+
+| Before | Now |
+|---|---|
+| `TryGetValue(identifier, out string? country)` | `TryGetValue(identifier, out var countries)` |
+| `WhereEquals(column, int.Parse(country, CultureInfo.InvariantCulture))` | `WhereIn(column, countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture)).ToList())` |
+| `new Dictionary<string, string>()` in a test | `new Dictionary<string, IReadOnlyList<string>>()` |
+
+In an SQL data source, you can usually replace the filter's condition in `Where` with `FilterBy`, and delete the override if nothing else is left in it. Email subscriptions saved with one value per filter keep working; you don't need to change them.
+
+Cached results are kept per set of chosen values, for the filters the registration reads ([Caching and limits](caching-and-limits.md)).
 
 ### Related pages
 

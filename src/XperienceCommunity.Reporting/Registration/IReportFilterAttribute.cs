@@ -6,7 +6,7 @@ internal interface IReportFilterAttribute
     /// <summary>Gets the filter's identifier.</summary>
     public string Identifier { get; }
 
-    /// <summary>Gets the label of the drop-down.</summary>
+    /// <summary>Gets the label of its choices.</summary>
     public string DisplayName { get; }
 
     /// <summary>Gets the filter type.</summary>

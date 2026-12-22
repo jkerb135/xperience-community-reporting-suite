@@ -135,14 +135,14 @@ The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeS
 
 ## Link chart items to a filter
 
-A Series or Breakdown result can link its lines, bars, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter:
+A Series or Breakdown result can link its lines, bars, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter to its value alone:
 
 | Member | What to set |
 |---|---|
 | `BreakdownResult.Filter`, `SeriesResult.Filter` | The filter's identifier, such as `ReportingFilters.Country`. Set it in an object initializer. Null, the default, means no links. |
 | `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | The value of that filter the item stands for, passed as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
 
-Name the filter in the registration's `Filters`, and read the selected value from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
+Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
 
 ## Widgets and the result cache
 

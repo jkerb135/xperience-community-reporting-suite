@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CMS.Commerce;
 using CMS.DataEngine;
 using CMS.Globalization;
@@ -60,6 +58,7 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")
         .Dimension("Customer", "Customer", $"customer.{CustomerColumn}")
+        .FilterBy(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
         .Measure("OrderValue", "Order value", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency)
         .Measure("AverageOrderValue", "Average order value", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency, additive: false)
@@ -83,26 +82,20 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
             new(nameof(OrderInfo.OrderGrandTotal), "Order value", ReportFormat.SiteCurrency.InCurrency(options.Value.CurrencyCode)),
         ]);
 
-    /// <summary>Keeps the orders with the chosen statuses and of the selected country.</summary>
+    /// <summary>Keeps the orders with the chosen statuses.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="query">Not used.</param>
     /// <param name="settings">The tile's settings.</param>
-    public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings) => Narrow(where, query, settings);
+    public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings) => Narrow(where, settings);
 
-    /// <summary>Keeps the orders of <see cref="Orders"/> with the chosen statuses and the selected billing country.</summary>
+    /// <summary>Keeps the orders of <see cref="Orders"/> with the chosen statuses.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
-    internal static void Narrow(WhereCondition where, ReportQuery query, OrdersSettings settings)
+    internal static void Narrow(WhereCondition where, OrdersSettings settings)
     {
         if (settings.OrderStatuses?.ToList() is { Count: > 0 } statuses)
         {
             where.WhereIn($"s.{nameof(OrderStatusInfo.OrderStatusName)}", statuses);
-        }
-
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
-        {
-            where.WhereEquals($"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }
     }
 }

@@ -356,7 +356,7 @@ public class DashboardAudienceTests
         harness.Audience.Add(Outsider, "Outsider", [SystemPermissions.VIEW, ReportingPermissions.MarketingData], workspaces: [5], email: "outsider@example.com");
         foreach (int id in new[] { Seller, Outsider })
         {
-            harness.Subscriptions.Items.Add(new(id, 1, id, new(ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, string?>(),
+            harness.Subscriptions.Items.Add(new(id, 1, id, new(ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, IReadOnlyList<string>>(),
                 LoaderHarness.Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), null));
         }
 

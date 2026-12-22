@@ -45,13 +45,14 @@ internal sealed class ProductsSoldSource : SqlReportDataSource<OrdersSettings>
         .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")
+        .FilterBy(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .Measure("Units", "Units", $"SUM(i.{nameof(OrderItemInfo.OrderItemQuantity)})", ReportFormat.Number)
         .Measure("Sales", "Sales", $"SUM(i.{nameof(OrderItemInfo.OrderItemTotalPrice)})", ReportFormat.SiteCurrency)
         .Measure("Orders", "Orders", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false);
 
-    /// <summary>Keeps the items of orders with the chosen statuses and of the selected country.</summary>
+    /// <summary>Keeps the items of orders with the chosen statuses.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="query">Not used.</param>
     /// <param name="settings">The tile's settings.</param>
-    public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings) => OrdersSource.Narrow(where, query, settings);
+    public override void Where(WhereCondition where, ReportQuery query, OrdersSettings settings) => OrdersSource.Narrow(where, settings);
 }

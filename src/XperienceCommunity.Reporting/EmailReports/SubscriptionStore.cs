@@ -80,7 +80,19 @@ internal sealed class SubscriptionStore(IInfoProvider<SubscriptionInfo> subscrip
         row.SubscriptionDashboardID,
         row.SubscriptionUserID,
         new ReportSchedule((ReportFrequency)row.SubscriptionFrequency, (DayOfWeek)row.SubscriptionWeekday, row.SubscriptionHour),
-        row.SubscriptionFilters.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, string?>>(row.SubscriptionFilters)!,
+        ReadFilters(row.SubscriptionFilters),
         row.SubscriptionLastDue,
         row.SubscriptionAddedByUserID > 0 ? row.SubscriptionAddedByUserID : null);
+
+    /// <summary>Reads stored filter values: a list per filter, or one text in rows stored when a filter had a single value.</summary>
+    /// <param name="json">The stored JSON; empty for none.</param>
+    /// <returns>The values by filter identifier; a filter without a value is left out.</returns>
+    /// <exception cref="JsonException">When the text isn't such JSON.</exception>
+    internal static Dictionary<string, IReadOnlyList<string>> ReadFilters(string json) =>
+        (json.Length == 0 ? [] : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!)
+            .Select(pair => (pair.Key, Values: pair.Value.ValueKind == JsonValueKind.String
+                ? [pair.Value.GetString()!]
+                : pair.Value.Deserialize<string[]>() ?? []))
+            .Where(pair => pair.Values.Length > 0)
+            .ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Values);
 }

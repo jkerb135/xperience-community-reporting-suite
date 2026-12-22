@@ -9,10 +9,10 @@ public sealed class ReportContext
     /// <summary>Creates a context and works out the previous period. The library creates the contexts of tiles; create one yourself to test a data source or widget.</summary>
     /// <param name="from">First day of the range, in the server's time zone.</param>
     /// <param name="to">Last day of the range; not before <paramref name="from"/>.</param>
-    /// <param name="filters">Selected values of the filters it declared, by filter identifier; a filter left at "All" is absent.</param>
+    /// <param name="filters">Selected values of the filters it declared, by filter identifier; a filter left at "All" is absent, any other has at least one value.</param>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <exception cref="ArgumentOutOfRangeException">When <paramref name="to"/> is before <paramref name="from"/>, or the previous period would start before <see cref="DateOnly.MinValue"/>.</exception>
-    public ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, string> filters, bool customerDataPlatform)
+    public ReportContext(DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filters, bool customerDataPlatform)
     {
         ArgumentNullException.ThrowIfNull(filters);
         ArgumentOutOfRangeException.ThrowIfLessThan(to, from);
@@ -40,10 +40,11 @@ public sealed class ReportContext
     public DateOnly PreviousTo { get; }
 
     /// <summary>
-    /// Gets the selected value of each filter it declared, by filter identifier (case-insensitive). A filter left at "All" has
-    /// no entry, and filters it didn't declare never appear. Every value is one of the filter's own options.
+    /// Gets the selected values of each filter it declared, by filter identifier (case-insensitive); data that matches any of them is shown.
+    /// A filter left at "All" has no entry, any other has at least one value, and filters it didn't declare never appear. Every value is one
+    /// of the filter's own options.
     /// </summary>
-    public IReadOnlyDictionary<string, string> Filters { get; }
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Filters { get; }
 
     /// <summary>
     /// Gets whether Customer Data Platform is on. With it, people are profiles (each linked to one contact) and some data, such as custom

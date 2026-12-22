@@ -305,7 +305,7 @@ internal sealed partial class DashboardAnalystFunctions(
     /// <param name="cancellationToken">Cancels the load.</param>
     /// <returns>What the tile shows.</returns>
     private async Task<TileOutcome> Load(StoredTile tile, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await loader.Load(tile.DashboardId, tile.Placement.TileId, await UserId(), from, to, new Dictionary<string, string?>(), Has, workspacePermissions.CanView, canUpdate: false, cancellationToken);
+        await loader.Load(tile.DashboardId, tile.Placement.TileId, await UserId(), from, to, new Dictionary<string, IReadOnlyList<string>>(), Has, workspacePermissions.CanView, canUpdate: false, cancellationToken);
 
     /// <summary>Gives a loaded table as a reading, within the limits on values and text.</summary>
     /// <param name="tile">The tile.</param>

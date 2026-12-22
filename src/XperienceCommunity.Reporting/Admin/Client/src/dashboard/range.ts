@@ -1,11 +1,15 @@
+import type { DashboardFilter } from "./types.ts";
+
+/** The chosen values per filter identifier; a filter left on "All" is absent, any other has at least one. */
+export type FilterValues = Readonly<Record<string, readonly string[]>>;
+
 /** The dashboard's date range and filter choices, kept per dashboard for the browser tab. Days are "yyyy-MM-dd". */
 export interface ViewState {
   /** The preset length in days, or "custom" for a range picked in the calendar. */
   readonly preset: number | "custom";
   readonly from: string;
   readonly to: string;
-  /** Chosen value per filter identifier; a filter left on "All" is absent. */
-  readonly filters: Readonly<Record<string, string>>;
+  readonly filters: FilterValues;
 }
 
 const DAY_MS = 86_400_000;
@@ -46,7 +50,7 @@ export const lengthOf = (from: string, to: string) => Math.round((toDate(to).get
  * @param today Today.
  * @returns The state with no filters chosen.
  */
-export const presetState = (days: number, today: string, filters: Readonly<Record<string, string>> = {}): ViewState =>
+export const presetState = (days: number, today: string, filters: FilterValues = {}): ViewState =>
   ({ preset: days, from: addDays(today, 1 - days), to: today, filters });
 
 /**
@@ -83,7 +87,7 @@ export const rangeText = (from: string, to: string) =>
 
 /**
  * Reads the state saved for a dashboard in this tab, refusing one that no longer fits: a range past today, longer than the
- * maximum, or a filter value no longer offered.
+ * maximum, or filter values no longer offered.
  * @param saved The saved JSON, or null.
  * @param today Today.
  * @param maxDays The longest range allowed.
@@ -97,7 +101,9 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
     if (!state || !isDay(state.from) || !isDay(state.to) || state.to > today || state.from > state.to || lengthOf(state.from, state.to) > maxDays) {
       return null;
     }
-    const filters = Object.fromEntries(Object.entries(state.filters ?? {}).filter(([id, value]) => offered[id]?.includes(value)));
+    const filters = Object.fromEntries(Object.entries(state.filters ?? {})
+      .map(([id, values]) => [id, Array.isArray(values) ? values.filter((value) => offered[id]?.includes(value)) : []] as const)
+      .filter(([, values]) => values.length > 0));
     return { preset: state.preset === "custom" || [7, 30, 90].includes(state.preset) ? state.preset : "custom", from: state.from, to: state.to, filters };
   } catch {
     return null;
@@ -105,21 +111,26 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
 };
 
 /**
- * The filter choices after a chart item was selected: its value, or "All" when it was already chosen. Other filters keep their values.
+ * The filter choices after a chart item was selected: its value alone, or "All" when only that was chosen. Other filters keep their values.
  * @param filters The chosen values now.
  * @param filter The identifier of the filter the item stands for.
  * @param value The item's value of that filter.
  * @returns The new choices.
  */
-export const selectLinked = (filters: Readonly<Record<string, string>>, filter: string, value: string): Readonly<Record<string, string>> => {
-  const next = { ...filters };
-  if (next[filter] === value) {
-    delete next[filter];
-  } else {
-    next[filter] = value;
-  }
-  return next;
+export const selectLinked = (filters: FilterValues, filter: string, value: string): FilterValues => {
+  const { [filter]: chosen, ...rest } = filters;
+  return chosen?.length === 1 && chosen[0] === value ? rest : { ...rest, [filter]: [value] };
 };
+
+/**
+ * Names the chosen filter values.
+ * @param values The chosen values by filter identifier.
+ * @param filters The filters the dashboard offers; values of any other, such as a hidden one, aren't used and aren't named.
+ * @returns One text per filter in use, such as "Country: France, Germany". A value that no longer exists shows as stored.
+ */
+export const filterTexts = (values: FilterValues, filters: readonly DashboardFilter[]) =>
+  filters.filter((filter) => values[filter.identifier]).map((filter) =>
+    `${filter.displayName}: ${values[filter.identifier]!.map((value) => filter.options.find((option) => option.value === value)?.label ?? value).join(", ")}`);
 
 /**
  * The sessionStorage key of a dashboard's state; state lives per tab and never in the URL.

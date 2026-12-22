@@ -232,10 +232,10 @@ internal sealed class EmailSubscriptions(
     /// <param name="request">What the client sent.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The schedule and the chosen filters, or what is wrong; without a problem the schedule isn't null.</returns>
-    private async Task<(ReportSchedule? Schedule, IReadOnlyDictionary<string, string?> Filters, string? Problem)> Check(
+    private async Task<(ReportSchedule? Schedule, IReadOnlyDictionary<string, IReadOnlyList<string>> Filters, string? Problem)> Check(
         int dashboardId, int userId, SubscriptionRequest request, CancellationToken cancellationToken)
     {
-        var values = new Dictionary<string, string?>();
+        var values = new Dictionary<string, IReadOnlyList<string>>();
         if (!IsOn(options.Value, emails))
         {
             return (null, values, "This site doesn't send dashboards by email.");
@@ -250,13 +250,13 @@ internal sealed class EmailSubscriptions(
 
         var offered = await OfferedFilters(dashboardId, userId, cancellationToken);
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
-        foreach (var (identifier, value) in (request.Filters ?? []).Where(filter => !string.IsNullOrEmpty(filter.Value)))
+        foreach (var (identifier, chosen) in (request.Filters ?? []).Where(filter => filter.Value is { Count: > 0 }))
         {
-            // A value for a filter the dashboard hides has no drop-down to change it: kept as it was, unused until the filter is shown again,
-            // when the tile loader checks it against the person's choices.
+            // Values of a filter the dashboard hides can't be changed in the panel: kept as they were, unused until the filter is shown again,
+            // when the tile loader checks them against the person's choices.
             if (dashboard?.Hides(identifier) == true)
             {
-                values[identifier] = value;
+                values[identifier] = chosen;
                 continue;
             }
 
@@ -265,12 +265,12 @@ internal sealed class EmailSubscriptions(
                 return (null, values, "This dashboard no longer has one of the chosen filters. Reload the page and try again.");
             }
 
-            if (!filter.Options.Any(option => option.Value == value))
+            if (!chosen.All(value => filter.Options.Any(option => option.Value == value)))
             {
-                return (null, values, $"The chosen value of the filter “{filter.DisplayName}” no longer exists. Choose another.");
+                return (null, values, $"A chosen value of the filter “{filter.DisplayName}” no longer exists. Choose again.");
             }
 
-            values[filter.Identifier] = value;
+            values[filter.Identifier] = [.. chosen.Distinct(StringComparer.Ordinal)];
         }
 
         return (new ReportSchedule(frequency, (DayOfWeek)request.Weekday, request.Hour), values, null);

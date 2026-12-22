@@ -51,6 +51,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
         .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .Dimension<ActivityInfo>("Page", "Page", a => a.ActivityURL)
+        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .Count("Submissions", "Submissions")
         .CountDistinct<ActivityInfo>("Contacts", "Contacts", a => a.ActivityContactID)
         .Rows();
@@ -62,7 +63,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
     public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormLeadsSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult(FormOptions.Find(forms, settings.Form).GetWorkspaces());
 
-    /// <summary>Keeps the chosen form's submissions on the chosen channels, from repeat submitters when asked, in the selected country.</summary>
+    /// <summary>Keeps the chosen form's submissions on the chosen channels, from repeat submitters when asked.</summary>
     /// <param name="where">Collects the conditions.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -82,12 +83,6 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
                 .WhereEquals(nameof(ActivityInfo.ActivityItemID), formId)
                 .GroupBy(nameof(ActivityInfo.ActivityContactID))
                 .Having($"COUNT(*) > {settings.MinimumEarlierSubmissions.ToString(CultureInfo.InvariantCulture)}"));
-        }
-
-        // The library has already checked that the value is one of the filter's options, so it is a country ID.
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out string? country))
-        {
-            where.WhereEquals($"c.{nameof(ContactInfo.ContactCountryID)}", int.Parse(country, CultureInfo.InvariantCulture));
         }
     }
 

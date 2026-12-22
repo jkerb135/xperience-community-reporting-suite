@@ -94,6 +94,9 @@ public class RegistryTests
     [InlineData("typed column that isn't a property", "Acme.One")]
     // Bug: a link to a filter the source never applies makes clicking a bar appear to do nothing.
     [InlineData("link to a filter the source doesn't read", "Acme.One")]
+    // Bug: a tile looks filtered and shows everything.
+    [InlineData("filter nothing applies", "Acme.One")]
+    [InlineData("FilterBy names a filter the registration doesn't", "Acme.One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -112,6 +115,8 @@ public class RegistryTests
             "typed column of an undeclared class" => [Source<UndeclaredClassSource>("Acme.One")],
             "typed column that isn't a property" => [Source<NotAPropertySource>("Acme.One")],
             "link to a filter the source doesn't read" => [Filter<ChannelFilter>("Tests.Channel"), Source<ProbeSource>("Acme.One")],
+            "filter nothing applies" => [Filter<ChannelFilter>("Tests.Channel"), Source<TypedCountrySource>("Acme.One", "Tests.Channel")],
+            "FilterBy names a filter the registration doesn't" => [Filter<ChannelFilter>("Tests.Channel"), Source<ContactSource>("Acme.One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 

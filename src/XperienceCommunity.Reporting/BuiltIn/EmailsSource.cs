@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.EmailLibrary;
@@ -97,6 +95,7 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Dimension("Purpose", "Purpose", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
         .Dimension("Channel", "Channel", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
+        .FilterBy(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
         .Measure("EmailsSent", "Sent", "COUNT(*)", ReportFormat.Number)
         .Measure("Delivered", "Delivered", Delivered, ReportFormat.Number)
         .Measure("Opened", "Opened", "SUM(s.Opened)", ReportFormat.Number)
@@ -107,20 +106,15 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Measure("ClickRate", "Click rate", $"1.0 * SUM(s.Clicked) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
         .Measure("UnsubscribeRate", "Unsubscribe rate", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false);
 
-    /// <summary>Keeps the emails with the chosen purpose, sent from the selected channel.</summary>
+    /// <summary>Keeps the emails with the chosen purpose.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="query">Not used.</param>
     /// <param name="settings">The tile's settings.</param>
     public override void Where(WhereCondition where, ReportQuery query, EmailsSettings settings)
     {
         if (!string.IsNullOrEmpty(settings.Purpose))
         {
             where.WhereEquals($"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", settings.Purpose);
-        }
-
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Channel, out string? channel))
-        {
-            where.WhereEquals($"e.{nameof(ChannelInfo.ChannelID)}", int.Parse(channel, CultureInfo.InvariantCulture));
         }
     }
 }

@@ -219,7 +219,7 @@ public class ViewTests
     {
         using var harness = await WithViews();
         harness.Audience.Add(Seller, "Seller", [SystemPermissions.VIEW], email: "seller@example.com");
-        harness.Subscriptions.Items.Add(new(1, 1, Seller, new(ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, string?>(),
+        harness.Subscriptions.Items.Add(new(1, 1, Seller, new(ReportFrequency.Daily, DayOfWeek.Monday, 8), new Dictionary<string, IReadOnlyList<string>>(),
             LoaderHarness.Today.AddDays(-2).ToDateTime(TimeOnly.MinValue), null));
 
         await harness.SendDue();

@@ -52,6 +52,9 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
         .TimeDimension("Submitted", "Submitted", $"s.{Submitted}")
         .Dimension("Form", "Form", $"s.{FormNameColumn}")
         .LinksTo(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
+
+        // A form outside the tile's own forms leaves no rows.
+        .FilterBy(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
         .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
         .Rows();
 
@@ -69,18 +72,6 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
                 $"SELECT {columns}, (SELECT FormDisplayName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormNameColumn}, (SELECT FormName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormCodeNameColumn} FROM [{form.Table}] f"))
             .ToList();
         return tables.Count == 0 ? null : $"({string.Join(" UNION ALL ", tables)}) s";
-    }
-
-    /// <summary>Keeps the submissions of the form the Form filter selects; a form outside the tile's own forms leaves no rows.</summary>
-    /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
-    /// <param name="settings">The tile's settings; not used.</param>
-    public override void Where(WhereCondition where, ReportQuery query, FormSubmissionsSettings settings)
-    {
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Form, out string? form))
-        {
-            where.WhereEquals($"s.{FormCodeNameColumn}", form);
-        }
     }
 
     /// <summary>Gives the submission date, then the one chosen form's fields, at most 10 columns; for several or all forms, the form's name. Reads the database.</summary>
