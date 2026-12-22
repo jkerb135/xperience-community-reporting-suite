@@ -19,6 +19,19 @@ Thanks for helping. Bug reports, docs fixes and pull requests are all welcome.
 
 CI must pass before a pull request can merge: the whitespace check, then the Release build and the tests. Pull requests are squash-merged into `main`.
 
+## Releases
+
+For maintainers. The three packages share the `Version` in `Directory.Build.props` and are released together.
+
+1. In a pull request, set `Version` and describe the release in [CHANGELOG.md](CHANGELOG.md) under a heading with exactly that version, such as `## 0.1.0-preview.2`.
+2. After the merge, run the **Release** workflow by hand on `main`. It tests and packs without publishing; install the packages it leaves on the run in a test site.
+3. Push a tag with a `v` before the version, such as `v0.1.0-preview.2`. The workflow publishes the packages to nuget.org and creates the GitHub release. A version on nuget.org can't be replaced or deleted, only unlisted.
+
+Publishing needs this set up once:
+
+- on nuget.org, a [trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) policy for this repository with the workflow file `release.yml` and the environment `release`;
+- on GitHub, an environment `release` with the secret `NUGET_USER`, the nuget.org profile name. Add yourself as a required reviewer to approve each release.
+
 ## Code style
 
 - Follow `.editorconfig`.

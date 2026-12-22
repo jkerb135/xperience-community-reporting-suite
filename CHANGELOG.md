@@ -1,0 +1,29 @@
+# Release notes
+
+The three packages share one version and are released together. While the version is below 1.0, any release can contain breaking changes; they are listed here first.
+
+## 0.1.0-preview.1
+
+The first preview. It isn't meant for production sites. Built against Xperience by Kentico 32.0.2 on .NET 10.
+
+### XperienceCommunity.Reporting
+
+- **Dashboards** in the Xperience administration: tiles on a grid, views per role or user, workspaces, cloning, printing and saving as PDF.
+- **Tiles**: numbers with a comparison to the previous period, lines, bars, donuts, world maps, tables and detail rows, plus funnels from custom widgets. Ready-made tiles cover common reports.
+- **Data sources** that come with the library: contacts, activities, form submissions and content items, and, switched on in code, orders, products sold, emails and members. They work with and without Customer Data Platform.
+- **Filters** with one or more values, date ranges, and filters preset, locked or hidden by whoever builds the dashboard.
+- **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
+- **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets and filters; dashboards declared in code; permissions per data source or widget.
+
+### XperienceCommunity.Reporting.Mcp
+
+- A local MCP server, for development only, with which a coding agent builds and checks dashboards.
+
+### XperienceCommunity.Reporting.Aira
+
+- Experimental: a dashboard analyst in the AIRA chat. It relies on Kentico internals and installs only with Xperience 32.0.2 up to, not including, 32.1.0.
+
+### Before you install
+
+- The library adds its own database tables at startup. A later preview can change them.
+- Read the [known limitations](https://jkerb135.github.io/xperience-community-reporting-suite/known-limitations).

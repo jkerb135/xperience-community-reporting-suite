@@ -6,7 +6,7 @@
 > This is a **community project**. It is not built, maintained or supported by Kentico, and it is **not covered by Kentico's bug-fix policy** or any Kentico support agreement. See [Support](#support).
 
 > [!WARNING]
-> **Preview, not for production.** This package is in preview and should not be used on production sites. Public APIs, settings, database tables and administration screens may change in future releases, including in ways that break existing sites. Pin an exact package version and read the release notes before you upgrade.
+> **Preview, not for production.** This package is in preview and should not be used on production sites. Public APIs, settings, database tables and administration screens may change in future releases, including in ways that break existing sites. Pin an exact package version and read the [release notes](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/CHANGELOG.md) before you upgrade.
 
 ## Description
 
@@ -73,11 +73,11 @@ View the [documentation site](https://jkerb135.github.io/xperience-community-rep
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to propose a change, and [Contributing Setup](./docs/Contributing-Setup.md) for building, testing and running the example site.
+See [CONTRIBUTING.md](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/CONTRIBUTING.md) for how to propose a change, and [Contributing Setup](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/docs/Contributing-Setup.md) for building, testing and running the example site.
 
 ## License
 
-Distributed under the MIT License. See [`LICENSE.md`](./LICENSE.md) for more information.
+Distributed under the MIT License. See [`LICENSE.md`](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/LICENSE.md) for more information.
 
 ## Support
 
@@ -85,4 +85,4 @@ This is a community project, maintained on a best-effort basis by its contributo
 
 Report bugs and request features through [GitHub issues](https://github.com/jkerb135/xperience-community-reporting-suite/issues). There is no guaranteed response or fix time.
 
-Report security issues privately through [GitHub security advisories](https://github.com/jkerb135/xperience-community-reporting-suite/security/advisories/new), not in a public issue. See [SECURITY.md](./SECURITY.md).
+Report security issues privately through [GitHub security advisories](https://github.com/jkerb135/xperience-community-reporting-suite/security/advisories/new), not in a public issue. See [SECURITY.md](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/SECURITY.md).

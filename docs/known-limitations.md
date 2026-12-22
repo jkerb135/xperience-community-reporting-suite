@@ -10,12 +10,6 @@ nav_order: 140
 
 What the library deliberately doesn't do yet, what that means for your site, and how to work around it. Each limit may be lifted in a later release.
 
-## Not built yet in this prerelease
-
-| Feature | State | Until then |
-|---|---|---|
-| Custom permission sample | A verified sample of a page extender that adds a permission arrives with these pages' next update. | Use `ReportingPermissions.MarketingData` or the default. |
-
 ## Results
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
