@@ -19,7 +19,7 @@ Add a list of choices to the dashboard's **Filters** side panel, such as website
 
 `RegisterReportFilter<TFilter>(identifier, displayName)`:
 
-- `identifier` is unique among filters, ignoring case. Keep it in a constant on the filter class, as here, so registrations can name it.
+- `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the label of the filter's choices in the Filters panel.
 
 The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it and the dashboard doesn't [hide it](dashboards.md#hide-filters).
@@ -34,7 +34,7 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 
 The **Form** filter offers only the forms in workspaces where the person has **View** for the **Forms** application: the signed-in user on a dashboard, the recipient in a scheduled email.
 
-Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
 ## Give the options
 
@@ -66,7 +66,7 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 - A person can check one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the values. Keep it fast.
+`GetOptions` runs whenever the dashboard page loads, and on every tile load that has a value for the filter, to check the values. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
 
 ## What people see
 
@@ -85,6 +85,7 @@ Emails, the **Subscriptions** list and the header of a printed dashboard name ev
 
 | Member | Returns |
 |---|---|
+| `int UserId` | The person's user ID (`UserInfo.UserID`). |
 | `Task<bool> CanView(ReportWorkspace workspace)` | `true` when the person may view an application's data in the workspace. |
 
 To offer only what the person may view, ask for each workspace your choices come from and leave out those that answer `false`. A minimal check, for forms (`FormsApplication` is in `Kentico.Xperience.Admin.DigitalMarketing.UIPages`), is `await context.CanView(new ReportWorkspace(typeof(FormsApplication), workspaceId))`. The library's **Form** filter does this once for each workspace that has a form, then offers the forms of the workspaces that answered `true`.
@@ -93,9 +94,95 @@ A filter whose choices are the same for everyone ignores the context, as `Paymen
 
 A value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can uncheck it.
 
-### Upgrade a custom filter
+## Limit what a person may see
+
+Give one person only some of a filter's values, on every tile that reads the filter: the German team sees Germany, everyone else sees every country. Derive from the filter, override `GetAllowedValues`, and register your class under the same identifier. The example site does this to the library's **Country** filter:
+
+<!-- sample: FilterLimits.cs#country-limit-registration -->
+```csharp
+[assembly: RegisterReportFilter<TeamCountryFilter>(ReportingFilters.Country, "Country")]
+```
+
+<!-- sample: FilterLimits.cs#country-limit -->
+```csharp
+/// <summary>The library's Country filter, with a limit: people in the German team see only Germany. It replaces the library's filter.</summary>
+/// <param name="countries">Reads countries.</param>
+/// <param name="roles">Reads the administration's roles.</param>
+/// <param name="userRoles">Reads which users have a role.</param>
+public sealed class TeamCountryFilter(IInfoProvider<CountryInfo> countries, IInfoProvider<RoleInfo> roles, IInfoProvider<UserRoleInfo> userRoles)
+    : CountryFilter(countries)
+{
+    /// <summary>The code name of the role whose members see only Germany. The example site has no such role until you add one.</summary>
+    private const string GermanTeam = "GermanTeam";
+
+    /// <summary>Limits the members of the role to Germany. Reads the database.</summary>
+    /// <param name="context">Whom the limit is for.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The ID of Germany for members of the role; null, no limit, for everyone else.</returns>
+    public override async Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)
+    {
+        var memberships = await userRoles.Get()
+            .WhereEquals(nameof(UserRoleInfo.UserID), context.UserId)
+            .WhereIn(nameof(UserRoleInfo.RoleID), roles.Get().WhereEquals(nameof(RoleInfo.RoleName), GermanTeam).Column(nameof(RoleInfo.RoleID)))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        if (!memberships.Any())
+        {
+            return null;
+        }
+
+        return [.. (await countries.Get()
+                .WhereEquals(nameof(CountryInfo.CountryName), "Germany")
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(country => country.CountryID.ToString(CultureInfo.InvariantCulture))];
+    }
+}
+```
+
+| Member | Returns |
+|---|---|
+| `virtual Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | The filter's `Value`s the person may see. `null`, the default, is no limit. An empty list hides the data. |
+
+Limits are opt-in: a filter that doesn't override the method limits nobody, and the library's filters don't override it. Administrators aren't exempt: your code decides about them too.
+
+### Replace a filter of the library
+
+`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+
+### Where the limit applies
+
+The library calls `GetAllowedValues` on every load of a tile that reads the filter, for the person the load is for: the signed-in user on a dashboard, in an export and in [AIRA](aira-agent.md), or the recipient of a scheduled email.
+
+- At **All**, `ReportContext.Filters` holds the allowed values, so whatever applies the filter keeps only that data.
+- While the dashboard [hides](dashboards.md#hide-filters) the filter, the limit still applies.
+- The Filters panel and the subscription panel offer only the filter's options that are also allowed. Any other value is refused when a tile loads.
+- When the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
+- Limited results are cached apart from unlimited ones, because the values are part of the cache key.
+
+Return values as the filter's options write them: for **Country**, the country's ID. At **All** the library passes on what you return, sorted and each value once. It doesn't compare it with `GetOptions`, so a limit on **Form** should name only forms the person may view.
+
+When `GetAllowedValues` throws, nobody gets unlimited data: the tile shows an error. The dashboard page and the subscription panel also call the method to list their choices, so while it throws for a filter they offer, they don't load. A scheduled email with a saved value for that filter isn't sent in that run and stays due.
+
+The method runs on every load, also when the result is cached, and again to list choices. Keep it fast.
+
+### What a limit doesn't reach
+
+A limit narrows only the data that a filter narrows. It isn't a permission on the data itself.
+
+- A tile whose data source or widget doesn't name the filter in `Filters` shows everything. In the example, the German team still sees every country's **Members**.
+- So does a tile whose [`ReadsFilter`](#let-a-tile-leave-a-filter-out) returns `false` for the filter.
+- A row source with no `FilterBy` for it, a data source that overrides `Where` without applying it, or a widget that doesn't read the values isn't narrowed either ([Apply the filter](#apply-the-filter)).
+
+A data source with sensitive rows must name the filter in its registration and apply it, or require a [permission](developer-permissions.md#require-a-permission).
+
+A tile doesn't tell people that they see limited data, so two people can see different numbers in the same tile.
+
+The [local MCP server](mcp-server.md) checks tiles without a user, so without limits. It reports each tile's state and the size of its answer, never the data.
+
+## Upgrade a custom filter
 
 `GetOptions` now takes the context first. A filter written for an earlier prerelease no longer compiles until you add the `ReportFilterContext context` parameter, before `CancellationToken cancellationToken`. A filter that doesn't depend on the person needs no other change.
+
+`new ReportFilterContext(...)` now takes the user ID first: `ReportFilterContext(int userId, Func<ReportWorkspace, Task<bool>> canView)`. You construct it only in your own tests, so only those need the change.
 
 ## Use it in a data source or widget
 
@@ -207,11 +294,12 @@ What you can rely on:
 
 | Case | `Filters` |
 |---|---|
-| The filter is at **All** | Has no entry for it. |
-| One or more values are selected | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| The filter is at **All** | Has no entry for it, unless the person is [limited](#limit-what-a-person-may-see). |
+| The filter is at **All** and the person is limited | Has a list of at least one value: what `GetAllowedValues` returned, each once, in ordinal order. |
+| One or more values are selected | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
 | A filter `ReadsFilter` returns `false` for | Has no entry for it. |
-| A filter the dashboard [hides](dashboards.md#hide-filters) | Has no entry for it, as for **All**, whatever value is sent. |
+| A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, the same as for **All**: no entry, or the allowed values of a limited person. |
 
 Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.
 
@@ -232,5 +320,6 @@ Cached results are kept per set of chosen values, for the filters the registrati
 ### Related pages
 
 - [Report context](report-context.md)
+- [Permissions in code](developer-permissions.md)
 - [SQL data sources](sql-data-sources.md)
 - [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)

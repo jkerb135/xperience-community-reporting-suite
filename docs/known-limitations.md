@@ -20,7 +20,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
 - **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone.
-- **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the chosen values, even when the result is cached. Keep `GetOptions` fast.
+- **Filter options are read on every load.** Each tile load that has a filter value calls the filter's `GetOptions` to check the chosen values, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
 - **Hung tiles can hold up the others.** Over HTTP/1.1 a browser opens about six connections to a site. When a service a data source calls doesn't answer, the seventh and later tiles of a dashboard can wait until earlier ones time out, even tiles that don't use the service. Serve the administration over HTTP/2, or give the calls to the service a short timeout of their own, such as `HttpClient.Timeout`.
 - **Folding into "Other" reads every group.** A split Line, or a Bar or Donut with **Other** on, asks the data source for every group, up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
 - **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
@@ -46,6 +46,9 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 ## Permissions
 
+- **A filter limit reaches only tiles that apply the filter.** A [limit](filters.md#limit-what-a-person-may-see) doesn't narrow a tile whose data source or widget doesn't name the filter, or whose `ReadsFilter` returns `false` for it, nor a row source, `Where` override or widget that doesn't apply the values. For sensitive data, name and apply the filter, or require a permission.
+- **A tile doesn't say that it is limited.** Two people can see different numbers in the same tile, and nothing on it tells why.
+- **A limit that throws stops more than a tile.** The dashboard page and the subscription panel call `GetAllowedValues` to list their choices, so they don't load while it throws for a filter they offer.
 - **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they stop working, the warning disappears and the application log says so; who sees which data isn't affected.
 - **Hiding a tile leaves gaps beside tiles that stay.** Only rows that hidden tiles leave empty close up. An empty space beside a visible tile stays, and tiles never move sideways, so people see a layout with holes. Put tiles meant for one audience in rows of their own.
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
@@ -64,7 +67,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line becomes its last 14 points, and the other views at most 10 rows.
 - **The period follows the schedule.** There's no date range of your own for an email.
 - **Times, numbers and dates are the server's.** They use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
-- **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters.
+- **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters, also one with other [limits](filters.md#limit-what-a-person-may-see).
 - **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
 - **The wording and layout can't be changed**, and the link always uses `/admin`.
 

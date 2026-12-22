@@ -34,7 +34,7 @@ Every tile load goes through the tile loader, which checks access and filters, t
 |---|---|
 | Dashboards | Grid layout with drag and resize, Save and Cancel, clone, workspaces with a switcher, views per role or user, print and save as PDF ([Dashboards](dashboards.md)) |
 | Tiles | Number with the change from the previous period, Line (by measure or split by a dimension), Bar, Donut, Table, detail Rows, ready-made tiles ([Views](views.md)) |
-| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices limited per person; filters hidden per dashboard; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
+| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
 | Data sources | Activities, Contacts, Form submissions, Emails, Orders, Products sold, Members, Content items, with Customer Data Platform support ([Data sources that come with the library](built-in-data-sources.md)) |
 | Sharing data | CSV export of a tile, dashboards by email on a schedule with saved filters ([Exporting](exporting.md), [Dashboards by email](email-reports.md)) |
 | Setup | Options that leave out the tiles of an area a site doesn't use, such as digital commerce ([Getting started](getting-started.md)) |
@@ -52,7 +52,7 @@ Developers add data by registering classes; marketers then build tiles from them
 | `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, slice or line sets the filter |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
 | `ReportData` | Shapes the rows a custom widget loaded into a result, as a row source would ([Custom widgets](custom-widgets.md#shape-rows-with-reportdata)) |
-| `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing ([Filters](filters.md)) |
+| `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing, and which can [limit what each person sees](filters.md#limit-what-a-person-may-see) |
 | Dashboards in code | Dashboards declared in C# and created at startup ([Provisioning dashboards](provisioning-dashboards.md)) |
 
 Startup refuses a registration that can't work, with a message naming the problem ([Troubleshooting](troubleshooting.md)).
@@ -65,6 +65,7 @@ A dashboard's own access settings decide who sees its data ([Permissions](permis
 - The main dashboard and each view can be limited to chosen roles and users, with tiles moved or hidden per view ([Views of a dashboard](dashboard-views.md)).
 - Dashboards belong to workspaces, and the switcher lists only those the person can view.
 - Filter choices can depend on the person, such as only the channels or forms they may see.
+- A developer can limit the filter values a person sees, on every tile that applies the filter ([Filters](filters.md#limit-what-a-person-may-see)).
 - Email subscriptions go to administration users only.
 
 ## Quality

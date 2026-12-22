@@ -32,7 +32,7 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: the data source display name is empty.` (or `widget`, `filter`) | Pass a display name. |
 | `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource<TSettings>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
 | `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
-| `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. |
+| `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. To replace one, such as a filter of the library, derive your class from it ([Filters › Replace a filter of the library](filters.md#replace-a-filter-of-the-library)). |
 | `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
 | `{identifier}: CacheMinutes is negative; use 0 to turn caching off.` | Use 0 or more. |
 | `{identifier}: Availability is not a defined value.` | Use a `ReportAvailability` member. |

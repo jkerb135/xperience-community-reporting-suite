@@ -34,7 +34,19 @@ internal sealed class ReportRegistry
         {
             int problems = errors.Count;
             CheckCommon(attribute.Identifier, attribute.DisplayName, attribute.FilterType, "filter", errors);
-            if (errors.Count == problems && !filters.TryAdd(attribute.Identifier, new(attribute.Identifier, attribute.DisplayName, attribute.FilterType)))
+            var current = filters.GetValueOrDefault(attribute.Identifier);
+
+            // A class derived from the filter already there replaces it, whichever comes first, so a site can limit a filter of the library.
+            if (errors.Count > problems || current?.FilterType.IsSubclassOf(attribute.FilterType) == true)
+            {
+                continue;
+            }
+
+            if (current is null || attribute.FilterType.IsSubclassOf(current.FilterType))
+            {
+                filters[attribute.Identifier] = new(attribute.Identifier, attribute.DisplayName, attribute.FilterType);
+            }
+            else
             {
                 errors.Add($"{attribute.Identifier}: the filter identifier is registered more than once.");
             }

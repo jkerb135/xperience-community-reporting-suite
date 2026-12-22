@@ -34,6 +34,7 @@ Install the package, register data sources, filters and custom widgets with asse
 | Offer detail rows | [Detail rows › Offer detail rows](detail-rows.md#offer-detail-rows) |
 | Add a filter to the dashboard's Filters panel | [Filters › Register a filter](filters.md#register-a-filter) |
 | Apply a filter in a data source or widget | [Filters › Apply the filter](filters.md#apply-the-filter) |
+| Limit which data each person sees, such as one country | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |
 | Build a tile that dimensions and measures can't express | [Custom widgets › Write a widget](custom-widgets.md#write-a-widget) |
 | Group, bucket and total the rows a widget loaded | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |

@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using CMS.EmailEngine;
 
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +20,7 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <param name="visibility">Gives the tiles of the view a subscriber starts on.</param>
 /// <param name="loader">Loads tiles.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
-/// <param name="services">Creates the filters, to read their options.</param>
+/// <param name="choices">Reads the options a person may choose.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="emails">Puts emails into the site's queue.</param>
 /// <param name="emailOptions">The sender's domain and the domain of links.</param>
@@ -35,7 +34,7 @@ internal sealed partial class EmailReportSender(
     TileVisibility visibility,
     TileLoader loader,
     ReportRegistry registry,
-    IServiceProvider services,
+    FilterChoices choices,
     TileFilters tileFilters,
     IEmailService emails,
     IOptions<SystemEmailOptions> emailOptions,
@@ -169,12 +168,12 @@ internal sealed partial class EmailReportSender(
     private async Task<IReadOnlyList<AppliedFilter>> Describe(StoredDashboard dashboard, AudienceUser user, IReadOnlyDictionary<string, IReadOnlyList<string>> filters,
         CancellationToken cancellationToken)
     {
-        var context = new ReportFilterContext(workspace => audience.CanView(user.Id, workspace));
+        var context = new ReportFilterContext(user.Id, workspace => audience.CanView(user.Id, workspace));
         var applied = new List<AppliedFilter>();
         foreach (var (identifier, values) in filters.Where(filter => !dashboard.Hides(filter.Key)))
         {
             var filter = registry.Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
-            var options = filter is null ? [] : await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken);
+            var options = filter is null ? [] : await choices.List(filter, context, cancellationToken);
             applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier,
                 string.Join(", ", values.Select(value => options.FirstOrDefault(option => option.Value == value)?.Label ?? "(no longer available)"))));
         }

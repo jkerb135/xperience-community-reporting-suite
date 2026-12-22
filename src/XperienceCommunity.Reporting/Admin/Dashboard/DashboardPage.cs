@@ -313,7 +313,7 @@ internal sealed partial class DashboardPage(
 
         var stored = await visibility.List(tiles, await UserId(), Has, workspacePermissions.CanView, cancellationToken);
         return new TileListResult(Describe(stored, canUpdate),
-            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), workspacePermissions.CanView, cancellationToken),
+            await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), await UserId(), workspacePermissions.CanView, cancellationToken),
             since?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(view => Offer(view.Id, view.Name, view.Places, view.Audience))],
             shown, audience is null ? null : Offer(0, "Whole dashboard", null, audience));

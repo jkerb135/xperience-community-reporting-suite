@@ -10,9 +10,9 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
-/// <summary>Narrows tiles to what happened on one channel.</summary>
+/// <summary>Narrows tiles to what happened on one channel. Derive from it to limit what a person may see.</summary>
 /// <param name="channels">Reads channels.</param>
-internal sealed class ChannelFilter(IInfoProvider<ChannelInfo> channels) : ReportFilter
+public class ChannelFilter(IInfoProvider<ChannelInfo> channels) : ReportFilter
 {
     /// <summary>Gives one choice per channel. Reads the database.</summary>
     /// <param name="context">Not used: everyone gets the same choices.</param>

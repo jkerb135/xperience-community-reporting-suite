@@ -74,6 +74,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileVisibility>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileFilters>();
+        services.AddScoped<FilterChoices>();
         services.AddScoped<TileExporter>();
         services.AddScoped<IChannelAccess, ChannelAccess>();
         services.AddScoped<WorkspaceAccess>();

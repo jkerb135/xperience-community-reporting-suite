@@ -10,9 +10,9 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
-/// <summary>Narrows form submission tiles to one Form Builder form, offering only the forms the person may view.</summary>
+/// <summary>Narrows form submission tiles to one Form Builder form, offering only the forms the person may view. Derive from it to limit what a person may see.</summary>
 /// <param name="forms">Reads Form Builder forms.</param>
-internal sealed class FormFilter(IInfoProvider<BizFormInfo> forms) : ReportFilter
+public class FormFilter(IInfoProvider<BizFormInfo> forms) : ReportFilter
 {
     /// <summary>Gives one choice per form in a workspace the person may view. Reads the database.</summary>
     /// <param name="context">Who the choices are for.</param>

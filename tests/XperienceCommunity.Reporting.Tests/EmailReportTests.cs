@@ -4,6 +4,8 @@ using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Loading;
@@ -345,6 +347,30 @@ public class EmailReportTests
         string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
         Assert.Contains(named, text);
         Assert.Equal(viewsTeam, text.Contains("731"));
+    }
+
+    // Bug: an email has the figures of the person who is signed in, or of the first reader, instead of each reader's own; or the panel offers more than they may see.
+    [Fact]
+    public async Task Each_reader_gets_and_is_offered_only_the_values_they_are_limited_to()
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = user => user == 1 ? ["web"] : null;
+        harness.Probe.Behavior = _ => Task.FromResult(ReportResult.Empty($"Channels: {string.Join(", ",
+            harness.Probe.LastContext!.Filters.GetValueOrDefault("Tests.Channel") ?? ["every"])}"));
+        Subscribe(harness, 1);
+        Subscribe(harness, 2);
+
+        await harness.SendDue();
+
+        var bodies = harness.Emails.Queue.ToDictionary(email => email.Recipients, email => email.PlainTextBody);
+        Assert.Contains("Channels: web", bodies[Address(1)]);
+        Assert.Contains("Channels: every", bodies[Address(2)]);
+
+        using var scope = harness.Services.CreateScope();
+        var subscriptions = scope.ServiceProvider.GetRequiredService<EmailSubscriptions>();
+        Assert.Equal(["web"], Assert.Single((await subscriptions.List(1, 1, canManage: false, CancellationToken.None)).Filters).Options.Select(option => option.Value));
+        Assert.True(Assert.Single((await subscriptions.List(1, 2, canManage: false, CancellationToken.None)).Filters).Options.Count > 1);
     }
 
     // Bug: after a filter is hidden, an old subscription still narrows the email to its saved value, or names a filter the dashboard doesn't offer.

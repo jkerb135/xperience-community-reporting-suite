@@ -125,6 +125,19 @@ public class RegistryTests
         Assert.Contains(named, exception.Message, StringComparison.Ordinal);
     }
 
+    // Bug: a site can't limit a filter of the library, or its limit works only when its assembly happens to be read last.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_derived_filter_replaces_the_one_it_derives_from_in_either_order(bool derivedFirst)
+    {
+        CustomAttributeBuilder[] registrations = [Filter<ChannelFilter>("Acme.Filter"), Filter<DerivedChannelFilter>("acme.filter")];
+
+        var registry = new ReportRegistry([Assembly(true, derivedFirst ? [registrations[1], registrations[0]] : registrations)]);
+
+        Assert.Equal(typeof(DerivedChannelFilter), Assert.Single(registry.Filters).FilterType);
+    }
+
     [Fact]
     public void Startup_failure_lists_every_problem_at_once()
     {

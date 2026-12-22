@@ -69,7 +69,7 @@ public sealed class ActivePeopleWidget : ReportWidget
 | `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
 | `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
 | `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
-| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The selected values of each filter the registration reads, keyed by identifier, ignoring case. Data that matches any of a filter's values is meant. A filter at **All** has no entry; any other has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
+| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The selected values of each filter the registration reads, keyed by identifier, ignoring case. Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
 | `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
 
 For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22 and `PreviousTo` is November 20.

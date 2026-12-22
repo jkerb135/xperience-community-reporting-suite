@@ -263,8 +263,16 @@ public sealed class ArticleSource(ArticleProbe probe) : RowReportDataSource<Arti
         Task.FromResult<IEnumerable<Article>>(probe.Articles);
 }
 
+/// <summary>Holds the channels each person is limited to.</summary>
+public sealed class LimitProbe
+{
+    /// <summary>Gets or sets what gives the allowed channels of a user ID; null for no limit.</summary>
+    public Func<int, IReadOnlyList<string>?> Channels { get; set; } = _ => null;
+}
+
 /// <summary>A filter with fixed channel options, plus "team" for a person who can view workspace <see cref="TeamWorkspace"/>.</summary>
-public sealed class ChannelFilter : ReportFilter
+/// <param name="limits">The test's limits.</param>
+public class ChannelFilter(LimitProbe limits) : ReportFilter
 {
     /// <summary>The workspace whose viewers get the "team" option.</summary>
     public const int TeamWorkspace = 9;
@@ -273,6 +281,16 @@ public sealed class ChannelFilter : ReportFilter
     public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret"),
             .. await context.CanView(new ReportWorkspace(typeof(ChannelFilter), TeamWorkspace)) ? [new ReportFilterOption("team", "Team")] : Array.Empty<ReportFilterOption>()];
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken) =>
+        Task.FromResult(limits.Channels(context.UserId));
+}
+
+/// <summary>A site's own version of <see cref="ChannelFilter"/>.</summary>
+/// <param name="limits">The test's limits.</param>
+public sealed class DerivedChannelFilter(LimitProbe limits) : ChannelFilter(limits)
+{
 }
 
 /// <summary>A filter with fixed region options.</summary>

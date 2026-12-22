@@ -73,6 +73,8 @@ A tile about a form also needs access to the form's workspace (**View** for the 
 
 The **Form** filter offers each person only the forms of workspaces where they have **View** for the **Forms** application, also when they can see a tile that counts other forms. In a dashboard email, the recipient's access counts.
 
+Your developers can also limit which countries, channels or other filter values each person sees ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit narrows only the tiles that apply that filter, and a tile doesn't say that it is limited, so two people can see different numbers in it.
+
 **Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
 
 ### Detail rows and personal data

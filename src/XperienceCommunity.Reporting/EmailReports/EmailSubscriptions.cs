@@ -223,7 +223,7 @@ internal sealed class EmailSubscriptions(
         Task<bool> CanView(ReportWorkspace workspace) => audience.CanView(userId, workspace);
         var shown = (await visibility.Arrange(dashboardId, userId, Has, CanView, cancellationToken)).Tiles;
         var tiles = await visibility.List(shown, userId, Has, CanView, cancellationToken);
-        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), CanView, cancellationToken);
+        return await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), userId, CanView, cancellationToken);
     }
 
     /// <summary>Checks the schedule and filters the client sent.</summary>

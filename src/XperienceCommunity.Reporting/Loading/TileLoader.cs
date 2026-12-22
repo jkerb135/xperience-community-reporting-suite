@@ -25,6 +25,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
+/// <param name="filterChoices">Reads what a user may choose in a filter and is limited to.</param>
 /// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
     ITileStore tiles,
@@ -37,6 +38,7 @@ internal sealed partial class TileLoader(
     TileSettingsRules settingsRules,
     IOptions<ReportingOptions> options,
     TileFilters tileFilters,
+    FilterChoices filterChoices,
     ILogger<TileLoader> logger)
 {
     /// <summary>
@@ -116,7 +118,7 @@ internal sealed partial class TileLoader(
             }
 
             var read = tileFilters.Of(component, tile.Properties);
-            if (await SelectFilters(read, filterValues, canView, timeout.Token) is not { } selected)
+            if (await SelectFilters(read, filterValues, userId, canView, timeout.Token) is not { } selected)
             {
                 return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
             }
@@ -151,7 +153,13 @@ internal sealed partial class TileLoader(
                 ExceptionDispatchInfo.Throw(visibilityFailure);
             }
 
-            // Not keyed by user: the visibility check above already ran for this user.
+            // Answered here instead of asking the source: one that takes an empty list for "All" would show everything.
+            if (selected.Values.Any(values => values.Count == 0))
+            {
+                return TileOutcome.Loaded(ReportResult.Empty("None of this data is available to you."));
+            }
+
+            // Not keyed by user: the visibility check above already ran for this user, and the values they are limited to are in the key.
             var key = new TileCacheKey(
                 component.Identifier,
                 component.SettingsType is null ? string.Empty : tile.Properties ?? string.Empty,
@@ -232,34 +240,45 @@ internal sealed partial class TileLoader(
         return from.DayNumber < days ? "The range starts too early to compare it with a previous period." : null;
     }
 
-    /// <summary>Picks the values of the filters a tile reads, and checks each against the options the filter offers the user.</summary>
+    /// <summary>
+    /// Picks the values of the filters a tile reads, and checks each against the options the filter offers the user. A filter left at "All"
+    /// gets the values the user is limited to, if any.
+    /// </summary>
     /// <param name="read">The filters the tile reads.</param>
     /// <param name="filterValues">The client's values by filter identifier.</param>
+    /// <param name="userId">The user; null for the developer's local assistant, which gets no data and so has no limits.</param>
     /// <param name="canView">Tells whether the user may view a workspace, which a filter may use to offer them fewer options.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
-    /// <returns>The selected values by filter identifier, sorted and once each, without filters left at "All"; null when a value is not one of the user's options.</returns>
+    /// <returns>
+    /// The selected values by filter identifier, sorted and once each, without filters that narrow nothing. An empty list means the user may see
+    /// none of the filter's values. Null when a value is not one of the user's options.
+    /// </returns>
     private async Task<Dictionary<string, IReadOnlyList<string>>?> SelectFilters(IReadOnlyList<ReportFilterRegistration> read, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
-        Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
+        int? userId, Func<ReportWorkspace, Task<bool>> canView, CancellationToken cancellationToken)
     {
         var selected = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-        var context = new ReportFilterContext(canView);
+        var context = new ReportFilterContext(userId ?? 0, canView);
         foreach (var filter in read)
         {
-            // No value is the filter's "All" choice.
+            // No value is the filter's "All" choice, which for a limited person means all they may see.
             if (!filterValues.TryGetValue(filter.Identifier, out var values) || values is not { Count: > 0 })
             {
+                if (userId is not null && await filterChoices.FindAllowed(filter, context, cancellationToken) is { } allowed)
+                {
+                    selected[filter.Identifier] = allowed;
+                }
+
                 continue;
             }
 
-            var options = (await ((ReportFilter)services.GetRequiredService(filter.FilterType)).GetOptions(context, cancellationToken))
+            var options = (await filterChoices.List(filter, context, cancellationToken))
                 .Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
             if (!values.All(options.Contains))
             {
                 return null;
             }
 
-            // In one order and once each, so the same choice always finds the same cached result.
-            selected[filter.Identifier] = [.. values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+            selected[filter.Identifier] = FilterChoices.InOrder(values);
         }
 
         return selected;

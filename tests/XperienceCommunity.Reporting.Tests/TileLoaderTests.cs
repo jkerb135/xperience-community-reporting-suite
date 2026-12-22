@@ -332,6 +332,70 @@ public class TileLoaderTests
         Assert.Equal(viewsTeam ? ["team"] : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
     }
 
+    // Bug: a person limited to one channel sees every channel by leaving the filter at "All", or because the dashboard hides the filter.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_limited_person_gets_only_their_values_without_choosing_any(bool hidden)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Limits.Channels = _ => ["web", "shop"];
+
+        await harness.Load();
+
+        Assert.Equal(["shop", "web"], harness.Probe.LastContext!.Filters["Tests.Channel"]);
+    }
+
+    // Bug: the cache, shared by every user, gives a limited person the figures of someone who may see everything.
+    [Fact]
+    public async Task A_limited_person_does_not_get_the_cached_result_of_someone_without_limits()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        await harness.Load();
+        harness.Limits.Channels = _ => ["web"];
+
+        await harness.Load();
+
+        Assert.Equal(["web"], harness.Probe.LastContext!.Filters["Tests.Channel"]);
+    }
+
+    // Bug: a crafted request names a value the filter offers but the person may not see.
+    [Theory]
+    [InlineData(true, "web")]
+    [InlineData(false, "shop")]
+    [InlineData(false, "web", "shop")]
+    public async Task A_limited_person_can_choose_only_among_their_values(bool loads, params string[] chosen)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = _ => ["web", "secret-channel"];
+
+        var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = chosen });
+
+        Assert.Equal(loads ? TileState.Loaded : TileState.InvalidRequest, outcome.State);
+        Assert.Equal(loads ? chosen : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
+    }
+
+    // Bug: an empty limit, or one that can't be read, counts as "All" and shows everything.
+    [Theory]
+    [InlineData(false, TileState.Loaded)]
+    [InlineData(true, TileState.Error)]
+    public async Task A_person_who_may_see_no_value_gets_no_data_and_nothing_is_queried(bool fails, object state)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Limits.Channels = _ => fails ? throw new InvalidOperationException("boom") : [];
+
+        var outcome = await harness.Load();
+
+        Assert.Equal(state, outcome.State);
+        Assert.True(outcome.Result is null or EmptyReportResult);
+        Assert.Equal(0, harness.Probe.Calls);
+    }
+
     // Bug: a filter the dashboard hides still narrows a tile, from a stale page, an old link or a crafted request.
     [Fact]
     public async Task A_hidden_filter_value_is_ignored()

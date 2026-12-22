@@ -482,6 +482,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Source);
         services.AddSingleton(Sales);
         services.AddSingleton(Articles);
+        services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
@@ -504,6 +505,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="ArticleSource"/>.</summary>
     public ArticleProbe Articles { get; } = new();
+
+    /// <summary>Gets what each person is limited to.</summary>
+    public LimitProbe Limits { get; } = new();
 
     /// <summary>Gets the services, for resolving the loader's collaborators in a scope.</summary>
     public IServiceProvider Services => provider;

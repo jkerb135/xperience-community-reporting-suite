@@ -10,9 +10,9 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
-/// <summary>Narrows tiles to contacts of one country.</summary>
+/// <summary>Narrows tiles to contacts of one country. Derive from it to limit what a person may see.</summary>
 /// <param name="countries">Reads countries.</param>
-internal sealed class CountryFilter(IInfoProvider<CountryInfo> countries) : ReportFilter
+public class CountryFilter(IInfoProvider<CountryInfo> countries) : ReportFilter
 {
     /// <summary>Gives one choice per country. Reads the database.</summary>
     /// <param name="context">Not used: everyone gets the same choices.</param>
