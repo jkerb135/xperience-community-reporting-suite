@@ -22,6 +22,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="visibility">Tells whether the user may see the tile.</param>
 /// <param name="services">The request's scope; creates data sources, widgets and filters.</param>
 /// <param name="cache">Holds results between loads.</param>
+/// <param name="gate">Keeps simultaneous loads of one result from each running its query.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
@@ -36,6 +37,7 @@ internal sealed partial class TileLoader(
     TileVisibility visibility,
     IServiceProvider services,
     IMemoryCache cache,
+    TileLoadGate gate,
     TimeProvider timeProvider,
     CustomerDataPlatformDetector customerDataPlatform,
     TileSettingsRules settingsRules,
@@ -185,6 +187,9 @@ internal sealed partial class TileLoader(
                 CultureInfo.CurrentUICulture.Name,
                 records.Key);
             bool cacheable = component.CacheMinutes > 0 && exportRows is null && recordsKey is null;
+
+            // The first of several simultaneous loads runs the query; the others wait here and find its result in the cache. After a failure the next one tries.
+            using var turn = cacheable ? await gate.Enter(key, timeout.Token) : null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
                 return TileOutcome.Loaded(await Offer(cached), isFiltered);
@@ -235,7 +240,8 @@ internal sealed partial class TileLoader(
 
             if (cacheable)
             {
-                cache.Set(key, result, TimeSpan.FromMinutes(component.CacheMinutes));
+                // The cache is the site's own. When the site limits its size, an entry without a size throws.
+                cache.Set(key, result, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(component.CacheMinutes), Size = 1 });
             }
 
             return TileOutcome.Loaded(await Offer(result!), isFiltered);

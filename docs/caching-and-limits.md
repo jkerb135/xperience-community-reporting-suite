@@ -32,6 +32,8 @@ A cached result is reused only for the same:
 
 It isn't kept per user: the [permission](developer-permissions.md) is checked for each user before the cache is read, and every user allowed to see the tile gets the same result. A Rows tile of a data source with [`InWorkspace` or `InChannel`](detail-rows.md#filter-records-by-workspace-or-channel) is the exception: its result is cached for each set of workspaces and channels whose records people may see. Don't return results that depend on the user.
 
+When several people load the same result at once, one query runs and the others wait for its result. If it fails, the next one tries.
+
 Each application instance has its own cache. The cache isn't cleared when data changes; a result can be up to `CacheMinutes` old. Exports always run the query.
 
 ## Limits

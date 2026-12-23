@@ -5,9 +5,12 @@ using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.OnlineForms;
+using CMS.Websites;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
+
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
@@ -24,9 +27,10 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 
 /// <summary>Logged activities by day, type, page, form and channel, with the number of people behind them.</summary>
 /// <param name="customerDataPlatform">Tells whether people are profiles instead of contacts.</param>
+/// <param name="channelDomains">The domains the site's configuration gives its website channels, besides those stored with the channels.</param>
 [RecordsPermission(ContactManagementApplication.IDENTIFIER, Availability = ReportAvailability.WithoutCustomerDataPlatform)]
 [RecordsPermission(CustomerDataPlatformNames.ProfilesApplication, Availability = ReportAvailability.WithCustomerDataPlatform)]
-internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerDataPlatform) : SqlReportDataSource<ActivitiesSettings>
+internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerDataPlatform, IOptions<WebsiteChannelDomainOptions> channelDomains) : SqlReportDataSource<ActivitiesSettings>
 {
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Activities";
@@ -56,9 +60,19 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + " CROSS APPLY (SELECT NULLIF(LEFT(ra.Address, PATINDEX('%[/?#:]%', ra.Address + '/') - 1), '') AS Host) rh"
         + " CROSS APPLY (SELECT CASE WHEN rh.Host LIKE 'www.%' THEN STUFF(rh.Host, 1, 4, '') ELSE rh.Host END AS Site) referrer";
 
-    /// <summary>Leaves out activities whose referring site is the domain of a website channel; those without a referrer stay.</summary>
-    private const string NotFromOwnSites = "NOT EXISTS (SELECT 1 FROM CMS_WebsiteChannel own"
-        + " WHERE referrer.Site = CASE WHEN own.WebsiteChannelDomain LIKE 'www.%' THEN STUFF(own.WebsiteChannelDomain, 1, 4, '') ELSE own.WebsiteChannelDomain END)";
+    /// <summary>
+    /// Leaves out activities whose referring site is the domain stored with a website channel; those without a referrer stay. A stored domain can
+    /// have a port or a path, which a referring site never has.
+    /// </summary>
+    private const string NotFromStoredDomains = "NOT EXISTS (SELECT 1 FROM CMS_WebsiteChannel own"
+        + " CROSS APPLY (SELECT LEFT(own.WebsiteChannelDomain, PATINDEX('%[/?#:]%', own.WebsiteChannelDomain + '/') - 1) AS Host) oh"
+        + " WHERE referrer.Site = CASE WHEN oh.Host LIKE 'www.%' THEN STUFF(oh.Host, 1, 4, '') ELSE oh.Host END)";
+
+    /// <summary>
+    /// The pages with one row per ID by its GROUP BY, which changes no row but proves to SQL Server that the join can't add any. It then skips the
+    /// page names in every query that doesn't read them.
+    /// </summary>
+    private const string PagesByID = $"(SELECT named.PageGUID, MAX(named.PageLabel) AS PageLabel FROM {Pages} named GROUP BY named.PageGUID)";
 
     /// <summary>The name of an activity's type; the code name when the type was deleted.</summary>
     private const string TypeName = $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})";
@@ -86,7 +100,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + " LEFT JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = a.ActivityChannelID"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
-        + $" LEFT JOIN {Pages} p ON p.PageGUID = a.ActivityWebPageItemGUID"
+        + $" LEFT JOIN {PagesByID} p ON p.PageGUID = a.ActivityWebPageItemGUID"
         + Referrer
         + $" OUTER APPLY (SELECT {PersonSql.Label("contact.ContactFirstName", "contact.ContactLastName", "contact.ContactEmail")} AS {ContactColumn}"
         + $" FROM OM_Contact contact WHERE contact.ContactID = a.{nameof(ActivityInfo.ActivityContactID)}) contactName"
@@ -170,7 +184,12 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
 
         if (ActivitiesSettings.HasPages(settings.ActivityType) && settings.LeaveOutOwnSites)
         {
-            where.Where(NotFromOwnSites);
+            where.Where(NotFromStoredDomains);
+            if (ConfiguredSites() is { Count: > 0 } sites)
+            {
+                // NOT IN alone would also leave out the visits without a referrer.
+                where.Where(own => own.WhereNull("referrer.Site").Or().WhereNotIn("referrer.Site", sites));
+            }
         }
 
         if (string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)
@@ -186,4 +205,14 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
                 .WhereIn(nameof(ContactInfo.ContactCountryID), [.. countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture))]));
         }
     }
+
+    /// <summary>Lists the domains in the site's configuration, main and alias, of every channel and language, written like a referring site: without "www.", port or path.</summary>
+    /// <returns>The domains, once each; empty when the configuration names none.</returns>
+    private List<string> ConfiguredSites() =>
+        [.. channelDomains.Value.DomainOverrides.Values.SelectMany(channel => channel.Domains)
+            .Concat(channelDomains.Value.LanguageDomains.Values.SelectMany(channel => channel.Domains.Values).SelectMany(domains => domains))
+            .Select(domain => domain.Split('/', '?', '#', ':')[0])
+            .Select(host => host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host)
+            .Where(host => host.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 }

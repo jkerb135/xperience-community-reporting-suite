@@ -1,7 +1,9 @@
 using System.Diagnostics;
 
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Loading;
@@ -462,6 +464,53 @@ public class TileLoaderTests
         Assert.Contains("41", entry.Message, StringComparison.Ordinal);
         string logged = string.Join("|", entry.State.Select(pair => $"{pair.Key}={pair.Value}").Append(entry.Message));
         Assert.DoesNotContain("secret", logged, StringComparison.Ordinal);
+    }
+
+    // Bug: everyone who opens a dashboard at the same moment runs its queries again.
+    [Fact]
+    public async Task Simultaneous_loads_of_one_tile_run_its_query_once()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        var answer = new TaskCompletionSource<ReportResult>();
+        harness.Probe.Behavior = _ => answer.Task;
+
+        Task<TileOutcome>[] loads = [.. Enumerable.Range(0, 5).Select(_ => harness.Load())];
+        answer.SetResult(new KpiResult(1, null, ReportFormat.Number));
+
+        Assert.All(await Task.WhenAll(loads), outcome => Assert.Equal(TileState.Loaded, outcome.State));
+        Assert.Equal(1, harness.Probe.Calls);
+    }
+
+    // Bug: when the first of several loads fails, the others wait until they time out, or show its failure.
+    [Fact]
+    public async Task A_waiting_load_tries_itself_when_the_one_before_it_failed()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        var failure = new TaskCompletionSource<ReportResult>();
+        harness.Probe.Behavior = _ => harness.Probe.Calls == 1 ? failure.Task : Task.FromResult<ReportResult>(new KpiResult(1, null, ReportFormat.Number));
+
+        var first = harness.Load();
+        var second = harness.Load();
+        failure.SetException(new InvalidOperationException());
+
+        Assert.Equal(TileState.Error, (await first).State);
+        Assert.Equal(TileState.Loaded, (await second).State);
+    }
+
+    // Bug: every tile shows an error on a site that limits the size of its memory cache.
+    [Fact]
+    public async Task Tiles_load_and_are_cached_when_the_site_limits_its_memory_cache()
+    {
+        using var harness = new LoaderHarness();
+        harness.Services.GetRequiredService<IOptions<MemoryCacheOptions>>().Value.SizeLimit = 100;
+        harness.Tiles.Add(1);
+
+        Assert.Equal(TileState.Loaded, (await harness.Load()).State);
+        await harness.Load();
+
+        Assert.Equal(1, harness.Probe.Calls);
     }
 
     // Bug: checking the same boxes in another order loads again, or a choice of two shows the cached figures of one of them.

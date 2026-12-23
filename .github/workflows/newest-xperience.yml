@@ -1,0 +1,18 @@
+name: "Newest Xperience"
+
+# Tells early that a new Xperience version breaks the library or the AIRA agent, which use Kentico internals and read its tables.
+# Nothing depends on it, so a failure blocks no change and no release.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Newest Xperience
+    uses: ./.github/workflows/database-tests.yml
+    with:
+      newest: true

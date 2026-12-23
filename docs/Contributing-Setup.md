@@ -18,7 +18,17 @@ dotnet build XperienceCommunity.Reporting.slnx
 dotnet test XperienceCommunity.Reporting.slnx
 ```
 
-The tests don't need a database.
+The tests don't need a database. Those that run the built-in data sources' queries on SQL Server are skipped unless `REPORTING_TEST_DATABASE` holds the connection string of an Xperience database; they only read it. CI runs them on a new database for every pull request. A weekly workflow, **Newest Xperience**, runs all tests with the newest Xperience version. To run them yourself:
+
+```powershell
+$env:REPORTING_TEST_DATABASE = "Data Source=localhost;Initial Catalog=<database>;Integrated Security=True;Encrypt=False"; dotnet test XperienceCommunity.Reporting.slnx
+```
+
+The administration client has tests of its own. Run them in `src/XperienceCommunity.Reporting/Admin/Client`, after `npm ci --ignore-scripts`:
+
+```powershell
+npm test
+```
 
 ## Example site
 
