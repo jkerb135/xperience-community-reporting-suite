@@ -1,4 +1,5 @@
-import type { ReportFormat } from "./types.ts";
+import { culture, text } from "./texts.ts";
+import type { Grain, ReportFormat } from "./types.ts";
 
 /**
  * Shows a value in its format, in the admin user's locale: grouped numbers, percentages of fractions, durations of seconds, currency amounts.
@@ -15,18 +16,18 @@ export const formatValue = (value: number | string | null | undefined, format: R
   }
   switch (format.kind) {
     case "Percent":
-      return new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(value);
+      return new Intl.NumberFormat(culture(), { style: "percent", maximumFractionDigits: 1 }).format(value);
     case "Currency":
-      return new Intl.NumberFormat(undefined, { style: "currency", currency: format.currencyCode || "USD" }).format(value);
+      return new Intl.NumberFormat(culture(), { style: "currency", currency: format.currencyCode || "USD" }).format(value);
     case "Duration": {
       const seconds = Math.round(value);
-      const parts = [[Math.floor(seconds / 3600), "h"], [Math.floor((seconds % 3600) / 60), "m"], [seconds % 60, "s"]] as const;
+      const parts = [[Math.floor(seconds / 3600), text("duration.hours")], [Math.floor((seconds % 3600) / 60), text("duration.minutes")], [seconds % 60, text("duration.seconds")]] as const;
       // The two largest units that matter: "1h 5m", "3m 20s", "45s".
       const first = parts.findIndex(([amount]) => amount > 0);
-      return first < 0 ? "0s" : parts.slice(first, first + 2).filter(([amount], index) => index === 0 || amount > 0).map(([amount, unit]) => `${amount}${unit}`).join(" ");
+      return first < 0 ? `0${text("duration.seconds")}` : parts.slice(first, first + 2).filter(([amount], index) => index === 0 || amount > 0).map(([amount, unit]) => `${amount}${unit}`).join(" ");
     }
     default:
-      return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+      return new Intl.NumberFormat(culture(), { maximumFractionDigits: 2 }).format(value);
   }
 };
 
@@ -45,4 +46,17 @@ export const change = (value: number, previous: number) => (previous === 0 ? nul
  * @returns The text.
  */
 export const dayText = (day: string, withYear = false) =>
-  new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: withYear ? "numeric" : undefined, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  new Intl.DateTimeFormat(culture(), { month: "short", day: "numeric", year: withYear ? "numeric" : undefined, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+
+/**
+ * Labels a date on the axis of a Line chart: the day, or the month for a chart by month, whose Januaries also name the year.
+ * @param time The start of the period, in milliseconds.
+ * @param grain The period.
+ * @returns The text, for example "Nov 21" or "Jan 2026".
+ */
+export const axisText = (time: number, grain: Grain) => {
+  const date = new Date(time);
+  return grain === "Month"
+    ? new Intl.DateTimeFormat(culture(), { month: "short", year: date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" }).format(date)
+    : dayText(date.toISOString().slice(0, 10));
+};

@@ -1,3 +1,4 @@
+import { culture } from "./texts.ts";
 import type { DashboardFilter } from "./types.ts";
 
 /** The chosen values per filter identifier; an empty list is "All", and a filter left as the view sets it is absent. */
@@ -83,7 +84,7 @@ export const previousPeriod = (state: ViewState) => {
  * @returns The text.
  */
 export const rangeText = (from: string, to: string) =>
-  new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).formatRange(toDate(from), toDate(to));
+  new Intl.DateTimeFormat(culture(), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).formatRange(toDate(from), toDate(to));
 
 /**
  * Reads the state saved for a dashboard in this tab, refusing one that no longer fits: a range past today, longer than the

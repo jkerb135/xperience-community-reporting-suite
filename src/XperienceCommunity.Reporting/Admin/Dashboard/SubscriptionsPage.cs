@@ -11,7 +11,7 @@ using XperienceCommunity.Reporting.Loading;
     parentType: typeof(DashboardSectionPage),
     slug: SubscriptionsPage.Slug,
     uiPageType: typeof(SubscriptionsPage),
-    name: "Subscriptions",
+    name: "{$xperiencecommunity.reporting.subscriptions.name$}",
     templateName: "@xperience-community/reporting/Subscriptions",
     order: 150,
     Icon = Icons.Message)]
@@ -73,7 +73,7 @@ internal sealed class SubscriptionsPage(
     /// <returns>Whether it was saved, or why not.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<ChangeResult>> SaveSubscription(SubscriptionRequest arguments, CancellationToken cancellationToken) =>
-        Told(await subscriptions.Save(DashboardId, await UserId(), await CanManage(), arguments, cancellationToken), "Saved. The next email goes out at the chosen time.");
+        Told(await subscriptions.Save(DashboardId, await UserId(), await CanManage(), arguments, cancellationToken), ReportingText.Get("subscriptions.saved"));
 
     /// <summary>Ends a subscription to this dashboard.</summary>
     /// <param name="arguments">Whose.</param>
@@ -81,7 +81,7 @@ internal sealed class SubscriptionsPage(
     /// <returns>Whether it was ended, or why not.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<ChangeResult>> StopSubscription(StopSubscriptionArguments arguments, CancellationToken cancellationToken) =>
-        Told(await subscriptions.Stop(DashboardId, await UserId(), await CanManage(), arguments.UserId, cancellationToken), "The subscription was ended.");
+        Told(await subscriptions.Stop(DashboardId, await UserId(), await CanManage(), arguments.UserId, cancellationToken), ReportingText.Get("subscriptions.ended"));
 
     /// <summary>Sends the signed-in user one report with the given choices, without saving them.</summary>
     /// <param name="arguments">Which days it covers, and the filters.</param>
@@ -89,7 +89,7 @@ internal sealed class SubscriptionsPage(
     /// <returns>Whether it was sent, or why not.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<ChangeResult>> SendReportNow(SubscriptionRequest arguments, CancellationToken cancellationToken) =>
-        Told(await subscriptions.SendNow(DashboardId, await UserId(), arguments, cancellationToken), "The email to you is on its way.");
+        Told(await subscriptions.SendNow(DashboardId, await UserId(), arguments, cancellationToken), ReportingText.Get("subscriptions.sentnow"));
 
     /// <summary>Reads the list for the signed-in user.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>

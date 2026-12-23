@@ -11,9 +11,9 @@ internal sealed class ContentKindOptions : IDropDownOptionsProvider
     /// <returns>The options.</returns>
     public Task<IEnumerable<DropDownOptionItem>> GetOptionItems() => Task.FromResult<IEnumerable<DropDownOptionItem>>(
     [
-        new() { Value = ClassContentTypeType.WEBSITE, Text = "Pages" },
-        new() { Value = ClassContentTypeType.REUSABLE, Text = "Reusable items" },
-        new() { Value = ClassContentTypeType.EMAIL, Text = "Emails" },
-        new() { Value = ClassContentTypeType.HEADLESS, Text = "Headless items" },
+        new() { Value = ClassContentTypeType.WEBSITE, Text = ReportingText.Get("sources.contentitems.kinds.pages") },
+        new() { Value = ClassContentTypeType.REUSABLE, Text = ReportingText.Get("sources.contentitems.kinds.reusableitems") },
+        new() { Value = ClassContentTypeType.EMAIL, Text = ReportingText.Get("sources.contentitems.kinds.emails") },
+        new() { Value = ClassContentTypeType.HEADLESS, Text = ReportingText.Get("sources.contentitems.kinds.headlessitems") },
     ]);
 }

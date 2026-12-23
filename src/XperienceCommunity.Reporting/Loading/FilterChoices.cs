@@ -12,7 +12,7 @@ namespace XperienceCommunity.Reporting.Loading;
 internal sealed class FilterChoices(IServiceProvider services)
 {
     /// <summary>Names a value the filter no longer has.</summary>
-    public const string GoneLabel = "(no longer available)";
+    public static string GoneLabel => ReportingText.Get("filters.gone");
 
     private readonly Dictionary<(Type Filter, int UserId), IReadOnlyList<string>?> knownLimits = [];
     private readonly Dictionary<(Type Filter, int UserId, bool WithAll), IReadOnlyList<ReportFilterOption>> knownOptions = [];
@@ -73,7 +73,7 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <summary>Refuses a value the filter doesn't offer the person.</summary>
     /// <param name="filterName">The filter's display name.</param>
     /// <returns>The message.</returns>
-    public static string GoneMessage(string filterName) => $"A chosen value of the filter “{filterName}” no longer exists. Choose again.";
+    public static string GoneMessage(string filterName) => ReportingText.Get("filters.valuegone", filterName);
 
     /// <summary>Says which values a tile always uses, for the filters it has fixed values for.</summary>
     /// <param name="read">The filters the tile reads.</param>
@@ -90,7 +90,7 @@ internal sealed class FilterChoices(IServiceProvider services)
         {
             var values = FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), null, view, tile).Values ?? [];
             var names = (await Name(filter, values, context, cancellationToken)).Select(option => option.Label);
-            texts[filter.Identifier] = $"Always filtered by {filter.DisplayName}: {string.Join(", ", names.DefaultIfEmpty("none available to you"))}";
+            texts[filter.Identifier] = ReportingText.Get("filters.always", filter.DisplayName, string.Join(", ", names.DefaultIfEmpty(ReportingText.Get("filters.noneavailable.inline"))));
         }
 
         return texts;

@@ -12,8 +12,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<FormSubmissionsSource>(
     FormSubmissionsSource.Identifier,
-    "Form submissions",
-    Description = "Submissions of one form, several or all of them, as totals or row by row.",
+    "{$xperiencecommunity.reporting.sources.formsubmissions.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.formsubmissions.description$}",
     IconName = Icons.Form,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Form],
@@ -45,13 +45,13 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn}, CAST(NULL AS nvarchar(200)) AS {FormCodeNameColumn} WHERE 1 = 0) s")
-        .TimeDimension("Submitted", "Submitted", $"s.{Submitted}")
-        .Dimension("Form", "Form", $"s.{FormNameColumn}")
+        .TimeDimension("Submitted", "{$xperiencecommunity.reporting.sources.formsubmissions.submitted$}", $"s.{Submitted}")
+        .Dimension("Form", "{$xperiencecommunity.reporting.sources.formsubmissions.form$}", $"s.{FormNameColumn}")
         .LinksTo(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
 
         // A form outside the tile's own forms leaves no rows.
         .FilterBy(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
-        .Measure("Submissions", "Submissions", "COUNT(*)", ReportFormat.Number)
+        .Measure("Submissions", "{$xperiencecommunity.reporting.sources.formsubmissions.submissions$}", "COUNT(*)", ReportFormat.Number)
         .Rows();
 
     /// <summary>Reads the tables of the chosen forms, or of all forms, together. Reads the database.</summary>
@@ -76,7 +76,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     /// <returns>The columns.</returns>
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(FormSubmissionsSettings settings, CancellationToken cancellationToken)
     {
-        IEnumerable<ReportColumn> columns = [new(FormNameColumn, "Form", ReportFormat.Text)];
+        IEnumerable<ReportColumn> columns = [new(FormNameColumn, "{$xperiencecommunity.reporting.sources.formsubmissions.form$}", ReportFormat.Text)];
         if (IsOneForm(settings))
         {
             columns = Chosen(settings).Select(form => classes.Get(form.FormClassID)).OfType<DataClassInfo>()
@@ -86,7 +86,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
                 .Select(field => new ReportColumn(field.Name, field.GetDisplayName(null) ?? field.Name, ReportFormat.Text));
         }
 
-        return Task.FromResult<IReadOnlyList<ReportColumn>>([new(Submitted, "Submitted", ReportFormat.Text), .. columns]);
+        return Task.FromResult<IReadOnlyList<ReportColumn>>([new(Submitted, "{$xperiencecommunity.reporting.sources.formsubmissions.submitted$}", ReportFormat.Text), .. columns]);
     }
 
     /// <summary>Names the workspaces of the forms the tile reads: a user has to be able to view each of them. Reads the database.</summary>

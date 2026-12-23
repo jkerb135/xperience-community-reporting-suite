@@ -91,6 +91,8 @@ The library reads data source, widget and filter registrations only from assembl
 
 A registration in an unmarked assembly is ignored without an error: its data source simply isn't in the **Add tile** dialog.
 
+The display names you register can be [translated](translating.md#translate-the-names-you-register).
+
 ## Options
 
 The defaults suit most sites. To change them, pass a delegate:

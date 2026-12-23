@@ -6,6 +6,7 @@ import { change, dayText, formatValue } from "./format.ts";
 import { colorOf } from "./palette.ts";
 import { addDays, rangeText } from "./range.ts";
 import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
+import { text } from "./texts.ts";
 import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
@@ -38,7 +39,7 @@ const LegendEntry = ({ filterValue, link, className, children }: {
 }) => link && filterValue
   ? (
     <button type="button" className={`rp-lgb${className ? ` ${className}` : ""}`} aria-pressed={link.current === filterValue}
-      title={`Select to filter by ${link.name}`} onClick={() => link.select(filterValue)}>
+      title={text("chart.link", { filter: link.name })} onClick={() => link.select(filterValue)}>
       {children}
     </button>
   )
@@ -48,7 +49,7 @@ const LegendEntry = ({ filterValue, link, className, children }: {
 const DataTable = ({ title, headers, rows }: { readonly title: string; readonly headers: readonly { readonly text: string; readonly numeric: boolean }[]; readonly rows: readonly (readonly string[])[] }) => (
   // The area is focusable so keyboard users can scroll it.
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-  <div className="rp-scroll" tabIndex={0} role="region" aria-label={`${title}, scrollable`}>
+  <div className="rp-scroll" tabIndex={0} role="region" aria-label={text("table.label", { title })}>
     <table className="rp-dt">
       <caption className="rp-sr">{title}</caption>
       <thead>
@@ -74,7 +75,7 @@ const Legend = ({ items, partial, link }: {
     {partial && (
       <span>
         <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="var(--color-text-low-emphasis)" strokeWidth="2" strokeDasharray="4 3" /></svg>
-        Period not complete
+        {text("chart.partial")}
       </span>
     )}
   </div>
@@ -130,8 +131,8 @@ const MapBody = ({ title, rows, valueText, link, printing }: {
   return (
     <>
       <Chart still={printing} data={{ kind: "map", parts }} format={valueText} link={link}
-        summary={`Map of ${title}: ${parts.length} ${parts.length === 1 ? "country" : "countries"}. Use Show as table for the values.`} />
-      {unplaced.length > 0 && <div className="rp-tfoot">Not on the map: {unplaced.map((row) => `${row.label} ${valueText(row.value)}`).join(" · ")}</div>}
+        summary={text("chart.map.summary", { title, count: parts.length })} />
+      {unplaced.length > 0 && <div className="rp-tfoot">{text("chart.map.unplaced", { values: unplaced.map((row) => `${row.label} ${valueText(row.value)}`).join(" · ") })}</div>}
     </>
   );
 };
@@ -151,8 +152,8 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
         {result.previousValue !== null && (
           <div className={`rp-delta rp-${direction === "none" ? "mut" : direction}`}>
             {direction !== "none" && <Icon name={direction === "up" ? "xp-arrow-up" : "xp-arrow-down"} />}
-            {delta !== null && <span><span className="rp-sr">{direction === "none" ? "no change" : direction} </span>{formatValue(Math.abs(delta), { kind: "Percent" })}</span>}
-            <span className="rp-mut">vs previous period ({formatValue(result.previousValue, result.format)})</span>
+            {delta !== null && <span><span className="rp-sr">{direction === "none" ? text("number.nochange") : direction === "up" ? text("number.up") : text("number.down")} </span>{formatValue(Math.abs(delta), { kind: "Percent" })}</span>}
+            <span className="rp-mut">{text("number.previous", { value: formatValue(result.previousValue, result.format) })}</span>
           </div>
         )}
       </>
@@ -160,7 +161,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   }
 
   if (result.shape === "table") {
-    const footnote = tile.view?.kind === "Rows" ? `Showing ${result.rows.length} rows.` : null;
+    const footnote = tile.view?.kind === "Rows" ? text("table.rows", { count: result.rows.length }) : null;
     return (
       <>
         <DataTable
@@ -181,7 +182,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
       return (
         <DataTable
           title={tile.title}
-          headers={[{ text: grain === "Day" ? "Day" : grain === "Week" ? "Week of" : "Month of", numeric: false }, ...lines.map((line) => ({ text: line.name, numeric: true }))]}
+          headers={[{ text: grain === "Day" ? text("table.day") : grain === "Week" ? text("table.weekof") : text("table.monthof"), numeric: false }, ...lines.map((line) => ({ text: line.name, numeric: true }))]}
           rows={days.map((day) => [dayText(day, true), ...result.series.map((line) => {
             const point = line.points.find((item) => item.day === day);
             return point ? formatValue(point.value, result.format) : "–";
@@ -192,14 +193,16 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     const last = days[days.length - 1];
     const partialLast = last !== undefined && (periodEnd(last, grain) >= today || periodEnd(last, grain) > to);
     const first = days[0];
-    const unit = grain.toLowerCase();
-    const footnote = grain === "Day" ? null
-      : `Grain: ${unit}${grain === "Week" ? " (Monday start)" : ""}.${first !== undefined && first < from ? ` First ${unit} partial: starts ${dayText(from)}.` : ""}`;
+    const isWeek = grain === "Week";
+    const footnote = grain === "Day" ? null : [
+      isWeek ? text("chart.grain.week") : text("chart.grain.month"),
+      ...(first !== undefined && first < from ? [isWeek ? text("chart.partial.week", { day: dayText(from) }) : text("chart.partial.month", { day: dayText(from) })] : []),
+    ].join(" ");
     const chart: ChartData = { kind: "line", lines, grain, partialLast };
     return (
       <>
         <Chart still={printing} data={chart} format={format(result.format)} link={link}
-          summary={`Line chart of ${tile.title}, ${rangeText(from, to)}: ${lines.map((line) => line.name).join(", ")}. Use Show as table for the values.`} />
+          summary={text("chart.line.summary", { title: tile.title, range: rangeText(from, to), lines: lines.map((line) => line.name).join(", ") })} />
         <Legend items={lines} partial={partialLast} link={link} />
         {footnote && <div className="rp-tfoot">{footnote}</div>}
       </>
@@ -218,21 +221,21 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
       return (
         <DataTable
           title={tile.title}
-          headers={[{ text: "Step", numeric: false }, { text: "Value", numeric: true }, { text: "Of the first step", numeric: true }, { text: "From the step before", numeric: true }]}
+          headers={[{ text: text("table.step"), numeric: false }, { text: text("table.value"), numeric: true }, { text: text("table.offirst"), numeric: true }, { text: text("table.ofprevious"), numeric: true }]}
           rows={steps.map((step) => [step.label, valueText(step.value), percent(step.ofFirst), percent(step.fromPrevious)])}
         />
       );
     }
     return (
       <div className="rp-dn">
-        <Chart still={printing} data={{ kind: "funnel", parts }} format={valueText} link={link} summary={`Funnel of ${tile.title}: ${listed}.`} />
+        <Chart still={printing} data={{ kind: "funnel", parts }} format={valueText} link={link} summary={text("chart.funnel.summary", { title: tile.title, values: listed })} />
         <div className="rp-lg">
           {steps.map((step, index) => (
             <LegendEntry key={index} filterValue={parts[index].filterValue} link={link} className="rp-lg-row">
               <i className="rp-sw" style={{ background: parts[index].color }} />
               <span className="rp-lg-name">
                 {step.label}
-                {index > 0 && <span className="rp-fn-rate">{percent(step.ofFirst)} of the first · {percent(step.fromPrevious)} from the previous</span>}
+                {index > 0 && <span className="rp-fn-rate">{text("chart.funnel.rates", { first: percent(step.ofFirst), previous: percent(step.fromPrevious) })}</span>}
               </span>
               <span className="rp-lg-val">{valueText(step.value)}</span>
             </LegendEntry>
@@ -248,7 +251,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     return (
       <DataTable
         title={tile.title}
-        headers={[{ text: tile.view?.groupBy ?? "Group", numeric: false }, { text: "Value", numeric: true }, ...(total === null ? [] : [{ text: "Share", numeric: true }])]}
+        headers={[{ text: tile.view?.groupBy ?? text("table.group"), numeric: false }, { text: text("table.value"), numeric: true }, ...(total === null ? [] : [{ text: text("table.share"), numeric: true }])]}
         rows={parts.map((part) => [part.label, valueText(part.value), ...(total === null ? [] : [share(part.value)])])}
       />
     );
@@ -257,7 +260,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     return (
       <>
         <div className="rp-dn">
-          <Chart still={printing} data={{ kind: "donut", parts, center: total === null ? "" : valueText(total) }} format={valueText} link={link} summary={`Donut chart of ${tile.title}: ${listed}.`} />
+          <Chart still={printing} data={{ kind: "donut", parts, center: total === null ? "" : valueText(total) }} format={valueText} link={link} summary={text("chart.donut.summary", { title: tile.title, values: listed })} />
           <div className="rp-lg">
             {parts.map((part) => (
               <LegendEntry key={part.label} filterValue={part.filterValue} link={link} className="rp-lg-row">
@@ -269,15 +272,15 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
           </div>
         </div>
         {leavesOut(parts.map((part) => part.value), total) && tile.view
-          && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}. The total and shares count every group.</div>}
+          && <div className="rp-tfoot">{text("chart.top.total", { number: tile.view.topN, group: tile.view.groupBy ?? text("chart.top.group") })}</div>}
       </>
     );
   }
   const folded = result.rows.some((row) => row.isOther);
   return (
     <>
-      <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} link={link} summary={`Bar chart of ${tile.title}: ${listed}.`} />
-      {folded && tile.view && <div className="rp-tfoot">Top {tile.view.topN} by {tile.view.groupBy ?? "group"}, the rest in Other.</div>}
+      <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} link={link} summary={text("chart.bar.summary", { title: tile.title, values: listed })} />
+      {folded && tile.view && <div className="rp-tfoot">{text("chart.top.other", { number: tile.view.topN, group: tile.view.groupBy ?? text("chart.top.group") })}</div>}
     </>
   );
 };

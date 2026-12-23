@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Dialog, Icon, Input, NotificationBarAlert, Spinner } from "@kentico/xperience-admin-components";
+import { text } from "./texts.ts";
 import type { PickerItem } from "./types.ts";
 
 interface PickerDialogProps {
@@ -47,24 +48,24 @@ export const PickerDialog = ({ isOpen, items, error, busy, onAdd, onClose }: Pic
   return (
     <Dialog
       isOpen={isOpen}
-      headline="Add tile"
+      headline={text("picker.add")}
       width={880}
-      headerCloseButton={{ tooltipText: "Close" }}
+      headerCloseButton={{ tooltipText: text("common.close") }}
       isDismissable={!busy}
       actionInProgress={busy}
       onClose={onClose}
       notificationBar={error ? <NotificationBarAlert>{error}</NotificationBarAlert> : undefined}
-      cancelAction={{ label: "Cancel", onClick: onClose, disabled: busy }}
-      confirmAction={{ label: "Add tile", disabled: !selected || busy, inProgress: busy, onClick: () => selected && onAdd(selected) }}
+      cancelAction={{ label: text("common.cancel"), onClick: onClose, disabled: busy }}
+      confirmAction={{ label: text("picker.add"), disabled: !selected || busy, inProgress: busy, onClick: () => selected && onAdd(selected) }}
     >
       <div className="rp-pick">
-        <Input aria-label="Search tiles and data sources" placeholder="Search" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input aria-label={text("picker.search.label")} placeholder={text("picker.search")} value={search} onChange={(event) => setSearch(event.target.value)} />
         {items === null && !error ? <Spinner /> : (
           <>
             {headings.map((heading, index) => group(heading, `rp-pick-ready-${index}`, shown.filter((item) => item.group === heading)))}
-            {group("Custom", "rp-pick-widgets", shown.filter((item) => item.group === null && item.isWidget))}
-            {group("Build your own", "rp-pick-sources", shown.filter((item) => item.group === null && !item.isWidget))}
-            {shown.length === 0 && <p className="rp-hint">{items?.length ? "Nothing matches your search." : "There is nothing you can add."}</p>}
+            {group(text("picker.custom"), "rp-pick-widgets", shown.filter((item) => item.group === null && item.isWidget))}
+            {group(text("picker.sources"), "rp-pick-sources", shown.filter((item) => item.group === null && !item.isWidget))}
+            {shown.length === 0 && <p className="rp-hint">{items?.length ? text("select.nomatch") : text("picker.empty")}</p>}
           </>
         )}
       </div>

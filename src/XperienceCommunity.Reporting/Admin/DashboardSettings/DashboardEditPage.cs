@@ -15,7 +15,7 @@ using XperienceCommunity.Reporting.Registration;
     parentType: typeof(DashboardSectionPage),
     slug: "general",
     uiPageType: typeof(DashboardEditPage),
-    name: "General",
+    name: "{$xperiencecommunity.reporting.settings.name$}",
     templateName: TemplateNames.EDIT,
     order: 200,
     Icon = Icons.Cogwheel)]

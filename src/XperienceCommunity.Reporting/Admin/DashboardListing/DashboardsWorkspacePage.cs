@@ -11,7 +11,7 @@ using XperienceCommunity.Reporting.Admin.DashboardListing;
     parentType: typeof(DashboardsApplication),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(DashboardsWorkspacePage),
-    name: "Dashboards",
+    name: "{$xperiencecommunity.reporting.application.name$}",
     templateName: TemplateNames.WORKSPACE,
     order: UIPageOrder.First,
     // A link that names no workspace, such as one of another module, opens all dashboards.
@@ -33,7 +33,7 @@ internal sealed class DashboardsWorkspacePage(DashboardAccess access) : Page<Wor
     public const string AllSlug = "0";
 
     /// <summary>The message for a workspace that is missing or that the user can't view.</summary>
-    public const string MissingMessage = "This workspace no longer exists or you don't have access to it.";
+    public static string MissingMessage => ReportingText.Get("workspaces.missing");
 
     /// <summary>Gets or sets the workspace's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
@@ -52,7 +52,7 @@ internal sealed class DashboardsWorkspacePage(DashboardAccess access) : Page<Wor
         properties.WorkspaceId = WorkspaceId;
         properties.Workspaces =
         [
-            new Workspace { WorkspaceId = All, DisplayName = "All dashboards", Name = "All" },
+            new Workspace { WorkspaceId = All, DisplayName = ReportingText.Get("workspaces.all"), Name = ReportingText.Get("workspaces.all.short") },
             .. (await access.ListWorkspaces(CancellationToken.None)).Select(workspace =>
                 new Workspace { WorkspaceId = workspace.Id, DisplayName = workspace.DisplayName, Name = workspace.DisplayName }),
         ];

@@ -46,5 +46,5 @@ public sealed record ReadyMadeTile(string Identifier, string Group, string Title
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>The title.</returns>
     internal string TitleFor(bool customerDataPlatform) =>
-        customerDataPlatform && !string.IsNullOrWhiteSpace(CustomerDataPlatformTitle) ? CustomerDataPlatformTitle : Title;
+        ReportingText.Resolve(customerDataPlatform && !string.IsNullOrWhiteSpace(CustomerDataPlatformTitle) ? CustomerDataPlatformTitle : Title);
 }

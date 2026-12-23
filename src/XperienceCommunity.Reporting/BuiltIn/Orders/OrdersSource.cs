@@ -11,8 +11,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<OrdersSource>(
     OrdersSource.Identifier,
-    "Orders",
-    Description = "Orders of your store, their value and customers, by status, payment, shipping and country.",
+    "{$xperiencecommunity.reporting.sources.orders.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.orders.description$}",
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Country])]
@@ -53,21 +53,21 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
         .Reads<OrderStatusInfo>("s")
         .Reads<CountryInfo>("co")
         .Reads<CustomerInfo>("c")
-        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
-        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
-        .Dimension("PaymentMethod", "Payment method", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
-        .Dimension("ShippingMethod", "Shipping method", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
-        .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
+        .TimeDimension("Created", "{$xperiencecommunity.reporting.sources.orders.orderdate$}", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
+        .Dimension("Status", "{$xperiencecommunity.reporting.sources.orders.status$}", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
+        .Dimension("PaymentMethod", "{$xperiencecommunity.reporting.sources.orders.paymentmethod$}", $"o.{nameof(OrderInfo.OrderPaymentMethodDisplayName)}")
+        .Dimension("ShippingMethod", "{$xperiencecommunity.reporting.sources.orders.shippingmethod$}", $"o.{nameof(OrderInfo.OrderShippingMethodDisplayName)}")
+        .Dimension("Country", "{$xperiencecommunity.reporting.sources.orders.country$}", $"co.{nameof(CountryInfo.CountryDisplayName)}")
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")
-        .Dimension("Customer", "Customer", $"customer.{CustomerColumn}")
+        .Dimension("Customer", "{$xperiencecommunity.reporting.sources.orders.customer$}", $"customer.{CustomerColumn}")
         .FilterBy(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
-        .Measure("Orders", "Orders", "COUNT(*)", ReportFormat.Number)
-        .Measure("OrderValue", "Order value", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency)
-        .Measure("AverageOrderValue", "Average order value", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency, additive: false)
-        .Measure("Customers", "Customers", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true)
-        .Measure("Tax", "Tax", $"SUM(o.{nameof(OrderInfo.OrderTotalTax)})", ReportFormat.SiteCurrency)
-        .Measure("Shipping", "Shipping", $"SUM(o.{nameof(OrderInfo.OrderTotalShipping)})", ReportFormat.SiteCurrency)
+        .Measure("Orders", "{$xperiencecommunity.reporting.sources.orders.orders$}", "COUNT(*)", ReportFormat.Number)
+        .Measure("OrderValue", "{$xperiencecommunity.reporting.sources.orders.ordervalue$}", $"SUM(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency)
+        .Measure("AverageOrderValue", "{$xperiencecommunity.reporting.sources.orders.averageordervalue$}", $"AVG(o.{nameof(OrderInfo.OrderGrandTotal)})", ReportFormat.SiteCurrency, additive: false)
+        .Measure("Customers", "{$xperiencecommunity.reporting.sources.orders.customers$}", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderCustomerID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true)
+        .Measure("Tax", "{$xperiencecommunity.reporting.sources.orders.tax$}", $"SUM(o.{nameof(OrderInfo.OrderTotalTax)})", ReportFormat.SiteCurrency)
+        .Measure("Shipping", "{$xperiencecommunity.reporting.sources.orders.shipping$}", $"SUM(o.{nameof(OrderInfo.OrderTotalShipping)})", ReportFormat.SiteCurrency)
         .Rows();
 
     /// <summary>Gives the columns of an order in the Rows view.</summary>
@@ -77,12 +77,12 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(OrdersSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
-            new(nameof(OrderInfo.OrderCreatedWhen), "Order date", ReportFormat.Text),
-            new(nameof(OrderInfo.OrderNumber), "Order number", ReportFormat.Text),
-            new(CustomerColumn, "Customer", ReportFormat.Text),
-            new(nameof(OrderStatusInfo.OrderStatusDisplayName), "Status", ReportFormat.Text),
-            new(nameof(CountryInfo.CountryDisplayName), "Country", ReportFormat.Text),
-            new(nameof(OrderInfo.OrderGrandTotal), "Order value", ReportFormat.SiteCurrency.InCurrency(options.Value.CurrencyCode)),
+            new(nameof(OrderInfo.OrderCreatedWhen), "{$xperiencecommunity.reporting.sources.orders.orderdate$}", ReportFormat.Text),
+            new(nameof(OrderInfo.OrderNumber), "{$xperiencecommunity.reporting.sources.orders.ordernumber$}", ReportFormat.Text),
+            new(CustomerColumn, "{$xperiencecommunity.reporting.sources.orders.customer$}", ReportFormat.Text),
+            new(nameof(OrderStatusInfo.OrderStatusDisplayName), "{$xperiencecommunity.reporting.sources.orders.status$}", ReportFormat.Text),
+            new(nameof(CountryInfo.CountryDisplayName), "{$xperiencecommunity.reporting.sources.orders.country$}", ReportFormat.Text),
+            new(nameof(OrderInfo.OrderGrandTotal), "{$xperiencecommunity.reporting.sources.orders.ordervalue$}", ReportFormat.SiteCurrency.InCurrency(options.Value.CurrencyCode)),
         ]);
 
     /// <summary>Keeps the orders with the chosen statuses.</summary>

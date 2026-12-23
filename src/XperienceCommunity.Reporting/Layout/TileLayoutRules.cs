@@ -38,7 +38,7 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             || layout.Select(tile => tile.TileId).Distinct().Count() != layout.Count
             || layout.Any(tile => !dashboardTiles.ContainsKey(tile.TileId)))
         {
-            yield return "The layout must place every tile of this dashboard exactly once, and no other tile.";
+            yield return ReportingText.Get("layout.tiles");
             yield break;
         }
 
@@ -46,14 +46,14 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
         {
             if (!IsInGrid(tile))
             {
-                yield return $"Tile {nameTile(tile.TileId)} is outside the {Columns}-column grid or taller than {MaxHeight} rows.";
+                yield return ReportingText.Get("layout.outside", nameTile(tile.TileId), Columns, MaxHeight);
                 continue;
             }
 
             // A tile whose data source or widget is no longer registered keeps the size it has; only the grid and overlaps apply to it.
             if (registry.FindComponent(dashboardTiles[tile.TileId]) is { } component && IsTooSmall(tile, component))
             {
-                yield return $"Tile {nameTile(tile.TileId)} is smaller than the minimum of {component.MinWidth} × {component.MinHeight}.";
+                yield return ReportingText.Get("layout.small", nameTile(tile.TileId), component.MinWidth, component.MinHeight);
             }
         }
 
@@ -63,7 +63,7 @@ internal sealed class TileLayoutRules(ReportRegistry registry)
             {
                 if (Overlaps(layout[first], layout[second]))
                 {
-                    yield return $"Tiles {nameTile(layout[first].TileId)} and {nameTile(layout[second].TileId)} overlap.";
+                    yield return ReportingText.Get("layout.overlap", nameTile(layout[first].TileId), nameTile(layout[second].TileId));
                 }
             }
         }

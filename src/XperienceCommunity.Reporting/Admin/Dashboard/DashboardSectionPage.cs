@@ -14,7 +14,7 @@ using XperienceCommunity.Reporting.EmailReports;
     parentType: typeof(DashboardListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(DashboardSectionPage),
-    name: "Dashboard",
+    name: "{$xperiencecommunity.reporting.dashboard.name$}",
     templateName: TemplateNames.SIDE_NAVIGATION_LAYOUT,
     order: UIPageOrder.NoOrder)]
 

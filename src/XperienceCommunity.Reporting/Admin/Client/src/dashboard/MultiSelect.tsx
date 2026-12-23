@@ -2,6 +2,7 @@ import { useId, useMemo, useRef } from "react";
 import { Icon, Tag } from "@kentico/xperience-admin-components";
 import Select, { components, type ClearIndicatorProps, type DropdownIndicatorProps, type MenuListProps, type MultiValueProps, type OptionProps, type SelectInstance } from "react-select";
 import { chosenAfter } from "./choices.ts";
+import { text } from "./texts.ts";
 import type { FilterOption } from "./types.ts";
 
 interface MultiSelectProps {
@@ -65,7 +66,7 @@ export const MultiSelect = ({ label, options: given, chosen, onChange, none }: M
         value={options.filter((option) => chosen.includes(option.value))}
         onChange={(next) => onChange(chosenAfter(options, chosen, next.map((option) => option.value)))}
         placeholder={none}
-        noOptionsMessage={({ inputValue }) => (inputValue ? "Nothing matches your search." : "There is nothing to choose.")}
+        noOptionsMessage={({ inputValue }) => (inputValue ? text("select.nomatch") : text("select.empty"))}
         // Escape closes an open list only; without this, the side panel around it would close too and drop the choices.
         onKeyDown={(event) => event.key === "Escape" && select.current?.props.menuIsOpen && event.stopPropagation()}
         tabSelectsValue={false}

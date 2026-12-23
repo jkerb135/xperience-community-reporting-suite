@@ -4,6 +4,7 @@ import { rangeText } from "./range.ts";
 import { SolidIcon } from "./SolidIcon.tsx";
 import { TileBody, type TileBodyProps } from "./TileBody.tsx";
 import { TileDescription } from "./TileDescription.ts";
+import { text } from "./texts.ts";
 import type { DashboardTile, LoadTileResult, ReportResult } from "./types.ts";
 
 /** Where a tile's load stands: running, failed in transit, or answered by the server. */
@@ -69,16 +70,16 @@ export const Tile = (props: TileProps) => {
 
   const body = (): ReactNode => {
     if (tile.isHidden) {
-      return <State icon="xp-lock" title="Hidden from you">You don't have permission to see this data. The tile shows only to people who have it.</State>;
+      return <State icon="xp-lock" title={text("tile.hidden")}>{text("tile.hidden.explanation")}</State>;
     }
     if (!load || load.status === "loading") {
-      return <State role="status" title="Loading…"><Spinner /></State>;
+      return <State role="status" title={text("tile.loading")}><Spinner /></State>;
     }
     if (load.status === "failed" || load.answer.state === "Error" || load.answer.state === "InvalidRequest") {
       return (
-        <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title="This tile couldn't load"
-          action={<Button label="Try again" color={ButtonColor.Tertiary} size={ButtonSize.S} onClick={props.onRetry} />}>
-          Try again. If it keeps failing, ask your administrator to check the event log.
+        <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title={text("tile.failed")}
+          action={<Button label={text("tile.retry")} color={ButtonColor.Tertiary} size={ButtonSize.S} onClick={props.onRetry} />}>
+          {text("tile.failed.explanation")}
         </State>
       );
     }
@@ -86,46 +87,46 @@ export const Tile = (props: TileProps) => {
       case "NotFound":
         // The server doesn't tell a removed tile from one the user has no access to, so neither does the text.
         return (
-          <State icon="xp-lock" title="You can't see this tile's data">
-            {canUpdate ? "You don't have access to everything it reads, or it was removed. Limit what it reads in its properties, or take it out." : "You don't have access to it, or it was removed."}
+          <State icon="xp-lock" title={text("tile.missing")}>
+            {canUpdate ? text("tile.missing.editor") : text("tile.missing.reader")}
           </State>
         );
       case "NotAvailable":
-        return <State icon="xp-ban-sign" title="Not available with this site's marketing setup" />;
+        return <State icon="xp-ban-sign" title={text("tile.notavailable")} />;
       case "Unregistered":
         return (
-          <State icon="xp-chain-broken" title="This data source is no longer available"
-            action={canUpdate ? <Button label="Remove tile" icon="xp-bin" color={ButtonColor.Tertiary} size={ButtonSize.S} onClick={props.onRemove} /> : undefined}>
-            {canUpdate && load.answer.componentIdentifier ? <>Identifier: <span className="rp-code">{load.answer.componentIdentifier}</span></> : undefined}
+          <State icon="xp-chain-broken" title={text("tile.unregistered")}
+            action={canUpdate ? <Button label={text("tile.remove")} icon="xp-bin" color={ButtonColor.Tertiary} size={ButtonSize.S} onClick={props.onRemove} /> : undefined}>
+            {canUpdate && load.answer.componentIdentifier ? <>{text("tile.identifier")} <span className="rp-code">{load.answer.componentIdentifier}</span></> : undefined}
           </State>
         );
       case "NeedsConfiguration":
         return (
-          <State icon="xp-exclamation-triangle" tone="rp-warn" title="Configure this tile"
-            action={<Button label="Configure" icon="xp-cogwheel" color={ButtonColor.Secondary} size={ButtonSize.S} onClick={props.onProperties} />}>
-            Some of its settings are missing or no longer valid.
+          <State icon="xp-exclamation-triangle" tone="rp-warn" title={text("tile.configure")}
+            action={<Button label={text("tile.configure.button")} icon="xp-cogwheel" color={ButtonColor.Secondary} size={ButtonSize.S} onClick={props.onProperties} />}>
+            {text("tile.configure.explanation")}
           </State>
         );
     }
     if (!result) {
-      return <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title="This tile couldn't load" />;
+      return <State role="alert" icon="xp-exclamation-triangle" tone="rp-bad" title={text("tile.failed")} />;
     }
     if (result.shape === "empty") {
       return result.dependsOnRange
-        ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{rangeText(props.from, props.to)}. Try a longer range.</State>
+        ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{text("tile.empty", { range: rangeText(props.from, props.to) })}</State>
         : <State icon="xp-graph" title={result.message} />;
     }
     return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} />;
   };
 
   const tableToggle = isChart && (
-    <button className="rp-ib" type="button" aria-pressed={asTable} aria-label={`Show ${tile.title} as table`} title="Show as table" onClick={props.onAsTable}>
+    <button className="rp-ib" type="button" aria-pressed={asTable} aria-label={text("tile.astable.label", { title: tile.title })} title={text("tile.astable")} onClick={props.onAsTable}>
       {editing ? <SolidIcon name="table" /> : <Icon name="xp-table" />}
     </button>
   );
   const exportButton = props.canExport && result && result.shape !== "empty" && (
     // aria-disabled instead of disabled keeps the focus on the button while the file is made.
-    <button className="rp-ib" type="button" aria-label={`Export ${tile.title} as CSV`} title="Export CSV" aria-disabled={exporting}
+    <button className="rp-ib" type="button" aria-label={text("tile.export.label", { title: tile.title })} title={text("tile.export")} aria-disabled={exporting}
       onClick={() => {
         if (!exporting) {
           setExporting(true);
@@ -157,12 +158,12 @@ export const Tile = (props: TileProps) => {
           <span className="rp-t" title={tile.title} aria-hidden="true">{tile.title}</span>
           {tableToggle}
           {!tile.isHidden && (
-            <button className="rp-ib" type="button" aria-label={`Properties of ${tile.title}`} title="Properties" data-properties={tile.id} onClick={props.onProperties}>
+            <button className="rp-ib" type="button" aria-label={text("tile.properties.label", { title: tile.title })} title={text("tile.properties")} data-properties={tile.id} onClick={props.onProperties}>
               <SolidIcon name="properties" />
             </button>
           )}
           {exportButton}
-          <button className="rp-ib" type="button" aria-label={`Remove ${tile.title}`} title="Remove" data-remove={tile.id} onClick={props.onRemove}>
+          <button className="rp-ib" type="button" aria-label={text("tile.remove.label", { title: tile.title })} title={text("tile.remove.button")} data-remove={tile.id} onClick={props.onRemove}>
             <SolidIcon name="remove" />
           </button>
         </div>

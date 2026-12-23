@@ -10,7 +10,7 @@ using XperienceCommunity.Reporting.Admin.DashboardListing;
     identifier: DashboardsApplication.IDENTIFIER,
     type: typeof(DashboardsApplication),
     slug: "dashboards",
-    name: "Dashboards",
+    name: "{$xperiencecommunity.reporting.application.name$}",
     category: BaseApplicationCategories.DIGITAL_MARKETING,
     icon: Icons.Graph,
     templateName: TemplateNames.SECTION_LAYOUT)]
@@ -25,10 +25,10 @@ namespace XperienceCommunity.Reporting.Admin;
 [UIPermission(SystemPermissions.CREATE)]
 [UIPermission(SystemPermissions.UPDATE)]
 [UIPermission(SystemPermissions.DELETE)]
-[UIPermission(ReportingPermissions.Export, "Export")]
-[UIPermission(ReportingPermissions.ManageAccess, "Manage access")]
-[UIPermission(ReportingPermissions.ManageSubscriptions, "Manage subscriptions")]
-[UIPermission(ReportingPermissions.MarketingData, "Marketing data")]
+[UIPermission(ReportingPermissions.Export, "{$xperiencecommunity.reporting.permissions.export$}")]
+[UIPermission(ReportingPermissions.ManageAccess, "{$xperiencecommunity.reporting.permissions.manageaccess$}")]
+[UIPermission(ReportingPermissions.ManageSubscriptions, "{$xperiencecommunity.reporting.permissions.managesubscriptions$}")]
+[UIPermission(ReportingPermissions.MarketingData, "{$xperiencecommunity.reporting.permissions.marketingdata$}")]
 public sealed class DashboardsApplication : ApplicationPage
 {
     /// <summary>The application identifier; role permissions are stored under it.</summary>

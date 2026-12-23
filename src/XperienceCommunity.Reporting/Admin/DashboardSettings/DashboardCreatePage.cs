@@ -16,7 +16,7 @@ using XperienceCommunity.Reporting.Registration;
     parentType: typeof(DashboardListingPage),
     slug: "create",
     uiPageType: typeof(DashboardCreatePage),
-    name: "New dashboard",
+    name: "{$xperiencecommunity.reporting.listing.newdashboard$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 

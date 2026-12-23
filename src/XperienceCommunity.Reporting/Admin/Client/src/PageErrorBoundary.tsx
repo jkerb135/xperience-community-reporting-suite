@@ -1,5 +1,7 @@
 import { Component, Fragment, type ComponentType, type ReactNode } from "react";
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, NotificationBarAlert } from "@kentico/xperience-admin-components";
+import { setCulture, text } from "./dashboard/texts.ts";
 
 interface PageErrorBoundaryState {
   readonly failed: boolean;
@@ -23,25 +25,28 @@ class PageErrorBoundary extends Component<{ readonly children: ReactNode }, Page
     }
     return (
       <NotificationBarAlert
-        actions={<Button label="Retry" color={ButtonColor.Secondary} size={ButtonSize.S} onClick={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))} />}
+        actions={<Button label={text("page.retry")} color={ButtonColor.Secondary} size={ButtonSize.S} onClick={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))} />}
       >
-        This page couldn't be shown. Retry, or reload the page.
+        {text("page.failed")}
       </NotificationBarAlert>
     );
   }
 }
 
 /**
- * Wraps a page template so a render error inside it shows an alert with Retry instead of a blank page.
+ * Wraps a page template so a render error inside it shows an alert with Retry instead of a blank page, and dates and numbers follow the admin's culture.
  * @param Template The page template the admin renders.
  * @returns A template with the same props, guarded by the error boundary.
  */
 export const withPageErrorBoundary = <P extends object>(Template: ComponentType<P>): ComponentType<P> => {
-  const Guarded = (props: P) => (
-    <PageErrorBoundary>
-      <Template {...props} />
-    </PageErrorBoundary>
-  );
+  const Guarded = (props: P) => {
+    setCulture(useGlobalization().uiLocale);
+    return (
+      <PageErrorBoundary>
+        <Template {...props} />
+      </PageErrorBoundary>
+    );
+  };
   Guarded.displayName = `withPageErrorBoundary(${Template.displayName ?? Template.name})`;
   return Guarded;
 };

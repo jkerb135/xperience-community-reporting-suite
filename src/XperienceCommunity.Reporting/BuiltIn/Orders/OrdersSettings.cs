@@ -6,7 +6,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 public sealed class OrdersSettings : IReportSettings
 {
     /// <summary>Gets or sets the code names of the order statuses to count, the same on every environment; empty for every status, paid or not.</summary>
-    [GeneralSelectorComponent(typeof(OrderStatusOptions), Label = "Order statuses",
-        ExplanationText = "Leave empty for all statuses, also of orders that were canceled or not paid.", Order = 1)]
+    [GeneralSelectorComponent(typeof(OrderStatusOptions), Label = "{$xperiencecommunity.reporting.sources.orders.settings.orderstatuses.label$}",
+        ExplanationText = "{$xperiencecommunity.reporting.sources.orders.settings.orderstatuses.explanation$}", Order = 1)]
     public IEnumerable<string> OrderStatuses { get; set; } = [];
 }

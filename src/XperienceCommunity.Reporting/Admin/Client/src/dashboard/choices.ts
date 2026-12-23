@@ -1,3 +1,4 @@
+import { text } from "./texts.ts";
 import type { DashboardFilter, FilterOption } from "./types.ts";
 
 /**
@@ -5,7 +6,7 @@ import type { DashboardFilter, FilterOption } from "./types.ts";
  * The last two need an option of their own, or nobody could take them out.
  */
 export const optionsOf = (filter: DashboardFilter, chosen: readonly string[]): readonly FilterOption[] => {
-  const listed = [...filter.options, ...(filter.rule?.values ?? []), ...chosen.map((value) => ({ value, label: `${value} (no longer available)` }))];
+  const listed = [...filter.options, ...(filter.rule?.values ?? []), ...chosen.map((value) => ({ value, label: text("filters.gone", { value }) }))];
   // The first option of a value wins, so one that is still offered keeps its place and its label.
   return listed.filter((option, index) => listed.findIndex((other) => other.value === option.value) === index);
 };

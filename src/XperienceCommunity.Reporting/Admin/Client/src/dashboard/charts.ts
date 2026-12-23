@@ -2,6 +2,8 @@ import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
+import { axisText } from "./format.ts";
+import { text } from "./texts.ts";
 import type { Grain } from "./types.ts";
 
 /** One line of a Line chart; the last segment is dashed when its period isn't complete. */
@@ -34,13 +36,6 @@ export interface ChartLink {
 }
 
 /**
- * The words added to a linked item's tooltip and accessible name.
- * @param link The chart's link.
- * @returns For example "Select to filter by Country".
- */
-export const linkText = (link: ChartLink) => `Select to filter by ${link.name}`;
-
-/**
  * Reads a CSS color, a token as var(--name), at the chart's element, because amCharts needs a real color.
  * @param element The chart's element.
  * @param color The color.
@@ -68,7 +63,7 @@ export const rootIn = (element: HTMLElement, still: boolean) => {
 };
 
 /** Escapes amCharts markup brackets in text shown in a tooltip. */
-export const plain = (text: string) => text.replace(/\[/g, "[[");
+export const plain = (text: string) => text.replace(/[[\]]/g, "$&$&");
 
 /** What every kind of chart item knows about itself. */
 type Item = Pick<PartData, "label" | "value" | "filterValue">;
@@ -81,7 +76,7 @@ type Item = Pick<PartData, "label" | "value" | "filterValue">;
  * @returns For example "Germany: 12. Select to filter by Country".
  */
 const itemText = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
-  `${item.label}: ${format(item.value)}${link && item.filterValue ? `. ${linkText(link)}` : ""}`;
+  `${item.label}: ${format(item.value)}${link && item.filterValue ? `. ${text("chart.link", { filter: link.name })}` : ""}`;
 
 /**
  * Gives the items of a chart their tooltip, and a click on a linked one its effect.
@@ -133,6 +128,11 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
+  // amCharts names months in English only.
+  xRenderer.labels.template.adapters.add("text", (label, target) => {
+    const time = target.dataItem?.get("value" as never) as number | undefined;
+    return label === undefined || time === undefined ? label : axisText(time, grain);
+  });
   const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, { baseInterval: { timeUnit: grain === "Day" ? "day" : grain === "Week" ? "week" : "month", count: 1 }, renderer: xRenderer }));
   const yRenderer = am5xy.AxisRendererY.new(root, {});
   yRenderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
@@ -185,10 +185,14 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
   const yRenderer = am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 10 });
   yRenderer.grid.template.set("forceHidden", true);
   yRenderer.labels.template.setAll({ oversizedBehavior: "none" });
+  // Without this, amCharts reads [brackets] in a name as formatting and leaves them out.
+  yRenderer.labels.template.adapters.add("text", (label, target) => {
+    const name = target.dataItem?.get("category" as never) as string | undefined;
+    return name === undefined ? label : plain(name);
+  });
   const yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, { categoryField: "label", renderer: yRenderer }));
   const xRenderer = am5xy.AxisRendererX.new(root, {});
   xRenderer.grid.template.set("forceHidden", true);
-  xRenderer.labels.template.set("forceHidden", true);
   const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, extraMax: 0.15, renderer: xRenderer }));
   const series = chart.series.push(am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueXField: "value", categoryYField: "label" }));
   series.columns.template.setAll({ height: am5.percent(70), cornerRadiusTR: 4, cornerRadiusBR: 4, templateField: "columnSettings", tooltipText: "" });

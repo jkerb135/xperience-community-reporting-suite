@@ -4,6 +4,7 @@ import { Button, ButtonColor, Input, MenuItem, NotificationBarAlert, RadioButton
 import { focusOnMount } from "./focus.ts";
 import { MultiSelect } from "./MultiSelect.tsx";
 import { ViewFilterRules } from "./ViewFilterRules.tsx";
+import { text } from "./texts.ts";
 import type { ChangeResult, DashboardFilter, DashboardTile, DashboardView, SaveViewResult, ViewFilters, ViewPeople } from "./types.ts";
 
 interface ViewPanelProps {
@@ -71,9 +72,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       setPeople(found ?? null);
       setFilters(read?.filters ?? null);
       if (!list || !read || (canManageAccess && !found)) {
-        setProblem("The tiles, filters and people couldn't be loaded. Close this panel and try again.");
+        setProblem(text("views.loadfailed"));
       }
-    }).catch(() => current && setProblem("The tiles, filters and people couldn't be loaded. Close this panel and try again."));
+    }).catch(() => current && setProblem(text("views.loadfailed")));
     return () => {
       current = false;
     };
@@ -93,9 +94,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       const answer = await executeCommand<ChangeResult, object>("SaveAudience", people).catch(() => undefined);
       setBusy(null);
       if (answer?.saved) {
-        onChanged(0, "Applied");
+        onChanged(0, text("views.applied"));
       } else {
-        setProblem(answer?.message ?? "Who can see this couldn't be changed. Try again.");
+        setProblem(answer?.message ?? text("views.audiencefailed"));
       }
       return;
     }
@@ -103,9 +104,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       { viewId: edited?.id ?? 0, ...rest, ...(canManageAccess ? people : {}) }).catch(() => undefined);
     setBusy(null);
     if (answer?.viewId) {
-      onChanged(answer.viewId, "View applied");
+      onChanged(answer.viewId, text("views.viewapplied"));
     } else {
-      setProblem(answer?.message ?? "The view couldn't be changed. Try again.");
+      setProblem(answer?.message ?? text("views.savefailed"));
     }
   };
 
@@ -115,9 +116,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
     const answer = await executeCommand<ChangeResult, object>("RemoveView", { viewId: edited!.id }).catch(() => undefined);
     setBusy(null);
     if (answer?.saved) {
-      onChanged(0, "View deleted");
+      onChanged(0, text("views.deleted"));
     } else {
-      setProblem(answer?.message ?? "The view couldn't be deleted. Try again.");
+      setProblem(answer?.message ?? text("views.deletefailed"));
     }
   };
 
@@ -130,7 +131,7 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
    * @param items What can be chosen.
    */
   const choices = (label: string, field: "tileIds" | "roleIds" | "userIds", items: readonly { readonly id: number; readonly name: string }[]) => fields && items.length > 0 && (
-    <MultiSelect label={label} options={items.map(({ id, name }) => ({ value: String(id), label: name }))} chosen={fields[field].map(String)} none="None chosen"
+    <MultiSelect label={label} options={items.map(({ id, name }) => ({ value: String(id), label: name }))} chosen={fields[field].map(String)} none={text("views.nonechosen")}
       onChange={(chosen) => change({ [field]: chosen.map(Number) })} />
   );
 
@@ -138,16 +139,16 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
   const places = views.length + (edited ? 0 : 1);
   return (
     <SidePanel
-      headline={isWhole ? "Who can see the whole dashboard" : edited ? `View “${edited.name}”` : "New view"}
+      headline={isWhole ? text("views.whole.headline") : edited ? text("views.headline", { name: edited.name }) : text("views.new")}
       size={SidePanelSize.Stackable}
       isVisible={open}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("common.close") }}
       onClose={onClose}
       notificationBar={problem ? <NotificationBarAlert>{problem}</NotificationBarAlert> : undefined}
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-          {edited && !isWhole ? <Button label="Delete view" color={ButtonColor.Secondary} disabled={busy !== null} inProgress={busy === "delete"} onClick={() => void remove()} /> : <span />}
-          <Button label="Apply" color={ButtonColor.Primary} disabled={!ready || (!isWhole && (!fields.name.trim() || fields.tileIds.length === 0 || Object.values(fields.filters).some((rule) => rule.values.length === 0)))} inProgress={busy === "save"} onClick={() => void save()} />
+          {edited && !isWhole ? <Button label={text("views.delete")} color={ButtonColor.Secondary} disabled={busy !== null} inProgress={busy === "delete"} onClick={() => void remove()} /> : <span />}
+          <Button label={text("common.apply")} color={ButtonColor.Primary} disabled={!ready || (!isWhole && (!fields.name.trim() || fields.tileIds.length === 0 || Object.values(fields.filters).some((rule) => rule.values.length === 0)))} inProgress={busy === "save"} onClick={() => void save()} />
         </div>
       }
     >
@@ -155,31 +156,31 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
         <div ref={focusOnMount} tabIndex={-1} className="rp-access">
           {fields && (
             <Stack spacing={Spacing.XL}>
-              {!isWhole && <div><p>A view shows the tiles you choose, in an arrangement of its own.</p></div>}
-              {!isWhole && <Input label="Name" markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />}
-              {!isWhole && tiles && choices("Tiles", "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
+              {!isWhole && <div><p>{text("views.explanation")}</p></div>}
+              {!isWhole && <Input label={text("views.name")} markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />}
+              {!isWhole && tiles && choices(text("views.tiles"), "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
               {!isWhole && filters && filters.length > 0 && (
                 <ViewFilterRules filters={filters} rules={fields.filters} onChange={(rules) => change({ filters: rules })} />
               )}
               {people && (
-                <RadioGroup name="rp-audience" label="Who can see this" value={String(fields.isRestricted)} onChange={(value) => change({ isRestricted: value === "true" })}>
-                  <RadioButton value="false">Everyone with View</RadioButton>
-                  <RadioButton value="true">Only these roles and users</RadioButton>
+                <RadioGroup name="rp-audience" label={text("views.audience")} value={String(fields.isRestricted)} onChange={(value) => change({ isRestricted: value === "true" })}>
+                  <RadioButton value="false">{text("views.audience.everyone")}</RadioButton>
+                  <RadioButton value="true">{text("views.audience.restricted")}</RadioButton>
                 </RadioGroup>
               )}
               {people && <div><p>{fields.isRestricted
-                ? "Administrators always can, so they aren't listed under Users."
-                : "Everyone with the View permission for Dashboards. If the dashboard belongs to a workspace, they need access to that workspace too."}</p></div>}
-              {people && fields.isRestricted && choices("Roles", "roleIds", people.roles)}
-              {people && fields.isRestricted && choices("Users", "userIds", people.users)}
-              {people && fields.isRestricted && fields.roleIds.length + fields.userIds.length === 0 && <div><p>Without roles or users, only administrators can see this.</p></div>}
-              {people && <div><p>Whoever can see this sees the data of its tiles, also without permission for marketing data or forms.</p></div>}
-              {!canManageAccess && <div><p>You don't have permission to choose who can see this view. Someone with the Manage access permission can.{!edited && " Until then only administrators can."}</p></div>}
+                ? text("views.audience.restricted.explanation")
+                : text("views.audience.everyone.explanation")}</p></div>}
+              {people && fields.isRestricted && choices(text("views.roles"), "roleIds", people.roles)}
+              {people && fields.isRestricted && choices(text("views.users"), "userIds", people.users)}
+              {people && fields.isRestricted && fields.roleIds.length + fields.userIds.length === 0 && <div><p>{text("views.audience.nobody")}</p></div>}
+              {people && <div><p>{text("views.audience.data")}</p></div>}
+              {!canManageAccess && <div><p>{text("views.audience.denied")}{!edited && ` ${text("views.audience.denied.new")}`}</p></div>}
               {!isWhole && places > 1 && (
-                <Select label="Order" value={String(fields.position)} explanationText="Someone listed on more than one view starts on the first of them."
+                <Select label={text("views.order")} value={String(fields.position)} explanationText={text("views.order.explanation")}
                   onChange={(value) => value && change({ position: Number(value) })}>
                   {Array.from({ length: places }, (_, index) => (
-                    <MenuItem key={index} primaryLabel={`${index + 1} of ${places}`} value={String(index)} selected={fields.position === index} />
+                    <MenuItem key={index} primaryLabel={text("views.position", { position: index + 1, total: places })} value={String(index)} selected={fields.position === index} />
                   ))}
                 </Select>
               )}

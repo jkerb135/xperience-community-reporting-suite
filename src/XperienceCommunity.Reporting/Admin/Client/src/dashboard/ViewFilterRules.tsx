@@ -1,5 +1,6 @@
 import { MenuItem, Select, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { FilterChoices } from "./FiltersPanel.tsx";
+import { text } from "./texts.ts";
 import type { DashboardFilter, ViewFilters } from "./types.ts";
 
 interface ViewFilterRulesProps {
@@ -17,25 +18,25 @@ export const ViewFilterRules = ({ filters, rules, onChange }: ViewFilterRulesPro
       const mode = !rule ? "open" : rule.isLocked ? "locked" : "preset";
       // A hidden filter ignores what a view opens with, so that is only offered while it is still set.
       const modes = [
-        { value: "open", label: "Open" },
-        ...(!filter.isHidden || mode === "preset" ? [{ value: "preset", label: "Opens with chosen values" }] : []),
-        { value: "locked", label: "Locked to chosen values" },
+        { value: "open", label: text("views.filter.open") },
+        ...(!filter.isHidden || mode === "preset" ? [{ value: "preset", label: text("views.filter.preset") }] : []),
+        { value: "locked", label: text("views.filter.locked") },
       ];
       return (
         <div key={filter.identifier}>
           <Stack spacing={Spacing.M}>
             <Select
-              label={`Filter: ${filter.displayName}`}
+              label={text("views.filter.label", { name: filter.displayName })}
               value={mode}
-              explanationText={filter.isHidden ? "This dashboard hides the filter. Only a lock has an effect."
-                : mode === "locked" ? "People can't choose other values in this view."
-                : mode === "preset" ? "People can choose other values." : undefined}
+              explanationText={filter.isHidden ? text("views.filter.hidden")
+                : mode === "locked" ? text("views.filter.locked.explanation")
+                : mode === "preset" ? text("views.filter.preset.explanation") : undefined}
               onChange={(value) => value && onChange(value === "open" ? others : { ...others, [filter.identifier]: { isLocked: value === "locked", values: rule?.values ?? [] } })}
             >
               {modes.map((item) => <MenuItem key={item.value} primaryLabel={item.label} value={item.value} selected={item.value === mode} />)}
             </Select>
             {rule && (
-              <FilterChoices filter={filter} values={{ [filter.identifier]: rule.values }} none="Choose at least one value"
+              <FilterChoices filter={filter} values={{ [filter.identifier]: rule.values }} none={text("views.filter.none")}
                 onChange={(values) => onChange({ ...others, [filter.identifier]: { ...rule, values: values[filter.identifier] ?? [] } })} />
             )}
           </Stack>

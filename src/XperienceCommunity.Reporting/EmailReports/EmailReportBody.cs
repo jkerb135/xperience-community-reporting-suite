@@ -6,13 +6,13 @@ namespace XperienceCommunity.Reporting.EmailReports;
 /// <summary>Writes the HTML and plain text of an emailed dashboard.</summary>
 internal static class EmailReportBody
 {
-    private const string LinkText = "Open the dashboard";
+    private static string LinkText => ReportingText.Get("email.opendashboard");
 
     /// <summary>Tells the reader why they get the email and how to stop it.</summary>
     /// <param name="addedBy">The name of the person who subscribed the reader; null when they asked for it themselves.</param>
     /// <returns>The last line of the email.</returns>
     public static string Reason(string? addedBy) =>
-        $"{(addedBy is null ? "You asked for this dashboard by email." : $"{addedBy} subscribed you to this dashboard.")} To change or stop it, open the dashboard and choose Subscriptions.";
+        addedBy is null ? ReportingText.Get("email.reason.own") : ReportingText.Get("email.reason.addedby", addedBy);
 
     /// <summary>Writes the HTML. Every text is encoded, because labels can hold what website visitors typed.</summary>
     /// <param name="name">The dashboard's name.</param>
@@ -25,7 +25,7 @@ internal static class EmailReportBody
     {
         const string Cell = "padding:6px 12px 6px 0;border-bottom:1px solid #ddd;";
         var html = new StringBuilder();
-        html.Append("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>").Append(Encode(name))
+        html.Append("<!DOCTYPE html><html lang=\"").Append(ReportingText.Get("email.language")).Append("\"><head><meta charset=\"utf-8\"><title>").Append(Encode(name))
             .Append("</title></head><body style=\"margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222;background:#fff;\">")
             .Append("<h1 style=\"margin:0;font-size:22px;\">").Append(Encode(name)).Append("</h1>");
         foreach (string line in intro)

@@ -39,7 +39,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             // The email stays in the site's email queue, where people without access to the dashboard can read it. So it never holds detail
             // rows, nor the table of a widget, which doesn't say whether it lists totals or people.
             TableResult table when view?.Kind == ReportViewKind.Table => Part(tile.Title, table),
-            _ => new(tile.Title, "Open the dashboard to see this."),
+            _ => new(tile.Title, ReportingText.Get("email.openforthis")),
         };
     }
 
@@ -50,13 +50,13 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     /// <returns>The block.</returns>
     private static EmailReportBlock Part(string title, TableResult table, bool last = false)
     {
-        var (most, side) = last ? (MaxPoints, "last") : (MaxRows, "first");
+        int most = last ? MaxPoints : MaxRows;
         return new(title, null, new EmailReportTable(
             [.. table.Columns.Select(column => new EmailReportColumn(column.Header, column.Format.Kind != ReportFormatKind.Text))],
             [.. (last ? table.Rows.TakeLast(most) : table.Rows.Take(most)).Select(row => (IReadOnlyList<string>)
                 [.. row.Select((cell, index) => last && cell is null ? "–" : Format(cell, table.Columns[index].Format))])]))
         {
-            Notes = table.Rows.Count > most ? [$"The {side} {most} of {table.Rows.Count}. The dashboard shows them all."] : [],
+            Notes = table.Rows.Count > most ? [ReportingText.Get(last ? "email.lastrows" : "email.firstrows", most, table.Rows.Count)] : [],
         };
     }
 
@@ -66,15 +66,17 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     /// <returns>The text; without a percentage when the previous figure is 0.</returns>
     private static string Change(KpiResult number, decimal previous)
     {
-        string versus = $"vs previous period ({Format(previous, number.Format)})";
+        string before = Format(previous, number.Format);
         if (previous == 0)
         {
-            return versus;
+            return ReportingText.Get("email.change.previous", before);
         }
 
         // As double, because a tiny previous value can take the quotient past what a decimal holds.
         double change = ((double)number.Value - (double)previous) / Math.Abs((double)previous);
-        return change == 0 ? $"No change {versus}" : $"{(change > 0 ? "Up" : "Down")} {Format(Math.Abs(change), ReportFormat.Percent)} {versus}";
+        return change == 0
+            ? ReportingText.Get("email.change.none", before)
+            : ReportingText.Get(change > 0 ? "email.change.up" : "email.change.down", Format(Math.Abs(change), ReportFormat.Percent), before);
     }
 
     /// <summary>Shows a value in its format and the current culture.</summary>
@@ -103,7 +105,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             case ReportFormatKind.Duration:
                 // The two largest units that matter: "1h 5m", "3m 20s", "45s".
                 double seconds = Math.Round(Convert.ToDouble(value, CultureInfo.InvariantCulture));
-                (double Amount, string Unit)[] parts = [(Math.Floor(seconds / 3600), "h"), (Math.Floor(seconds % 3600 / 60), "m"), (seconds % 60, "s")];
+                (double Amount, string Unit)[] parts = [(Math.Floor(seconds / 3600), ReportingText.Get("duration.hours")), (Math.Floor(seconds % 3600 / 60), ReportingText.Get("duration.minutes")), (seconds % 60, ReportingText.Get("duration.seconds"))];
                 var shown = parts.SkipWhile(part => part.Amount <= 0).Take(2).Where(part => part.Amount > 0).Select(part => $"{part.Amount.ToString("0", culture)}{part.Unit}");
                 return string.Join(' ', shown) is { Length: > 0 } text ? text : "0s";
             case ReportFormatKind.Number:

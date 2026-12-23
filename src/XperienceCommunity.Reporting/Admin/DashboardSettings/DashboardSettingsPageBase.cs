@@ -105,7 +105,7 @@ internal abstract class DashboardSettingsPageBase(
             var hidden = (model.HiddenFilters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (hidden.FirstOrDefault(filter => !hideable.Contains(filter)) is { } unread)
             {
-                return await Refuse(formItems, $"No tile on this dashboard reads the filter {unread}, so it can't be hidden.");
+                return await Refuse(formItems, ReportingText.Get("settings.hiddenfilters.unread", unread));
             }
 
             dashboard.DashboardHiddenFilters = hidden.Count == 0 ? string.Empty : JsonSerializer.Serialize(hidden);
@@ -124,8 +124,8 @@ internal abstract class DashboardSettingsPageBase(
         var parameters = new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), dashboard.DashboardID } };
         // The breadcrumbs belong to the parent page and show the name, so all templates are fetched again after a rename too.
         return DashboardId is null
-            ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage("Dashboard created.")
-            : NavigateTo(links.GetPath<DashboardEditPage>(parameters), refetchAllTemplates: true).AddSuccessMessage("Dashboard saved.");
+            ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage(ReportingText.Get("settings.created"))
+            : NavigateTo(links.GetPath<DashboardEditPage>(parameters), refetchAllTemplates: true).AddSuccessMessage(ReportingText.Get("settings.saved"));
     }
 
     /// <summary>Reads a dashboard's hidden filters.</summary>

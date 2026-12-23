@@ -55,7 +55,7 @@ public partial class DocsSampleTests
     }
 
     /// <summary>Gets the repository root: the nearest folder above the test's output that holds the solution file.</summary>
-    private static string RepositoryRoot { get; } = FindRepositoryRoot();
+    internal static string RepositoryRoot { get; } = FindRepositoryRoot();
 
     /// <summary>Lists the documentation's Markdown pages.</summary>
     /// <returns>Full paths of every <c>.md</c> file under <c>docs</c>.</returns>

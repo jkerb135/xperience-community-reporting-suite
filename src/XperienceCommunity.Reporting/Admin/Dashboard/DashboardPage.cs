@@ -23,7 +23,7 @@ using XperienceCommunity.Reporting.Views;
     parentType: typeof(DashboardSectionPage),
     slug: "dashboard",
     uiPageType: typeof(DashboardPage),
-    name: "Dashboard",
+    name: "{$xperiencecommunity.reporting.dashboard.name$}",
     templateName: "@xperience-community/reporting/Dashboard",
     order: 100,
     Icon = Icons.Graph)]
@@ -118,7 +118,7 @@ internal sealed partial class DashboardPage(
     {
         if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
         {
-            return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), "The range isn't a valid pair of dates.", null, null));
+            return ResponseFrom(new LoadTileResult(nameof(TileState.InvalidRequest), ReportingText.Get("range.invalid"), null, null));
         }
 
         if (await FindDraft(arguments, cancellationToken) is not (true, var draft, var draftView))
@@ -141,7 +141,7 @@ internal sealed partial class DashboardPage(
     {
         if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
         {
-            return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage("The range isn't a valid pair of dates.");
+            return ResponseFrom(new ExportTileResult(null, null)).AddErrorMessage(ReportingText.Get("range.invalid"));
         }
 
         if (await FindDraft(arguments, cancellationToken) is not (true, var draft, var draftView))
@@ -153,7 +153,7 @@ internal sealed partial class DashboardPage(
             arguments.ViewId, draftView);
         var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
         return export.Problem is null
-            ? response.AddSuccessMessage(export.Rows == 1 ? "Exported 1 row." : $"Exported {export.Rows.ToString("N0", CultureInfo.CurrentCulture)} rows.")
+            ? response.AddSuccessMessage(export.Rows == 1 ? ReportingText.Get("export.done.one") : ReportingText.Get("export.done", export.Rows.ToString("N0", CultureInfo.CurrentCulture)))
             : response.AddErrorMessage(export.Problem);
     }
 
@@ -175,7 +175,7 @@ internal sealed partial class DashboardPage(
         var (problem, isConflict) = await commands.SaveDraft(DashboardId, await CanUpdate(cancellationToken), arguments.ReplaceOthers,
             await Has(ReportingPermissions.ManageAccess), await Viewer(), cancellationToken);
         var response = ResponseFrom(new SaveDraftResult(problem is null, isConflict, problem));
-        return problem is null ? response.AddSuccessMessage("Dashboard saved.") : response;
+        return problem is null ? response.AddSuccessMessage(ReportingText.Get("settings.saved")) : response;
     }
 
     /// <summary>Drops the user's unsaved changes; the saved dashboard stays as it is.</summary>
@@ -324,7 +324,7 @@ internal sealed partial class DashboardPage(
         }
 
         DashboardView Offer(StoredView? item, SheetAudience who) =>
-            new(item?.Id ?? 0, item?.Name ?? "Whole dashboard", canUpdate ? item?.Places.Select(place => place.TileId).ToList() : null,
+            new(item?.Id ?? 0, item?.Name ?? ReportingText.Get("views.wholedashboard"), canUpdate ? item?.Places.Select(place => place.TileId).ToList() : null,
                 canManageAccess ? who.IsRestricted : null, canManageAccess ? who.Roles : null, canManageAccess ? who.Users : null, who.HasPeople,
                 canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => new ViewFilterArguments { IsLocked = rule.Value.Mode == ViewFilterMode.Locked, Values = [.. rule.Value.Values] }) : null);
 

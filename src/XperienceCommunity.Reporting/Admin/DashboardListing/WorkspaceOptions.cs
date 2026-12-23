@@ -18,5 +18,5 @@ internal sealed class WorkspaceOptions(DashboardAccess access) : IDropDownOption
     public async Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
         (await access.ListWorkspaces(CancellationToken.None))
             .Select(workspace => new DropDownOptionItem { Value = workspace.Id.ToString(CultureInfo.InvariantCulture), Text = workspace.DisplayName })
-            .Prepend(new DropDownOptionItem { Value = Shared, Text = "Shared" });
+            .Prepend(new DropDownOptionItem { Value = Shared, Text = ReportingText.Get("workspaces.shared") });
 }

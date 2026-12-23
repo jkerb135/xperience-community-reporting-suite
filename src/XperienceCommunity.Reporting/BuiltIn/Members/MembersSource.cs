@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
@@ -7,8 +9,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<MembersSource>(
     MembersSource.Identifier,
-    "Members",
-    Description = "People who registered on your site, by day, status and how they sign in.",
+    "{$xperiencecommunity.reporting.sources.members.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.members.description$}",
     IconName = Icons.User,
     Permission = ReportingPermissions.MarketingData,
     AllowAssistant = true)]
@@ -25,8 +27,10 @@ internal sealed class MembersSource : SqlReportDataSource
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From<MemberInfo>("m")
-        .TimeDimension<MemberInfo>("Created", "Registered", m => m.MemberCreated)
-        .Dimension("Status", "Status", $"CASE WHEN m.{nameof(MemberInfo.MemberEnabled)} = 1 THEN 'Enabled' ELSE 'Not enabled' END")
-        .Dimension("SignIn", "Sign-in", $"CASE WHEN m.{nameof(MemberInfo.MemberIsExternal)} = 1 THEN 'Outside account' ELSE 'Own account' END")
-        .Count("NewMembers", "New members");
+        .TimeDimension<MemberInfo>("Created", "{$xperiencecommunity.reporting.sources.members.registered$}", m => m.MemberCreated)
+        .Dimension("Status", "{$xperiencecommunity.reporting.sources.members.status$}", $"ISNULL(m.{nameof(MemberInfo.MemberEnabled)}, 0)",
+            labels: enabled => ReportingText.Get(Convert.ToBoolean(enabled, CultureInfo.InvariantCulture) ? "sources.members.enabled" : "sources.members.notenabled"))
+        .Dimension("SignIn", "{$xperiencecommunity.reporting.sources.members.signin$}", $"ISNULL(m.{nameof(MemberInfo.MemberIsExternal)}, 0)",
+            labels: external => ReportingText.Get(Convert.ToBoolean(external, CultureInfo.InvariantCulture) ? "sources.members.outsideaccount" : "sources.members.ownaccount"))
+        .Count("NewMembers", "{$xperiencecommunity.reporting.sources.members.newmembers$}");
 }

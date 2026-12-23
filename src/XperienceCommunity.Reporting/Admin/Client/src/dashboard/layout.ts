@@ -1,3 +1,5 @@
+import { text } from "./texts.ts";
+
 /** Columns of the dashboard grid; the server refuses a layout outside them. */
 export const COLUMNS = 12;
 
@@ -170,7 +172,7 @@ export const readingOrder = <T extends Pick<Place, "x" | "y">>(layout: readonly 
  * @param tile Its new place.
  * @returns The announcement.
  */
-export const movedText = (title: string, tile: Place) => `Moved ${title} to column ${tile.x + 1}, row ${tile.y + 1}`;
+export const movedText = (title: string, tile: Place) => text("layout.moved", { title, column: tile.x + 1, row: tile.y + 1 });
 
 /**
  * The live region text after a tile was resized.
@@ -179,11 +181,11 @@ export const movedText = (title: string, tile: Place) => `Moved ${title} to colu
  * @returns The announcement.
  */
 export const resizedText = (title: string, tile: Place) =>
-  `Resized ${title} to ${tile.w} ${tile.w === 1 ? "column" : "columns"}, ${tile.h} ${tile.h === 1 ? "row" : "rows"}`;
+  text("layout.resized", { title, columns: text("layout.columns", { count: tile.w }), rows: text("layout.rows", { count: tile.h }) });
 
 /**
  * The live region text after Escape put a tile back where the keyboard change started.
  * @param title The tile's title.
  * @returns The announcement.
  */
-export const canceledText = (title: string) => `Canceled the change to ${title}`;
+export const canceledText = (title: string) => text("layout.canceled", { title });

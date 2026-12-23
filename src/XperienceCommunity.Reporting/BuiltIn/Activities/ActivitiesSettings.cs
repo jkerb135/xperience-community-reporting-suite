@@ -9,21 +9,21 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 public sealed class ActivitiesSettings : IReportSettings
 {
     /// <summary>Gets or sets the code name of the activity type to count, for example <c>pagevisit</c>; null or empty for every type.</summary>
-    [DropDownComponent(Label = "Activity type", DataProviderType = typeof(ActivityTypeOptions), Placeholder = "All activity types", Order = 1)]
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.sources.activities.settings.activitytype.label$}", DataProviderType = typeof(ActivityTypeOptions), Placeholder = "{$xperiencecommunity.reporting.sources.activities.settings.activitytype.placeholder$}", Order = 1)]
     public string? ActivityType { get; set; }
 
     /// <summary>Gets or sets the GUIDs of the pages to count, the same on every environment, for page visits and landing pages only; empty for every page.</summary>
-    [GeneralSelectorComponent(typeof(ActivityPageOptions), Label = "Pages", ExplanationText = "Leave empty for all pages. Group or split by Page to compare them.", Order = 2)]
+    [GeneralSelectorComponent(typeof(ActivityPageOptions), Label = "{$xperiencecommunity.reporting.sources.activities.settings.pages.label$}", ExplanationText = "{$xperiencecommunity.reporting.sources.activities.settings.pages.explanation$}", Order = 2)]
     [VisibleForPageActivities(nameof(ActivityType))]
     public IEnumerable<string> Pages { get; set; } = [];
 
     /// <summary>Gets or sets the code names of the forms to count, for form submissions only; empty for every form.</summary>
-    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "Forms", ExplanationText = "Leave empty for all forms. Group or split by Form to compare them.", Order = 3)]
+    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "{$xperiencecommunity.reporting.sources.activities.settings.forms.label$}", ExplanationText = "{$xperiencecommunity.reporting.sources.activities.settings.forms.explanation$}", Order = 3)]
     [VisibleIfEqualTo(nameof(ActivityType), PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)]
     public IEnumerable<string> Forms { get; set; } = [];
 
     /// <summary>Gets or sets whether to leave out visits that came from a page of the site's own website channels, for page visits and landing pages only.</summary>
-    [CheckBoxComponent(Label = "Leave out my own sites", ExplanationText = "Doesn't count visits that came from another page of your website channels.", Order = 4)]
+    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.sources.activities.settings.leaveoutmyownsites.label$}", ExplanationText = "{$xperiencecommunity.reporting.sources.activities.settings.leaveoutmyownsites.explanation$}", Order = 4)]
     [VisibleForPageActivities(nameof(ActivityType))]
     public bool LeaveOutOwnSites { get; set; }
 

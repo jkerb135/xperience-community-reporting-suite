@@ -50,6 +50,13 @@ Find the extension point for what you want to do, and see what the library keeps
 | Let some tiles of a data source leave a filter out | Override `ReadsFilter` | [Filters](filters.md#let-a-tile-leave-a-filter-out) |
 | Keep a tile in code out of a filter, or fix its values | `TileDefinition.Filters` | [Provisioning dashboards](provisioning-dashboards.md#define-and-create-a-dashboard) |
 
+## Texts and languages
+
+| I want to ... | Use ... | Page |
+|---|---|---|
+| Change or translate the library's texts | A resource file registered with `RegisterLocalizationResource`, with the library's keys | [Translating and changing texts](translating.md) |
+| Show the names I register in the reader's language | Localization expressions, such as `{$acme.reports.visits$}` | [Translating and changing texts](translating.md#translate-the-names-you-register) |
+
 ## Access, limits and tools
 
 | I want to ... | Use ... | Page |

@@ -136,7 +136,7 @@ public sealed class ReportDataSourceBuilder
 
         foreach (var field in fields)
         {
-            if (string.IsNullOrWhiteSpace(field.Identifier) || string.IsNullOrWhiteSpace(field.DisplayName))
+            if (string.IsNullOrWhiteSpace(field.Identifier) || string.IsNullOrWhiteSpace(field.DeclaredName))
             {
                 problems.Add("a field has an empty identifier or display name.");
             }

@@ -22,7 +22,7 @@ internal static partial class CsvFile
         AppendRow(table.Columns.Select(column => Text(column.Format.Kind switch
         {
             ReportFormatKind.Currency => $"{column.Header} ({column.Format.CurrencyCode})",
-            ReportFormatKind.Duration => $"{column.Header} (seconds)",
+            ReportFormatKind.Duration => ReportingText.Get("export.seconds", column.Header),
             ReportFormatKind.Number or ReportFormatKind.Percent or ReportFormatKind.Text or _ => column.Header,
         })));
         foreach (var row in table.Rows)

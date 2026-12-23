@@ -6,7 +6,7 @@ using CMS.DataEngine;
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
 
-[assembly: RegisterReportFilter<ChannelFilter>(ReportingFilters.Channel, "Channel")]
+[assembly: RegisterReportFilter<ChannelFilter>(ReportingFilters.Channel, "{$xperiencecommunity.reporting.filters.channel.displayname$}")]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 

@@ -55,5 +55,6 @@ Install the package, register data sources, filters and custom widgets with asse
 | Check your registrations from a test project | [Testing › Check the registrations](testing.md#check-the-registrations) |
 | Understand a startup error | [Troubleshooting › Startup errors](troubleshooting.md#startup-errors) |
 | Find out why a tile shows an error | [Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails) |
+| Translate or change the texts people see | [Translating and changing texts](translating.md) |
 | Know what the library doesn't do yet | [Known limitations](known-limitations.md) |
 | Run the example site, with or without Customer Data Platform | [Example site](example-site.md) |

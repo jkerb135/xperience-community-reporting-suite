@@ -7,6 +7,6 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 public sealed class FormSubmissionsSettings : IReportSettings
 {
     /// <summary>Gets or sets the code names of the forms, the same on every environment; empty for all forms.</summary>
-    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "Forms", ExplanationText = "Leave empty for all forms. Group or split by Form to compare them.", Order = 1)]
+    [GeneralSelectorComponent(typeof(FormSubmissionsFormOptions), Label = "{$xperiencecommunity.reporting.sources.formsubmissions.settings.forms.label$}", ExplanationText = "{$xperiencecommunity.reporting.sources.formsubmissions.settings.forms.explanation$}", Order = 1)]
     public IEnumerable<string> Forms { get; set; } = [];
 }

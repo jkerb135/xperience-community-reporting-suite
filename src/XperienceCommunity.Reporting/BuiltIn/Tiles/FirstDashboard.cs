@@ -11,7 +11,7 @@ internal static class FirstDashboard
         TileDefinition Place(ReadyMadeTile tile, int x, int y, int width, int height) =>
             new(tile.ComponentIdentifier, tile.TitleFor(customerDataPlatform), x, y, width, height) { View = tile.View, Properties = tile.Properties, ExtenderProperties = tile.ExtenderProperties };
 
-        return new("XperienceReporting.MarketingOverview", "Marketing overview",
+        return new("XperienceReporting.MarketingOverview", ReportingText.Get("dashboards.first"),
         [
             Place(BuiltInTiles.NewContacts, 0, 0, 4, 4),
             Place(BuiltInTiles.ActivitiesByType, 4, 0, 8, 4),

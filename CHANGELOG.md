@@ -14,6 +14,7 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 - **Filters** with one or more values, date ranges, and filters preset, locked or hidden by whoever builds the dashboard.
 - **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
 - **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets and filters; dashboards declared in code; permissions per data source or widget.
+- **Translatable texts**: the dashboards, tiles and emails use Kentico's localization, so a site can change the English texts or add a language, and translate the names it registers.
 
 ### XperienceCommunity.Reporting.Mcp
 
