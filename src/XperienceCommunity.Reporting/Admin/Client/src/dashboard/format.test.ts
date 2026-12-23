@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { axisText, change, dayText, formatValue } from "./format.ts";
+import { axisLabelLocation, axisText, change, dayText, formatValue } from "./format.ts";
 import { setCulture } from "./texts.ts";
 
 // Bug: durations in seconds show as raw numbers or with a zero unit.
@@ -29,3 +29,14 @@ test("dates and numbers follow the admin's culture, not the browser's", () => {
     setCulture("en-US");
   }
 });
+
+// Bug: a label stands beside another day's point, so the point of July 13 reads as July 1.
+for (const [name, start, end, grain, expected] of [
+  ["one day", Date.UTC(2026, 6, 13), Date.UTC(2026, 6, 14), "Day", 0.5],
+  ["two days", Date.UTC(2026, 6, 13), Date.UTC(2026, 6, 15), "Day", 0.25],
+  ["two weeks", Date.UTC(2026, 6, 13), Date.UTC(2026, 6, 27), "Week", 0.25],
+  ["a quarter", Date.UTC(2026, 0, 1), Date.UTC(2026, 3, 1), "Month", 15.5 / 90],
+  ["a leap February", Date.UTC(2028, 1, 1), Date.UTC(2028, 2, 1), "Month", 0.5],
+] as const) {
+  test(`a label over ${name} stands under the point of its first ${grain.toLowerCase()}`, () => assert.equal(axisLabelLocation(start, end, grain), expected));
+}
