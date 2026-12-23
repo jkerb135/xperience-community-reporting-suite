@@ -121,6 +121,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
 - a chart over time that isn't split, tables, **Show as table** and Number tiles;
 - the **Other** and **(none)** items;
+- an item the filter doesn't offer you, such as a form in a workspace you can't view. It still counts in the chart;
 - a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
 
 ### Not filtered by

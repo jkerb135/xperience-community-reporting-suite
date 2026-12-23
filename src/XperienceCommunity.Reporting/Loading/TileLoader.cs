@@ -249,7 +249,8 @@ internal sealed partial class TileLoader(
             // What a person may do with a result depends on them and the dashboard, so it isn't in the cached one.
             async Task<ReportResult> Offer(ReportResult loaded)
             {
-                var offered = Offered(loaded, read, dashboard, openView);
+                // The developer's local assistant selects nothing, so no filter is asked what it offers.
+                var offered = viewer.UserId is null ? loaded : await Offered(loaded, read, dashboard, openView, viewer.FilterContext, timeout.Token);
                 return HasRecords(offered) && await recordsAccess.Find(component, instance, settings.Own, viewer, timeout.Token) is null ? WithoutRecords(offered) : offered;
             }
         }
@@ -329,13 +330,9 @@ internal sealed partial class TileLoader(
         foreach (var filter in read)
         {
             var (values, isChosen) = FilterRules.Apply(filter.Identifier, filterValues, dashboard, view, tile);
-            if (isChosen && values is not null)
+            if (isChosen && values is not null && !(await Choosable(filter, view?.FindFilter(filter.Identifier), context, cancellationToken)).IsSupersetOf(values))
             {
-                var options = (await filterChoices.List(filter, context, cancellationToken)).Select(option => option.Value);
-                if (values.Except(options.Concat(view?.FindFilter(filter.Identifier)?.Values ?? []), StringComparer.Ordinal).Any())
-                {
-                    return null;
-                }
+                return null;
             }
 
             // "All" means for a limited person all they may see. Values that leave nothing stay an empty list, never "All".
@@ -379,14 +376,18 @@ internal sealed partial class TileLoader(
     /// <summary>
     /// Keeps a result's links from chart items only while the dashboard offers their filter: the tile reads it, the dashboard doesn't hide it and
     /// the view doesn't lock it. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
-    /// click still filters the other tiles.
+    /// click still filters the other tiles. An item whose value the person can't choose, such as a form of a workspace they can't view, loses its
+    /// link, because every tile would refuse the value.
     /// </summary>
     /// <param name="result">The result, possibly shared through the cache; it isn't changed.</param>
     /// <param name="read">The filters the tile reads.</param>
     /// <param name="dashboard">The tile's dashboard; null when it is gone or the tile reads no filter.</param>
     /// <param name="view">The view the tile is on; null for the whole dashboard.</param>
-    /// <returns>The result, or a copy without links.</returns>
-    private static ReportResult Offered(ReportResult result, IReadOnlyList<ReportFilterRegistration> read, StoredDashboard? dashboard, StoredView? view)
+    /// <param name="context">The person.</param>
+    /// <param name="cancellationToken">Cancels reading the options.</param>
+    /// <returns>The result with the links the person can use.</returns>
+    private async Task<ReportResult> Offered(ReportResult result, IReadOnlyList<ReportFilterRegistration> read, StoredDashboard? dashboard, StoredView? view,
+        ReportFilterContext context, CancellationToken cancellationToken)
     {
         string? filter = result switch
         {
@@ -399,16 +400,36 @@ internal sealed partial class TileLoader(
             return result;
         }
 
-        bool offered = read.Any(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase))
-            && dashboard?.Hides(filter) == false && view?.FindFilter(filter)?.Mode != ViewFilterMode.Locked;
-        return (offered, result) switch
+        var registration = read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
+        var rule = view?.FindFilter(filter);
+        var values = registration is not null && dashboard?.Hides(filter) == false && rule?.Mode != ViewFilterMode.Locked
+            ? await Choosable(registration, rule, context, cancellationToken)
+            : null;
+        string? Usable(string? value) => value is not null && values?.Contains(value) == true ? value : null;
+        return result switch
         {
-            (true, _) => result,
-            (_, BreakdownResult breakdown) => new BreakdownResult(breakdown.Rows, breakdown.Format, breakdown.Display) { Total = breakdown.Total },
-            (_, SeriesResult series) => new SeriesResult(series.Series, series.Format) { Grain = series.Grain },
+            BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { FilterValue = Usable(row.FilterValue) })], breakdown.Format, breakdown.Display)
+            {
+                Total = breakdown.Total,
+                Filter = values is null ? null : filter,
+            },
+            SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { FilterValue = Usable(line.FilterValue) })], series.Format)
+            {
+                Grain = series.Grain,
+                Filter = values is null ? null : filter,
+            },
             _ => result,
         };
     }
+
+    /// <summary>Lists the values a person can choose in a filter: those it offers them and those their view opens with.</summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="rule">What the view sets for it; null for nothing.</param>
+    /// <param name="context">The person.</param>
+    /// <param name="cancellationToken">Cancels reading the options.</param>
+    /// <returns>The values.</returns>
+    private async Task<HashSet<string>> Choosable(ReportFilterRegistration filter, ViewFilterRule? rule, ReportFilterContext context, CancellationToken cancellationToken) =>
+        [.. (await filterChoices.List(filter, context, cancellationToken)).Select(option => option.Value), .. rule?.Values ?? []];
 
     /// <summary>Tells whether anything in a result offers its records.</summary>
     /// <param name="result">The result.</param>

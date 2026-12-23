@@ -120,6 +120,18 @@ public class ViewFilterTests
         Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Filter);
     }
 
+    // Bug: the view opens with a value the person isn't offered, and the chart item that stands for it can't be selected to go back to it.
+    [Fact]
+    public async Task A_chart_item_links_to_a_value_the_view_opens_with()
+    {
+        using var harness = WithView(new(ViewFilterMode.Preset, ["team"]));
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new BreakdownResult([new ReportBreakdownRow("Team", 3, "team")], ReportFormat.Number) { Filter = Channel });
+
+        var outcome = await harness.Load(viewId: 1);
+
+        Assert.Equal("team", Assert.IsType<BreakdownResult>(outcome.Result).Rows.Single().FilterValue);
+    }
+
     // Bugs: the editor's preview, an export or the readers' page ignores the lock; or the page keeps a tile's unlocked numbers when the view changes.
     [Fact]
     public async Task A_lock_set_in_the_panel_applies_to_the_draft_then_to_the_saved_view_and_its_exports()

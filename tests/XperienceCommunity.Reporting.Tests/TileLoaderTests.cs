@@ -430,6 +430,30 @@ public class TileLoaderTests
         Assert.Equal(expected, Assert.IsType<BreakdownResult>(outcome.Result).Filter);
     }
 
+    // Bug: someone selects the bar of a form in a workspace they can't view, which sets a filter value they aren't offered, and every tile that
+    // reads the filter fails. The second load of the same tile comes from the cache, which holds one result for everyone.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_chart_item_links_only_to_a_value_the_person_can_choose(bool line)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30));
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(line
+            ? new SeriesResult([new("Web", [], "web"), new("Team", [], "team")], ReportFormat.Number) { Filter = "Tests.Channel" }
+            : new BreakdownResult([new("Web", 3, "web"), new("Team", 2, "team")], ReportFormat.Number) { Filter = "Tests.Channel" });
+        async Task<string> Links(int[] viewable) => (await harness.Load(viewable: viewable)).Result switch
+        {
+            BreakdownResult breakdown => string.Join("|", breakdown.Rows.Select(row => $"{row.Label}={row.FilterValue}")),
+            SeriesResult series => string.Join("|", series.Series.Select(item => $"{item.Name}={item.FilterValue}")),
+            _ => throw new InvalidOperationException("Not a chart."),
+        };
+
+        Assert.Equal("Web=web|Team=team", await Links([ChannelFilter.TeamWorkspace]));
+        Assert.Equal("Web=web|Team=", await Links([]));
+    }
+
     [Fact]
     public async Task A_load_that_outlasts_the_timeout_becomes_an_error_tile()
     {
