@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Callout, CalloutPlacementType, CalloutType, SidePanel, SidePanelSize, Spinner } from "@kentico/xperience-admin-components";
-import { DataTable } from "./DataTable.tsx";
 import { focusOnMount } from "./focus.ts";
-import { formatValue } from "./format.ts";
 import { describeRecords } from "./records.ts";
+import { RecordsTable } from "./RecordsTable.tsx";
 import { text } from "./texts.ts";
 import type { ListRecordsResult, ReportResult } from "./types.ts";
 
@@ -36,7 +35,8 @@ export const RecordsPanel = ({ request, onClose }: { readonly request: RecordsRe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
 
-  const table = answer?.result ? JSON.parse(answer.result) as Extract<ReportResult, { shape: "table" }> : null;
+  // Kept between drawings, so the table sorts again only when the records change.
+  const table = useMemo(() => answer?.result ? JSON.parse(answer.result) as Extract<ReportResult, { shape: "table" }> : null, [answer]);
   const note = answer && describeRecords(answer, table?.rows.length ?? 0);
   return (
     <SidePanel headline={request?.title ?? ""} size={SidePanelSize.Stackable} isVisible={request !== null} tooltips={{ close: text("common.close") }} onClose={onClose}>
@@ -49,13 +49,7 @@ export const RecordsPanel = ({ request, onClose }: { readonly request: RecordsRe
             {(!note || note.status) && <p>{note ? note.status : text("tile.loading")}</p>}
           </div>
           {!answer && <Spinner />}
-          {table && (
-            <DataTable
-              title={request.title}
-              headers={table.columns.map((column) => ({ text: column.header, numeric: column.format.kind !== "Text" }))}
-              rows={table.rows.map((row) => row.map((cell, index) => formatValue(cell, table.columns[index].format)))}
-            />
-          )}
+          {table && <RecordsTable title={request.title} table={table} />}
         </div>
       )}
     </SidePanel>

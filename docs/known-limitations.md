@@ -66,7 +66,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Activities doesn't check a form's workspace.** The records of **Activities** list form submission activities to people with its own permissions (**Contact management**, or **Profiles**), whatever workspace the form is in.
 - **An exported file doesn't say that rows were left out.** The CSV file of a Rows tile holds only the rows the person may see, so two people can get different files of one tile.
 - **A map's combined row can offer none.** On a [data source tile](views.md#map), the entry under **Not on the map:** that adds up several groups has no records when one of them has a country code that isn't two letters.
-- **The panel doesn't page or export.** It lists at most 500 records. Choose a shorter range or filter the dashboard to see others.
+- **The panel lists at most 500 records and doesn't export.** Its pages and sorting cover only those records, so a sorted column shows the order within the newest 500, not the whole selection. Choose a shorter range or filter the dashboard to see others.
 
 ## Permissions
 

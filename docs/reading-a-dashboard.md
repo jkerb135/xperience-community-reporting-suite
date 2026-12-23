@@ -155,6 +155,9 @@ Select a number, a bar, a slice, a country, a funnel step, a line, one point of 
 The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title.
 
 - It lists up to 500 records, the newest first. With more, and none left out for your permissions, it says "Showing the first 500 records in this selection. Choose a shorter range or filter the dashboard to see the others."
+- The panel shows 25 records a page. With more, page buttons under the table and a text such as "26–50 of 80" move you through them.
+- Select a column's header to sort by it, and again to reverse the order; with a keyboard, move to it with **Tab** and press **Enter**. Records without a value come last either way. Pages and sorting cover only the records listed, so with more than 500, sorting orders only the newest 500.
+- Point at a cut-off long text to see it whole. A wide table scrolls sideways.
 - Times show in your time zone, while the range and the bars follow the server's days ([Change the date range](#change-the-date-range)).
 - The records follow the tile's settings and date, your filters and any limit on what you may see. They're read each time the panel opens, so they can be newer than a cached figure.
 - A point of a line lists its day, week or month, as far as that lies in the dashboard's range. The line itself, or its legend entry, lists the whole range.
