@@ -302,6 +302,32 @@ public sealed class SqlReportDataSourceBuilder
         FilterBy(filter, Columns.Of(column));
 
     /// <summary>
+    /// Says that less is better for the measure declared just before, such as a bounce rate: a Number tile then shows a decrease in green and an
+    /// increase in red.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a measure.</exception>
+    public SqlReportDataSourceBuilder LowerIsBetter()
+    {
+        inner.PreferLowerLastMeasure();
+        return this;
+    }
+
+    /// <summary>
+    /// Sets what a tile without data suggests, in place of a longer range. For a source that leaves data out by a rule of its own, so that a
+    /// longer range may not help.
+    /// </summary>
+    /// <param name="hint">A plain text of a sentence or two, or a <c>{$key$}</c> of a localized one.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the hint is empty.</exception>
+    public SqlReportDataSourceBuilder EmptyHint(string hint)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hint);
+        inner.EmptyHint = hint;
+        return this;
+    }
+
+    /// <summary>
     /// Makes the dimension declared just before stand for a dashboard filter the source reads, so clicking its bar, slice or line sets that filter:
     /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").LinksTo(ReportingFilters.Country, "c.ContactCountryID")</c>.
     /// </summary>

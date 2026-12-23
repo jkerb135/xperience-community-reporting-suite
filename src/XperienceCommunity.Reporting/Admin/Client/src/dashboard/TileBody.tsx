@@ -170,7 +170,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
             : formatValue(result.value, result.format)}
         </div>
         {result.previousValue !== null && (
-          <div className={`rp-delta rp-${direction === "none" ? "mut" : direction}`}>
+          <div className={`rp-delta rp-${direction === "none" ? "mut" : (direction === "up") !== (result.lowerIsBetter === true) ? "better" : "worse"}`}>
             {direction !== "none" && <Icon name={direction === "up" ? "xp-arrow-up" : "xp-arrow-down"} />}
             {delta !== null && <span><span className="rp-sr">{direction === "none" ? text("number.nochange") : direction === "up" ? text("number.up") : text("number.down")} </span>{formatValue(Math.abs(delta), { kind: "Percent" })}</span>}
             <span className="rp-mut">{text("number.previous", { value: formatValue(result.previousValue, result.format) })}</span>

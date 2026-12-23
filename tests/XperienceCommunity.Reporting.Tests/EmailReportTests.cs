@@ -111,6 +111,26 @@ public class EmailReportTests
         Assert.DoesNotContain(Address(4), bodies.Keys);
     }
 
+    // Bug: a tile that is empty because of the data source's own rule sends people looking for a longer range, on the dashboard or in the email.
+    [Theory]
+    [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Country"]}""")]
+    [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Country"],"date":"Changed"}""")]
+    public async Task An_empty_tile_gives_the_data_sources_own_advice_on_the_dashboard_and_in_the_email(string view)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.AddSource(1, view);
+        harness.Source.AnswerWith();
+        Subscribe(harness, 1);
+
+        var tile = await harness.Load();
+        await harness.SendDue();
+
+        Assert.Equal("Contacts show once they agree.", Assert.IsType<EmptyReportResult>(tile.Result).Hint);
+        var email = Assert.Single(harness.Emails.Queue);
+        Assert.Contains("Contacts show once they agree.", email.Body);
+        Assert.Contains("Contacts show once they agree.", email.PlainTextBody);
+    }
+
     // Bug: a store in euros sees its amounts in dollars, on the dashboard, in the exported file or in the email.
     [Fact]
     public async Task Amounts_show_the_currency_of_the_site_everywhere()

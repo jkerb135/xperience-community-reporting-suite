@@ -78,6 +78,8 @@ public class DataSourceExtenderTests
     [InlineData(typeof(OtherTableExtender), "Acme.Contacts", "From")]
     [InlineData(typeof(RowsExtender), "Acme.Contacts", "Rows")]
     [InlineData(typeof(RelinkingExtender), "Acme.Contacts", "must follow the Dimension")]
+    [InlineData(typeof(MisplacedLowerIsBetterExtender), "Acme.Contacts", "must follow the measure")]
+    [InlineData(typeof(RejudgingExtender), "Acme.Contacts", "must follow the measure")]
     [InlineData(typeof(UndeclaredClassExtender), "Acme.Contacts", "StateInfo isn't declared")]
     [InlineData(typeof(UnsafeColumnExtender), "Acme.Contacts", "letters, digits and underscores")]
     [InlineData(typeof(RegionExtender), "Acme.Contacts", "FilterBy names the filter")]
@@ -322,6 +324,20 @@ public sealed class RelinkingExtender : SqlReportDataSourceExtender
 {
     /// <inheritdoc />
     public override void Describe(SqlReportDataSourceBuilder source) => source.LinksTo("Tests.Region", "1");
+}
+
+/// <summary>Calls LowerIsBetter after a dimension.</summary>
+public sealed class MisplacedLowerIsBetterExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension("City", "City", "c.ContactCity").LowerIsBetter();
+}
+
+/// <summary>Calls LowerIsBetter for the data source's own last measure.</summary>
+public sealed class RejudgingExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.LowerIsBetter();
 }
 
 /// <summary>Reads a class without joining it.</summary>

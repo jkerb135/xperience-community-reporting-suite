@@ -160,7 +160,7 @@ public sealed class SourceProbe
 /// <summary>
 /// A data source of contacts by day, country and channel, with an additive count and a non-additive distinct count, whose answers the test
 /// sets through <see cref="SourceProbe"/>. Its channel stands for the Tests.Channel filter, so a channel grouping also asks for the filter value;
-/// its country can be shown on a map, so a Map view also asks for the country code.
+/// its country can be shown on a map, so a Map view also asks for the country code. Fewer unique emails count as better, and a tile without data has a hint.
 /// </summary>
 /// <param name="probe">The test's probe.</param>
 [RecordsPermission(MembersApplication.IDENTIFIER)]
@@ -175,8 +175,10 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
         source.Dimension("Channel", "Channel");
         source.LinkLastDimension("Tests.Channel", "ChannelCodeName");
         source.Measure("Count", "Contacts", ReportFormat.Number)
-            .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
-            .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
+            .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false);
+        source.PreferLowerLastMeasure();
+        source.EmptyHint = "Contacts show once they agree.";
+        source.Measure("Amount", "Amount", ReportFormat.SiteCurrency)
             .AdditionalDate("Changed", "Last change")
             .Rows()
             .AppliesSelection();
