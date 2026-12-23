@@ -65,13 +65,13 @@ internal static class ReportViews
     public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
     /// <summary>
-    /// Gives the views a data source offers: those it has the fields for. Line also needs a time dimension, and Rows needs detail rows.
+    /// Gives the views a data source offers: those it has the fields for. Line also needs a date, and Rows needs detail rows.
     /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <returns>The views in the order they are declared.</returns>
     public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
         [.. Enum.GetValues<ReportViewKind>().Where(kind => ReportViewSlot.Of(kind).All(slot => slot.CanBeFilled(schema))
-            && (kind != ReportViewKind.Line || schema.TimeDimension is not null)
+            && (kind != ReportViewKind.Line || schema.Dates.Count > 0)
             && (kind != ReportViewKind.Rows || schema.HasRows))];
 
     /// <summary>Gives the name of a view, in the user's language.</summary>
@@ -95,6 +95,12 @@ internal static class ReportViews
     /// <returns>A description of the first problem; null when the view can be queried.</returns>
     public static string? FindProblem(TileView view, ReportSourceSchema schema)
     {
+        if (schema.ForDate(view.Date) is not { } dated)
+        {
+            return ReportingText.Get("viewproblems.date");
+        }
+
+        schema = dated;
         var measures = view.Measures ?? [];
         var groupBy = view.GroupBy ?? [];
         if (measures.Any(measure => schema.Find(measure) is not { Kind: ReportFieldKind.Measure }))
@@ -117,6 +123,7 @@ internal static class ReportViews
         return view.Kind switch
         {
             ReportViewKind.Number when !filled => ReportingText.Get("viewproblems.number"),
+            ReportViewKind.Number when view.Compare && view.Date == ReportContext.AllDates => ReportingText.Get("viewproblems.comparedate"),
             ReportViewKind.Line when schema.TimeDimension is null => ReportingText.Get("viewproblems.linetime"),
 
             // A split line has one measure; without a split, each measure is a line.
@@ -151,6 +158,8 @@ internal static class ReportViews
     public static async Task<ReportResult> Run(ReportDataSource source, ReportSourceSchema schema, TileView view, object? settings, ReportContext context,
         CancellationToken cancellationToken, int? maxRows = null)
     {
+        schema = schema.ForDate(view.Date)!;
+        context = context.For(view.Date);
         var measures = view.Measures.Select(measure => schema.Find(measure)!).ToList();
         var groups = view.GroupBy.Select(group => schema.Find(group)!).ToList();
 

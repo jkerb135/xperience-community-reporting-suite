@@ -422,6 +422,7 @@ internal sealed partial class DashboardPage(
         DashboardTileView? view = null;
         if (schema is not null && ReportViews.TryRead(tile.View, out var read) && read!.Kind is { } kind)
         {
+            schema = schema.ForDate(read.Date) ?? schema;
             view = new DashboardTileView(kind.ToString(), read.Grain.ToString(), read.TopN, read.Other,
                 read.GroupBy.Count > 0 ? schema.Find(read.GroupBy[0])?.DisplayName : null);
         }

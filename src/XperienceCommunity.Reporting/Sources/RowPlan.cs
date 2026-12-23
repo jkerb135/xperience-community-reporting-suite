@@ -9,8 +9,11 @@ namespace XperienceCommunity.Reporting.Sources;
 /// <typeparam name="TRow">The class of a row.</typeparam>
 internal sealed class RowPlan<TRow>
 {
-    /// <summary>Gets or sets the identifier of the time dimension and what reads the date the range filters on; null for a source that ignores the range.</summary>
-    public (string Identifier, Func<TRow, object?> Read)? Time { get; set; }
+    /// <summary>Gets or sets the identifier of the time dimension; null for a source that ignores the range unless a tile picks a date.</summary>
+    public string? Time { get; set; }
+
+    /// <summary>Gets what reads each date a tile can follow, the time dimension included, by identifier.</summary>
+    public Dictionary<string, Func<TRow, object?>> Dates { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets what reads a row's value of each field a query may group by, the time dimension left out, by identifier.</summary>
     public Dictionary<string, Func<TRow, object?>> Groups { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -28,12 +31,13 @@ internal sealed class RowPlan<TRow>
     /// <param name="rows">The rows, as loaded.</param>
     /// <param name="context">The range and the selected filter values.</param>
     /// <returns>The rows that count.</returns>
-    /// <exception cref="InvalidOperationException">When a row's date isn't a date.</exception>
+    /// <exception cref="InvalidOperationException">When a row's date isn't a date, or the source doesn't describe the date the tile follows.</exception>
     public List<TRow> Narrow(IEnumerable<TRow> rows, ReportContext context)
     {
-        if (Time is { } time)
+        if (DateOf(context) is { } date)
         {
-            rows = rows.Where(row => time.Read(row) is { } value && ReportViews.Day(value) is var day && day >= context.From && day <= context.To);
+            var read = Dates.GetValueOrDefault(date) ?? throw Unknown("a date");
+            rows = rows.Where(row => read(row) is { } value && ReportViews.Day(value) is var day && day >= context.From && day <= context.To);
         }
 
         foreach (var (filter, matches) in Filters)
@@ -46,6 +50,11 @@ internal sealed class RowPlan<TRow>
 
         return [.. rows];
     }
+
+    /// <summary>Gives the date a tile follows.</summary>
+    /// <param name="context">What the tile asks for.</param>
+    /// <returns>The identifier; null when the tile ignores the range.</returns>
+    private string? DateOf(ReportContext context) => context.Date ?? Time;
 
     /// <summary>Answers a query from rows already narrowed.</summary>
     /// <param name="query">What to read.</param>
@@ -96,7 +105,7 @@ internal sealed class RowPlan<TRow>
             return [Values([], rows)];
         }
 
-        var groupings = query.GroupBy.Select(Reader).ToList();
+        var groupings = query.GroupBy.Select(grouping => Reader(grouping, DateOf(query.Context))).ToList();
         return rows.GroupBy(row => [.. groupings.Select(value => value(row))], SameValues.Instance)
             .Select(group => Values(group.Key, [.. group]));
     }
@@ -106,9 +115,10 @@ internal sealed class RowPlan<TRow>
     /// the spelling of the first one read, so they are one group in every query over the same rows.
     /// </summary>
     /// <param name="grouping">The grouping.</param>
+    /// <param name="date">The identifier of the date the tile follows, the only one it can group by.</param>
     /// <returns>The reader, for the rows of one query in their order.</returns>
     /// <exception cref="InvalidOperationException">When the source didn't describe the field.</exception>
-    private Func<TRow, object?> Reader(ReportGrouping grouping)
+    private Func<TRow, object?> Reader(ReportGrouping grouping, string? date)
     {
         if (Groups.TryGetValue(grouping.Identifier, out var read))
         {
@@ -123,8 +133,8 @@ internal sealed class RowPlan<TRow>
         }
 
         // Rows without a date were left out when the rows were narrowed.
-        return Time is { } time && string.Equals(time.Identifier, grouping.Identifier, StringComparison.OrdinalIgnoreCase)
-            ? row => ReportGrains.BucketStart(ReportViews.Day(time.Read(row)), grouping.Grain ?? ReportGrain.Day)
+        return string.Equals(date, grouping.Identifier, StringComparison.OrdinalIgnoreCase) && Dates.TryGetValue(grouping.Identifier, out var day)
+            ? row => ReportGrains.BucketStart(ReportViews.Day(day(row)), grouping.Grain ?? ReportGrain.Day)
             : throw Unknown("a grouping");
     }
 

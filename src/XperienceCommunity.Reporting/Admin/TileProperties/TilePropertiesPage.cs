@@ -132,6 +132,13 @@ internal sealed class TilePropertiesPage(
         else
         {
             await ConfigureViewFields(items.OfType<IFormComponent>().ToDictionary(field => field.Name), component, current.Settings.Own);
+
+            // With one choice there is nothing to pick, unless the tile follows a date the data source no longer has: saving must not replace it unseen.
+            var dates = DateChoices(component.Schema!);
+            if (dates.Count < 2 && dates.Any(date => date.Value == Model.TileDate))
+            {
+                items.Remove(items.First(item => item is IFormComponent { Name: nameof(TilePropertiesModel.TileDate) }));
+            }
         }
 
         var filterFields = items.OfType<GeneralSelectorComponent>()
@@ -193,7 +200,7 @@ internal sealed class TilePropertiesPage(
         string? viewJson = null;
         if (current.Component.Kind == ReportComponentKind.DataSource)
         {
-            var view = Model.ToView();
+            var view = Model.ToView(current.Component.Schema);
             if (view is null || !ReportViews.Offered(current.Component.Schema!).Contains(view.Kind!.Value))
             {
                 return await Refuse(items, ReportingText.Get("tileproperties.viewmissing"));
@@ -234,6 +241,15 @@ internal sealed class TilePropertiesPage(
     private static string Options(IEnumerable<(string Value, string Text)> fields) =>
         string.Join("\r\n", fields.Select(field => $"{field.Value};{field.Text}"));
 
+    /// <summary>Gives the dates a tile can follow, as the form's drop-down holds them.</summary>
+    /// <param name="schema">The data source's description.</param>
+    /// <returns>The value and text of each: the dates, then all dates when the data source can ignore the range.</returns>
+    private static List<(string Value, string Text)> DateChoices(ReportSourceSchema schema) =>
+    [
+        .. schema.Dates.OrderBy(date => date.IsAdditional).Select(date => (date.Identifier, date.DisplayName)),
+        .. schema.OffersAllDates ? [(TilePropertiesModel.AllDates, ReportingText.Get("tileproperties.date.all"))] : Array.Empty<(string, string)>(),
+    ];
+
     /// <summary>Reads the view kind the form currently has.</summary>
     /// <param name="values">The form's values.</param>
     /// <returns>The kind, or null when none is picked.</returns>
@@ -249,9 +265,11 @@ internal sealed class TilePropertiesPage(
     /// <param name="settings">The stored settings, for the detail columns a Rows view can sort by.</param>
     private async Task ConfigureViewFields(IReadOnlyDictionary<string, IFormComponent> fields, ReportComponentRegistration component, object? settings)
     {
-        var schema = component.Schema!;
+        var schema = component.Schema!.ForForm();
         var views = ReportViews.Offered(schema);
         var time = schema.TimeDimension;
+        var dates = (DropDownComponent)fields[nameof(TilePropertiesModel.TileDate)];
+        dates.Properties.Options = Options(DateChoices(component.Schema!));
 
         var view = (DropDownComponent)fields[nameof(TilePropertiesModel.TileView)];
         view.Properties.Options = Options(views.Select(kind => (kind.ToString(), ReportViews.NameOf(kind))));
@@ -294,6 +312,10 @@ internal sealed class TilePropertiesPage(
         {
             fields[name].AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && kinds.Contains(kind)));
         }
+
+        // A comparison needs a range, which a tile of all dates ignores.
+        fields[nameof(TilePropertiesModel.TileCompare)].AddVisibilityCondition(new TileFieldCondition([nameof(TilePropertiesModel.TileDate)],
+            values => !values.TryGet<string>(nameof(TilePropertiesModel.TileDate), out string? date) || date != TilePropertiesModel.AllDates));
 
         fields[nameof(TilePropertiesModel.TileGrain)].AddVisibilityCondition(new TileFieldCondition(
             [nameof(TilePropertiesModel.TileView), nameof(TilePropertiesModel.TileGroupBy), nameof(TilePropertiesModel.TileGroupings)],
@@ -362,7 +384,7 @@ internal sealed class TilePropertiesPage(
         model = TilePropertiesModel.From(tile.Title, tile.Description, view, component.Filters
             .Select(filter => (filter.Identifier, Rule: tile.FindFilter(filter.Identifier)))
             .Where(filter => filter.Rule is not null)
-            .ToDictionary(filter => filter.Identifier, filter => filter.Rule!));
+            .ToDictionary(filter => filter.Identifier, filter => filter.Rule!), component.Schema);
 
         // Settings that can't be read open at their defaults, so the editor can fix them.
         TileSettings.TryRead(tile.Properties, component, out var settings);

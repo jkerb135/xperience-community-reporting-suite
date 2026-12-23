@@ -317,6 +317,21 @@ public class EmailReportTests
         Assert.Contains("Not filtered by Channel.", text);
     }
 
+    // Bug: the email names a week at its top, and a figure of all time under it reads as that week's.
+    [Theory]
+    [InlineData("Tests.Articles", true)]
+    [InlineData("Tests.Sales", false)]
+    public async Task The_email_says_which_tiles_ignore_its_days(string source, bool says)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["MEASURE"]}""".Replace("MEASURE", source == "Tests.Sales" ? "Sales" : "Articles"), source);
+        Subscribe(harness, 1);
+
+        await harness.SendDue();
+
+        Assert.Equal(says, Assert.Single(harness.Emails.Queue).PlainTextBody.Contains("Not filtered by date.", StringComparison.Ordinal));
+    }
+
     // Bug: subscriptions stored when a filter had one value stop sending, or send unfiltered figures.
     [Fact]
     public async Task A_subscription_stored_with_one_value_per_filter_still_sends_with_it()

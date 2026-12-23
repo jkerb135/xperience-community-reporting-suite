@@ -3,6 +3,7 @@ using Kentico.Xperience.Admin.Base.FormAnnotations;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Admin.TileProperties;
@@ -29,6 +30,10 @@ internal sealed class TilePropertiesModel
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.view.label$}", Order = 3)]
     [RequiredValidationRule]
     public string? TileView { get; set; }
+
+    /// <summary>Gets or sets the identifier of the date the range filters on, or <see cref="AllDates"/>.</summary>
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.date.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.date.explanation$}", Order = 3)]
+    public string? TileDate { get; set; }
 
     /// <summary>Gets or sets the one measure of a Number, Bar, Donut or Map view.</summary>
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.measure.label$}", Order = 6)]
@@ -110,6 +115,9 @@ internal sealed class TilePropertiesModel
         ExplanationText = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.explanation$}", Order = 14)]
     public IEnumerable<string> TileFixedValues { get; set; } = [];
 
+    /// <summary>What <see cref="TileDate"/> holds for a tile that ignores the range. A drop-down can't offer an empty value, and no identifier has the bar.</summary>
+    public const string AllDates = "|all";
+
     /// <summary>Gives the text <see cref="TileFixedValues"/> holds for a value.</summary>
     /// <param name="identifier">The filter's identifier.</param>
     /// <param name="value">The filter's value.</param>
@@ -121,13 +129,23 @@ internal sealed class TilePropertiesModel
     /// <param name="description">The tile's description, or null for none.</param>
     /// <param name="view">The stored view, or null for a tile never configured.</param>
     /// <param name="filters">The tile's rules by the identifier of a filter its data source or widget declares.</param>
+    /// <param name="schema">The data source's description, for the dates a view can follow; null for a widget.</param>
     /// <returns>The model.</returns>
-    public static TilePropertiesModel From(string title, string? description, TileView? view, IReadOnlyDictionary<string, TileFilterRule> filters)
+    public static TilePropertiesModel From(string title, string? description, TileView? view, IReadOnlyDictionary<string, TileFilterRule> filters,
+        ReportSourceSchema? schema = null)
     {
+        // A date the data source no longer has stays picked, so saving can't replace it without the editor choosing.
+        string? date = view?.Date switch
+        {
+            null => schema?.TimeDimension?.Identifier,
+            ReportContext.AllDates => null,
+            var picked => schema?.Dates.FirstOrDefault(offered => string.Equals(offered.Identifier, picked, StringComparison.OrdinalIgnoreCase))?.Identifier ?? picked,
+        };
         var model = new TilePropertiesModel
         {
             TileTitle = title,
             TileDescription = description,
+            TileDate = date ?? AllDates,
             TileIgnoredFilters = [.. filters.Where(filter => filter.Value.Mode == TileFilterMode.Ignore).Select(filter => filter.Key)],
             TileFixedValues = [.. filters.SelectMany(filter => filter.Value.Values, (filter, value) => FixedValue(filter.Key, value))],
         };
@@ -139,11 +157,16 @@ internal sealed class TilePropertiesModel
         model.TileView = kind.ToString();
         model.TileMeasure = view.Measures.FirstOrDefault();
         model.TileMeasures = view.Measures;
-        model.TileGroupBy = model.TileMapBy = view.GroupBy.FirstOrDefault();
-        model.TileGroupings = view.GroupBy;
+
+        // The form has one choice for grouping by the date, whichever date the tile follows.
+        string? Shown(string? field) => field is not null && string.Equals(field, date, StringComparison.OrdinalIgnoreCase) ? schema?.Dates[0].Identifier ?? field : field;
+        var groupBy = view.GroupBy.Select(group => Shown(group)!).ToList();
+        model.TileGroupBy = model.TileMapBy = groupBy.FirstOrDefault();
+        model.TileGroupings = groupBy;
         model.TileSplitBy = view.SplitBy;
         model.TileGrain = view.Grain.ToString();
-        model.TileSortBy = model.TileRowsSortBy = view.SortBy;
+        model.TileSortBy = Shown(view.SortBy);
+        model.TileRowsSortBy = view.SortBy;
         model.TileSortDescending = view.SortDescending;
         model.TileOther = view.Other;
         model.TileCompare = view.Compare;
@@ -194,19 +217,25 @@ internal sealed class TilePropertiesModel
     }
 
     /// <summary>Builds the view from the fields its kind uses.</summary>
+    /// <param name="schema">The data source's description, for the dates a view can follow.</param>
     /// <returns>The view, or null when the kind isn't a view's name.</returns>
-    public TileView? ToView()
+    public TileView? ToView(ReportSourceSchema? schema = null)
     {
         if (!Enum.TryParse<ReportViewKind>(TileView, ignoreCase: false, out var kind) || !Enum.IsDefined(kind))
         {
             return null;
         }
 
+        string? date = TileDate == AllDates ? null : TileDate;
+        string Followed(string field) => date is not null && string.Equals(field, schema?.Dates.FirstOrDefault()?.Identifier, StringComparison.OrdinalIgnoreCase) ? date : field;
         return new TileView
         {
             Kind = kind,
+
+            // The data source's own date is stored as none, so its tiles follow it even when a developer renames it.
+            Date = string.IsNullOrEmpty(TileDate) || string.Equals(date, schema?.TimeDimension?.Identifier, StringComparison.OrdinalIgnoreCase) ? null : date ?? ReportContext.AllDates,
             Measures = [.. Picked(kind, ReportSlotPart.Measures)],
-            GroupBy = [.. Picked(kind, ReportSlotPart.GroupBy)],
+            GroupBy = [.. Picked(kind, ReportSlotPart.GroupBy).Select(Followed)],
             SplitBy = Picked(kind, ReportSlotPart.SplitBy).FirstOrDefault(),
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
             TopN = kind switch
@@ -219,7 +248,7 @@ internal sealed class TilePropertiesModel
             Other = kind is ReportViewKind.Bar or ReportViewKind.Donut && TileOther,
             SortBy = kind switch
             {
-                ReportViewKind.Table when !string.IsNullOrEmpty(TileSortBy) => TileSortBy,
+                ReportViewKind.Table when !string.IsNullOrEmpty(TileSortBy) => Followed(TileSortBy),
                 ReportViewKind.Rows when !string.IsNullOrEmpty(TileRowsSortBy) => TileRowsSortBy,
                 ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
             },

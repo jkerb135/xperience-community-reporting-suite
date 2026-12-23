@@ -159,6 +159,7 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
         source.Measure("Count", "Contacts", ReportFormat.Number)
             .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
             .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
+            .AdditionalDate("Changed", "Last change")
             .Rows();
     }
 
@@ -180,7 +181,8 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
 /// <param name="Buyer">The buyer's name.</param>
 /// <param name="Channel">The channel's code name, or null.</param>
 /// <param name="Country">The country's two-letter code, or null.</param>
-public sealed record Sale(DateTime? At, string? Product, decimal? Amount = null, string Buyer = "", string? Channel = null, string? Country = null);
+/// <param name="Shipped">When it was shipped; null when it wasn't.</param>
+public sealed record Sale(DateTime? At, string? Product, decimal? Amount = null, string Buyer = "", string? Channel = null, string? Country = null, DateTime? Shipped = null);
 
 /// <summary>Holds the rows <see cref="SalesSource"/> loads and counts its loads.</summary>
 public sealed class SalesProbe
@@ -209,6 +211,7 @@ public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, No
     /// <inheritdoc />
     public override void Describe(RowReportDataSourceBuilder<Sale> source) => source
         .TimeDimension("At", "Sold", sale => sale.At)
+        .AdditionalDate("Shipped", "Shipped", sale => sale.Shipped)
         .Dimension("Product", "Product", sale => sale.Product)
         .Dimension("Channel", "Channel", sale => sale.Channel == "web" ? "Website" : sale.Channel).LinksTo("Tests.Channel", sale => sale.Channel)
         .Dimension("Country", "Country", sale => sale.Country == "DE" ? "Germany" : sale.Country).OnMap(sale => sale.Country)

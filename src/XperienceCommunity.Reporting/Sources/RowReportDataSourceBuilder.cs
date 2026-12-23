@@ -32,7 +32,24 @@ public sealed class RowReportDataSourceBuilder<TRow>
     {
         ArgumentNullException.ThrowIfNull(date);
         inner.TimeDimension(identifier, displayName);
-        Plan.Time = (identifier, date);
+        Plan.Time = identifier;
+        Plan.Dates[identifier] = date;
+        return this;
+    }
+
+    /// <summary>
+    /// Declares a date a tile can follow instead of the time dimension. The library leaves out rows outside the range by the date the tile
+    /// picked, so a <c>Load</c> that asks another system for a range must ask by <see cref="ReportContext.Date"/>.
+    /// </summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="date">Reads the date from a row, as for <see cref="TimeDimension"/>.</param>
+    /// <returns>The builder.</returns>
+    public RowReportDataSourceBuilder<TRow> AdditionalDate(string identifier, string displayName, Func<TRow, object?> date)
+    {
+        ArgumentNullException.ThrowIfNull(date);
+        inner.AdditionalDate(identifier, displayName);
+        Plan.Dates[identifier] = date;
         return this;
     }
 

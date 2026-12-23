@@ -62,9 +62,12 @@ internal sealed class ReportingAssistantFunctions(
             component.Schema?.InCurrency(options.Value.CurrencyCode).Fields.Where(field => field.Kind == ReportFieldKind.Measure)
                 .Select(field => new AssistantMeasure(field.Identifier, field.DisplayName, $"{Name(field.Format!.Kind)} {field.Format.CurrencyCode}".TrimEnd(), field.Additive))
                 .ToList(),
-            component.Schema?.Fields.Where(field => field.Kind != ReportFieldKind.Measure)
-                .Select(field => new AssistantField(field.Identifier, field.DisplayName, field.Kind == ReportFieldKind.Time ? "time" : Name(field.DimensionType)))
-                .ToList(),
+            component.Schema is not { } described ? null :
+            [
+                .. described.Fields.Where(field => field.Kind != ReportFieldKind.Measure)
+                    .Select(field => new AssistantField(field.Identifier, field.DisplayName, field.Kind == ReportFieldKind.Time ? "time" : Name(field.DimensionType))),
+                .. described.Dates.Where(date => date.IsAdditional).Select(date => new AssistantField(date.Identifier, date.DisplayName, "additionalTime")),
+            ],
             component.SettingsTypes.Count > 0,
             [.. component.Filters.Select(filter => new AssistantFilter(filter.Identifier, filter.DisplayName))],
             component.DefaultWidth,
@@ -431,7 +434,7 @@ internal sealed class ReportingAssistantFunctions(
             {
                 string List(bool measures) => string.Join(", ", schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure == measures).Select(field => field.Identifier));
                 problems.Add($"'{component.Identifier}' offers the views: {string.Join(", ", ReportViews.Offered(schema).Select(Name))}; "
-                    + $"measures: {List(measures: true)}; fields: {List(measures: false)}.");
+                    + $"measures: {List(measures: true)}; fields: {List(measures: false)}; dates: {string.Join(", ", schema.Dates.Select(date => date.Identifier))}.");
             }
         }
 
@@ -493,6 +496,7 @@ internal sealed class ReportingAssistantFunctions(
         return kind is null || grain is null ? null : new TileView
         {
             Kind = kind,
+            Date = string.Equals(view.Date, AssistantView.AllDates, StringComparison.OrdinalIgnoreCase) ? ReportContext.AllDates : string.IsNullOrEmpty(view.Date) ? null : view.Date,
             Measures = [.. view.Measures ?? []],
             GroupBy = [.. view.GroupBy ?? []],
             SplitBy = view.SplitBy,
@@ -531,6 +535,7 @@ internal sealed class ReportingAssistantFunctions(
                 ? new AssistantView
                 {
                     Kind = Name(kind),
+                    Date = view.Date == ReportContext.AllDates ? AssistantView.AllDates : view.Date,
                     Measures = view.Measures ?? [],
                     GroupBy = view.GroupBy ?? [],
                     SplitBy = view.SplitBy,

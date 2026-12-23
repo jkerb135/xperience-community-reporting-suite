@@ -4,7 +4,7 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// Collects what a data source offers marketers in <see cref="ReportDataSource.Describe"/>: at most one time dimension, any number of
-/// dimensions, at least one measure, and optionally detail rows. Identifiers are unique within the source, ignoring case.
+/// additional dates and dimensions, at least one measure, and optionally detail rows. Identifiers are unique within the source, ignoring case.
 /// </summary>
 public sealed class ReportDataSourceBuilder
 {
@@ -68,12 +68,22 @@ public sealed class ReportDataSourceBuilder
         return fields[^1] = change(fields[^1]);
     }
 
-    /// <summary>Declares the date the range filters on. A source without one ignores the range.</summary>
+    /// <summary>Declares the date the range filters on, unless a tile picks an additional one. A source without one ignores the range.</summary>
     /// <param name="identifier">The identifier queries use.</param>
     /// <param name="displayName">The name marketers see.</param>
     /// <returns>The builder.</returns>
     public ReportDataSourceBuilder TimeDimension(string identifier, string displayName) =>
         Add(new(identifier, displayName, ReportFieldKind.Time));
+
+    /// <summary>
+    /// Declares a date a tile can follow instead of the time dimension. Tiles that don't pick it stay as they are. A tile that picks it says so
+    /// in <see cref="ReportContext.Date"/>, and the source then filters on it instead.
+    /// </summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder AdditionalDate(string identifier, string displayName) =>
+        Add(new(identifier, displayName, ReportFieldKind.Time, IsAdditional: true));
 
     /// <summary>Declares a field marketers can group by.</summary>
     /// <param name="identifier">The identifier queries use.</param>
@@ -119,7 +129,7 @@ public sealed class ReportDataSourceBuilder
     /// <returns>The description; usable only when no problem was added.</returns>
     internal ReportSourceSchema Build(ICollection<string> problems)
     {
-        if (fields.Count(field => field.Kind == ReportFieldKind.Time) > 1)
+        if (fields.Count(field => field.Kind == ReportFieldKind.Time && !field.IsAdditional) > 1)
         {
             problems.Add("it declares more than one time dimension.");
         }

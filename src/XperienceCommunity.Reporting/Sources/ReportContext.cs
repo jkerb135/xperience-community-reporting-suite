@@ -54,10 +54,24 @@ public sealed class ReportContext
     /// </summary>
     public bool CustomerDataPlatform { get; }
 
+    /// <summary>What <see cref="Date"/> holds for a tile that ignores the range.</summary>
+    public const string AllDates = "";
+
+    /// <summary>
+    /// Gets the identifier of the date the tile follows, when it isn't the data source's time dimension: one declared with <c>AdditionalDate</c>,
+    /// or <see cref="AllDates"/> for a tile that ignores the range. Null for the time dimension, and for a widget.
+    /// </summary>
+    public string? Date { get; init; }
+
     /// <summary>Gets the extenders of the data source being loaded with the tile's settings of each, in the order they run; none for a context created in a test.</summary>
     internal IReadOnlyList<AppliedExtender> Extenders { get; init; } = [];
 
     /// <summary>Gives the context of the previous period, for a comparison query.</summary>
     /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
-    internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform) { Extenders = Extenders };
+    internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform) { Date = Date, Extenders = Extenders };
+
+    /// <summary>Gives this context for a tile that follows a date.</summary>
+    /// <param name="date">What <see cref="Date"/> holds.</param>
+    /// <returns>The same range, filters and contact model.</returns>
+    internal ReportContext For(string? date) => date == Date ? this : new(From, To, Filters, CustomerDataPlatform) { Date = date, Extenders = Extenders };
 }
