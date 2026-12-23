@@ -12,22 +12,24 @@ internal static partial class CsvFile
 
     /// <summary>
     /// Writes the headers and rows. Numbers are written in full with a decimal point, percentages with a percent sign, durations in seconds;
-    /// a header names the currency or the seconds. Text a spreadsheet would run as a formula gets an apostrophe in front.
+    /// times in a time zone the header names; a header also names
+    /// the currency or the seconds. Text a spreadsheet would run as a formula gets an apostrophe in front.
     /// </summary>
-    /// <param name="table">The table.</param>
+    /// <param name="table">The table, its times as <see cref="DateTimeOffset"/> cells.</param>
+    /// <param name="zone">The time zone to write times in.</param>
     /// <returns>The file's text, with a byte order mark and a line break after every row.</returns>
-    public static string Write(TableResult table)
+    public static string Write(TableResult table, TimeZoneInfo zone)
     {
         var text = new StringBuilder().Append(ByteOrderMark);
-        AppendRow(table.Columns.Select(column => Text(column.Format.Kind switch
+        AppendRow(table.Columns.Select((column, index) => Text(column.Format.Kind switch
         {
             ReportFormatKind.Currency => $"{column.Header} ({column.Format.CurrencyCode})",
             ReportFormatKind.Duration => ReportingText.Get("export.seconds", column.Header),
-            ReportFormatKind.Number or ReportFormatKind.Percent or ReportFormatKind.Text or _ => column.Header,
+            ReportFormatKind.Number or ReportFormatKind.Percent or ReportFormatKind.Text or _ => table.Rows.Any(row => row[index] is DateTimeOffset) ? $"{column.Header} ({zone.Id})" : column.Header,
         })));
         foreach (var row in table.Rows)
         {
-            AppendRow(row.Select((cell, index) => Cell(cell, table.Columns[index].Format)));
+            AppendRow(row.Select((cell, index) => Cell(cell, table.Columns[index].Format, zone)));
         }
 
         return text.ToString();
@@ -48,13 +50,15 @@ internal static partial class CsvFile
     }
 
     /// <summary>Writes a cell.</summary>
-    /// <param name="value">Text, a number, a day or null.</param>
+    /// <param name="value">Text, a number, a time, a day or null.</param>
     /// <param name="format">The column's format.</param>
+    /// <param name="zone">The time zone to write times in.</param>
     /// <returns>The field.</returns>
-    private static string Cell(object? value, ReportFormat format) => value switch
+    private static string Cell(object? value, ReportFormat format, TimeZoneInfo zone) => value switch
     {
         null => string.Empty,
         string text => Text(text),
+        DateTimeOffset time => TimeZoneInfo.ConvertTime(time, zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
         DateOnly day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         IFormattable number when format.Kind == ReportFormatKind.Percent => number.ToString("0.##########%", CultureInfo.InvariantCulture),
         _ => Convert.ToString(value, CultureInfo.InvariantCulture)!,

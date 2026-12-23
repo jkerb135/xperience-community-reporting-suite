@@ -40,7 +40,7 @@ builder.Services.AddXperienceReporting();
 
 The method is in the `Microsoft.Extensions.DependencyInjection` namespace, so it needs no extra `using`. Without this call the library does nothing: the application doesn't appear, and no table is created.
 
-When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md), unless you turn that off with [`CreateFirstDashboard`](#options).
+When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md), unless you turn that off with [`CreateFirstDashboard`](#options). Only administrators see it until someone chooses roles and users on its **General** page ([Who can see this](dashboard-views.md#who-can-see-this)).
 
 ## Switch on the optional data sources
 

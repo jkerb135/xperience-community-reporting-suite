@@ -109,6 +109,10 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
                 aliases[field.Identifier] = alias;
             }
         }
+        else if (query.IsCount)
+        {
+            columns.Add(QueryColumn.FromExpression("COUNT(*)").As(Alias(query, 0)));
+        }
         else
         {
             // Row column names come from the source's own GetRowColumns, never from the client.
@@ -121,7 +125,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
 
         // Records come newest first, by the date the tile follows or else the first one the source has. An extra column, because a text to order by is split at its commas.
         const string newest = "newest";
-        var order = query.IsForRecords && query.Sort is null ? schema.TimeDimension ?? schema.Dates.FirstOrDefault() : null;
+        var order = query.IsForRecords && !query.IsCount && query.Sort is null ? schema.TimeDimension ?? schema.Dates.FirstOrDefault() : null;
         if (order is not null)
         {
             columns.Add(QueryColumn.FromExpression($"({order.Sql})").As(newest));
@@ -150,7 +154,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
 
         // Only single records: a total is the same for everyone. A row belongs to a workspace or to a channel, so one of them is enough.
-        if (query.Kind == ReportQueryKind.Rows && query.Context.VisiblePlaces is { } places)
+        if (query.VisiblePlaces is { } places)
         {
             var fields = schema.Places.Where(field => places.Any(field.Covers)).ToList();
             var visible = new WhereCondition();

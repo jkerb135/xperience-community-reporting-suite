@@ -1,15 +1,33 @@
 import { culture, text } from "./texts.ts";
-import type { Grain, ReportFormat } from "./types.ts";
+import type { Cell, Grain, ReportFormat } from "./types.ts";
+
+/** A date as Xperience's admin writes it, for example "12/20/2026". */
+const numericDate = { year: "numeric", month: "2-digit", day: "2-digit" } as const;
 
 /**
- * Shows a value in its format, in the admin user's locale: grouped numbers, percentages of fractions, durations of seconds, currency amounts.
+ * Shows a moment in the browser's time zone with its offset, as Xperience's admin does, for example "12/20/2026 5:41 PM (GMT-06:00)". The offset is
+ * the one on that day, so it is right across a change to daylight saving time.
+ * @param time The moment.
+ * @returns The text.
+ */
+export const timeText = (time: Date) => {
+  const offset = new Intl.DateTimeFormat("en-US", { timeZoneName: "longOffset" }).formatToParts(time).find((part) => part.type === "timeZoneName")!.value;
+  const [date, hour] = [numericDate, { hour: "numeric", minute: "2-digit" } as const].map((options) => new Intl.DateTimeFormat(culture(), options).format(time));
+  return `${date} ${hour} (${offset === "GMT" ? "GMT+00:00" : offset})`;
+};
+
+/**
+ * Shows a value in its format, in the admin user's locale: grouped numbers, percentages of fractions, durations of seconds, currency amounts, times and days.
  * @param value The value; null shows as empty.
  * @param format The format.
  * @returns The text.
  */
-export const formatValue = (value: number | string | null | undefined, format: ReportFormat): string => {
+export const formatValue = (value: Cell | undefined, format: ReportFormat): string => {
   if (value === null || value === undefined) {
     return "";
+  }
+  if (typeof value === "object") {
+    return "time" in value ? timeText(new Date(value.time)) : new Intl.DateTimeFormat(culture(), { ...numericDate, timeZone: "UTC" }).format(new Date(`${value.day}T00:00:00Z`));
   }
   if (typeof value === "string" || format.kind === "Text") {
     return String(value);

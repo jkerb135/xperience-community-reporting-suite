@@ -235,7 +235,7 @@ public class RowReportDataSourceTests
         // Lines of equal rank may come in any order.
         SeriesResult series => string.Join("|", series.Series.Select(line => $"{line.Name}: {string.Join(" ", line.Points.Select(point => string.Create(CultureInfo.InvariantCulture, $"{point.Day:MM-dd}={point.Value}")))}")
             .Order(StringComparer.Ordinal)),
-        TableResult table => string.Join("|", table.Rows.Select(row => string.Join(",", row.Select(cell => Convert.ToString(cell, CultureInfo.InvariantCulture))))),
+        TableResult table => string.Join("|", table.Rows.Select(row => string.Join(",", row.Select(cell => cell is DateOnly day ? $"{day:yyyy-MM-dd}" : Convert.ToString(cell, CultureInfo.InvariantCulture))))),
         _ => result?.ToString() ?? "nothing",
     };
 }

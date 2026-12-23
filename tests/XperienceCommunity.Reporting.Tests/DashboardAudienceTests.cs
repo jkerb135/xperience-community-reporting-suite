@@ -374,7 +374,7 @@ public class DashboardAudienceTests
         using var harness = WithAudiences();
         SignIn(harness, user, dataAccess);
         async Task<string?> Export() => (await OnPage(harness,
-            page => page.ExportTile(new LoadTileArguments { TileId = open, From = "2026-06-01", To = "2026-06-15" }, CancellationToken.None), dashboardId)).Result.Content;
+            page => page.ExportTile(new ExportTileArguments { TileId = open, From = "2026-06-01", To = "2026-06-15" }, CancellationToken.None), dashboardId)).Result.Content;
 
         Assert.Equal([open], await Tiles(harness, dashboardId));
         Assert.Equal(nameof(TileState.NotFound), await Load(harness, secret, dashboardId));

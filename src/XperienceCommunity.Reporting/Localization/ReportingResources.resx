@@ -360,6 +360,9 @@
   <data name="xperiencecommunity.reporting.settings.created" xml:space="preserve">
     <value>Dashboard created.</value>
   </data>
+  <data name="xperiencecommunity.reporting.settings.created.private" xml:space="preserve">
+    <value>Dashboard created. Only you and administrators can see it. An administrator can share it with others on its General page.</value>
+  </data>
   <data name="xperiencecommunity.reporting.settings.dashboardname.label" xml:space="preserve">
     <value>Name</value>
   </data>

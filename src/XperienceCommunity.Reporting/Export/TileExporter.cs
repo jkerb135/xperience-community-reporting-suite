@@ -14,12 +14,14 @@ namespace XperienceCommunity.Reporting.Export;
 /// <param name="loader">Loads the tile with the user's access.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
 /// <param name="options">The most rows an export holds.</param>
+/// <param name="timeProvider">Gives the server's time zone.</param>
 /// <param name="logger">Receives every export and refusal, without cell values or names.</param>
 internal sealed partial class TileExporter(
     ITileStore tiles,
     TileLoader loader,
     ReportRegistry registry,
     IOptions<ReportingOptions> options,
+    TimeProvider timeProvider,
     ILogger<TileExporter> logger)
 {
     /// <summary>
@@ -36,11 +38,12 @@ internal sealed partial class TileExporter(
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <param name="viewId">The saved view the user opened, 0 for the whole dashboard; null to find where they see the tile. Ignored with <paramref name="draft"/>.</param>
     /// <param name="draftView">With <paramref name="draft"/>, the view the current user is editing; null for the whole dashboard.</param>
+    /// <param name="timeZone">The identifier of the user's time zone, from the client; an unknown one or null gives times in the server's.</param>
     /// <returns>The file, or why there is none.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<ExportResult> Export(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filters, ReportViewer viewer,
         CancellationToken cancellationToken, StoredTile? draft = null,
-        int? viewId = null, StoredView? draftView = null)
+        int? viewId = null, StoredView? draftView = null, string? timeZone = null)
     {
         ExportResult Refuse(string message)
         {
@@ -79,8 +82,10 @@ internal sealed partial class TileExporter(
             return Refuse(ReportingText.Get("export.toomany", maxRows.ToString("N0", CultureInfo.CurrentCulture)));
         }
 
+        var serverZone = timeProvider.LocalTimeZone;
+        var zone = timeZone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var found) ? found : serverZone;
         Exported(logger, viewer.UserId, dashboardId, tileId, tile.ComponentIdentifier, from, to, table.Rows.Count);
-        return new ExportResult(CsvFile.Name(dashboard.DisplayName, tile.Title, from, to), CsvFile.Write(table), table.Rows.Count, null);
+        return new ExportResult(CsvFile.Name(dashboard.DisplayName, tile.Title, from, to), CsvFile.Write(table.WithOffsets(serverZone), zone), table.Rows.Count, null);
     }
 
     /// <summary>Logs an export.</summary>

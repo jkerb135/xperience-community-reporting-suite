@@ -285,7 +285,7 @@ A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders*
 
 Choose one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
 
-The **Form** filter lists, by name, the forms of the workspaces where you have **View** for the **Forms** application. In a dashboard email, the access of the person who gets it counts. A [view can set a form](dashboard-views.md#filters-in-a-view) for people who aren't offered it.
+The **Form** filter lists every form by name, to everyone who can see the filter. Choosing a form shows its totals; its submissions still take **View** for the **Forms** application in the form's workspace. A developer can [limit](filters.md#limit-what-a-person-may-see) which forms a person gets.
 
 ![The Filters panel with three forms chosen under Form](assets/images/built-in-data-sources/form-filter.png)
 

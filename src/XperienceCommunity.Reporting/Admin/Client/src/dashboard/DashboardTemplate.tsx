@@ -694,7 +694,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
   const exportTile = async (tile: DashboardTile) => {
-    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current }).catch(() => undefined);
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => undefined);
     if (!answer) {
       setProblem(text("tile.exportfailed"));
     } else if (answer.fileName !== null && answer.content !== null) {

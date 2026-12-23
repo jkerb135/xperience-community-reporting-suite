@@ -102,7 +102,7 @@ public class ViewTests
         var opened = await OnPage(harness, page => page.ConfigureTemplateProperties(new DashboardClientProperties()));
 
         Assert.Equal([(30, 0, 0, 8), (10, 8, 0, 4)], opened.Tiles.Select(tile => (tile.Id, tile.X, tile.Y, tile.Width)));
-        static LoadTileArguments Tile(int id) => new() { TileId = id, From = "2026-06-01", To = "2026-06-15", Draft = true };
+        static ExportTileArguments Tile(int id) => new() { TileId = id, From = "2026-06-01", To = "2026-06-15", Draft = true };
         Assert.Equal(nameof(TileState.Loaded), (await OnPage(harness, page => page.LoadTile(Tile(30), CancellationToken.None))).Result.State);
         Assert.NotNull((await OnPage(harness, page => page.ExportTile(Tile(30), CancellationToken.None))).Result.Content);
         var outside = (await OnPage(harness, page => page.LoadTile(Tile(20), CancellationToken.None))).Result;

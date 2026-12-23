@@ -1,6 +1,5 @@
 #nullable enable
 
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,7 +32,7 @@ public static class ContactRecords
             [new("Created", ReportFormat.Text), new("First name", ReportFormat.Text), new("Last name", ReportFormat.Text), new("Email", ReportFormat.Text)],
             [.. found.Select(contact => new object?[]
             {
-                contact.ContactCreated.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), contact.ContactFirstName, contact.ContactLastName, contact.ContactEmail,
+                contact.ContactCreated, contact.ContactFirstName, contact.ContactLastName, contact.ContactEmail,
             })]);
     }
 }

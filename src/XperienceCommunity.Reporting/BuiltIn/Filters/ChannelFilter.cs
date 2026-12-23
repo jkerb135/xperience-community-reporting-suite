@@ -24,4 +24,11 @@ public class ChannelFilter(IInfoProvider<ChannelInfo> channels) : ReportFilter
                 .OrderBy(nameof(ChannelInfo.ChannelDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
             .Select(channel => new ReportFilterOption(channel.ChannelID.ToString(CultureInfo.InvariantCulture), channel.ChannelDisplayName))];
+
+    /// <summary>Names the chosen channels.</summary>
+    /// <param name="values">The channels' IDs.</param>
+    /// <param name="cancellationToken">Not used: nothing is read.</param>
+    /// <returns>The channels.</returns>
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportWorkspace>>([.. values.Select(value => new ReportChannel(int.Parse(value, CultureInfo.InvariantCulture)))]);
 }

@@ -22,7 +22,7 @@ public class MissingAccessTests
         harness.Tiles.Add(1);
         harness.Tiles.Add(2, widget: "Tests.Marketing");
         harness.Probe.Workspaces = _ => [new(typeof(object), 5)];
-        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE, "Tests.Secret"], opensUsers: opensUsers);
+        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE, "Tests.Secret"], [5], opensUsers: opensUsers);
         return harness;
     }
 
@@ -56,7 +56,7 @@ public class MissingAccessTests
         var result = await Find(harness);
 
         Assert.Equal(permitted ? 0 : 1, refused.Count);
-        Assert.Equal(refused, result.Users!.SelectMany(user => user.Tiles).Select(tile => $"{tile.Title}: {tile.Missing}"));
+        Assert.Equal(refused, result.HiddenTiles.Users!.SelectMany(user => user.Tiles).Select(tile => $"{tile.Title}: {tile.Missing}"));
     }
 
     // Bug: the warning is always on, so editors stop reading it.
@@ -67,7 +67,7 @@ public class MissingAccessTests
         harness.Audience.Add(2, "Administrator", [SystemPermissions.VIEW], administrator: true);
         harness.Audience.Add(3, "Works elsewhere", []);
 
-        Assert.Equal(0, (await Find(harness)).UserCount);
+        Assert.Equal(0, (await Find(harness)).HiddenTiles.UserCount);
     }
 
     // Bug: people a dashboard is hidden from are reported as missing its tiles, although they can't open it.
@@ -79,7 +79,7 @@ public class MissingAccessTests
         harness.Audience.Add(2, "In the workspace", [SystemPermissions.VIEW], [6]);
         harness.Audience.Add(3, "Outside it", [SystemPermissions.VIEW]);
 
-        Assert.Equal("In the workspace", Assert.Single((await Find(harness)).Users!).Name);
+        Assert.Equal("In the workspace", Assert.Single((await Find(harness)).HiddenTiles.Users!).Name);
     }
 
     [Theory]
@@ -93,7 +93,61 @@ public class MissingAccessTests
 
         var result = await Find(harness, canUpdate);
 
-        Assert.Equal(count, result.UserCount);
-        Assert.Equal(names, result.Users is not null);
+        Assert.Equal((count, count), (result.HiddenTiles.UserCount, result.Totals.UserCount));
+        Assert.Equal((names, names), (result.HiddenTiles.Users is not null, result.Totals.Users is not null));
+    }
+
+    // Bugs: nobody is told that people see totals of data they can't view; or a view locked to what they can view still warns, so editors stop reading it.
+    [Theory]
+    [InlineData(new[] { 5, 6 }, null, null, null, false)]
+    [InlineData(new[] { 5 }, null, null, null, true)]
+    [InlineData(new[] { 5 }, "Preset:web", null, null, true)]
+    [InlineData(new[] { 5 }, "Locked:web", null, null, false)]
+    [InlineData(new[] { 5 }, "Locked:shop", null, null, true)]
+    [InlineData(new[] { 5 }, "Locked:secret-channel", null, null, true)]
+    [InlineData(new[] { 5 }, null, "web", null, false)]
+    [InlineData(new[] { 5 }, "Locked:web", "shop", null, false)]
+    [InlineData(new[] { 5 }, null, null, "web", false)]
+    [InlineData(new[] { 5 }, "Preset:web", null, "web,shop", true)]
+    public async Task People_who_see_totals_of_a_workspace_they_cannot_view_are_counted(int[] workspaces, string? viewRule, string? tileValue, string? limit, bool counted)
+    {
+        const int Reader = 2;
+        const string Channel = "Tests.Channel";
+        using var harness = new LoaderHarness();
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.All", "All data", 30) { Audience = new SheetAudience(true, [], [Editor]) });
+        harness.Tiles.Add(1);
+        if (tileValue is not null)
+        {
+            var tile = (await harness.Tiles.Find(1, CancellationToken.None))!;
+            string? filters = FilterRules.Write(new Dictionary<string, TileFilterRule> { [Channel] = new(TileFilterMode.Fixed, [tileValue]) });
+            await harness.Tiles.ReplaceTiles(1, [tile with { Filters = filters }], [], CancellationToken.None);
+        }
+
+        var rule = viewRule?.Split(':') is [var mode, var value] ? new ViewFilterRule(Enum.Parse<ViewFilterMode>(mode), [value]) : null;
+        harness.Tiles.Views[1] =
+            [new(1, "Web", [new(1, 0, 0, 4, 3)], [], [Reader]) { Filters = rule is null ? new Dictionary<string, ViewFilterRule>() : new() { [Channel] = rule } }];
+        harness.Probe.Workspaces = _ => [new(typeof(object), 5), new(typeof(object), 6)];
+        harness.Limits.Workspaces["web"] = new(typeof(object), 5);
+        harness.Limits.Workspaces["shop"] = new(typeof(object), 6);
+        harness.Limits.Channels = user => user == Reader ? limit?.Split(',') : null;
+        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE, "Tests.Secret"], [5, 6], opensUsers: true);
+        harness.Audience.Add(Reader, "Reader", [SystemPermissions.VIEW, "Tests.Secret"], workspaces);
+        harness.Audience.Add(3, "Not invited", [SystemPermissions.VIEW, "Tests.Secret"]);
+
+        var result = await Find(harness);
+
+        Assert.Equal(0, result.HiddenTiles.UserCount);
+        Assert.Equal(counted ? ["Reader"] : [], result.Totals.Users!.Select(user => user.Name));
+    }
+
+    // Bug: one tile whose workspaces can't be read costs editors the warnings about all others.
+    [Fact]
+    public async Task A_tile_that_fails_does_not_stop_the_warning()
+    {
+        using var harness = WithTiles();
+        harness.Probe.Workspaces = _ => throw new InvalidOperationException("The workspaces can't be read.");
+        harness.Audience.Add(2, "Reader", [SystemPermissions.VIEW]);
+
+        Assert.Equal("Reader", Assert.Single((await Find(harness)).HiddenTiles.Users!).Name);
     }
 }

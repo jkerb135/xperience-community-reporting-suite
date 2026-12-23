@@ -339,6 +339,9 @@ public sealed class LimitProbe
 
     /// <summary>Gets or sets channels everyone is offered besides the fixed ones.</summary>
     public IReadOnlyList<string> MoreOptions { get; set; } = [];
+
+    /// <summary>Gets the workspaces that channels belong to; none by default.</summary>
+    public Dictionary<string, ReportWorkspace> Workspaces { get; } = [];
 }
 
 /// <summary>A filter with fixed channel options, plus "team" for a person who can view workspace <see cref="TeamWorkspace"/>.</summary>
@@ -357,6 +360,10 @@ public class ChannelFilter(LimitProbe limits) : ReportFilter
     /// <inheritdoc />
     public override Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken) =>
         Task.FromResult(limits.Channels(context.UserId));
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportWorkspace>>([.. values.Where(limits.Workspaces.ContainsKey).Select(value => limits.Workspaces[value])]);
 }
 
 /// <summary>A site's own version of <see cref="ChannelFilter"/>.</summary>

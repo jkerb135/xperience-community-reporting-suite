@@ -48,7 +48,7 @@ The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
+On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md). Only administrators see it until someone chooses roles and users on its **General** page:
 
 | Tile | View |
 |---|---|
@@ -65,14 +65,16 @@ It's an ordinary dashboard: change it, or delete it once you have your own. It i
 
 You need the application's **Create** permission.
 
-1. Pick the workspace in the switcher. A new dashboard belongs to that workspace, and only people who can view the workspace see it. Under **All dashboards** it is shared with everyone who can open Dashboards.
+1. Pick the workspace in the switcher. A new dashboard belongs to that workspace. Under **All dashboards** it is shared.
 2. In the list, select **New dashboard**.
 3. Enter a **Name**, up to 200 characters.
 4. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
-5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Everyone with View** ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
+5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Only these roles and users**, with you chosen. Administrators aren't listed, because they always see everything. Without **Manage access**, only you and administrators can see the new dashboard ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
 6. Save.
 
 ![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
+
+Whoever can open a dashboard sees the same totals as everyone else, so share it with people who may know them ([Views of a dashboard › Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
 
 The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button in the middle of the page. Continue with [Building a dashboard](building-a-dashboard.md).
 
@@ -120,7 +122,7 @@ You need the application's **Update** permission.
 2. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
 3. Select **Move**.
 
-Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this** on its **General** page. Moving it to **Shared** shows it to everyone who can open Dashboards.
+Moving a dashboard set to **Everyone with View** into a workspace hides it from everyone who can't view that workspace. Moving it to **Shared** shows it to everyone who can open Dashboards. For a dashboard set to **Only these roles and users**, the chosen people see it in any workspace.
 
 ## Clone a dashboard
 

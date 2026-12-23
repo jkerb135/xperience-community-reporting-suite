@@ -16,4 +16,13 @@ public sealed record DashboardDefinition(string CodeName, string DisplayName, IR
     /// it. Null or empty shares it with everyone who can open the Dashboards application.
     /// </summary>
     public string? Workspace { get; init; }
+
+    /// <summary>
+    /// Gets whether only administrators can see the new dashboard, until someone chooses roles and users on its General page. False, the default,
+    /// shows the totals of its tiles to everyone who can open it, also those of data they can't view themselves.
+    /// </summary>
+    public bool IsRestricted { get; init; }
+
+    /// <summary>Gets the IDs of the users who can see a restricted dashboard besides administrators; none by default.</summary>
+    internal IReadOnlyList<int> Users { get; init; } = [];
 }

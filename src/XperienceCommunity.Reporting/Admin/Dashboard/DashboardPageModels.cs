@@ -233,6 +233,13 @@ internal class LoadTileArguments : DraftArguments
     public Dictionary<string, IReadOnlyList<string>> Filters { get; set; } = [];
 }
 
+/// <summary>Asks for one tile's data as a file.</summary>
+internal sealed class ExportTileArguments : LoadTileArguments
+{
+    /// <summary>Gets or sets the IANA identifier of the browser's time zone, for example "Europe/Prague"; without a known one, times are in the server's.</summary>
+    public string? TimeZone { get; set; }
+}
+
 /// <summary>What a tile shows: its state and, when loaded, its data.</summary>
 /// <param name="State">The tile state's name.</param>
 /// <param name="Message">A message for the state, or null.</param>
@@ -253,7 +260,9 @@ internal sealed class ListRecordsArguments : LoadTileArguments
 /// <param name="Result">The records as a table's JSON; null when there are none to show.</param>
 /// <param name="HasMore">Whether there are more than the table holds.</param>
 /// <param name="IsFiltered">Whether some may be left out because the person may not see them, also when there are none to show.</param>
-internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore, bool IsFiltered = false);
+/// <param name="VisibleCount">How many the person may see, also those past the end of the table; null when nothing is left out or they couldn't be counted.</param>
+/// <param name="HiddenCount">How many the person may not see; null like <paramref name="VisibleCount"/>.</param>
+internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore, bool IsFiltered = false, int? VisibleCount = null, int? HiddenCount = null);
 
 /// <summary>A tile's exported file.</summary>
 /// <param name="FileName">The file's name; null when the export was refused.</param>
@@ -319,21 +328,26 @@ internal sealed class RemoveTileArguments
 /// <param name="Message">Why it was refused; null when saved.</param>
 internal sealed record ChangeResult(bool Saved, string? Message);
 
-/// <summary>The people who can open the dashboard but can't see some of its tiles.</summary>
-/// <param name="UserCount">How many they are.</param>
-/// <param name="Users">Who they are, by name; null when the current user may not know.</param>
-internal sealed record MissingAccessResult(int UserCount, IReadOnlyList<MissingAccessUser>? Users)
+/// <summary>The people who can open the dashboard but miss some access: to a tile, or to the data behind the totals they see.</summary>
+/// <param name="HiddenTiles">Those who can't see some of its tiles.</param>
+/// <param name="Totals">Those who see totals of workspaces or channels they can't view.</param>
+internal sealed record MissingAccessResult(MissingAccessPeople HiddenTiles, MissingAccessPeople Totals)
 {
     /// <summary>Gets the answer that shows nothing.</summary>
-    public static MissingAccessResult None { get; } = new(0, null);
+    public static MissingAccessResult None { get; } = new(new(0, null), new(0, null));
 }
 
-/// <summary>A user who can't see some tiles.</summary>
+/// <summary>People who miss the same kind of access.</summary>
+/// <param name="UserCount">How many they are.</param>
+/// <param name="Users">Who they are, by name; null when the current user may not know.</param>
+internal sealed record MissingAccessPeople(int UserCount, IReadOnlyList<MissingAccessUser>? Users);
+
+/// <summary>A user who misses access.</summary>
 /// <param name="Name">The user's name.</param>
 /// <param name="Tiles">The tiles, in reading order.</param>
 internal sealed record MissingAccessUser(string Name, IReadOnlyList<MissingAccessTile> Tiles);
 
-/// <summary>A tile a user can't see.</summary>
+/// <summary>A tile a user misses access to.</summary>
 /// <param name="Title">The tile's title.</param>
-/// <param name="Missing">The permission the user is missing.</param>
-internal sealed record MissingAccessTile(string Title, string Missing);
+/// <param name="Missing">The permission without which the tile is hidden from the user; null for a tile they see, whose data they can't view all of.</param>
+internal sealed record MissingAccessTile(string Title, string? Missing);

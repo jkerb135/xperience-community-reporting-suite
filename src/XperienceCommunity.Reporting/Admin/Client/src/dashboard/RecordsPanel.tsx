@@ -4,6 +4,7 @@ import { Callout, CalloutPlacementType, CalloutType, SidePanel, SidePanelSize, S
 import { DataTable } from "./DataTable.tsx";
 import { focusOnMount } from "./focus.ts";
 import { formatValue } from "./format.ts";
+import { describeRecords } from "./records.ts";
 import { text } from "./texts.ts";
 import type { ListRecordsResult, ReportResult } from "./types.ts";
 
@@ -36,16 +37,17 @@ export const RecordsPanel = ({ request, onClose }: { readonly request: RecordsRe
   }, [request]);
 
   const table = answer?.result ? JSON.parse(answer.result) as Extract<ReportResult, { shape: "table" }> : null;
+  const note = answer && describeRecords(answer, table?.rows.length ?? 0);
   return (
     <SidePanel headline={request?.title ?? ""} size={SidePanelSize.Stackable} isVisible={request !== null} tooltips={{ close: text("common.close") }} onClose={onClose}>
       {request && (
         <div ref={focusOnMount} tabIndex={-1} className="rp-access rp-records">
-          {answer?.isFiltered && (
-            <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper} subheadline={text("records.filtered.title")}>{text("records.filtered")}</Callout>
-          )}
-          <p role="status">
-            {!answer ? text("tile.loading") : !table ? answer.message : answer.hasMore ? text("records.more", { count: table.rows.length }) : text("records.count", { count: table.rows.length })}
-          </p>
+          <div role="status" className="rp-records-note">
+            {note?.notice && (
+              <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper} subheadline={note.notice.title}>{note.notice.body}</Callout>
+            )}
+            {(!note || note.status) && <p>{note ? note.status : text("tile.loading")}</p>}
+          </div>
           {!answer && <Spinner />}
           {table && (
             <DataTable

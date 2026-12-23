@@ -16,6 +16,7 @@ internal sealed class FilterChoices(IServiceProvider services)
 
     private readonly Dictionary<(Type Filter, int UserId), IReadOnlyList<string>?> knownLimits = [];
     private readonly Dictionary<(Type Filter, int UserId, bool WithAll), IReadOnlyList<ReportFilterOption>> knownOptions = [];
+    private readonly Dictionary<(Type Filter, string Values), IReadOnlyList<ReportWorkspace>> knownWorkspaces = [];
 
     /// <summary>Lists the options a person may choose: those the filter offers them, less the values they may not see.</summary>
     /// <param name="filter">The filter.</param>
@@ -69,6 +70,14 @@ internal sealed class FilterChoices(IServiceProvider services)
         values.Except((await List(filter, context, cancellationToken)).Select(option => option.Value).Concat(stored ?? []), StringComparer.Ordinal).Any()
             ? GoneMessage(filter.DisplayName)
             : null;
+
+    /// <summary>Names the workspaces and channels the data of some of a filter's values belongs to.</summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="values">The values.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The workspaces and channels; none when the filter doesn't say.</returns>
+    public Task<IReadOnlyList<ReportWorkspace>> FindWorkspaces(ReportFilterRegistration filter, IReadOnlyList<string> values, CancellationToken cancellationToken) =>
+        knownWorkspaces.GetOrRead((filter.FilterType, string.Join('\n', InOrder(values))), () => Create(filter).GetWorkspaces(values, cancellationToken));
 
     /// <summary>Refuses a value the filter doesn't offer the person.</summary>
     /// <param name="filterName">The filter's display name.</param>

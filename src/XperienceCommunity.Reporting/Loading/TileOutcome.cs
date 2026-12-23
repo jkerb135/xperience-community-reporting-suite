@@ -10,6 +10,9 @@ internal sealed record TileOutcome(TileState State, ReportResult? Result, string
     /// <summary>Gets whether single records were left out because the person may not see them.</summary>
     public bool IsFiltered { get; init; }
 
+    /// <summary>Gets how many records there are when some may be left out; null when nothing is left out or they couldn't be counted.</summary>
+    public RecordsCount? Count { get; init; }
+
     /// <summary>Gets the outcome of a tile that isn't on the dashboard, or that the user may not see.</summary>
     public static TileOutcome NotFound => new(TileState.NotFound, null, ReportingText.Get("tile.missing"));
 

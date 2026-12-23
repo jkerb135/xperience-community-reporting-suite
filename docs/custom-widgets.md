@@ -115,7 +115,7 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
             [new("Order date", ReportFormat.Text), new("Number", ReportFormat.Text), new("Total", ReportFormat.Currency("USD"))],
             [.. found.Select(order => new object?[]
             {
-                order.OrderCreatedWhen.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), order.OrderNumber, order.OrderGrandTotal,
+                order.OrderCreatedWhen, order.OrderNumber, order.OrderGrandTotal,
             })]);
     }
 
@@ -218,10 +218,21 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 | Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, the change against it | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. |
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
 | Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
-| Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings; other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
+| Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
 
 Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds), `Currency("USD")` with a three-letter code, and `Text` for table columns only.
+
+### Times and days in a table
+
+Give a date or time to a `ReportFormat.Text` column as it is. Don't format it to text.
+
+| Cell | What people see |
+|---|---|
+| `DateTime` | The time in their own time zone, with its offset. It counts as the server's time, as Xperience stores it, unless its `Kind` is `Utc`. A time in the year 1 shows empty. |
+| `DateOnly` | The day, the same in every time zone. |
+
+A `DateTimeOffset` works too. In the table of a widget, a `DateTime` at midnight is a time like any other, so return a `DateOnly` for a day. A table shaped with [`ReportData`](#shape-rows-with-reportdata), in `Records`, shows a column whose values are all midnight as days.
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
+using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Views;
@@ -241,7 +242,7 @@ internal static class ReportViews
                 return table.Rows.Count == 0 ? NoData(schema) : new TableResult(
                     [.. groups.Select(group => new ReportTableColumn(group.DisplayName, ReportFormat.Text)),
                         .. measures.Select(measure => new ReportTableColumn(measure.DisplayName, measure.Format!))],
-                    [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => (object?)Label(group, row[index], view.Grain)),
+                    [.. table.Rows.Select(row => (IReadOnlyList<object?>)[.. groups.Select((group, index) => group.Kind == ReportFieldKind.Time && row[index] is { } date ? ReportGrains.BucketStart(Day(date), view.Grain) : (object?)Label(group, row[index], view.Grain)),
                         .. measures.Select((measure, index) => (object?)Measured(row[groups.Count + index], measure))])]);
 
             case ReportViewKind.Rows:
@@ -263,9 +264,11 @@ internal static class ReportViews
     /// <param name="settings">The tile's settings, or null for the defaults.</param>
     /// <param name="context">The filters, contact model and range; for a point of a line, only the point's period.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
-    /// <returns>Up to one row more than a table shows, to tell that there are others; null when the view has nothing with this key.</returns>
+    /// <returns>
+    /// Up to one row more than a table shows, to tell that there are others, and what counts how many there are; null when the view has nothing with this key.
+    /// </returns>
     /// <exception cref="InvalidOperationException">When the source answers other than asked.</exception>
-    public static async Task<ReportResult?> Records(ReportDataSource source, ReportSourceSchema schema, TileView view, string recordsKey, object? settings,
+    public static async Task<ListedRecords?> Records(ReportDataSource source, ReportSourceSchema schema, TileView view, string recordsKey, object? settings,
         ReportContext context, CancellationToken cancellationToken)
     {
         schema = schema.ForDate(view.Date)!;
@@ -314,7 +317,17 @@ internal static class ReportViews
             Selection = selection,
             IsForRecords = true,
         };
-        return RowsTable(schema, columns, await AskChecked(source, settings, query, cancellationToken));
+        var rows = await AskChecked(source, settings, query, cancellationToken);
+        return new ListedRecords(RowsTable(schema, columns, rows), async () =>
+        {
+            // The list is cut off after its last row, so only a shorter one tells how many the person may see.
+            int visible = rows.Rows.Count <= TableResult.MaxRows ? rows.Rows.Count : await Count(isForEveryone: false);
+            return new RecordsCount(visible, Math.Max(0, await Count(isForEveryone: true) - visible));
+        });
+
+        async Task<int> Count(bool isForEveryone) => Convert.ToInt32((await AskChecked(source, settings,
+            new ReportQuery(context, ReportQueryKind.Rows, [], [], [], null, 1) { Selection = selection, IsForRecords = true, IsCount = true, IsForEveryone = isForEveryone },
+            cancellationToken)).Rows[0][0], CultureInfo.InvariantCulture);
     }
 
     /// <summary>Gives a grouping and, for a dimension linked to a filter, the hidden grouping of its filter values right after it.</summary>
@@ -337,11 +350,32 @@ internal static class ReportViews
     /// <param name="columns">The columns.</param>
     /// <param name="rows">The answer, in the same columns.</param>
     /// <returns>The table; an empty result when there are no rows.</returns>
-    private static ReportResult RowsTable(ReportSourceSchema schema, IReadOnlyList<ReportColumn> columns, ReportRows rows) =>
-        rows.Rows.Count == 0 ? NoData(schema) : new TableResult(
+    private static ReportResult RowsTable(ReportSourceSchema schema, IReadOnlyList<ReportColumn> columns, ReportRows rows)
+    {
+        if (rows.Rows.Count == 0)
+        {
+            return NoData(schema);
+        }
+
+        // SQL Server gives a date without a time as midnight. Such a day must not move with the user's time zone.
+        bool[] onlyDays = [.. columns.Select((_, index) => rows.Rows.All(row => row[index] is not DateTime time || time.TimeOfDay == TimeSpan.Zero))];
+        static object? Cell(ReportColumn column, object? value, bool onlyDay) => value switch
+        {
+            null => null,
+            _ when column.Format.Kind != ReportFormatKind.Text => Number(value),
+            _ when column.Labels is { } labels => labels(value),
+
+            // Xperience uses the year 1 for a date that was never set.
+            DateTime { Year: 1 } => null,
+            DateTime time when onlyDay => DateOnly.FromDateTime(time),
+            DateTime or DateTimeOffset or DateOnly => value,
+            _ => Text(value),
+        };
+
+        return new TableResult(
             [.. columns.Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))],
-            [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
-                row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? column.Labels?.Invoke(row[index]!) ?? Text(row[index]) : (object?)Number(row[index]))])]);
+            [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) => Cell(column, row[index], onlyDays[index]))])]);
+    }
 
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <param name="schema">The source's description.</param>

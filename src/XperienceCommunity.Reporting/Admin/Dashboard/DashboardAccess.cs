@@ -88,6 +88,15 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
     public async Task<bool> WouldSeeWhole(StoredDashboard dashboard, SheetAudience audience, CancellationToken cancellationToken) =>
         (await SheetsOf(dashboard with { Audience = audience }, cancellationToken)).Whole;
 
+    /// <summary>Gives who can see a new dashboard until someone chooses: the user who creates it, and administrators.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The audience; without people when the user is an administrator, who sees every dashboard anyway and can't be chosen.</returns>
+    public async Task<SheetAudience> OnlyUser(CancellationToken cancellationToken)
+    {
+        int userId = await ReportViewer.SignedInId(users);
+        return new SheetAudience(true, [], await store.IsAdministrator(userId, cancellationToken) ? [] : [userId]);
+    }
+
     /// <summary>Reads a dashboard the user can open.</summary>
     /// <param name="dashboardId">The dashboard's ID, from the client.</param>
     /// <param name="cancellationToken">Cancels the read.</param>

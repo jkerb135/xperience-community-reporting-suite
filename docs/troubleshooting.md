@@ -191,7 +191,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
-| `A cell of column {n} doesn't match the column's format.` | Strings in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
+| `A cell of column {n} doesn't match the column's format.` | Strings, `DateTime` or `DateOnly` values in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
 
 ### All log events
 
@@ -202,7 +202,8 @@ Every event the library and its optional packages log, with its category. Event 
 | `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
 | `RECORDS_APPLICATION` (2) | Warning | `XperienceCommunity.Reporting.Data.ReportingModule` | `RecordsPermission` names an application that isn't registered ([above](#records-problems)). |
 | `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
-| `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who can't see tiles of a dashboard failed, so the warning about them isn't shown. |
+| `COUNT_FAILED` (14) | Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | Counting the records behind a number failed, so the records panel doesn't say how many you can't view. |
+| `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who misses access on a dashboard failed, so the warnings about them aren't shown. |
 | `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |
 | `TILE_EXPORTED` (40), `TILE_EXPORT_REFUSED` (41) | Information | `XperienceCommunity.Reporting.Export.TileExporter` | A tile was exported, or an export was refused ([Permissions](permissions.md)). |
 | `AIRA_DASHBOARD_CREATED` (50) | Information | `XperienceCommunity.Reporting.Aira.DashboardAnalystFunctions` | A dashboard was created through [AIRA](aira-agent.md). |

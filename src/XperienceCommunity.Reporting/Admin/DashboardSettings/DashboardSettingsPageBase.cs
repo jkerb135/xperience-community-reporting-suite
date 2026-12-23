@@ -83,7 +83,7 @@ internal abstract class DashboardSettingsPageBase(
         {
             var saved = DashboardId is { } edited ? await tiles.FindDashboard(edited, CancellationToken.None) : null;
             var views = saved is null ? [] : await tiles.ListViews(saved.Id, CancellationToken.None);
-            items = [.. items, .. await accessFields.Build(saved?.Audience ?? SheetAudience.Everyone, views, CancellationToken.None)];
+            items = [.. items, .. await accessFields.Build(saved?.Audience ?? await access.OnlyUser(CancellationToken.None), views, CancellationToken.None)];
         }
 
         return items;
@@ -137,10 +137,10 @@ internal abstract class DashboardSettingsPageBase(
             dashboard.DashboardHiddenFilters = hidden.Count == 0 ? string.Empty : JsonSerializer.Serialize(hidden);
         }
 
-        // Empty for a user who may not choose who can see it, whose form has no such fields: it then stays as it is.
+        // Empty for a user who may not choose who can see it, whose form has no such fields.
         var views = DashboardId is { } existing ? await tiles.ListViews(existing, CancellationToken.None) : [];
         var audiences = await accessFields.Read(formItems, views.Select(view => view.Id), CancellationToken.None);
-        if (audiences.TryGetValue(AccessFields.Whole, out var whole))
+        if (await FindAudience(audiences) is { } whole)
         {
             var changed = DashboardId is { } saved ? await tiles.FindDashboard(saved, CancellationToken.None) : null;
             changed ??= new StoredDashboard(0, string.Empty, model.Name, 0, WorkspaceId > 0 ? WorkspaceId : null);
@@ -171,9 +171,17 @@ internal abstract class DashboardSettingsPageBase(
         var parameters = new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), dashboard.DashboardID } };
         // The breadcrumbs belong to the parent page and show the name, so all templates are fetched again after a rename too.
         return DashboardId is null
-            ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage(ReportingText.Get("settings.created"))
+            ? NavigateTo(links.GetPath<DashboardPage>(parameters), refetchAllTemplates: true).AddSuccessMessage(audiences.ContainsKey(AccessFields.Whole) ? ReportingText.Get("settings.created") : ReportingText.Get("settings.created.private"))
             : NavigateTo(links.GetPath<DashboardEditPage>(parameters), refetchAllTemplates: true).AddSuccessMessage(ReportingText.Get("settings.saved"));
     }
+
+    /// <summary>Gives who can see the whole dashboard once it is saved.</summary>
+    /// <param name="chosen">What the form's fields say; empty for a user who may not choose it.</param>
+    /// <returns>The choice. Without one, a new dashboard is the user's alone; null leaves an edited one as it is.</returns>
+    protected async Task<SheetAudience?> FindAudience(IReadOnlyDictionary<int, SheetAudience> chosen) =>
+        chosen.TryGetValue(AccessFields.Whole, out var whole) ? whole
+            : DashboardId is null ? await access.OnlyUser(CancellationToken.None)
+            : null;
 
     /// <summary>Reads a dashboard's hidden filters.</summary>
     /// <param name="dashboard">The dashboard row.</param>

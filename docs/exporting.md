@@ -27,6 +27,7 @@ You can export every tile that shows data. The file holds the tile's data for th
 
 - Column headers are the names you see on the tile, such as "Country" and "New contacts".
 - Numbers are written in full, without currency signs or thousands separators, so a spreadsheet can calculate with them. The header names the currency, for example "Revenue (USD)", and durations are in seconds.
+- Times are written in your time zone, such as `2026-12-20 17:41:51`, and the column header names the zone, for example "Submitted (America/Chicago)". If your browser's zone isn't known to the server, the server's zone is used and named. Days without a time stay as they are, such as `2026-12-20`. The range is still in [the server's days](reading-a-dashboard.md#change-the-date-range), so a time near midnight can show a day outside it.
 - The data is read again for the export, so it's current even if the tile was showing a result from a few minutes ago ([Caching and limits](caching-and-limits.md)).
 
 The file is named after the dashboard, the tile and the range, for example `marketing-overview-contact-us-submissions-2026-11-21-2026-12-20.csv`.

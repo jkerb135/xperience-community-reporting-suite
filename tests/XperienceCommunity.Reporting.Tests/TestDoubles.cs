@@ -74,7 +74,7 @@ internal sealed class FakeTiles : ITileStore
     public Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
         int index = Dashboards.FindIndex(stored => stored.Id == dashboard.Id);
-        Dashboards[index] = dashboard with { CodeName = Dashboards[index].CodeName };
+        Dashboards[index] = dashboard with { CodeName = Dashboards[index].CodeName, Audience = Dashboards[index].Audience };
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboard.Id).ToList())
         {
             tiles.Remove(tileId);
@@ -631,12 +631,18 @@ internal sealed class LoaderHarness : IDisposable
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>
     /// <param name="permissions">The user's permissions.</param>
     /// <returns>The file, or why there is none.</returns>
-    public async Task<ExportResult> Export(params string[] permissions)
+    public Task<ExportResult> Export(params string[] permissions) => ExportIn(null, permissions);
+
+    /// <summary>Exports like <see cref="Export"/>, for a browser in a time zone.</summary>
+    /// <param name="timeZone">The zone's identifier; null for none sent.</param>
+    /// <param name="permissions">The user's permissions.</param>
+    /// <returns>The file, or why there is none.</returns>
+    public async Task<ExportResult> ExportIn(string? timeZone, params string[] permissions)
     {
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(),
             new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false),
-                Applications is null ? null : (application, permission, _) => Task.FromResult(Applications.Contains($"{application} {permission}"))), CancellationToken.None);
+                Applications is null ? null : (application, permission, _) => Task.FromResult(Applications.Contains($"{application} {permission}"))), CancellationToken.None, timeZone: timeZone);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

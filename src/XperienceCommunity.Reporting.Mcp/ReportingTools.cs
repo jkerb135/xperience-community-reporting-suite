@@ -104,6 +104,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         "status" tells what happened. "created" or "replaced": saved. "refused": nothing was written; "problems" lists everything wrong, each naming its tile by number and title. Fix all of them and call this again.
         An existing code name is refused unless replace is true. Replacing overwrites the display name, range, every tile and, when given, the workspace, including changes made in the admin, so read the dashboard with get_dashboard first and send all its tiles back. Only replace a dashboard the developer asked you to change.
         A tile sent without "settings" is saved even when its component has required settings; check_dashboard then reports it as "needsConfiguration".
+        Only administrators can see a new dashboard until someone chooses roles and users on its General page in the admin; tell the developer so. Replacing keeps who can see it.
         Tiles are on a 12-column grid and can't overlap. Leave out x and y to have a tile placed at the first free spot, and width and height for the component's default size.
         Next: call check_dashboard to see whether every tile loads.
         """)]
@@ -113,7 +114,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         [Description("All tiles of the dashboard.")] IReadOnlyList<AssistantTile> tiles,
         [Description("The date range, in days, the dashboard opens with: 7, 30 or 90.")] int defaultRangeDays = DashboardInfo.DefaultRangeDays,
         [Description("True to replace the dashboard that already has this code name.")] bool replace = false,
-        [Description("Code name of a workspace, to let only people who can view it in Content hub or Forms open the dashboard. Left out: a replaced dashboard keeps its workspace, and a new one is shared with everyone who can open Dashboards. An empty text makes a dashboard shared; do that only when the developer asks, because it opens the dashboard to more people.")] string? workspace = null,
+        [Description("Code name of a workspace, to let only people who can view it in Content hub or Forms open the dashboard. Left out: a replaced dashboard keeps its workspace, and a new one belongs to none. An empty text takes a replaced dashboard out of its workspace; do that only when the developer asks, because it opens the dashboard to more people.")] string? workspace = null,
         CancellationToken cancellationToken = default)
     {
         var result = await functions.Save(new AssistantDashboard(codeName, displayName, defaultRangeDays, workspace, tiles), replace, cancellationToken);

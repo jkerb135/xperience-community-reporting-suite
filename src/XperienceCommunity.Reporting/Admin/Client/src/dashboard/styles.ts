@@ -117,6 +117,7 @@ export const STYLES = `
 .rp-access-open{flex:none;white-space:nowrap}
 .rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
 .rp-records{min-width:0}
+.rp-records-note{display:flex;flex-direction:column;gap:20px}
 .rp-records .rp-scroll{flex:none}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}
 .rp-access h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:700;overflow-wrap:anywhere}

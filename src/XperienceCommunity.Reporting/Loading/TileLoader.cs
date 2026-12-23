@@ -204,18 +204,19 @@ internal sealed partial class TileLoader(
             if (recordsKey is not null)
             {
                 var listed = await LoadRecords(instance, component, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
-                if (listed is null)
+                if (listed?.Result is not { } found)
                 {
                     return TileOutcome.InvalidRequest(ReportingText.Get("records.invalid"));
                 }
 
-                if ((listed as TableResult)?.FindProblem(TableResult.MaxRows + 1) is { } recordsProblem)
+                if ((found as TableResult)?.FindProblem(TableResult.MaxRows + 1) is { } recordsProblem)
                 {
                     ResultRefused(logger, component.Identifier, tileId, recordsProblem);
                     return TileOutcome.Error;
                 }
 
-                return TileOutcome.Loaded(listed, isFiltered);
+                var count = isFiltered && listed.Count is not null ? await TryCount(listed.Count, component.Identifier, tileId, timeout.Token, cancellationToken) : null;
+                return TileOutcome.Loaded(found, isFiltered && count?.Hidden != 0) with { Count = count };
             }
 
             var load = instance switch
@@ -275,10 +276,30 @@ internal sealed partial class TileLoader(
     /// <param name="context">The range, filters and contact model.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>The records; null when the view has nothing with this key.</returns>
-    private async Task<ReportResult?> LoadRecords(object instance, ReportComponentRegistration component, TileView? view, string recordsKey, object? settings,
+    private async Task<ListedRecords?> LoadRecords(object instance, ReportComponentRegistration component, TileView? view, string recordsKey, object? settings,
         ReportContext context, CancellationToken cancellationToken) => instance is ReportWidget widget
-            ? await widget.LoadRecordsWithProperties(context, recordsKey, settings, cancellationToken)
+            ? await widget.LoadRecordsWithProperties(context, recordsKey, settings, cancellationToken) is { } listed ? new ListedRecords(listed, null) : null
             : await ReportViews.Records((ReportDataSource)instance, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, recordsKey, settings, context, cancellationToken);
+
+    /// <summary>Counts records already listed. A failure is logged and costs only the numbers, not the list.</summary>
+    /// <param name="count">Counts them.</param>
+    /// <param name="identifier">The data source's identifier.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    /// <param name="timeout">Canceled when the load times out or the request ends.</param>
+    /// <param name="cancellationToken">Canceled when the request ends; only then this throws.</param>
+    /// <returns>How many there are; null when they couldn't be counted.</returns>
+    private async Task<RecordsCount?> TryCount(Func<Task<RecordsCount>> count, string identifier, int tileId, CancellationToken timeout, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await count().WaitAsync(timeout);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            CountFailed(logger, exception, identifier, tileId);
+            return null;
+        }
+    }
 
     /// <summary>Checks a requested range: in order, not after today in the server's time zone, at most the longest range, with a previous period the calendar can hold.</summary>
     /// <param name="from">First day of the range.</param>
@@ -357,6 +378,14 @@ internal sealed partial class TileLoader(
     /// <param name="tileId">The tile's ID.</param>
     [LoggerMessage(EventId = 10, EventName = "LOAD_FAILED", Level = LogLevel.Error, Message = "Report component {Identifier} failed to load tile {TileId}.")]
     private static partial void LoadFailed(ILogger logger, Exception exception, string identifier, int tileId);
+
+    /// <summary>Logs records that were listed but couldn't be counted.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="exception">What was thrown.</param>
+    /// <param name="identifier">The data source's identifier.</param>
+    /// <param name="tileId">The tile's ID.</param>
+    [LoggerMessage(EventId = 14, EventName = "COUNT_FAILED", Level = LogLevel.Warning, Message = "Report component {Identifier} listed the records behind tile {TileId}, but counting them failed.")]
+    private static partial void CountFailed(ILogger logger, Exception exception, string identifier, int tileId);
 
     /// <summary>Logs a tile whose settings or view are refused, for a user who isn't told because they can't change them.</summary>
     /// <param name="logger">The logger.</param>

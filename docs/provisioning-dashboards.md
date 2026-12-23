@@ -62,6 +62,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `Tiles` | | The tiles, in any order. May be empty. |
 | `DefaultRangeDays` | 30 | The date range the dashboard opens with: 7, 30 or 90 days. |
 | `Workspace` | null | The code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
+| `IsRestricted` | false | Whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
 
 `TileDefinition`:
 

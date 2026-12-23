@@ -140,7 +140,7 @@ public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDa
         .Dimension("HasDescription", "Has a search description", article => !string.IsNullOrWhiteSpace(article.SEOFieldsDescription), ReportDimensionType.Boolean)
         .Count("Articles", "Articles")
         .Column("Title", "Title", article => article.ArticleTitle)
-        .Column("Published", "Published", article => article.ArticlePagePublishDate.ToString("yyyy-MM-dd"));
+        .Column("Published", "Published", article => article.ArticlePagePublishDate);
 
     /// <summary>Loads every published English article, those only signed-in members can read included. Reads the database.</summary>
     /// <param name="context">The range; not used, because the library leaves out the articles outside it.</param>
@@ -330,7 +330,7 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 | `FilterBy(filter, value)` or `FilterBy(filter, matches)` | How a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way). |
 | `LinksTo(filter, filterValue)` | Selecting the bar, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
 | `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
-| `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates. Without `RecordsOnly()`, the class needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
+| `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates and times. Return the `DateTime` or `DateOnly` itself, so each person sees it in their own time zone ([Detail rows](detail-rows.md)). Without `RecordsOnly()`, the class needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
 | `RecordsOnly()` | Offers the columns only as the records behind a number, not as a Rows view. | For personal data ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
 | `InWorkspace(applicationType, workspaceId)` | Which workspace a row belongs to, for single records. | `workspaceId` returns an `int?`. Needs `GetWorkspaces` ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). |
 | `InChannel(channelId)` | Which channel a row belongs to, for single records. | `channelId` returns an `int?`. Needs `GetWorkspaces` or a channel application in `[RecordsPermission]`. |

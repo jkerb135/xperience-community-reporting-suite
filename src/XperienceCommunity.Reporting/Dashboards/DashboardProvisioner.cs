@@ -109,7 +109,10 @@ public sealed class DashboardProvisioner
         }
 
         return new StoredDashboard(0, definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
-            string.IsNullOrEmpty(definition.Workspace) ? null : FindWorkspace(workspaces, definition.Workspace)!.Id);
+            string.IsNullOrEmpty(definition.Workspace) ? null : FindWorkspace(workspaces, definition.Workspace)!.Id)
+        {
+            Audience = definition.IsRestricted ? new SheetAudience(true, [], definition.Users) : SheetAudience.Everyone,
+        };
     }
 
     /// <summary>Finds a workspace by its code name, ignoring case.</summary>

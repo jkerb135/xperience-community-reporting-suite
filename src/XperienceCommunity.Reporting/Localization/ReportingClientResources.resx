@@ -30,6 +30,18 @@
   <data name="xperiencecommunity.reporting.access.warning_other" xml:space="preserve">
     <value>Some tiles are hidden from {{count}} users who can open this dashboard, because these tiles need a permission they don't have.</value>
   </data>
+  <data name="xperiencecommunity.reporting.access.totals.explanation" xml:space="preserve">
+    <value>These users can see the dashboard or a view of it, so they see the totals of the tiles below, which also count data in workspaces or channels they can't view. Single records stay hidden from them. If they shouldn't see these totals, change who can see the dashboard on its General page, or give them a view whose filter is locked to the data they work with.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.totals.headline" xml:space="preserve">
+    <value>Users who see totals of data they can't view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.totals.warning_one" xml:space="preserve">
+    <value>{{count}} user who can open this dashboard sees totals of data they can't view, such as forms in another workspace.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.totals.warning_other" xml:space="preserve">
+    <value>{{count}} users who can open this dashboard see totals of data they can't view, such as forms in another workspace.</value>
+  </data>
   <data name="xperiencecommunity.reporting.access.whocansee" xml:space="preserve">
     <value>Someone who can open the Users application can see who.</value>
   </data>
@@ -360,8 +372,29 @@
   <data name="xperiencecommunity.reporting.records.filtered.title" xml:space="preserve">
     <value>Filtered by your permissions</value>
   </data>
+  <data name="xperiencecommunity.reporting.records.hidden_one" xml:space="preserve">
+    <value>You don't have permission to view the other one. The total on the dashboard counts all of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.hidden_other" xml:space="preserve">
+    <value>You don't have permission to view the other {{hidden}}. The total on the dashboard counts all of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.hidden.more_one" xml:space="preserve">
+    <value>You don't have permission to view another one. The total on the dashboard counts all of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.hidden.more_other" xml:space="preserve">
+    <value>You don't have permission to view another {{hidden}}. The total on the dashboard counts all of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.hidden.more.title" xml:space="preserve">
+    <value>Showing the first {{shown}} of the {{visible}} records you can view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.hidden.title" xml:space="preserve">
+    <value>Showing {{shown}} of {{total}} records</value>
+  </data>
   <data name="xperiencecommunity.reporting.records.more" xml:space="preserve">
     <value>Showing the first {{count}} records in this selection. Choose a shorter range or filter the dashboard to see the others.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.narrow" xml:space="preserve">
+    <value>Choose a shorter range or filter the dashboard to see the others you can view.</value>
   </data>
   <data name="xperiencecommunity.reporting.records.show" xml:space="preserve">
     <value>Show records</value>
