@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using CMS.ContactManagement;
 using CMS.DataEngine;
 using CMS.Globalization;
+using CMS.Membership;
 
 using XperienceCommunity.Reporting.Registration;
 
@@ -25,6 +26,7 @@ internal static class StartKentico
         // Typed sources read table names from Kentico's classes, which live in the database.
         new ContactInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(ContactInfo.OBJECT_TYPE, string.Empty, "OM_Contact");
         new CountryInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(CountryInfo.OBJECT_TYPE, string.Empty, "CMS_Country");
+        new MemberInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(MemberInfo.OBJECT_TYPE, string.Empty, "CMS_Member");
     }
 
     /// <summary>Gets why the registrations couldn't be read before Kentico started; null when they could.</summary>

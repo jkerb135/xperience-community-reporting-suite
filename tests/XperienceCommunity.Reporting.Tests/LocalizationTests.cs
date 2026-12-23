@@ -51,6 +51,11 @@ public partial class LocalizationTests
         Assert.Equal(shown, new ReportFilterRegistration("Tests.Any", registered, typeof(ChannelFilter)).DisplayName);
     }
 
+    // Bug: a site's own wording for one of the library's English texts is ignored.
+    [Fact]
+    public void A_sites_own_English_text_replaces_the_librarys() =>
+        Assert.Equal("Where visitors came from", ReportingText.Get("sources.activities.referringsite"));
+
     // Bug: a language a site translated only in part shows keys for the rest.
     [Fact]
     public void A_text_without_a_translation_shows_in_English()

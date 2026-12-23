@@ -82,7 +82,7 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - **Activity type** in the tile's settings keeps one type. Left at **All activity types**, everything counts.
 - **Pages** appears when the type is **Page visit** or **Landing page**. Choose one or more pages by name; leave it empty for all of them.
 - **Forms** appears when the type is **Form submission**. Choose one or more forms; leave it empty for all of them.
-- **Leave out my own sites** appears with **Pages**. It doesn't count visits that came from another page of your website channels.
+- **Leave out my own sites** appears with **Pages**. It doesn't count visits that came from another page of your website channels: from the domain set in **Channel management**, or from any domain, alias or language-specific domain in the site's `WebsiteChannelDomainOptions`. It uses the domains configured now, so visits from a domain you no longer use count as visits from another site.
 - Group or split by **Referring site** to see where visitors came from. It's the domain only, without `www.`: the rest of the address can hold what somebody searched for. A visit without a referring site, for example one typed into the browser or one whose site hides it, is under **(none)**.
 - Group or split by **Page** to compare pages. A page counts once, whatever its language, domain or former address. It has its name in the channel's main language; pages with the same name also show their channel and path. An activity without a page, or whose page was deleted, shows its address without what follows a `?`.
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.

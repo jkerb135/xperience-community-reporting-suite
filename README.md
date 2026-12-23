@@ -20,7 +20,7 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 - **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.
 - **Filters and date ranges**: dashboard-wide filters you register, preset and custom ranges.
 - **Dashboards by email**: people subscribe to a dashboard and get its figures every day, week or month. Off by default.
-- **Permissions**: one permission per data source or widget, checked on every load.
+- **Permissions**: whoever can see a dashboard sees its saved tiles, and a new dashboard is open to everyone with **View** until you restrict it. A permission you declare on a data source or widget of your own is checked on every load. The data sources that come with the library need **Marketing data** only to add or change a tile, not to view it. See [Permissions](https://jkerb135.github.io/xperience-community-reporting-suite/permissions).
 - **Customer Data Platform**: works with and without it.
 - **AIRA** (experimental, separate package): ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
 
@@ -31,6 +31,8 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 | Xperience Version | Library Version |
 | ----------------- | --------------- |
 | >= 32.0.2         | 0.x (preview)   |
+
+Built and tested with 32.0.2. The library uses some of Kentico's internal APIs, which any Xperience update can change, so test an update before you deploy it. See [Known limitations](https://jkerb135.github.io/xperience-community-reporting-suite/known-limitations#xperience-versions).
 
 ### Dependencies
 

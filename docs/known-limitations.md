@@ -10,9 +10,18 @@ nav_order: 140
 
 What the library deliberately doesn't do yet, what that means for your site, and how to work around it. Each limit may be lifted in a later release.
 
+## Xperience versions
+
+- **The library uses Kentico's internal APIs.** Kentico can change them in any update, without notice. NuGet doesn't stop you from installing a newer Xperience version than the 32.0.2 the library is built with, so open a dashboard, a tile's properties and the dashboard settings on a test site before you deploy an update. These parts rely on them:
+  - the forms for tile properties and dashboard settings, and the check of a tile's settings on each load;
+  - the check of who can see everything in a channel, for **Content items** tiles, and the [warning about missing access](#permissions);
+  - the library's texts, in the administration and on the server;
+  - the **Content items** data source and its ready-made tiles;
+  - the scheduled task that sends [dashboards by email](email-reports.md).
+
 ## Results
 
-- **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without a size limit and without clearing when the data changes. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
+- **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without clearing when the data changes, and without a size limit unless the site sets one on its memory cache; each result counts as 1 toward that limit, whatever its size. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
 - **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone.
 - **Filter options are read on every load.** Each tile load where the reader chose a filter value calls the filter's `GetOptions` to check it, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
 - **Hung tiles can hold up the others.** Over HTTP/1.1 a browser opens about six connections to a site. When a service a data source calls doesn't answer, the seventh and later tiles of a dashboard can wait until earlier ones time out, even tiles that don't use the service. Serve the administration over HTTP/2, or give the calls to the service a short timeout of their own, such as `HttpClient.Timeout`.

@@ -71,6 +71,7 @@ public static class ReportingServiceCollectionExtensions
         }
 
         services.AddMemoryCache();
+        services.AddSingleton<TileLoadGate>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TileLayoutRules>();
         services.AddSingleton<IValidateOptions<ReportingOptions>, ReadyMadeTileCheck>();
