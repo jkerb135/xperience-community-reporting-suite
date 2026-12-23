@@ -34,7 +34,7 @@ public class LayoutTests
             "tile left out" => [new(1, 0, 0, 3, 2), new(2, 3, 0, 3, 2)],
             _ => throw new ArgumentOutOfRangeException(nameof(layout)),
         };
-        var rules = new TileLayoutRules(new ReportRegistry([typeof(ProbeWidget).Assembly]));
+        var rules = new TileLayoutRules(new ReportRegistry([typeof(ReportRegistry).Assembly, typeof(ProbeWidget).Assembly]));
 
         Assert.Equal(stored, rules.FindProblem(placements, dashboardTiles) is null);
     }

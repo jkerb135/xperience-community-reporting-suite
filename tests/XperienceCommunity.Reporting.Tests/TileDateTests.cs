@@ -1,10 +1,22 @@
+using System.Text.Json;
+
+using CMS.Core;
+
+using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Forms;
+
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Tests;
 using XperienceCommunity.Reporting.Views;
+
+[assembly: RegisterReportDataSource<OneDateSource>("Tests.OneDate", "One date", Permission = "Tests.Secret")]
+[assembly: RegisterReportDataSource<TwoDatesSource>("Tests.TwoDates", "Two dates", Permission = "Tests.Secret")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -214,6 +226,28 @@ public class TileDateTests
         Assert.Null(ReportViews.FindProblem(form.ToView(schema)!, schema));
     }
 
+    // Bug: the properties panel of a tile whose data source has one date or none doesn't open, because comparing depends on the Date field it leaves out.
+    [Theory]
+    [InlineData("Tests.Placed", null, false, false)]
+    [InlineData("Tests.OneDate", null, false, true)]
+    [InlineData("Tests.TwoDates", null, true, true)]
+    [InlineData("Tests.TwoDates", "Changed", true, true)]
+    [InlineData("Tests.OneDate", "Removed", true, true)]
+    public async Task The_properties_panel_offers_comparing_only_with_a_range(string source, string? date, bool picksDate, bool compares)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, JsonSerializer.Serialize(new { kind = "Number", measures = new[] { "Items" }, date }), source);
+        using var scope = harness.Services.CreateScope();
+        var page = ActivatorUtilities.CreateInstance<TilePropertiesPage>(scope.ServiceProvider, Service.Resolve<IFormDataBinder>(), Service.Resolve<IPageLinkGenerator>());
+        (page.DashboardId, page.TileId) = (1, 1);
+
+        await page.ConfigurePage();
+        var fields = (await page.ConfigureTemplateProperties(new EditTemplateClientProperties())).Items.OfType<IFormComponentClientProperties>().Select(field => field.Name).ToList();
+
+        Assert.Equal(picksDate, fields.Contains(nameof(TilePropertiesModel.TileDate)));
+        Assert.Equal(compares, fields.Contains(nameof(TilePropertiesModel.TileCompare)));
+    }
+
     // Bug: a second time dimension is let through as if it were an additional date, or a source can't have more than one additional date.
     [Fact]
     public void A_source_has_one_time_dimension_and_any_number_of_additional_dates()
@@ -239,4 +273,25 @@ public sealed class DatedContactSource : SqlReportDataSource<ContactSettings>
 
     /// <inheritdoc />
     public override void Where(CMS.DataEngine.WhereCondition where, ReportQuery query, ContactSettings settings) => where.WhereEquals("c.ContactSegment", settings.Segment);
+}
+
+/// <summary>Rows with one date and no filters.</summary>
+public class OneDateSource : RowReportDataSource<DateTime>
+{
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<DateTime> source) => source.TimeDimension("Created", "Created", row => row).Count("Items", "Items");
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<DateTime>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<DateTime>>([]);
+}
+
+/// <summary>The same rows with a second date.</summary>
+public sealed class TwoDatesSource : OneDateSource
+{
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<DateTime> source)
+    {
+        base.Describe(source);
+        source.AdditionalDate("Changed", "Changed", row => row);
+    }
 }

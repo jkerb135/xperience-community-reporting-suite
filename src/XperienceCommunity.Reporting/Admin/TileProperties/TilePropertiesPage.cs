@@ -135,9 +135,7 @@ internal sealed class TilePropertiesPage(
         {
             await ConfigureViewFields(items.OfType<IFormComponent>().ToDictionary(field => field.Name), component, current.Settings.Own);
 
-            // With one choice there is nothing to pick, unless the tile follows a date the data source no longer has: saving must not replace it unseen.
-            var dates = DateChoices(component.Schema!);
-            if (dates.Count < 2 && dates.Any(date => date.Value == Model.TileDate))
+            if (!PicksDate(component.Schema!))
             {
                 items.Remove(items.First(item => item is IFormComponent { Name: nameof(TilePropertiesModel.TileDate) }));
             }
@@ -252,6 +250,15 @@ internal sealed class TilePropertiesPage(
         .. schema.OffersAllDates ? [(TilePropertiesModel.AllDates, ReportingText.Get("tileproperties.date.all"))] : Array.Empty<(string, string)>(),
     ];
 
+    /// <summary>
+    /// Tells whether the form has the Date field. With one choice there is nothing to pick, unless the tile follows a date the data source no longer
+    /// has: saving must not replace it unseen.
+    /// </summary>
+    /// <param name="schema">The data source's description.</param>
+    /// <returns>True when the form has the field.</returns>
+    private bool PicksDate(ReportSourceSchema schema) =>
+        DateChoices(schema) is var dates && (dates.Count > 1 || dates.All(date => date.Value != Model.TileDate));
+
     /// <summary>Reads the view kind the form currently has.</summary>
     /// <param name="values">The form's values.</param>
     /// <returns>The kind, or null when none is picked.</returns>
@@ -315,12 +322,13 @@ internal sealed class TilePropertiesPage(
             fields[name].AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && kinds.Contains(kind)));
         }
 
-        // A comparison needs a range, which a tile of all dates ignores.
+        // A comparison needs a range, which a tile of all dates ignores. A field can't depend on one that isn't in the form.
+        bool picksDate = PicksDate(component.Schema!);
         string[] comparing = [nameof(TilePropertiesModel.TileCompare), nameof(TilePropertiesModel.TileMonthlyTarget), nameof(TilePropertiesModel.TileTarget)];
         foreach (string name in comparing)
         {
-            fields[name].AddVisibilityCondition(new TileFieldCondition([nameof(TilePropertiesModel.TileDate)],
-                values => !values.TryGet<string>(nameof(TilePropertiesModel.TileDate), out string? date) || date != TilePropertiesModel.AllDates));
+            fields[name].AddVisibilityCondition(new TileFieldCondition(picksDate ? [nameof(TilePropertiesModel.TileDate)] : [],
+                values => (picksDate && values.TryGet<string>(nameof(TilePropertiesModel.TileDate), out string? date) ? date : Model.TileDate) != TilePropertiesModel.AllDates));
         }
 
         // The measure decides which of the two target fields shows.
