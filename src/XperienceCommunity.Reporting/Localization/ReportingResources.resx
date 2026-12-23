@@ -75,6 +75,9 @@
   <data name="xperiencecommunity.reporting.edit.stalelayout" xml:space="preserve">
     <value>You changed this dashboard in another tab, so your last move was dropped. The current layout is shown now.</value>
   </data>
+  <data name="xperiencecommunity.reporting.email.alldates" xml:space="preserve">
+    <value>Not filtered by date.</value>
+  </data>
   <data name="xperiencecommunity.reporting.email.change.down" xml:space="preserve">
     <value>Down {0} vs previous period ({1})</value>
   </data>
@@ -813,6 +816,18 @@
   <data name="xperiencecommunity.reporting.tileproperties.compare.label" xml:space="preserve">
     <value>Compare with previous period</value>
   </data>
+  <data name="xperiencecommunity.reporting.tileproperties.date.all" xml:space="preserve">
+    <value>None (all dates)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.date.explanation" xml:space="preserve">
+    <value>The date the dashboard's range filters on.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.date.group" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.date.label" xml:space="preserve">
+    <value>Date</value>
+  </data>
   <data name="xperiencecommunity.reporting.tileproperties.description.explanation" xml:space="preserve">
     <value>Optional. Shown under the title, up to two lines.</value>
   </data>
@@ -1098,6 +1113,12 @@
   <data name="xperiencecommunity.reporting.viewproblems.bargroups" xml:space="preserve">
     <value>A Bar or Donut view keeps 5 to {0} groups, including “Other”.</value>
   </data>
+  <data name="xperiencecommunity.reporting.viewproblems.comparedate" xml:space="preserve">
+    <value>A tile that shows all dates has no other period to compare with.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.viewproblems.date" xml:space="preserve">
+    <value>The data source doesn't offer the date this tile follows.</value>
+  </data>
   <data name="xperiencecommunity.reporting.viewproblems.grain" xml:space="preserve">
     <value>The view's time grain is not day, week or month.</value>
   </data>
@@ -1111,7 +1132,7 @@
     <value>A Line view shows 1 to {0} measures.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.linetime" xml:space="preserve">
-    <value>A Line view needs a data source with a time dimension.</value>
+    <value>A Line view needs a date. Pick one the data source offers.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.map" xml:space="preserve">
     <value>A Map view shows one measure by a dimension that holds countries.</value>

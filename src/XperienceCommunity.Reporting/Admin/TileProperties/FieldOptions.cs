@@ -8,7 +8,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="sourceType">The data source's type; one that isn't registered offers nothing.</param>
 /// <param name="isOffered">Tells which of its fields to offer.</param>
 internal abstract class FieldOptions(ReportRegistry registry, Type sourceType, Func<ReportField, bool> isOffered)
-    : FixedOptions((registry.Components.FirstOrDefault(component => component.ComponentType == sourceType)?.Schema?.Fields ?? [])
+    : FixedOptions((registry.Components.FirstOrDefault(component => component.ComponentType == sourceType)?.Schema?.ForForm().Fields ?? [])
         .Where(isOffered)
         .Select(field => (field.Identifier, field.DisplayName)));
 

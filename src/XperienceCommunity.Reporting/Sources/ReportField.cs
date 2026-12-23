@@ -13,6 +13,7 @@ namespace XperienceCommunity.Reporting.Sources;
 /// <param name="Filter">The identifier of the dashboard filter a dimension's values stand for; null when it links to none.</param>
 /// <param name="FilterSql">The SQL expression of the filter's value for each group of a linked dimension of an SQL data source; null otherwise.</param>
 /// <param name="HasCountries">Whether each group of a dimension has a country code, so a map can show it.</param>
+/// <param name="IsAdditional">Whether a time dimension is one a tile follows only when its view picks it.</param>
 /// <param name="CountrySql">The SQL expression of each group's ISO 3166-1 two-letter country code, for a mapped dimension of an SQL data source; null otherwise.</param>
 internal sealed record ReportField(
     string Identifier,
@@ -27,7 +28,8 @@ internal sealed record ReportField(
     string? Filter = null,
     string? FilterSql = null,
     bool HasCountries = false,
-    string? CountrySql = null)
+    string? CountrySql = null,
+    bool IsAdditional = false)
 {
     /// <summary>Gets the name as declared. Whatever runs while sources are described reads this one, because that is before Kentico can give texts.</summary>
     internal string DeclaredName { get; private init; } = DisplayName;

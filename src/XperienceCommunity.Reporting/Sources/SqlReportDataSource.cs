@@ -83,7 +83,8 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             description.Sql!.Extend(extender);
         }
 
-        var schema = description.Build([]);
+        var schema = description.Build([]).ForDate(query.Context.Date)
+            ?? throw new InvalidOperationException("The query follows a date the data source doesn't describe.");
         var columns = new List<IQueryColumn>();
         var groupBy = new List<string>();
 

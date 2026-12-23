@@ -100,7 +100,16 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
 
-In a Bar, Donut or Table, `grain` applies only when it is grouped by the time dimension.
+In a Bar, Donut or Table, `grain` applies only when it is grouped by the date the view follows.
+
+A view follows the data source's time dimension. Two methods on a view change that, and each returns a new view:
+
+| Method | The view follows |
+|---|---|
+| `ByDate(date)` | A date the data source declares with `AdditionalDate`, such as `ReportView.Number("NewContacts").ByDate("Changed")`. To group by date, name the same identifier, such as `ReportView.Bar("Changed", "NewContacts").ByDate("Changed")`. |
+| `ForAllDates()` | No date: `ReportView.Number("NewContacts").ForAllDates()`. Only an SQL data source, or one without a time dimension, offers it. |
+
+`Changed` is the **Last change** date that the example site's [extender](extending-data-sources.md#add-a-column-and-a-condition-to-contacts) adds to **Contacts**.
 
 The row columns a Rows view can sort by come from the data source when the tile loads, so `Ensure` doesn't check `sortBy` there. A column that doesn't exist leaves the rows in the data source's order.
 
@@ -122,7 +131,7 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - a default range other than 7, 30 or 90 days;
 - a workspace that doesn't exist on the site;
 - a data source or custom widget that isn't registered;
-- a view the data source can't show, such as an unknown measure, a Line without a time dimension or Rows without detail rows, and any view on a custom widget;
+- a view the data source can't show, such as an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows, and any view on a custom widget;
 - `Properties` of a type other than the component's own class;
 - an instance in `ExtenderProperties` that isn't of a settings class of one of the data source's extenders, or a second instance of one class;
 - a rule in `Filters` for a filter the data source or widget doesn't declare, or `TileFilter.Fixed` without values;

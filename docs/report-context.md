@@ -8,7 +8,7 @@ nav_order: 110
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Every load gets a `ReportContext` with the range the dashboard shows, the previous period to compare with, the filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
+Every load gets a `ReportContext` with the range the dashboard shows, the date the tile follows, the previous period to compare with, the filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
 
 ## Read the context
 
@@ -69,10 +69,25 @@ public sealed class ActivePeopleWidget : ReportWidget
 | `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
 | `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
 | `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
+| `Date` | `string?` | Which [date the tile follows](#the-date-a-tile-follows). Null for the data source's time dimension, and for a widget. |
 | `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The values of each filter the registration reads, keyed by identifier, ignoring case: what the reader chose, what their [view](dashboard-views.md#filters-in-a-view) sets, or the tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
 | `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
 
 For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22 and `PreviousTo` is November 20.
+
+## The date a tile follows
+
+A data source can declare more dates with `AdditionalDate`, and a marketer picks one per tile ([Views › Pick the date](views.md#pick-the-date)). `Date` says which:
+
+| `Date` | What to do |
+|---|---|
+| null | Apply the range to your time dimension. A source without one ignores the range. |
+| The identifier of an additional date | Apply the range to that date, and group by it when the query asks. |
+| `ReportContext.AllDates` (an empty string) | Ignore the range. |
+
+The library does this for SQL data sources and for the rows of a row source. A data source that answers queries itself reads `query.Context.Date`. A row source's `Load` that asks another system for a range must ask by that date.
+
+`From` and `To` hold the dashboard's range whatever `Date` says.
 
 ## Query whole days
 
@@ -90,7 +105,7 @@ Before your code runs, the library has refused, with a message on the tile and n
 
 ## The comparison query
 
-For a data source, the library runs the comparison itself: a Number view with **Compare** runs your `Query` a second time with a context over the previous period, the same filters and the same mode. A widget that compares, like the one above, reads `PreviousFrom` and `PreviousTo` itself.
+For a data source, the library runs the comparison itself: a Number view with **Compare** runs your `Query` a second time with a context over the previous period, the same date, filters and mode. A tile set to all dates has no comparison. A widget that compares, like the one above, reads `PreviousFrom` and `PreviousTo` itself.
 
 The constructor of `ReportContext` is internal. To test code that takes a context, see [Testing](testing.md).
 

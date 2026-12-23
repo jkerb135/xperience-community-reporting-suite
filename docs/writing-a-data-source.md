@@ -306,7 +306,8 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName, date)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date". |
+| `TimeDimension(identifier, displayName, date)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date range", unless they pick an additional date. |
+| `AdditionalDate(identifier, displayName, date)` | A date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. | Any number. `date` as for `TimeDimension`. No existing tile changes. A `Load` that asks another system for a range must ask by [`context.Date`](report-context.md#the-date-a-tile-follows). |
 | `Dimension(identifier, displayName, value, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`; `labels` is null by default. | Every row's value has the same type. Booleans show as "Yes" and "No". |
 | `Count(identifier, displayName)` | The number of rows. | Shown as a number. Additive. |
 | `CountDistinct(identifier, displayName, value)` | The number of different values, such as people. | null isn't counted, and texts that differ only in case count once. Not additive. |
@@ -324,7 +325,8 @@ A data source needs at least one measure. Field identifiers are unique within th
 
 A row source follows the same rules as an SQL data source:
 
-- The range applies to the time dimension. Rows without a date are left out.
+- The range applies to the time dimension, or to the additional date a tile picked. Rows without that date are left out, and grouping by date uses it.
+- **None (all dates)** isn't offered for a row source with a time dimension, because `Load` is asked for the rows of a range.
 - Filters declared with `FilterBy` are applied by the library.
 - Weeks start on Monday.
 - Texts that differ only in case are one group, shown with the spelling read first.
@@ -397,12 +399,13 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. | At most one. A source without one ignores the range. |
+| `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. | At most one. A source without one ignores the range, unless a tile picks an additional date. |
+| `AdditionalDate(identifier, displayName)` | A date a tile can follow instead. | Any number. No existing tile changes. `Query` must [filter on the date the tile picked](report-context.md#the-date-a-tile-follows). |
 | `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
 | `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
 | `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
 
-Unlike a row source, your `Query` applies the range and the filters itself.
+Unlike a row source, your `Query` applies the range and the filters itself. When you declare an additional date, read `query.Context.Date`: null means your time dimension, an identifier means that date, and `ReportContext.AllDates` means ignore the range. **None (all dates)** is offered here only for a source without a time dimension.
 
 ### Count unique visitors
 
@@ -463,9 +466,9 @@ The sample passes the tile's grouping, sort and limit on to the service, and the
 
 | Member | Holds |
 |---|---|
-| `Context` | The range (`From`, `To`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
+| `Context` | The range (`From`, `To`), the date the tile follows (`Date`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
 | `Kind` | `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
-| `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or the time dimension, and for the time dimension the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
+| `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or of the date the tile follows, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
 | `Measures` | 1 to 6 measure identifiers. Empty for rows. |
 | `Columns` | The row column identifiers. Empty for aggregates. |
 | `Sort` | A `ReportSort` (`Identifier`, `Descending`) naming one of the result columns, or null when any order will do. |
@@ -487,8 +490,8 @@ A row source gets these queries too, and the library answers them.
 | View | Query |
 |---|---|
 | Number | Aggregate, no grouping, the one measure, limit 1. With **Compare**, a second query with the same view over the previous period. |
-| Line | Aggregate, grouped by the time dimension at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
-| Line split by a dimension | Aggregate, grouped by the time dimension and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the time dimension, sorted by the measure descending, limit 5, gives the 5 groups. |
+| Line | Aggregate, grouped by the date the tile follows at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
+| Line split by a dimension | Aggregate, grouped by that date and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the date, sorted by the measure descending, limit 5, gives the 5 groups. |
 | Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
 | Table | Aggregate, grouped by 0 to 2 fields, 1 to 6 measures, sorted by the tile's choice (the first measure, descending, by default), limit: the tile's **Top N**. |
 | Rows | Rows, every column from `GetRowColumns`, sorted by the tile's sort column when it still exists, limit: the tile's **Top N**. |

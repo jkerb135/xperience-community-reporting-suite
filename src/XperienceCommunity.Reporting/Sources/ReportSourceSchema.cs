@@ -5,24 +5,28 @@ internal sealed class ReportSourceSchema
 {
     private readonly Dictionary<string, ReportField> byIdentifier;
 
+    /// <summary>The fields in declaration order, with every date.</summary>
+    private readonly IReadOnlyList<ReportField> all;
+
     /// <summary>Writes the <c>FROM</c> clause of an SQL source; null for other sources.</summary>
     private readonly Func<string?, string>? sqlFrom;
 
     /// <summary>Creates a description from fields with distinct identifiers.</summary>
-    /// <param name="fields">The fields, in declaration order.</param>
+    /// <param name="fields">The fields, in declaration order, with every date.</param>
     /// <param name="hasRows">Whether the source offers the Rows view.</param>
     /// <param name="sqlFrom">Writes the <c>FROM</c> clause of an SQL source; null for other sources.</param>
     /// <param name="filterColumns">The filters the library applies itself, each with the SQL expression of an SQL source.</param>
     public ReportSourceSchema(IReadOnlyList<ReportField> fields, bool hasRows, Func<string?, string>? sqlFrom, IReadOnlyList<(string Filter, string? Sql)> filterColumns)
     {
-        Fields = fields;
+        all = fields;
+        Fields = [.. fields.Where(field => !field.IsAdditional)];
         HasRows = hasRows;
         this.sqlFrom = sqlFrom;
         FilterColumns = filterColumns;
-        byIdentifier = fields.ToDictionary(field => field.Identifier, StringComparer.OrdinalIgnoreCase);
+        byIdentifier = Fields.ToDictionary(field => field.Identifier, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Gets the fields in declaration order.</summary>
+    /// <summary>Gets the fields a view can use, in declaration order. Of the dates, that is only the one the range filters on.</summary>
     public IReadOnlyList<ReportField> Fields { get; }
 
     /// <summary>Gets whether the source offers the Rows view.</summary>
@@ -37,14 +41,50 @@ internal sealed class ReportSourceSchema
     /// <exception cref="InvalidOperationException">When the source isn't an SQL source with a table.</exception>
     public string SqlFrom(string? replacement) => sqlFrom?.Invoke(replacement) ?? throw new InvalidOperationException("The data source declares no table.");
 
-    /// <summary>Gets the time dimension, or null when the source ignores the date range.</summary>
+    /// <summary>Gets the date the range filters on, or null when the source ignores the range.</summary>
     public ReportField? TimeDimension => Fields.FirstOrDefault(candidate => candidate.Kind == ReportFieldKind.Time);
+
+    /// <summary>Gets every date a tile can follow, in declaration order.</summary>
+    public IReadOnlyList<ReportField> Dates => [.. all.Where(candidate => candidate.Kind == ReportFieldKind.Time)];
+
+    /// <summary>
+    /// Gets whether a tile can ignore the range: always for a source without a time dimension, and for every SQL source. Another source is
+    /// asked for the rows of a range, so the library can't promise all of them.
+    /// </summary>
+    public bool OffersAllDates => TimeDimension is null || sqlFrom is not null;
+
+    /// <summary>Gives the description a tile's view works with: the date it follows is the time dimension, and there is no other.</summary>
+    /// <param name="date">The date's identifier; null for the source's own time dimension, <see cref="ReportContext.AllDates"/> for none.</param>
+    /// <returns>The description; null when the source doesn't offer that choice.</returns>
+    public ReportSourceSchema? ForDate(string? date)
+    {
+        if (date is null || (date.Length == 0 && TimeDimension is null))
+        {
+            return this;
+        }
+
+        bool isOffered = date.Length == 0 ? OffersAllDates : Dates.Any(field => Is(field, date));
+        return !isOffered ? null
+            : new([.. all.Select(field => field.Kind == ReportFieldKind.Time ? field with { IsAdditional = !Is(field, date) } : field)], HasRows, sqlFrom, FilterColumns);
+
+        static bool Is(ReportField field, string identifier) => string.Equals(field.Identifier, identifier, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Gives the description the properties form offers fields from. With several dates it has one field for grouping by a date, which stands
+    /// for the date the tile follows, because the choices of one drop-down can't depend on another.
+    /// </summary>
+    /// <returns>The description; its time dimension is the first date.</returns>
+    public ReportSourceSchema ForForm() => Dates.Count == 0 ? this
+        : Dates.Count == 1 ? ForDate(Dates[0].Identifier)!
+        : new([.. ForDate(Dates[0].Identifier)!.Fields.Select(field => field.Kind == ReportFieldKind.Time ? field with { DisplayName = ReportingText.Get("tileproperties.date.group") } : field)],
+            HasRows, sqlFrom, FilterColumns);
 
     /// <summary>Fills in the site's currency in measures that show amounts of it.</summary>
     /// <param name="currencyCode">The site's ISO 4217 code.</param>
     /// <returns>The description with formats ready to show.</returns>
     public ReportSourceSchema InCurrency(string? currencyCode) =>
-        new([.. Fields.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom, FilterColumns);
+        new([.. all.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom, FilterColumns);
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

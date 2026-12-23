@@ -218,6 +218,7 @@ internal sealed class DashboardCode
         static string List(IEnumerable<string> identifiers) => $"[{string.Join(", ", identifiers.Select(Text))}]";
         static string? Optional(bool isDefault, string argument) => isDefault ? null : argument;
 
+        schema = schema?.ForDate(view.Date);
         string? grain = Optional(view.Grain == ReportGrain.Day, $"grain: {nameof(ReportGrain)}.{view.Grain}");
 
         // Only a grouping by the date has buckets; a tile can still hold a grain from an earlier view.
@@ -237,7 +238,13 @@ internal sealed class DashboardCode
             ReportViewKind.Rows => [sortBy, ascending, TopN(50)],
             _ => throw new InvalidOperationException($"The view {view.Kind} can't be written as code."),
         };
-        return $"{nameof(ReportView)}.{view.Kind}({string.Join(", ", arguments.Where(argument => argument is not null))})";
+        string date = view.Date switch
+        {
+            null => string.Empty,
+            ReportContext.AllDates => $".{nameof(ReportView.ForAllDates)}()",
+            var picked => $".{nameof(ReportView.ByDate)}({Text(picked)})",
+        };
+        return $"{nameof(ReportView)}.{view.Kind}({string.Join(", ", arguments.Where(argument => argument is not null))}){date}";
     }
 
     /// <summary>Writes a value as an expression that can be assigned to its declared type.</summary>

@@ -47,7 +47,7 @@ internal sealed record AssistantMeasure(string Identifier, string Name, string F
 /// <summary>A field a data source can group by.</summary>
 /// <param name="Identifier">The identifier views name it by.</param>
 /// <param name="Name">The name shown to admin users.</param>
-/// <param name="Type">"time" for the date the range filters on, otherwise the kind of its values.</param>
+/// <param name="Type">"time" for the date the range filters on, "additionalTime" for one a view can pick instead, otherwise the kind of its values.</param>
 internal sealed record AssistantField(string Identifier, string Name, string Type);
 
 /// <summary>A filter a data source or widget reads.</summary>

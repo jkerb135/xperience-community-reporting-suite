@@ -10,6 +10,7 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.EmailReports;
 
@@ -243,7 +244,10 @@ internal sealed partial class EmailReportSender(
                 var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, viewer.FilterContext, cancellationToken);
                 var ignored = content.Applied.Where(filter => !own.ContainsKey(filter.Identifier)
                     && !tileFilters.Reaching(tile, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
-                block = block with { Notes = [.. block.Notes, .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => ReportingText.Get("email.notfiltered", filter.Name))] };
+
+                // The days at the top of the email don't apply to a tile that ignores them.
+                bool followsRange = component?.Schema is not { } schema || !ReportViews.TryRead(tile.View, out var view) || schema.ForDate(view!.Date)?.TimeDimension is not null;
+                block = block with { Notes = [.. block.Notes, .. followsRange ? Array.Empty<string>() : [ReportingText.Get("email.alldates")], .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => ReportingText.Get("email.notfiltered", filter.Name))] };
             }
 
             blocks.Add(block);

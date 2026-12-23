@@ -79,6 +79,14 @@ internal sealed record AssistantView
         + "table: 1 to 6 measures by 0 to 2 groupBy fields. rows: detail rows, without measures or groupBy.")]
     public string? Kind { get; init; }
 
+    /// <summary>What <see cref="Date"/> holds for a tile that ignores the range.</summary>
+    public const string AllDates = "all";
+
+    /// <summary>Gets the date the range filters on.</summary>
+    [Description("The date the dashboard's range filters on. Leave out for the data source's time field. A field of type additionalTime: that date instead, "
+        + "which is then also the one to group by. all: ignore the range, for SQL data sources; not with line, compare or grouping by a date.")]
+    public string? Date { get; init; }
+
     /// <summary>Gets the identifiers of the measures.</summary>
     [Description("Measure identifiers from list_components.")]
     public IReadOnlyList<string>? Measures { get; init; }

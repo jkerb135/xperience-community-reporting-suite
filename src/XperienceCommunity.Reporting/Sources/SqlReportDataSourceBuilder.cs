@@ -179,6 +179,28 @@ public sealed class SqlReportDataSourceBuilder
         where TInfo : BaseInfo, new() =>
         TimeDimension(identifier, displayName, Columns.Of(column));
 
+    /// <summary>Declares a date a tile can follow instead of the time dimension. Tiles that don't pick it stay as they are.</summary>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="sql">The date or date-time expression, for example <c>o.OrderModifiedWhen</c>.</param>
+    /// <returns>The builder.</returns>
+    public SqlReportDataSourceBuilder AdditionalDate(string identifier, string displayName, string sql)
+    {
+        inner.Add(new(identifier, displayName, ReportFieldKind.Time, Sql: sql, IsAdditional: true));
+        return this;
+    }
+
+    /// <summary>Declares a date a tile can follow instead of the time dimension, as a column of a declared Info class.</summary>
+    /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
+    /// <param name="identifier">The identifier queries use.</param>
+    /// <param name="displayName">The name marketers see.</param>
+    /// <param name="column">The date or date-time property.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
+    public SqlReportDataSourceBuilder AdditionalDate<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column)
+        where TInfo : BaseInfo, new() =>
+        AdditionalDate(identifier, displayName, Columns.Of(column));
+
     /// <summary>Declares a field marketers can group by, as a column of a declared Info class.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
     /// <param name="identifier">The identifier queries use.</param>

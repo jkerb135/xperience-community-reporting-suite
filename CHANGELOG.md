@@ -11,7 +11,7 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 - **Dashboards** in the Xperience administration: tiles on a grid, views per role or user, workspaces, cloning, printing and saving as PDF.
 - **Tiles**: numbers with a comparison to the previous period, lines, bars, donuts, world maps, tables and detail rows, plus funnels from custom widgets. Ready-made tiles cover common reports.
 - **Data sources** that come with the library: contacts, activities, form submissions and content items, and, switched on in code, orders, products sold, emails and members. They work with and without Customer Data Platform.
-- **Filters** with one or more values, date ranges, and filters preset, locked or hidden by whoever builds the dashboard.
+- **Filters** with one or more values, date ranges, a tile following another date of its data source or none, and filters preset, locked or hidden by whoever builds the dashboard.
 - **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
 - **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets and filters; dashboards declared in code; permissions per data source or widget.
 - **Translatable texts**: the dashboards, tiles and emails use Kentico's localization, so a site can change the English texts or add a language, and translate the names it registers.

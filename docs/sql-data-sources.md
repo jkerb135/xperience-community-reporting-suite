@@ -69,7 +69,8 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `From<TInfo>(alias)` | The first table. Its name is read from Kentico's class when a query is built, not at startup. |
 | `Join<TFrom, TInfo>(alias, fromColumn, column)` | An `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
 | `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | The same as a `LEFT JOIN`: rows without a match stay, with NULL in the joined columns. |
-| `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on. |
+| `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on, unless a tile picks another. At most one. |
+| `AdditionalDate<TInfo>(identifier, displayName, column)` | A date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. Any number; no existing tile changes. |
 | `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. `column` is a lambda, or the column's name as text ([Name a column by text](#name-a-column-by-text)). |
 | `Count(identifier, displayName)` | `COUNT(*)`, shown as a number. |
 | `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
@@ -100,6 +101,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `Reads<TInfo>(alias)` | Nothing in the query. It names the Info class an alias in your text belongs to, such as `.From("Commerce_Order o").Reads<OrderInfo>("o")`, so lambdas, `Columns.Of`, typed joins and [extenders](extending-data-sources.md) can use the class. |
 | `Join(join)` | One more join, with its keyword, after the tables declared so far. It needs a `From` before it. |
 | `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
+| `AdditionalDate(identifier, displayName, sql)` | A date a tile can follow instead, as a `datetime` or `date` column or expression. |
 | `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
 | `Measure(identifier, displayName, sql, format, additive, zeroWhenEmpty)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive`; for `COUNT(DISTINCT ...)` pass `additive: false, zeroWhenEmpty: true`. |
 | `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
@@ -147,8 +149,8 @@ A link to a filter the data source doesn't read stops the site too, with `{ident
 For each query the library builds one `SELECT` from your declarations:
 
 - the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL;
-- the time dimension grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
-- `WHERE` the time dimension is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day;
+- the date the tile follows (the time dimension, or the additional date it picked) grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
+- `WHERE` that date is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day. A tile set to **None (all dates)** has no condition on a date, and every SQL data source offers that choice;
 - `AND`, for each filter with a chosen value, the condition of its [`FilterBy`](#narrow-by-a-filter);
 - `AND` your conditions from [Where](#add-conditions);
 - `GROUP BY` the groupings, `ORDER BY` the sort column, and `TOP` the query's limit.

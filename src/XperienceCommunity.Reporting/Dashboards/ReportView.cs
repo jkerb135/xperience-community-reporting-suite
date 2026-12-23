@@ -15,6 +15,30 @@ public sealed class ReportView
     /// <summary>Gets the view as a tile stores it; never changed after creation.</summary>
     internal TileView View { get; }
 
+    /// <summary>Gives this view following another date of its data source than the time dimension.</summary>
+    /// <param name="date">The identifier of a date the data source declares with <c>AdditionalDate</c>.</param>
+    /// <returns>A new view; this one doesn't change.</returns>
+    /// <exception cref="ArgumentException">When <paramref name="date"/> is empty.</exception>
+    public ReportView ByDate(string date)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(date);
+        return With(date);
+    }
+
+    /// <summary>Gives this view ignoring the dashboard's range. Only a data source that is an SQL data source, or has no time dimension, offers it.</summary>
+    /// <returns>A new view; this one doesn't change.</returns>
+    public ReportView ForAllDates() => With(ReportContext.AllDates);
+
+    /// <summary>Copies the view with a date.</summary>
+    /// <param name="date">What the view stores.</param>
+    /// <returns>The copy.</returns>
+    private ReportView With(string date)
+    {
+        ReportViews.TryRead(ReportViews.Write(View), out var copy);
+        copy!.Date = date;
+        return new(copy);
+    }
+
     /// <summary>Shows one measure as a big number.</summary>
     /// <param name="measure">The measure's identifier.</param>
     /// <param name="compare">Whether to also show the change from the previous period.</param>

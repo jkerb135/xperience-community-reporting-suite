@@ -6,6 +6,12 @@ internal sealed class TileView
     /// <summary>Gets or sets how the tile shows its data; null in a view that was never configured.</summary>
     public ReportViewKind? Kind { get; set; }
 
+    /// <summary>
+    /// Gets or sets the identifier of the date the range filters on; null for the data source's time dimension, <see cref="ReportContext.AllDates"/>
+    /// to ignore the range.
+    /// </summary>
+    public string? Date { get; set; }
+
     /// <summary>Gets or sets the identifiers of the measures shown.</summary>
     public List<string> Measures { get; set; } = [];
 
