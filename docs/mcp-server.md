@@ -20,7 +20,16 @@ It is for a developer's own machine only. Marketers build dashboards in the admi
    dotnet add package XperienceCommunity.Reporting.Mcp --prerelease
    ```
 
-2. Add the server and map its endpoint:
+2. Add the server and map its endpoint. Create a file `McpServer.cs` in the site's project, starting with these lines. Kentico's project template doesn't add them for you:
+
+<!-- sample: McpServer.cs#mcp-server-usings -->
+```csharp
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+```
+
+   Below them, add the class:
 
 <!-- sample: McpServer.cs#mcp-server -->
 ```csharp

@@ -13,7 +13,7 @@ export const STYLES = `
 .rp-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .rp-range{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:500}
 .rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}
-.rp-ftoggle{margin-left:auto}
+.rp-ftoggle{display:flex;flex-wrap:wrap;gap:16px;margin-left:auto}
 .rp-custom{max-width:360px}
 .rp-hint{font-size:13px;color:var(--color-text-low-emphasis);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
 .rp-kbd{display:inline-block;border:1px solid var(--color-border-default);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;line-height:16px;background:var(--color-paper-background)}

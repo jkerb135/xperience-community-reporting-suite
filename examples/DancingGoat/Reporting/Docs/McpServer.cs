@@ -1,8 +1,10 @@
 #nullable enable
 
+// docs:start mcp-server-usings
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+// docs:end mcp-server-usings
 
 namespace DancingGoat.Reporting.Docs;
 
