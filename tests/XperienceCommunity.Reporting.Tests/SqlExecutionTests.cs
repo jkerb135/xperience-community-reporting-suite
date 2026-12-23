@@ -1,6 +1,8 @@
 using CMS.Activities;
 using CMS.Websites;
 
+using DancingGoat.Reporting.Docs;
+
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -98,6 +100,42 @@ public class SqlExecutionTests
 
         // One batch, because temporary tables made by a command with parameters end with it.
         command.CommandText += query;
+        Assert.Equal(counts ? 1 : 0, await command.ExecuteScalarAsync());
+    }
+
+    // Bugs: the overdue orders sample misses orders older than the dashboard's range, or counts paid orders, or an order on the last day it is still in time.
+    [DatabaseTheory]
+    [InlineData("2024-01-10 09:00", "Pending", 14, true)]
+    [InlineData("2026-05-31 23:59", "Pending", 14, true)]
+    [InlineData("2026-06-01 00:00", "Pending", 14, false)]
+    [InlineData("2024-01-10 09:00", "PaymentReceived", 14, false)]
+    [InlineData("2026-06-14 09:00", "Pending", null, true)]
+    public async Task Only_unpaid_orders_older_than_the_days_of_the_tile_are_overdue(string placed, string status, int? days, bool counts)
+    {
+        var extender = new OverdueOrdersExtender(new FixedClock(new DateTimeOffset(2026, 6, 15, 13, 30, 0, TimeSpan.Zero)));
+        var context = new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>>(), false)
+        {
+            Date = ReportContext.AllDates,
+            Extenders = [new AppliedExtender(extender, new OverdueOrdersSettings { OlderThanDays = days })],
+        };
+        string query = new OrdersSource(Options.Create(new ReportingOptions()))
+            .BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Orders"], [], null, 10), new OrdersSettings { OrderStatuses = ["Pending"] })
+            .ToString(true)
+            .Replace("Commerce_Order o", "#Order o", StringComparison.Ordinal)
+            .Replace("Commerce_OrderStatus s", "#Status s", StringComparison.Ordinal);
+
+        await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand("""
+            CREATE TABLE #Status (OrderStatusID int, OrderStatusName nvarchar(200) COLLATE DATABASE_DEFAULT);
+            CREATE TABLE #Order (OrderID int, OrderOrderStatusID int, OrderCustomerID int, OrderCreatedWhen datetime2);
+            INSERT #Status VALUES (1, @status);
+            INSERT #Order VALUES (1, 1, 1, @placed);
+            """, connection);
+        command.Parameters.AddWithValue("@status", status);
+        command.Parameters.AddWithValue("@placed", DateTime.Parse(placed, System.Globalization.CultureInfo.InvariantCulture));
+        command.CommandText += query;
+
         Assert.Equal(counts ? 1 : 0, await command.ExecuteScalarAsync());
     }
 

@@ -18,6 +18,10 @@
     <Content Include="GeneratedDashboard.cs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The sample of the documentation itself, so the test runs what readers copy. -->
+    <Compile Include="..\..\examples\DancingGoat\Reporting\Docs\OverdueOrders.cs" Link="OverdueOrders.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <AssemblyAttribute Include="CMS.AssemblyDiscoverableAttribute" />
   </ItemGroup>
   <ItemGroup>

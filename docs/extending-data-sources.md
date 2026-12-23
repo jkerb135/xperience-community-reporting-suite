@@ -8,7 +8,7 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles.
+Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles. Last, it lets an **Orders** tile count only overdue orders.
 
 ## Extend or write your own
 
@@ -176,6 +176,69 @@ Pass values through the condition's `Where...` methods, such as `WhereEquals` an
 `Where` runs on an instance from dependency injection, so the extender's constructor can take services. `Describe` can't use them: at startup it runs on an instance created without its constructor, so it must use only the builder and static data.
 
 Results are [cached](caching-and-limits.md#the-result-cache) for all users together. Don't make a condition depend on who is looking; to limit what each person sees, use a [filter limit](filters.md#limit-what-a-person-may-see). A value your service gives can also stay in cached results for the data source's `CacheMinutes`.
+
+## Narrow by age: overdue orders
+
+This extender adds the setting **Older than (days)** to **Orders** tiles. Kentico stores no due date for orders, so here an order is overdue when it's unpaid and older than that number of days.
+
+<!-- sample: OverdueOrders.cs#overdue-orders-registration -->
+```csharp
+[assembly: RegisterReportDataSourceExtender<OverdueOrdersExtender>("DancingGoat.OverdueOrders", "XperienceReporting.Orders")]
+```
+
+<!-- sample: OverdueOrders.cs#overdue-orders-extender -->
+```csharp
+/// <summary>Lets an Orders tile count only orders placed longer ago than a number of days.</summary>
+/// <param name="time">Tells which day it is on the server, whose time zone orders are stored in.</param>
+public sealed class OverdueOrdersExtender(TimeProvider time) : SqlReportDataSourceExtender<OverdueOrdersSettings>
+{
+    /// <summary>Adds no fields: the setting only narrows the orders.</summary>
+    /// <param name="source">Not used.</param>
+    public override void Describe(SqlReportDataSourceBuilder source)
+    {
+    }
+
+    /// <summary>Keeps the orders that are older than the tile's number of days; all of them when it has none.</summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="columns">Writes the columns of the order.</param>
+    /// <param name="query">Not used.</param>
+    /// <param name="settings">The tile's settings of this extender.</param>
+    public override void Where(WhereCondition where, SqlReportColumns columns, ReportQuery query, OverdueOrdersSettings settings)
+    {
+        if (settings.OlderThanDays is { } days)
+        {
+            // Whole days: with 14, an order placed at any time 14 days ago isn't overdue yet.
+            where.WhereLessThan(columns.Of<OrderInfo>(order => order.OrderCreatedWhen), time.GetLocalNow().Date.AddDays(-days));
+        }
+    }
+}
+```
+
+<!-- sample: OverdueOrders.cs#overdue-orders-settings -->
+```csharp
+/// <summary>What <see cref="OverdueOrdersExtender"/> adds to the settings of an Orders tile.</summary>
+public sealed class OverdueOrdersSettings : IReportSettings
+{
+    /// <summary>Gets or sets how many days old an order is at most without counting; null for orders of any age.</summary>
+    [NumberInputComponent(Label = "Older than (days)", ExplanationText = "Leave empty for orders of any age.")]
+    [MinimumIntegerValueValidationRule(0, ErrorMessage = "Enter a number from 0 to 3650.")]
+    [MaximumIntegerValueValidationRule(3650, ErrorMessage = "Enter a number from 0 to 3650.")]
+    public int? OlderThanDays { get; set; }
+}
+```
+
+- `Describe` is empty, because the extender only adds a setting and a condition.
+- `TimeProvider` comes from dependency injection ([Use a service in a condition](#use-a-service-in-a-condition)). It gives the server's day.
+- Days are whole. With 14, an order placed 14 days ago isn't overdue yet.
+- An empty setting means orders of any age, so existing tiles don't change.
+
+To show overdue orders, a marketer sets up a tile:
+
+1. Add an **Orders** tile.
+2. In **Order statuses**, choose the unpaid statuses, in Dancing Goat **Pending** and **Payment failed**. Kentico doesn't store which statuses mean paid.
+3. Set **Older than (days)**.
+4. Set **Date** to **None (all dates)**. Otherwise the dashboard's range leaves out old orders.
+5. To list the orders, use a **Rows** view sorted by **Order date**, ascending.
 
 ## What you can read in the library's data sources
 
