@@ -78,7 +78,7 @@ What the constructors take:
 
 | Type | Parameters |
 |---|---|
-| `ReportContext` | The first and last day, the selected filter values by filter identifier (an `IReadOnlyDictionary<string, IReadOnlyList<string>>`), and whether Customer Data Platform is on. Leave a filter out for **All**, and give every entry at least one value. The previous period is worked out from the range. |
+| `ReportContext` | The first and last day, the selected filter values by filter identifier (an `IReadOnlyDictionary<string, IReadOnlyList<string>>`), and whether Customer Data Platform is on. Leave a filter out for **All**, and give every entry at least one value. The previous period and the same period last year are worked out from the range. |
 | `ReportQuery` | The context, `ReportQueryKind.Aggregate` or `Rows`, the groupings and measures (for `Aggregate`) or the columns (for `Rows`), the sort and the limit. |
 
 The library also refuses answers with other columns than `query.ResultColumns`, or with more rows than `query.Limit`. Check both when you build the rows yourself.

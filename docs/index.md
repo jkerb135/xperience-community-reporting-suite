@@ -19,7 +19,7 @@ For the whole picture of what the library does and how its parts fit, read the [
 Read and build dashboards in the **Dashboards** application.
 
 1. [Dashboards](dashboards.md): find, create, rename and delete dashboards.
-2. [Reading a dashboard](reading-a-dashboard.md): date ranges, the comparison with the previous period, filters and "Show as table".
+2. [Reading a dashboard](reading-a-dashboard.md): date ranges, comparisons, filters and "Show as table".
 3. [Building a dashboard](building-a-dashboard.md): add, configure, move, resize and remove tiles.
 4. [Views of a dashboard](dashboard-views.md): show roles and users only the tiles meant for them.
 5. [Views](views.md): what each view shows and which fields it asks for.

@@ -233,7 +233,13 @@ internal sealed class DashboardCode
         string? ascending = Optional(view.SortDescending, "sortDescending: false");
         string?[] arguments = view.Kind switch
         {
-            ReportViewKind.Number => [Text(view.Measures[0]), Optional(!view.Compare, "compare: true")],
+            ReportViewKind.Number => [Text(view.Measures[0]), view.Compare switch
+            {
+                ReportComparison.PreviousPeriod => "compare: true",
+                ReportComparison.LastYear => $"{nameof(ReportComparison)}.{nameof(ReportComparison.LastYear)}",
+                ReportComparison.Target => $"{nameof(ReportComparison)}.{nameof(ReportComparison.Target)}, target: {view.Target?.ToString(CultureInfo.InvariantCulture)}M",
+                ReportComparison.None or _ => null,
+            }],
             ReportViewKind.Line when view.SplitBy is { } splitBy => [Text(view.Measures[0]), $"splitBy: {Text(splitBy)}", grain],
             ReportViewKind.Line => [List(view.Measures), grain],
             ReportViewKind.Bar or ReportViewKind.Donut =>

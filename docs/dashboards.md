@@ -165,7 +165,7 @@ Closing the dialog returns you to the dashboard. **Print** isn't shown in edit m
 The printout shows the dashboard as you see it: the same view, tiles, date range and filters. Printing reads nothing new from the server. It leaves out the Kentico menu, AIRA and the tiles' buttons. Under the dashboard's name it lists:
 
 - the view, if the dashboard has [views](dashboard-views.md);
-- the date range, and the period it's compared with;
+- the date range, and the previous period;
 - every filter that is set, with its label and every chosen value;
 - how many tiles couldn't load, if any;
 - when it was printed. It doesn't say who printed it.

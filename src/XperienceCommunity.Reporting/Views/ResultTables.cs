@@ -7,7 +7,7 @@ namespace XperienceCommunity.Reporting.Views;
 internal static class ResultTables
 {
     /// <summary>
-    /// Turns a result into columns and rows: a figure with its previous one, a line chart with a row per day, week or month, groups with
+    /// Turns a result into columns and rows: a figure with the one it is compared with, a line chart with a row per day, week or month, groups with
     /// their values, or the table itself. Days are <see cref="DateOnly"/> cells; a point a line doesn't have is null.
     /// </summary>
     /// <param name="tile">The tile, for its title and view.</param>
@@ -20,7 +20,7 @@ internal static class ResultTables
         switch (result)
         {
             case KpiResult { PreviousValue: { } previous } number:
-                return new([new(tile.Title, number.Format), new(ReportingText.Get("results.previousperiod"), number.Format)], [[number.Value, previous]]);
+                return new([new(tile.Title, number.Format), new(NameOf(number.Comparison), number.Format)], [[number.Value, previous]]);
 
             case KpiResult number:
                 return new([new(tile.Title, number.Format)], [[number.Value]]);
@@ -48,6 +48,16 @@ internal static class ResultTables
                 return result as TableResult;
         }
     }
+
+    /// <summary>Gives the header of the figure a number is compared with.</summary>
+    /// <param name="comparison">What the figure is.</param>
+    /// <returns>For example "Previous period".</returns>
+    private static string NameOf(ReportComparison comparison) => ReportingText.Get(comparison switch
+    {
+        ReportComparison.LastYear => "results.lastyear",
+        ReportComparison.Target => "results.target",
+        ReportComparison.PreviousPeriod or ReportComparison.None or _ => "results.previousperiod",
+    });
 
     /// <summary>Gives a funnel step's value as a fraction of another step's.</summary>
     /// <param name="value">The step's value.</param>

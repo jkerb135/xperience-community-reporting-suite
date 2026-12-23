@@ -45,16 +45,21 @@ The range you choose stays while you keep working in the same browser tab, also 
 
 ## Read the comparison with the previous period
 
-Under the range the bar says which period the dashboard compares with, for example "compared with previous period (Oct 22 – Nov 20, 2026)". The **previous period** has as many days as the range and ends the day before the range starts.
+Under the range the bar says which period the dashboard compares with, for example "compared with previous period (Oct 22 – Nov 20, 2026)". The **previous period** has as many days as the range and ends the day before the range starts. The bar names only the previous period; a tile compared with something else says so under its figure.
 
-[Number](views.md#number) tiles with comparison turned on show the change under the figure:
+A [Number](views.md#number) tile compared with the previous period shows the change under the figure:
 
 ![A New contacts tile that shows 165, up 31% on the previous period](assets/images/views/number.png)
 
 - "↑ 12.4% vs previous period (1,142)": the figure grew by 12.4 % from 1,142 in the previous period.
 - "↓ 3.1% vs previous period (10,192)": the figure fell.
 
-Up is green and down is red. For a figure where less is better, such as a share of searches without results, it is the other way around. The comparison is always against the same filters as the figure itself.
+A tile can instead compare with the same dates one year earlier, or with a target:
+
+- "↑ 12.4% vs last year (1,142)": the figure grew by 12.4 % from 1,142 in the same period last year.
+- "84% of target (12,000)": the figure has reached 84 % of the target for this range. It has no arrow and no color. [Set a target](views.md#set-a-target) says how the range changes the target.
+
+A change up is green and a change down is red. For a figure where less is better, such as a share of searches without results, it is the other way around. The comparison is always against the same filters as the figure itself.
 
 ### Incomplete periods
 

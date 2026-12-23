@@ -41,6 +41,14 @@ public sealed class ReportContext
     /// <summary>Gets the last day of the previous period: the day before <see cref="From"/>.</summary>
     public DateOnly PreviousTo { get; }
 
+    /// <summary>Gets the first day of the same period last year: <see cref="From"/> one year earlier, with February 28 for February 29.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">When the range starts in the year 1.</exception>
+    public DateOnly LastYearFrom => From.AddYears(-1);
+
+    /// <summary>Gets the last day of the same period last year: <see cref="To"/> one year earlier, with February 28 for February 29.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">When the range ends in the year 1.</exception>
+    public DateOnly LastYearTo => To.AddYears(-1);
+
     /// <summary>
     /// Gets the selected values of each filter it declared, by filter identifier (case-insensitive); data that matches any of them is shown.
     /// A filter left at "All" has no entry, any other has at least one value, and filters it didn't declare never appear. Every value is one
@@ -72,6 +80,30 @@ public sealed class ReportContext
     /// <summary>Gives the context of the previous period, for a comparison query.</summary>
     /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
     internal ReportContext ForPreviousPeriod() => With(PreviousFrom, PreviousTo, Date);
+
+    /// <summary>Gives the context of the same period last year, for a comparison query.</summary>
+    /// <returns>The same filters and contact model over <see cref="LastYearFrom"/> to <see cref="LastYearTo"/>.</returns>
+    internal ReportContext ForLastYear() => With(LastYearFrom, LastYearTo, Date);
+
+    /// <summary>
+    /// Works out how much of a monthly amount, such as a target, falls into the range: each month counts by the share of its days in the range. For 7
+    /// days of a month with 30 days, 3,000 per month is 700.
+    /// </summary>
+    /// <param name="perMonth">The amount per month.</param>
+    /// <returns>The amount for the range.</returns>
+    public decimal ShareOfMonthly(decimal perMonth)
+    {
+        decimal share = 0;
+        for (var day = From; day <= To;)
+        {
+            int daysInMonth = DateTime.DaysInMonth(day.Year, day.Month);
+            int counted = Math.Min(daysInMonth - day.Day, To.DayNumber - day.DayNumber) + 1;
+            share += perMonth * counted / daysInMonth;
+            day = day.AddDays(counted);
+        }
+
+        return share;
+    }
 
     /// <summary>Gives this context for a part of its range.</summary>
     /// <param name="from">The first day; one before the range counts as the range's first.</param>

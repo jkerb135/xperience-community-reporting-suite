@@ -264,11 +264,17 @@
   <data name="xperiencecommunity.reporting.number.down" xml:space="preserve">
     <value>down</value>
   </data>
+  <data name="xperiencecommunity.reporting.number.lastyear" xml:space="preserve">
+    <value>vs last year ({{value}})</value>
+  </data>
   <data name="xperiencecommunity.reporting.number.nochange" xml:space="preserve">
     <value>no change</value>
   </data>
   <data name="xperiencecommunity.reporting.number.previous" xml:space="preserve">
     <value>vs previous period ({{value}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.number.target" xml:space="preserve">
+    <value>{{share}} of target ({{value}})</value>
   </data>
   <data name="xperiencecommunity.reporting.number.up" xml:space="preserve">
     <value>up</value>

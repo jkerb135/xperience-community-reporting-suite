@@ -108,7 +108,7 @@ Names and email addresses are personal data, so the source calls `RecordsOnly()`
 - `context` holds the range (`From`, `To`, whole days, both included), the chosen filter values and whether Customer Data Platform is on ([Report context](report-context.md)).
 - It may return at most `MaxRows` rows, 50,000 by default. More makes the tile show an error, never a partial total. The rows are counted before the library narrows them.
 - When you limit the request, ask for `MaxRows + 1`, as `TopN(MaxRows + 1)` does above. Asking for exactly `MaxRows` would cut rows off without anyone knowing; one row more lets the library see that there were too many.
-- A tile load calls `Load` once per period, even when the view asks twice, such as a donut with its total. A [Number](views.md#number) tile with **Compare** also loads the previous period.
+- A tile load calls `Load` once per period, even when the view asks twice, such as a donut with its total. A [Number](views.md#number) tile compared with the previous period or the same period last year also loads that period.
 - Pass `cancellationToken` to every call that takes one. It's canceled when the tile's timeout passes or the user leaves the page.
 
 Join sources, rename or calculate fields with LINQ in `Load`, before the library shapes the rows. For example, to add each order's customer segment: `orders.Join(customers, order => order.CustomerId, customer => customer.Id, (order, customer) => new SaleRow(order.Date, customer.Segment, order.Total))`, where `SaleRow` is your own record and becomes `TRow`.
@@ -508,7 +508,7 @@ A row source gets these queries too, and the library answers them.
 
 | View | Query |
 |---|---|
-| Number | Aggregate, no grouping, the one measure, limit 1. With **Compare**, a second query with the same view over the previous period. |
+| Number | Aggregate, no grouping, the one measure, limit 1. Compared with the previous period or the same period last year, a second query with the same view over that period. A target sends no second query. |
 | Line | Aggregate, grouped by the date the tile follows at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
 | Line split by a dimension | Aggregate, grouped by that date and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the date, sorted by the measure descending, limit 5, gives the 5 groups. |
 | Bar, Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |

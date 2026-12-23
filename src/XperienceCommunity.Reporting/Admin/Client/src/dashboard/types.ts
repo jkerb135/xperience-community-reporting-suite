@@ -147,9 +147,12 @@ export interface SaveDraftResult {
   readonly message: string | null;
 }
 
+/** What a number is compared with: what its `previousValue` is. */
+export type Comparison = "None" | "PreviousPeriod" | "LastYear" | "Target";
+
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
-  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat; readonly lowerIsBetter?: boolean; readonly recordsKey?: string | null }
+  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly comparison: Comparison; readonly format: ReportFormat; readonly lowerIsBetter?: boolean; readonly recordsKey?: string | null }
   | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";

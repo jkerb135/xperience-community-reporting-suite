@@ -23,7 +23,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Delete a dashboard | [Dashboards › Delete a dashboard](dashboards.md#delete-a-dashboard) |
 | Show the last 7, 30 or 90 days, or a range of your own | [Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range) |
 | Step back or forward by one range | [Reading a dashboard › Step back and forward](reading-a-dashboard.md#step-back-and-forward) |
-| Read the change against the previous period | [Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period) |
+| Read a number's comparison with the previous period, last year or a target | [Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period) |
 | Filter every tile at once, for example by country | [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard) |
 | Keep a tile out of a filter, or always filter it by the same values | [Building a dashboard › Keep a tile out of a filter or fix its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) |
 | Filter the dashboard by selecting a bar, slice or line | [Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) |
@@ -34,7 +34,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Ask AIRA about a dashboard, if your site has the agent | [Asking AIRA about dashboards › Ask it something](aira-agent.md#ask-it-something) |
 | Count contacts, activities, form submissions, orders, products sold, emails, members or content items | [Data sources that come with the library](built-in-data-sources.md) |
 | Choose what a tile shows | [Views › Choose a view](views.md#choose-a-view) |
-| Show one number compared with the previous period | [Views › Number](views.md#number) |
+| Show one number compared with the previous period, last year or a target | [Views › Number](views.md#number) |
 | Show a trend by day, week or month | [Views › Line](views.md#line) |
 | Show a trend split into its top 5 groups and Other | [Views › Line split by a dimension](views.md#line-split-by-a-dimension) |
 | Compare groups as bars or a donut | [Views › Bar](views.md#bar) and [Views › Donut](views.md#donut) |

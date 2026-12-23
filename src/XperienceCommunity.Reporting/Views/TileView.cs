@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace XperienceCommunity.Reporting.Views;
 
 /// <summary>What a marketer picked for a data source tile; stored as the tile's view JSON and checked against the source on every save and load.</summary>
@@ -36,6 +38,13 @@ internal sealed class TileView
     /// <summary>Gets or sets whether the sort puts the largest first.</summary>
     public bool SortDescending { get; set; } = true;
 
-    /// <summary>Gets or sets whether a Number view also shows the previous period.</summary>
-    public bool Compare { get; set; }
+    /// <summary>Gets or sets what a Number view compares its figure with.</summary>
+    [JsonConverter(typeof(ReportComparisonConverter))]
+    public ReportComparison Compare { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number to reach when <see cref="Compare"/> is <see cref="ReportComparison.Target"/>, in the measure's own unit: per month for
+    /// a measure whose values add up, for any range otherwise.
+    /// </summary>
+    public decimal? Target { get; set; }
 }

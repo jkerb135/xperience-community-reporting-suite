@@ -132,3 +132,37 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
     }
 }
 // docs:end carts-and-orders-widget
+
+// docs:start monthly-target-widget
+/// <summary>A newsletter service of your own.</summary>
+public interface INewsletterClient
+{
+    /// <summary>Counts the sign-ups between two days, both included.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The number of sign-ups.</returns>
+    public Task<int> CountSignUps(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+}
+
+/// <summary>The newsletter sign-ups of the range, measured against a target per month.</summary>
+/// <param name="newsletter">Counts the sign-ups.</param>
+public sealed class SignUpTargetWidget(INewsletterClient newsletter) : ReportWidget
+{
+    /// <summary>The sign-ups wanted in a month.</summary>
+    private const decimal TargetPerMonth = 3000;
+
+    /// <summary>Counts the sign-ups in the range. Calls the newsletter service.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The count, compared with the range's share of the monthly target.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        int signUps = await newsletter.CountSignUps(context.From, context.To, cancellationToken);
+        return new KpiResult(signUps, context.ShareOfMonthly(TargetPerMonth), ReportFormat.Number)
+        {
+            Comparison = ReportComparison.Target,
+        };
+    }
+}
+// docs:end monthly-target-widget

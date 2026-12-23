@@ -202,7 +202,7 @@ public sealed class OrdersAndCustomersWidget(IInfoProvider<OrderInfo> orders, II
 - **Range.** With a `TimeDimension`, rows outside the range and rows without a date are left out. Without one, the range is ignored.
 - **Filters.** `FilterBy` works only for a filter named in the widget registration's `Filters`. Nothing checks this at startup, unlike for a data source, so a missing name leaves the tile unfiltered without a warning.
 - **Links.** `LinksTo` also needs the filter in `Filters`. Without it the tile shows no links, and nothing warns you ([Link chart items to a filter](#link-chart-items-to-a-filter)).
-- **Previous period.** A Number view with `compare` reads the previous period from the same rows, so load them from `context.PreviousFrom` on. Otherwise a count or a sum shows 0 for the previous period, and an average has no comparison.
+- **Comparisons.** A Number view reads the other period from the same rows, so load them from `context.PreviousFrom` on for the previous period, or from `context.LastYearFrom` on for the same period last year. Otherwise a count or a sum shows 0 for that period, and an average has no comparison. A target needs no other rows.
 - **Row limit.** There is no `MaxRows` check. The widget holds every row you loaded in memory. When you limit a query, detect a cut-off yourself: ask for one row more than your limit, and throw when you get it, so the tile doesn't show a partial total.
 - **Errors.** An invalid description, such as one without a measure, or a view that doesn't fit the fields throws `ArgumentException`. The tile shows an error and the exception is logged ([Troubleshooting](troubleshooting.md#when-a-tile-fails)).
 - **One result.** You can show one `ReportData` in several views, but a widget returns one result.
@@ -215,7 +215,7 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 
 | Shape | Constructor | Drawn as | Limits |
 |---|---|---|---|
-| Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, the change against it | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. |
+| Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, a [comparison](#compare-a-number) | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. A target is greater than 0. |
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
 | Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
@@ -235,6 +235,55 @@ Give a date or time to a `ReportFormat.Text` column as it is. Don't format it to
 A `DateTimeOffset` works too. In the table of a widget, a `DateTime` at midnight is a time like any other, so return a `DateOnly` for a day. A table shaped with [`ReportData`](#shape-rows-with-reportdata), in `Records`, shows a column whose values are all midnight as days.
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
+
+### Compare a number
+
+`Comparison` on a `KpiResult` says what you passed as `previousValue`. Set it in an object initializer:
+
+| `Comparison` | `previousValue` is | The tile shows |
+|---|---|---|
+| `ReportComparison.PreviousPeriod` (the default) | The figure of the previous period | The change, "vs previous period" |
+| `ReportComparison.LastYear` | The figure of the same period last year | The change, "vs last year" |
+| `ReportComparison.Target` | The target for the range, greater than 0 | How much of it is reached, "of target" |
+
+Don't pass `ReportComparison.None` with a `previousValue`: the tile shows an error. This widget measures the sign-ups of a newsletter service against 3,000 a month:
+
+<!-- sample: CustomWidgets.cs#monthly-target-widget -->
+```csharp
+/// <summary>A newsletter service of your own.</summary>
+public interface INewsletterClient
+{
+    /// <summary>Counts the sign-ups between two days, both included.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>The number of sign-ups.</returns>
+    public Task<int> CountSignUps(DateOnly from, DateOnly to, CancellationToken cancellationToken);
+}
+
+/// <summary>The newsletter sign-ups of the range, measured against a target per month.</summary>
+/// <param name="newsletter">Counts the sign-ups.</param>
+public sealed class SignUpTargetWidget(INewsletterClient newsletter) : ReportWidget
+{
+    /// <summary>The sign-ups wanted in a month.</summary>
+    private const decimal TargetPerMonth = 3000;
+
+    /// <summary>Counts the sign-ups in the range. Calls the newsletter service.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The count, compared with the range's share of the monthly target.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        int signUps = await newsletter.CountSignUps(context.From, context.To, cancellationToken);
+        return new KpiResult(signUps, context.ShareOfMonthly(TargetPerMonth), ReportFormat.Number)
+        {
+            Comparison = ReportComparison.Target,
+        };
+    }
+}
+```
+
+`INewsletterClient` stands for your own service; register it in dependency injection. `ShareOfMonthly` gives the range's share of the monthly amount ([Report context](report-context.md)). For an average or a rate, pass the target as it is.
 
 ### A rest row and the donut's total
 
