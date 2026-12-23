@@ -331,11 +331,14 @@ public sealed class ArticleSource(ArticleProbe probe) : RowReportDataSource<Arti
         Task.FromResult<IEnumerable<Article>>(probe.Articles);
 }
 
-/// <summary>Holds the channels each person is limited to.</summary>
+/// <summary>Holds the channels each person is limited to, and channels a test adds to the filter.</summary>
 public sealed class LimitProbe
 {
     /// <summary>Gets or sets what gives the allowed channels of a user ID; null for no limit.</summary>
     public Func<int, IReadOnlyList<string>?> Channels { get; set; } = _ => null;
+
+    /// <summary>Gets or sets channels everyone is offered besides the fixed ones.</summary>
+    public IReadOnlyList<string> MoreOptions { get; set; } = [];
 }
 
 /// <summary>A filter with fixed channel options, plus "team" for a person who can view workspace <see cref="TeamWorkspace"/>.</summary>
@@ -348,6 +351,7 @@ public class ChannelFilter(LimitProbe limits) : ReportFilter
     /// <inheritdoc />
     public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [new("web", "Website"), new("shop", "Shop"), new("secret-channel", "Secret"),
+            .. limits.MoreOptions.Select(channel => new ReportFilterOption(channel, channel)),
             .. await context.CanView(new ReportWorkspace(typeof(ChannelFilter), TeamWorkspace)) ? [new ReportFilterOption("team", "Team")] : Array.Empty<ReportFilterOption>()];
 
     /// <inheritdoc />

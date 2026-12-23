@@ -168,6 +168,7 @@ public class DataSourceTileTests
     public async Task Each_bar_or_line_of_a_linked_dimension_carries_its_own_filter_value_and_none_carries_none(string kind)
     {
         using var harness = new LoaderHarness();
+        harness.Limits.MoreOptions = ["email", "c", "d", "e", "f"];
         harness.Tiles.AddSource(1, kind == "Bar"
             ? """{"kind":"Bar","measures":["Count"],"groupBy":["Channel"],"topN":5,"other":true}"""
             : """{"kind":"Line","measures":["Count"],"splitBy":"Channel"}""");
