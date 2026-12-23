@@ -2,7 +2,7 @@ import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
-import { axisText } from "./format.ts";
+import { axisLabelLocation, axisText } from "./format.ts";
 import { text } from "./texts.ts";
 import type { Grain } from "./types.ts";
 
@@ -125,7 +125,8 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
 export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: Grain, partialLast: boolean, format: (value: number) => string, still: boolean,
   link: ChartLink | null) => {
   const root = rootIn(element, still);
-  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
+  // The space on the right holds the half of the last date label that reaches past its point.
+  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 20 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
   // amCharts names months in English only.
@@ -133,7 +134,19 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
     const time = target.dataItem?.get("value" as never) as number | undefined;
     return label === undefined || time === undefined ? label : axisText(time, grain);
   });
+  // amCharts places a label by its own interval, which can hold several points, so each one is moved to the point of the date it names.
+  for (const place of ["location", "multiLocation"] as const) {
+    xRenderer.labels.template.adapters.add(place, (location, target) => {
+      const start = target.dataItem?.get("value" as never) as number | undefined;
+      const end = target.dataItem?.get("endValue" as never) as number | undefined;
+      return start === undefined || end === undefined ? location : axisLabelLocation(start, end, grain);
+    });
+  }
   const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, { baseInterval: { timeUnit: grain === "Day" ? "day" : grain === "Week" ? "week" : "month", count: 1 }, renderer: xRenderer }));
+  if (grain === "Week") {
+    // Only the first day of a week has a point, so labels don't name the first day of a month.
+    xAxis.set("gridIntervals", [1, 2, 3, 4, 6, 8, 13, 26, 52].map(count => ({ timeUnit: "week", count })));
+  }
   const yRenderer = am5xy.AxisRendererY.new(root, {});
   yRenderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
   yRenderer.labels.template.adapters.add("text", (text, target) => {
