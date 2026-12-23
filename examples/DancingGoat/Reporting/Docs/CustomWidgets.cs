@@ -1,6 +1,8 @@
 #nullable enable
 
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,6 +14,7 @@ using DancingGoat.Reporting.Docs;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
+using Kentico.Xperience.Admin.DigitalCommerce.UIPages;
 
 using XperienceCommunity.Reporting;
 
@@ -42,9 +45,16 @@ public sealed class CartsAndOrdersProperties : IReportWidgetProperties
 /// <param name="carts">Reads shopping carts.</param>
 /// <param name="orders">Reads orders.</param>
 /// <param name="statuses">Reads order statuses.</param>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, IInfoProvider<OrderInfo> orders, IInfoProvider<OrderStatusInfo> statuses)
     : ReportWidget<CartsAndOrdersProperties>
 {
+    /// <summary>The records key of the orders placed.</summary>
+    private const string Placed = "placed";
+
+    /// <summary>The records key of the orders fulfilled.</summary>
+    private const string Fulfilled = "fulfilled";
+
     /// <summary>Counts carts and orders in the selected range. Reads the database.</summary>
     /// <param name="context">The selected range.</param>
     /// <param name="properties">The tile's properties.</param>
@@ -60,15 +70,8 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
             .WhereGreaterOrEquals(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), from)
             .WhereLessThan(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), to)
             .GetCountAsync(cancellationToken);
-        var placed = orders.Get()
-            .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), from)
-            .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), to);
-        int orderCount = await placed.GetCountAsync(cancellationToken);
-        int fulfilledCount = await placed
-            .WhereIn(nameof(OrderInfo.OrderOrderStatusID), statuses.Get()
-                .WhereEquals(nameof(OrderStatusInfo.OrderStatusName), "Fulfilled")
-                .Column(nameof(OrderStatusInfo.OrderStatusID)))
-            .GetCountAsync(cancellationToken);
+        int orderCount = await Orders(context, onlyFulfilled: false).GetCountAsync(cancellationToken);
+        int fulfilledCount = await Orders(context, onlyFulfilled: true).GetCountAsync(cancellationToken);
 
         if (cartCount + orderCount == 0)
         {
@@ -76,9 +79,57 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
         }
 
         return new BreakdownResult(
-            [new("Carts changed", cartCount), new("Orders placed", orderCount), new("Orders fulfilled", fulfilledCount)],
+            [
+                // No key, so no records: people who can view orders can't open carts anywhere in the administration.
+                new("Carts changed", cartCount),
+                new("Orders placed", orderCount) { RecordsKey = Placed },
+                new("Orders fulfilled", fulfilledCount) { RecordsKey = Fulfilled },
+            ],
             ReportFormat.Number,
             properties.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
+    }
+
+    /// <summary>Lists the orders of a bar. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="recordsKey">The bar's key.</param>
+    /// <param name="properties">Not used: the donut has the same orders.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The orders, newest first, with one row more than a table shows when there are others.</returns>
+    /// <exception cref="ArgumentException">When the key isn't one the widget gave.</exception>
+    public override async Task<TableResult> LoadRecords(ReportContext context, string recordsKey, CartsAndOrdersProperties properties, CancellationToken cancellationToken)
+    {
+        if (recordsKey is not (Placed or Fulfilled))
+        {
+            throw new ArgumentException("The tile has no such bar.", nameof(recordsKey));
+        }
+
+        var found = await Orders(context, onlyFulfilled: recordsKey == Fulfilled)
+            .OrderByDescending(nameof(OrderInfo.OrderCreatedWhen))
+            .TopN(TableResult.MaxRows + 1)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+
+        return new TableResult(
+            [new("Order date", ReportFormat.Text), new("Number", ReportFormat.Text), new("Total", ReportFormat.Currency("USD"))],
+            [.. found.Select(order => new object?[]
+            {
+                order.OrderCreatedWhen.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), order.OrderNumber, order.OrderGrandTotal,
+            })]);
+    }
+
+    /// <summary>Builds the query of the orders placed in the range.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="onlyFulfilled">Whether to keep only the fulfilled ones.</param>
+    /// <returns>The query, not yet run.</returns>
+    private ObjectQuery<OrderInfo> Orders(ReportContext context, bool onlyFulfilled)
+    {
+        var placed = orders.Get()
+            .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        return onlyFulfilled
+            ? placed.WhereIn(nameof(OrderInfo.OrderOrderStatusID), statuses.Get()
+                .WhereEquals(nameof(OrderStatusInfo.OrderStatusName), "Fulfilled")
+                .Column(nameof(OrderStatusInfo.OrderStatusID)))
+            : placed;
     }
 }
 // docs:end carts-and-orders-widget

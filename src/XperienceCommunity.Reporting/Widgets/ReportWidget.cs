@@ -24,6 +24,27 @@ public abstract class ReportWidget
     /// </returns>
     public abstract Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Gives the records behind a number, bar, slice or point that has a <c>RecordsKey</c>. Called only for people with the permissions of the
+    /// <see cref="RecordsPermissionAttribute"/>, which a widget that overrides this needs. The result isn't cached.
+    /// </summary>
+    /// <param name="context">The filters the tile was loaded with, and its range; for a point of a line, only the point's period.</param>
+    /// <param name="recordsKey">The <c>RecordsKey</c> of what the user selected. It comes from the browser, so check it, and pass it on only as a parameter.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>At most <see cref="TableResult.MaxRows"/> rows, or one more to say that there are others.</returns>
+    /// <exception cref="NotSupportedException">When the widget doesn't override it.</exception>
+    public virtual Task<TableResult> LoadRecords(ReportContext context, string recordsKey, CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"{GetType()} doesn't list records.");
+
+    /// <summary>Gives the records with the tile's settings; a widget without settings ignores them.</summary>
+    /// <param name="context">The filters and range.</param>
+    /// <param name="recordsKey">The key of what the user selected.</param>
+    /// <param name="properties">The tile's settings object, or null for the defaults.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The records.</returns>
+    internal virtual Task<TableResult> LoadRecordsWithProperties(ReportContext context, string recordsKey, object? properties, CancellationToken cancellationToken) =>
+        LoadRecords(context, recordsKey, cancellationToken);
+
     /// <summary>Names the workspaces for a tile's settings; a widget without settings ignores them.</summary>
     /// <param name="settings">The tile's settings object, or null for the defaults.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>

@@ -164,20 +164,7 @@ internal class ViewArguments
     public int ViewId { get; set; }
 }
 
-/// <summary>Asks to change who can see the whole dashboard. What is null stays as it is.</summary>
-internal sealed class AudienceArguments
-{
-    /// <summary>Gets or sets whether only the roles and users can, besides administrators.</summary>
-    public bool? IsRestricted { get; set; }
-
-    /// <summary>Gets or sets the IDs of the roles.</summary>
-    public List<int>? RoleIds { get; set; }
-
-    /// <summary>Gets or sets the IDs of the users.</summary>
-    public List<int>? UserIds { get; set; }
-}
-
-/// <summary>Asks to add a view or change one. What is null stays as it is.</summary>
+/// <summary>Asks to add a view or change one. What is null stays as it is. Who can see it can be chosen only until it is saved.</summary>
 internal sealed class SaveViewArguments : ViewArguments
 {
     /// <summary>Gets or sets the name.</summary>
@@ -231,7 +218,7 @@ internal sealed class SaveDraftArguments
 internal sealed record SaveDraftResult(bool Saved, bool IsConflict, string? Message);
 
 /// <summary>Asks for one tile's data.</summary>
-internal sealed class LoadTileArguments : DraftArguments
+internal class LoadTileArguments : DraftArguments
 {
     /// <summary>Gets or sets the tile's ID.</summary>
     public int TileId { get; set; }
@@ -251,7 +238,22 @@ internal sealed class LoadTileArguments : DraftArguments
 /// <param name="Message">A message for the state, or null.</param>
 /// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
 /// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
-internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result);
+/// <param name="IsFiltered">Whether the rows of a Rows tile leave out those the person may not see.</param>
+internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result, bool IsFiltered = false);
+
+/// <summary>Asks for the records behind something a tile shows.</summary>
+internal sealed class ListRecordsArguments : LoadTileArguments
+{
+    /// <summary>Gets or sets the key the tile's result has for the number, bar, slice, country or line. For a point of a line, the range is the point's period.</summary>
+    public string RecordsKey { get; set; } = string.Empty;
+}
+
+/// <summary>The records behind something a tile shows.</summary>
+/// <param name="Message">Why there are none to show; null when there are.</param>
+/// <param name="Result">The records as a table's JSON; null when there are none to show.</param>
+/// <param name="HasMore">Whether there are more than the table holds.</param>
+/// <param name="IsFiltered">Whether some may be left out because the person may not see them, also when there are none to show.</param>
+internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore, bool IsFiltered = false);
 
 /// <summary>A tile's exported file.</summary>
 /// <param name="FileName">The file's name; null when the export was refused.</param>

@@ -8,6 +8,7 @@ using CMS.OnlineForms;
 using CMS.Websites;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using Microsoft.Extensions.Options;
 
@@ -27,6 +28,8 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// <summary>Logged activities by day, type, page, form and channel, with the number of people behind them.</summary>
 /// <param name="customerDataPlatform">Tells whether people are profiles instead of contacts.</param>
 /// <param name="channelDomains">The domains the site's configuration gives its website channels, besides those stored with the channels.</param>
+[RecordsPermission(ContactManagementApplication.IDENTIFIER, Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+[RecordsPermission(CustomerDataPlatformNames.ProfilesApplication, Availability = ReportAvailability.WithCustomerDataPlatform)]
 internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerDataPlatform, IOptions<WebsiteChannelDomainOptions> channelDomains) : SqlReportDataSource<ActivitiesSettings>
 {
     /// <summary>The identifier of the data source.</summary>
@@ -71,34 +74,52 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     /// </summary>
     private const string PagesByID = $"(SELECT named.PageGUID, MAX(named.PageLabel) AS PageLabel FROM {Pages} named GROUP BY named.PageGUID)";
 
+    /// <summary>The name of an activity's type; the code name when the type was deleted.</summary>
+    private const string TypeName = $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})";
+
+    /// <summary>
+    /// The page itself, so that its domains, languages and former addresses count together. An activity without a page, or whose page was deleted, has
+    /// only its address: without the query string, or every campaign link would count as a page of its own.
+    /// </summary>
+    private const string PageName = $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))";
+
+    /// <summary>The column this source adds for the name of the type.</summary>
+    private const string TypeColumn = "XperienceReportingActivityType";
+
+    /// <summary>The column this source adds for the page.</summary>
+    private const string PageColumn = "XperienceReportingPage";
+
+    /// <summary>The column this source adds for the contact.</summary>
+    private const string ContactColumn = "XperienceReportingContact";
+
     /// <summary>
     /// The activities with their type, channel, page, referring site and, for form submissions, form. An activity type that was deleted leaves its code name.
     /// The item ID is a form's ID only for form submissions; other activities use it for other objects.
     /// </summary>
-    private const string Activities = "OM_Activity a"
+    private static readonly string activities = "OM_Activity a"
         + " LEFT JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = a.ActivityChannelID"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
         + $" LEFT JOIN {PagesByID} p ON p.PageGUID = a.ActivityWebPageItemGUID"
-        + Referrer;
+        + Referrer
+        + $" OUTER APPLY (SELECT {PersonSql.Label("contact.ContactFirstName", "contact.ContactLastName", "contact.ContactEmail")} AS {ContactColumn}"
+        + $" FROM OM_Contact contact WHERE contact.ContactID = a.{nameof(ActivityInfo.ActivityContactID)}) contactName"
+        + $" CROSS APPLY (SELECT {TypeName} AS {TypeColumn}, {PageName} AS {PageColumn}) names";
 
     /// <summary>Each activity's contact.</summary>
-    private const string ByContact = Activities + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
+    private static readonly string byContact = activities + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
 
-    /// <summary>Declares the date, the type, page, form, channel and referring site, and the counts of activities and people.</summary>
+    /// <summary>Declares the date, the type, page, form, channel and referring site, and the counts of activities and people. Who did what shows only as records.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From(ByContact)
+        .From(byContact)
         .Reads<ActivityInfo>("a")
         .Reads<ActivityTypeInfo>("t")
         .Reads<ChannelInfo>("ch")
         .Reads<BizFormInfo>("f")
         .TimeDimension("Logged", "{$xperiencecommunity.reporting.sources.activities.logged$}", $"a.{nameof(ActivityInfo.ActivityCreated)}")
-        .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})")
-
-        // By the page itself, so that its domains, languages and former addresses count together. An activity without a page, or whose page
-        // was deleted, has only its address: without the query string, or every campaign link would count as a page of its own.
-        .Dimension("Page", "{$xperiencecommunity.reporting.sources.activities.page$}", $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))")
+        .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", TypeName)
+        .Dimension("Page", "{$xperiencecommunity.reporting.sources.activities.page$}", PageName)
         .Dimension("Form", "{$xperiencecommunity.reporting.sources.activities.form$}", $"f.{nameof(BizFormInfo.FormDisplayName)}")
         .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
@@ -109,13 +130,29 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .FilterBy(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Measure("Activities", "{$xperiencecommunity.reporting.sources.activities.activities$}", "COUNT(*)", ReportFormat.Number)
-        .Measure("Contacts", "{$xperiencecommunity.reporting.sources.activities.uniquecontacts$}", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
+        .Measure("Contacts", "{$xperiencecommunity.reporting.sources.activities.uniquecontacts$}", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true)
+        .RecordsOnly();
+
+    /// <summary>Gives the columns of the records, for those who may list them.</summary>
+    /// <param name="settings">Not used: the columns are the same for every tile.</param>
+    /// <param name="cancellationToken">Not used: nothing is read.</param>
+    /// <returns>The columns.</returns>
+    public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(ActivitiesSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportColumn>>(
+        [
+            new(nameof(ActivityInfo.ActivityCreated), "{$xperiencecommunity.reporting.sources.activities.logged$}", ReportFormat.Text),
+            new(TypeColumn, "{$xperiencecommunity.reporting.sources.activities.activitytype$}", ReportFormat.Text),
+            new(ContactColumn, "{$xperiencecommunity.reporting.sources.activities.contact$}", ReportFormat.Text),
+            new(PageColumn, "{$xperiencecommunity.reporting.sources.activities.page$}", ReportFormat.Text),
+            new(nameof(BizFormInfo.FormDisplayName), "{$xperiencecommunity.reporting.sources.activities.form$}", ReportFormat.Text),
+            new(nameof(ChannelInfo.ChannelDisplayName), "{$xperiencecommunity.reporting.sources.activities.channel$}", ReportFormat.Text),
+        ]);
 
     /// <summary>Counts profiles instead of contacts while Customer Data Platform is on; a contact without a profile is nobody then.</summary>
     /// <param name="settings">Not used: the people don't depend on them.</param>
     /// <returns>The activities with their profile, or null for the activities with their contact.</returns>
     public override string? From(ActivitiesSettings settings) => customerDataPlatform.IsEnabled
-        ? $"{Activities} OUTER APPLY (SELECT MAX(r.{CustomerDataPlatformNames.ProfileReferenceProfileIdColumn}) AS PersonID"
+        ? $"{activities} OUTER APPLY (SELECT MAX(r.{CustomerDataPlatformNames.ProfileReferenceProfileIdColumn}) AS PersonID"
             + $" FROM {CustomerDataPlatformNames.ProfileReferenceTable} r"
             + $" WHERE r.{CustomerDataPlatformNames.ProfileReferenceContactIdColumn} = a.{nameof(ActivityInfo.ActivityContactID)}) person"
         : null;

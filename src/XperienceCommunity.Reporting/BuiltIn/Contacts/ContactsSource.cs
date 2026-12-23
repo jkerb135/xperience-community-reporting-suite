@@ -3,6 +3,7 @@ using CMS.DataEngine;
 using CMS.Globalization;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
@@ -21,6 +22,8 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 
 /// <summary>Contacts by the day they were created; with Customer Data Platform, only those that belong to a profile.</summary>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+[RecordsPermission(ContactManagementApplication.IDENTIFIER, Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+[RecordsPermission(CustomerDataPlatformNames.ProfilesApplication, Availability = ReportAvailability.WithCustomerDataPlatform)]
 internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPlatform) : SqlReportDataSource<ContactsSettings>
 {
     /// <summary>The identifier of the data source.</summary>
@@ -36,7 +39,22 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         .LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
-        .CountDistinct<ContactInfo>("NewContacts", "{$xperiencecommunity.reporting.sources.contacts.newcontacts$}", c => c.ContactID);
+        .CountDistinct<ContactInfo>("NewContacts", "{$xperiencecommunity.reporting.sources.contacts.newcontacts$}", c => c.ContactID)
+        .RecordsOnly();
+
+    /// <summary>Gives the columns of a person, for those who may list them.</summary>
+    /// <param name="settings">Not used: there are none.</param>
+    /// <param name="cancellationToken">Not used: nothing is read.</param>
+    /// <returns>The columns.</returns>
+    public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(ContactsSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportColumn>>(
+        [
+            new(nameof(ContactInfo.ContactCreated), "{$xperiencecommunity.reporting.sources.contacts.created$}", ReportFormat.Text),
+            new(nameof(ContactInfo.ContactFirstName), "{$xperiencecommunity.reporting.sources.contacts.firstname$}", ReportFormat.Text),
+            new(nameof(ContactInfo.ContactLastName), "{$xperiencecommunity.reporting.sources.contacts.lastname$}", ReportFormat.Text),
+            new(nameof(ContactInfo.ContactEmail), "{$xperiencecommunity.reporting.sources.contacts.email$}", ReportFormat.Text),
+            new(nameof(CountryInfo.CountryDisplayName), "{$xperiencecommunity.reporting.sources.contacts.country$}", ReportFormat.Text),
+        ]);
 
     /// <summary>
     /// While Customer Data Platform is on, keeps only contacts with a profile. A profile has no creation date of its own, so its contact's

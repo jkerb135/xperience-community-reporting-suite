@@ -15,7 +15,7 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
     /// <summary>Creates a builder that declares into a source's description.</summary>
     /// <param name="inner">The description being built.</param>
-    internal RowReportDataSourceBuilder(ReportDataSourceBuilder inner) => this.inner = inner;
+    internal RowReportDataSourceBuilder(ReportDataSourceBuilder inner) => this.inner = inner.AppliesSelection();
 
     /// <summary>Gets how to read what was declared from the rows.</summary>
     internal RowPlan<TRow> Plan { get; } = new();
@@ -215,6 +215,52 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
         inner.Rows();
         Plan.Columns.Add((new ReportColumn(identifier, displayName, format ?? ReportFormat.Text), value));
+        return this;
+    }
+
+    /// <summary>
+    /// Offers the detail columns only for the records behind a number, to people with the permissions of <see cref="RecordsPermissionAttribute"/>, and
+    /// not as the Rows view, which everyone who sees the dashboard could read. Use it when a column holds names, email addresses or other personal data.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    public RowReportDataSourceBuilder<TRow> RecordsOnly()
+    {
+        inner.RecordsOnly();
+        return this;
+    }
+
+    /// <summary>
+    /// Says which workspace a row belongs to, so that people see single records only of the workspaces they can view: in the Rows view, behind a number and
+    /// in exports. Totals still count every row. <c>GetWorkspaces</c> must return the workspaces the tile reads. A row that belongs to none of the
+    /// declared workspaces and channels shows only to people who can view them all.
+    /// </summary>
+    /// <param name="applicationType">The workspace-scoped application that owns the data, such as <c>typeof(FormsApplication)</c>.</param>
+    /// <param name="workspaceId">Reads the workspace's ID from a row; null when it has none.</param>
+    /// <returns>The builder.</returns>
+    public RowReportDataSourceBuilder<TRow> InWorkspace(Type applicationType, Func<TRow, int?> workspaceId)
+    {
+        ArgumentNullException.ThrowIfNull(applicationType);
+        return AddPlace(new(applicationType, null), workspaceId);
+    }
+
+    /// <summary>
+    /// Says which channel a row belongs to, so that people see single records only of the channels they can view: in the Rows view, behind a number and in
+    /// exports. Totals still count every row. Either <c>GetWorkspaces</c> returns the channels the tile reads, or <see cref="RecordsPermissionAttribute"/> names a channel
+    /// application, such as <c>EmailChannelApplication.IDENTIFIER</c>, for every channel of its type.
+    /// </summary>
+    /// <param name="channelId">Reads the channel's ID (<c>ChannelInfo.ChannelID</c>) from a row; null when it has none.</param>
+    /// <returns>The builder.</returns>
+    public RowReportDataSourceBuilder<TRow> InChannel(Func<TRow, int?> channelId) => AddPlace(new(null, null), channelId);
+
+    /// <summary>Declares a workspace or channel.</summary>
+    /// <param name="field">What it names.</param>
+    /// <param name="id">Reads its ID from a row.</param>
+    /// <returns>The builder.</returns>
+    private RowReportDataSourceBuilder<TRow> AddPlace(ReportPlaceField field, Func<TRow, int?> id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        inner.Places.Add(field);
+        Plan.Places.Add((field, id));
         return this;
     }
 }

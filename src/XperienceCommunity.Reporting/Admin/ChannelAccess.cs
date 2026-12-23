@@ -16,6 +16,18 @@ internal interface IChannelAccess
     /// <param name="channelId">The channel.</param>
     /// <returns>True when they may; false also for a channel that no longer exists.</returns>
     public Task<bool> CanViewAll(UserInfo user, int channelId);
+
+    /// <summary>Tells whether a user has a permission in the application of a channel. Reads the channel's application.</summary>
+    /// <param name="user">The user.</param>
+    /// <param name="channelId">The channel, which must exist.</param>
+    /// <param name="permission">The permission's name.</param>
+    /// <returns>True when they have it.</returns>
+    public Task<bool> HasPermission(UserInfo user, int channelId, string permission);
+
+    /// <summary>Lists the channels of a type. Reads the database.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>Their IDs.</returns>
+    public Task<IReadOnlyList<int>> GetChannels(ChannelType type);
 }
 
 /// <summary>Reads a user's access to a channel from Kentico: the permissions of the channel's application, and those of the pages of a website channel.</summary>
@@ -51,13 +63,21 @@ internal sealed class ChannelAccess(
             return true;
         }
 
-        string application = (await applications.Get(channelId)).ApplicationName;
-        bool Has(string permission) =>
-            permissions.Evaluate(new ApplicationPermissionEvaluationContext { ApplicationName = application, PermissionName = permission, User = user });
-
-        return Has(SystemPermissions.VIEW)
-            && (channel.ChannelType != ChannelType.Website || Has(ManagePermissions) || await CanReadAllPages(user.UserID, channelId));
+        return await HasPermission(user, channelId, SystemPermissions.VIEW)
+            && (channel.ChannelType != ChannelType.Website || await HasPermission(user, channelId, ManagePermissions) || await CanReadAllPages(user.UserID, channelId));
     }
+
+    /// <inheritdoc />
+    public async Task<bool> HasPermission(UserInfo user, int channelId, string permission) =>
+        permissions.Evaluate(new ApplicationPermissionEvaluationContext { ApplicationName = (await applications.Get(channelId)).ApplicationName, PermissionName = permission, User = user });
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<int>> GetChannels(ChannelType type) =>
+        [.. (await channels.Get()
+            .WhereEquals(nameof(ChannelInfo.ChannelType), type.ToString())
+            .Column(nameof(ChannelInfo.ChannelID))
+            .GetEnumerableTypedResultAsync())
+            .Select(channel => channel.ChannelID)];
 
     /// <summary>Tells whether one of the user's roles has the Read permission in every set of page permissions of a website channel. Reads the database.</summary>
     /// <param name="userId">The user.</param>

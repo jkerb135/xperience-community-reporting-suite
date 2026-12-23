@@ -22,13 +22,13 @@ Control who can read dashboards, who can build them, and who can export their da
 |---|---|
 | **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
 | **Create** | Create dashboards (**New dashboard**) and copy the ones they see the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
-| **Update** | Change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or cancel those changes. |
+| **Update** | Change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or revert those changes. |
 | **Delete** | Delete whole dashboards, with their tiles. |
 | **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
-| **Manage access** | With **Update**: choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**), and delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). Without it an editor can still make views, rename them, choose their tiles and arrange them. |
+| **Manage access** | With **Update**: choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**) on its **General** page, or in the **New view** panel for a view not saved yet, and delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). With **Create**: choose who can see the whole dashboard on the **New dashboard** form. Without it an editor can still make views, rename them, choose their tiles and arrange them. |
 | **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
 
-There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)) or restrict it to [only these roles and users](dashboard-views.md#who-can-see-this). Every dashboard starts as **Everyone with View**, so its data, also contact details in a rows view, shows to every role with **View** until it is restricted. **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). Seeing a dashboard or a view is enough to see the data of its saved tiles, unless a developer declared another permission on the tile's data source or widget ([Data source permissions](#data-source-permissions)). A view can lock a filter, which needs only **Update** and is [not a permission](dashboard-views.md#a-lock-is-not-a-permission).
+There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)) or restrict it to [only these roles and users](dashboard-views.md#who-can-see-this). Every dashboard starts as **Everyone with View**, so its figures show to every role with **View** until it is restricted. Single records, such as the rows of a Rows tile, need more ([Who can show records](#who-can-show-records)). **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). Seeing a dashboard or a view is enough to see the figures of its saved tiles, unless a developer declared another permission on the tile's data source or widget ([Data source permissions](#data-source-permissions)). A view can lock a filter, which needs only **Update** and is [not a permission](dashboard-views.md#a-lock-is-not-a-permission).
 
 Typical roles:
 
@@ -69,23 +69,48 @@ Each data source and custom widget can require a permission of the **Dashboards*
 
 **Marketing data** is needed to add these tiles and to change their data; to see a saved tile it isn't. Whoever can see the dashboard or view sees its saved tiles. A permission a developer declared still applies when viewing ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
-A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing doesn't need it. A **Content items** tile needs access to everything it reads too ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
+A tile about a form also needs access to the form's workspace (**View** for the **Forms** application there) to add it or change its form. The **Form submissions** data source always checks it. For your own data sources it depends on whether the developer built them to. Viewing its figures doesn't need it; seeing its submissions does. A **Content items** tile needs access to everything it reads too ([Data sources that come with the library › Who can add a Content items tile](built-in-data-sources.md#who-can-add-a-content-items-tile)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 
 The **Form** filter offers each person only the forms of workspaces where they have **View** for the **Forms** application, also when they can see a tile that counts other forms. In a dashboard email, the recipient's access counts. A [view that sets a form](dashboard-views.md#filters-in-a-view) shows it, with its data, to everyone who sees the view. So does a tile with that form as a [fixed value](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), to everyone who sees the tile.
 
 Your developers can also limit which countries, channels or other filter values each person sees ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit narrows only the tiles that apply that filter, and a tile doesn't say that it is limited, so two people can see different numbers in it.
 
-**Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
+**Contacts** and **Activities** need only **Marketing data** to show their figures, which never hold a person's name or address. The records behind those figures do, and need more ([Who can show records](#who-can-show-records)).
 
 ### Detail rows and personal data
 
-A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. There is no separate permission for that: as in Kentico's own applications, a role that may see the data source sees all of its data. Decide who sees personal data by granting the data source's permission, and who can take it out of Xperience with **Export**.
+A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. Seeing the tile isn't enough to see its rows: they need the same permissions as the records behind a number, listed below. Someone without them sees the tile with "You don't have permission to see these records." and can't export it. **Export** decides who can take the rows out of Xperience.
 
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. In the example site, **Coffee sampler data** is one.
 
+### Who can show records
+
+Single records are the rows of a [Rows](views.md#rows) tile, its CSV export, and the [records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number). People get them only when all of this is true:
+
+- they can see the tile;
+- they have the permission, **View** unless the developer chose another, in every application the data source or widget names for its records;
+- they have **View** in every workspace and channel the tile reads.
+
+Some data sources know which workspace or channel each record belongs to: of those that come with the library, **Form submissions**, **Content items** and **Emails**. For them, a person needs **View** in at least one, and gets the records of those they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). Totals and charts still count every record, so they can be larger than the list.
+
+A data source or widget that names no permission for records offers them to nobody, not even to administrators. These are the data sources that come with the library:
+
+| Data source | To see records, a role needs | The records |
+|---|---|---|
+| **Contacts** | **View** for **Contact management**; with Customer Data Platform, for **Profiles** instead | Created, first name, last name, email, country |
+| **Members** | **View** for **Members** | Registered, user name, email, status, sign-in |
+| **Orders** | **View** for **Orders**: all records or none | Order date, number, customer, status, country, order value |
+| **Form submissions** | **View** for **Forms** in the workspace of at least one form the tile reads; only the submissions of those forms show | As its Rows view |
+| **Content items** | **View** in at least one workspace or channel the tile reads ([Channels](developer-permissions.md#channels)); only the items of those show | As its Rows view |
+| **Activities** | The same as for **Contacts** | Logged, activity type, contact, page, form, channel |
+| **Products sold** | **View** for **Orders** | Order date, order number, product, SKU, units, sales, status, country |
+| **Emails** | **View** for at least one email channel; only the emails of those channels show. Without email channels, nobody | Date sent, email, purpose, channel, and whether it was opened, clicked, bounced or unsubscribed from. Kentico doesn't record the recipient |
+
+For **Contacts**, **Activities** and **Members**, names and email addresses show only in the records; there is no Rows view. The records panel can't be exported, and showing records writes no log entry. Dashboard emails, AIRA and the MCP server never get rows or records.
+
 ### What a person without the permission sees
 
-A tile shows when the person can see the dashboard or the view it is on, and has the permission a developer declared for its data source or widget (anything except **Marketing data**). Workspace access and **Marketing data** aren't needed to view it ([Views of a dashboard](dashboard-views.md#what-seeing-a-dashboard-opens)).
+A tile shows when the person can see the dashboard or the view it is on, and has the permission a developer declared for its data source or widget (anything except **Marketing data**). Workspace access and **Marketing data** aren't needed to view its figures ([Views of a dashboard](dashboard-views.md#what-seeing-a-dashboard-opens)). The permission for [single records](#who-can-show-records) is separate: without it, a Rows tile still shows, with a message instead of rows.
 
 - **Readers.** The server doesn't send the tile, its title or its ID. Rows left empty close up; an empty space beside a visible tile stays, so put tiles meant for one audience in rows of their own. Filters used only by hidden tiles aren't offered. If nothing is left, the page says "There are no tiles for you on this dashboard".
 - **People with Update.** In edit mode they see a box, **Hidden from you**, and can move, resize and remove the tile, but not open its **Properties**, export it or see its data ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)). Outside edit mode it's hidden for them too.

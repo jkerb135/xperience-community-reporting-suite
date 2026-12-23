@@ -141,11 +141,11 @@ export interface SaveDraftResult {
 
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
-  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat }
-  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
+  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat; readonly recordsKey?: string | null }
+  | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";
-    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null }[];
+    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null }[];
     readonly format: ReportFormat;
     readonly display: "Bar" | "Donut" | "Map" | "Funnel";
     /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
@@ -174,6 +174,18 @@ export interface LoadTileResult {
   readonly message: string | null;
   readonly componentIdentifier: string | null;
   readonly result: string | null;
+  /** Whether the rows of a Rows tile leave out those the user may not see. */
+  readonly isFiltered: boolean;
+}
+
+/** The ListRecords command's answer: a table as JSON, or why there is none. */
+export interface ListRecordsResult {
+  readonly message: string | null;
+  readonly result: string | null;
+  /** Whether there are more records than the table holds. */
+  readonly hasMore: boolean;
+  /** Whether some may be left out because the user may not see them. */
+  readonly isFiltered: boolean;
 }
 
 /** The ExportTile command's answer; both null when the export was refused. */

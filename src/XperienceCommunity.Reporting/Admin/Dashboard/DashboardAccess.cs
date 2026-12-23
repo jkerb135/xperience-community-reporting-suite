@@ -81,13 +81,12 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
         await store.FindDashboard(dashboardId, cancellationToken) is { } dashboard && (await SheetsOf(dashboard, cancellationToken)).Whole ? dashboard : null;
 
     /// <summary>Tells whether the user would see the whole dashboard if other people could.</summary>
-    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="dashboard">The dashboard, saved or about to be created.</param>
     /// <param name="audience">Who could see the whole of it.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>True when they would.</returns>
-    public async Task<bool> WouldSeeWhole(int dashboardId, SheetAudience audience, CancellationToken cancellationToken) =>
-        await store.FindDashboard(dashboardId, cancellationToken) is { } dashboard
-        && (await SheetsOf(dashboard with { Audience = audience }, cancellationToken)).Whole;
+    public async Task<bool> WouldSeeWhole(StoredDashboard dashboard, SheetAudience audience, CancellationToken cancellationToken) =>
+        (await SheetsOf(dashboard with { Audience = audience }, cancellationToken)).Whole;
 
     /// <summary>Reads a dashboard the user can open.</summary>
     /// <param name="dashboardId">The dashboard's ID, from the client.</param>

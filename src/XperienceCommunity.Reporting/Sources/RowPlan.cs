@@ -27,6 +27,9 @@ internal sealed class RowPlan<TRow>
     /// <summary>Gets what tells whether a row matches a filter's selected values, with the filter's identifier.</summary>
     public List<(string Filter, Func<TRow, IReadOnlyList<string>, bool> Matches)> Filters { get; } = [];
 
+    /// <summary>Gets what reads the ID of the workspace or channel a row belongs to.</summary>
+    public List<(ReportPlaceField Field, Func<TRow, int?> Id)> Places { get; } = [];
+
     /// <summary>Keeps the rows in the range and matching every filter that has values. A row without a date is in no range.</summary>
     /// <param name="rows">The rows, as loaded.</param>
     /// <param name="context">The range and the selected filter values.</param>
@@ -63,6 +66,17 @@ internal sealed class RowPlan<TRow>
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     public ReportRows Answer(ReportQuery query, IReadOnlyList<TRow> rows)
     {
+        if (query.Kind == ReportQueryKind.Rows && query.Context.VisiblePlaces is { } places)
+        {
+            var allowed = Places.Select(place => (place.Id, Ids: place.Field.Ids(places))).ToList();
+            rows = [.. rows.Where(row => allowed.Exists(place => place.Id(row) is { } id && place.Ids.Contains(id)))];
+        }
+
+        if (query.IsForRecords)
+        {
+            rows = Records(query, rows);
+        }
+
         var answer = query.Kind == ReportQueryKind.Rows ? Details(query, rows) : Aggregates(query, rows);
         if (query.Sort is { } sort)
         {
@@ -76,6 +90,25 @@ internal sealed class RowPlan<TRow>
         }
 
         return new ReportRows(query.ResultColumns, [.. answer.Take(query.Limit)]);
+    }
+
+    /// <summary>Keeps the rows of the group a user selected, newest first by the date the tile follows, or else the first one the source has.</summary>
+    /// <param name="query">The query, for its selection.</param>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The records.</returns>
+    /// <exception cref="InvalidOperationException">When the selection names a field that isn't described.</exception>
+    private List<TRow> Records(ReportQuery query, IReadOnlyList<TRow> rows)
+    {
+        IEnumerable<TRow> found = rows;
+        foreach (var (identifier, value) in query.Selection)
+        {
+            var read = Groups.GetValueOrDefault(identifier) ?? throw Unknown("a dimension");
+            found = found.Where(row => string.Equals(RecordsKeys.Text(read(row)), value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return (DateOf(query.Context) is { } date ? Dates.GetValueOrDefault(date) : Dates.Values.FirstOrDefault()) is { } day
+            ? [.. found.OrderByDescending(day, ValueOrder.Instance)]
+            : [.. found];
     }
 
     /// <summary>Reads the detail columns of each row.</summary>

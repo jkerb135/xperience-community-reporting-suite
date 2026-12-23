@@ -24,6 +24,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// applies only to a tile that follows the day an item was created or last modified. Adding a tile takes access to every workspace and channel it reads, because names of unpublished items can give things away.
 /// </summary>
 /// <param name="items">Reads where the items are.</param>
+[RecordsPermission]
 internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) : SqlReportDataSource<ContentItemsSettings>
 {
     /// <summary>The identifier of the data source.</summary>
@@ -73,6 +74,8 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledPublishWhen)})", ReportFormat.Number)
         .Measure("ScheduledToUnpublish", "{$xperiencecommunity.reporting.sources.contentitems.scheduledtounpublish$}",
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledUnpublishWhen)})", ReportFormat.Number)
+        .InWorkspace(typeof(ContentHubApplication), $"i.{nameof(ContentItemInfo.ContentItemWorkspaceID)}")
+        .InChannel($"i.{nameof(ContentItemInfo.ContentItemChannelID)}")
         .Rows();
 
     /// <summary>Gives the columns of an item in the Rows view.</summary>

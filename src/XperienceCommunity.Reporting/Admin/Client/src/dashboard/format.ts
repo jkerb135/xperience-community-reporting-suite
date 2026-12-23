@@ -60,3 +60,17 @@ export const axisText = (time: number, grain: Grain) => {
     ? new Intl.DateTimeFormat(culture(), { month: "short", year: date.getUTCMonth() === 0 ? "numeric" : undefined, timeZone: "UTC" }).format(date)
     : dayText(date.toISOString().slice(0, 10));
 };
+
+/**
+ * Gives where a label of a date axis belongs within its interval, so that it stands under the point of the date it names. The chart draws a point in
+ * the middle of its day, week or month, while one label can span several of them.
+ * @param start The date the label names, the start of its interval.
+ * @param end The end of its interval.
+ * @param grain The interval of the points.
+ * @returns The place, from 0 for the start of the label's interval to 1 for its end.
+ */
+export const axisLabelLocation = (start: number, end: number, grain: Grain) => {
+  const date = new Date(start);
+  const next = grain === "Month" ? Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1) : start + (grain === "Week" ? 7 : 1) * 86_400_000;
+  return end > start ? (next - start) / 2 / (end - start) : 0;
+};

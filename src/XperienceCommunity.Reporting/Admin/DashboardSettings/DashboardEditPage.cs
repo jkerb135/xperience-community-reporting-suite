@@ -22,7 +22,7 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Edits a dashboard's name, default range and hidden filters.</summary>
+/// <summary>Edits a dashboard's name, default range and hidden filters, and who can see it and each of its views.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves the dashboard.</param>
@@ -32,6 +32,8 @@ namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
 /// <param name="registry">Names the filters the dashboard already hides.</param>
+/// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
+/// <param name="permissions">Evaluates the permission to choose who can see it.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
 internal sealed class DashboardEditPage(
     IFormItemCollectionProvider formItems,
@@ -42,7 +44,9 @@ internal sealed class DashboardEditPage(
     ITileStore tiles,
     TileFilters tileFilters,
     ActiveDashboardContext activeDashboard,
-    ReportRegistry registry) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry)
+    ReportRegistry registry,
+    AccessFields accessFields,
+    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions)
 {
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]

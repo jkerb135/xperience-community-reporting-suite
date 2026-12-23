@@ -97,6 +97,16 @@ public class RegistryTests
     // Bug: a tile looks filtered and shows everything.
     [InlineData("filter nothing applies", "Acme.One")]
     [InlineData("FilterBy names a filter the registration doesn't", "Acme.One")]
+    // Bugs: Show records is offered and always refused or empty, or lists the records of every group whichever bar was selected.
+    [InlineData("records of a widget that loads none", "Acme.One")]
+    [InlineData("records of a source without columns", "Acme.One")]
+    [InlineData("records of a source that ignores the selection", "Acme.One")]
+    [InlineData("records without an application or workspaces", "Acme.One")]
+    [InlineData("records of an empty application", "Acme.One")]
+    // Bugs: everyone who sees the dashboard can read single rows, or a source filters its records by workspaces nobody can be checked for and so hides them all.
+    [InlineData("rows without a permission", "Acme.One")]
+    [InlineData("rows in workspaces nobody names", "Acme.One")]
+    [InlineData("rows in channels nobody names", "Acme.One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -117,6 +127,14 @@ public class RegistryTests
             "link to a filter the source doesn't read" => [Filter<ChannelFilter>("Tests.Channel"), Source<ProbeSource>("Acme.One")],
             "filter nothing applies" => [Filter<ChannelFilter>("Tests.Channel"), Source<TypedCountrySource>("Acme.One", "Tests.Channel")],
             "FilterBy names a filter the registration doesn't" => [Filter<ChannelFilter>("Tests.Channel"), Source<ContactSource>("Acme.One")],
+            "records of a widget that loads none" => [Widget<WidgetWithoutRecords>("Acme.One")],
+            "records of a source without columns" => [Source<RecordsWithoutColumnsSource>("Acme.One")],
+            "records of a source that ignores the selection" => [Source<SelectionIgnoredSource>("Acme.One")],
+            "records without an application or workspaces" => [Source<NobodyNamedSource>("Acme.One")],
+            "records of an empty application" => [Source<EmptyApplicationSource>("Acme.One")],
+            "rows without a permission" => [Source<OpenRowsSource>("Acme.One")],
+            "rows in workspaces nobody names" => [Source<UnnamedWorkspacesSource>("Acme.One")],
+            "rows in channels nobody names" => [Source<UnnamedChannelsSource>("Acme.One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 
@@ -251,4 +269,71 @@ public sealed class NotAPropertySource : SqlReportDataSource<ContactSettings>
         .From<CMS.ContactManagement.ContactInfo>("c")
         .Dimension<CMS.ContactManagement.ContactInfo>("Name", "Name", c => c.ContactFirstName + c.ContactLastName)
         .Count("Contacts", "Contacts");
+}
+
+/// <summary>Names a permission for records it can't load.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class WidgetWithoutRecords : ReportWidget
+{
+    /// <inheritdoc />
+    public override Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>Names a permission for records, but describes no columns.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class RecordsWithoutColumnsSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Number).AppliesSelection();
+}
+
+/// <summary>Answers queries itself and doesn't say it applies the selection.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class SelectionIgnoredSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Number).Dimension("Name", "Name").RecordsOnly();
+}
+
+/// <summary>Offers the Rows view and names no permission.</summary>
+public sealed class OpenRowsSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Number).Rows();
+}
+
+/// <summary>Says which workspace a row belongs to, but not which workspaces it reads.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class UnnamedWorkspacesSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.From("T t").Measure("Count", "Count", "COUNT(*)", ReportFormat.Number)
+        .InWorkspace(typeof(Kentico.Xperience.Admin.DigitalMarketing.UIPages.FormsApplication), "t.W").Rows();
+}
+
+/// <summary>Says which channel a row belongs to, but neither which channels it reads nor a channel application.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class UnnamedChannelsSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.From("T t").Measure("Count", "Count", "COUNT(*)", ReportFormat.Number)
+        .InChannel("t.C").Rows();
+}
+
+/// <summary>Names neither an application nor workspaces.</summary>
+[RecordsPermission]
+public sealed class NobodyNamedSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) =>
+        source.Measure("Count", "Count", ReportFormat.Number).Dimension("Name", "Name").RecordsOnly().AppliesSelection();
+}
+
+/// <summary>Names an empty application.</summary>
+[RecordsPermission("")]
+public sealed class EmptyApplicationSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) =>
+        source.Measure("Count", "Count", ReportFormat.Number).Dimension("Name", "Name").RecordsOnly().AppliesSelection();
 }

@@ -12,18 +12,20 @@ Eight data sources come with the library. Four are always there: **Contacts**, *
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
-| Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | Settings |
-|---|---|---|---|---|---|
-| [Contacts](#contacts) | Created | Country | New contacts | No | None |
-| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Activity type, then Pages and Leave out my own sites, or Forms |
-| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
-| [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
-| [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
-| [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
-| [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | None |
-| [Content items](#content-items) | None: how things are now. A tile can pick Created or Modified | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
+| Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | [Records](reading-a-dashboard.md#show-the-records-behind-a-number) | Settings |
+|---|---|---|---|---|---|---|
+| [Contacts](#contacts) | Created | Country | New contacts | No | Yes | None |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
+| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Yes | Forms |
+| [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Yes | Order statuses |
+| [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Yes | Order statuses |
+| [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Yes | Purpose |
+| [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | Yes | None |
+| [Content items](#content-items) | None: how things are now. A tile can pick Created or Modified | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Yes | Kind, Content types, Statuses, Workflow steps |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
+
+**Records** are what **Show records** lists behind a number. Records and rows are single records, only for people with the right permission ([Permissions › Who can show records](permissions.md#who-can-show-records)).
 
 ## Ready-made tiles
 
@@ -75,6 +77,8 @@ Counts the contacts Xperience created in the range: people seen for the first ti
 
 On a site with Customer Data Platform this data source is called **Profiles** and counts only contacts that belong to a profile ([Customer Data Platform](customer-data-platform.md)).
 
+It has no **Rows** view. The records behind its figures show names and email addresses to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
+
 ## Activities
 
 Counts what people do: page visits, form submissions, email clicks, registrations and the site's custom activities.
@@ -88,6 +92,7 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
 - The **Form** filter applies only to a tile whose **Activity type** is **Form submission**. Any other Activities tile ignores it and says **Not filtered by Form**.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
+- It has no **Rows** view. The records behind its figures list each activity with the contact's name and email address, to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
 An activity is only there if Xperience logged it: activity tracking must be on, and the visitor must have agreed where the site asks for consent.
 
@@ -118,7 +123,7 @@ Counts the submissions stored for one form, or for all of them.
 
 - **Forms** in the tile's settings picks one or more forms. Leave it empty for all of them. Group or split by **Form** to compare them.
 - With the **Rows** view and one form, the tile lists each submission: its date, then the form's first 9 fields. With several forms, or all of them, it lists the date and the form's name, because every form has its own fields.
-- To add the tile or change its forms you need **View** for the **Forms** application in the form's workspace, and the drop-down offers only those forms. With several forms that means the workspace of each; with none chosen, every workspace that has a form. Whoever can see the dashboard or view sees the saved tile, without that access ([Permissions › What a person without the permission sees](permissions.md#what-a-person-without-the-permission-sees)). A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
+- To add the tile or change its forms you need **View** for the **Forms** application in the form's workspace, and the drop-down offers only those forms. With several forms that means the workspace of each; with none chosen, every workspace that has a form. Whoever can see the dashboard or view sees the saved tile's figures, without that access ([Permissions › What a person without the permission sees](permissions.md#what-a-person-without-the-permission-sees)). Single submissions, in the Rows view, its export and **Show records**, show only from forms in workspaces where the person has **View** for **Forms**. A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access.
 - Submissions that were deleted no longer count, and a tile whose settings name a deleted form asks to be configured.
 - The **Form** filter narrows the tile to the chosen forms. Only those that are also the tile's own forms count; if none is, the tile counts nothing. A Rows tile of several forms still lists only the date and the form's name.
 
@@ -135,7 +140,7 @@ Counts the orders of your store by the day they were placed.
 
 - **Order value** is the grand total of the orders, with tax and shipping. **Tax** and **Shipping** show those two parts alone. **Average order value** is the average grand total of the orders. **Customers** counts each customer once per group, so the groups of a tile don't add up to the total.
 - Group or split by **Status**, **Payment method**, **Shipping method**, **Country** or **Customer**. **Country** is the country of the billing address. **Customer** is the name and the email address; a customer without a name shows the email address.
-- With the **Rows** view a tile lists each order: its date, number, customer, status, country and order value.
+- With the **Rows** view a tile lists each order: its date, number, customer, status, country and order value. The rows show only to people who can view **Orders**.
 - An order without a value, for example one without a payment method or a billing address, is counted under **(none)**.
 - An order without a total counts as 0 in sums, and is left out of the average. The average of no orders shows "No data for this range" instead of 0.
 - If a status you chose is deleted later, the tile asks to be configured ([Tile messages](tile-messages.md#configure-this-tile)).
@@ -148,7 +153,7 @@ Counts what people ordered: the items of the same orders as **Orders**, by the d
 - **Units** is the quantity ordered. **Sales** is what the items add up to after discounts, before tax and shipping. **Orders** counts the orders that hold the product, each once per group.
 - Group or split by **Product**, **SKU**, **Status** or **Country**.
 - A product counts by its SKU, under the latest name it was ordered with, so a renamed product stays one product. Two SKUs that share a name show the SKU after the name. An item without a SKU counts by its name.
-- It has no **Rows** view.
+- It has no **Rows** view. The records behind its figures list each ordered item with its order number, to people who can view **Orders**.
 - The assistant in the AIRA chat can read it, but not **Orders**, which holds customers' names and email addresses ([Asking AIRA about dashboards](aira-agent.md)).
 
 ## Emails
@@ -166,7 +171,7 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 - An email that bounced at first and was opened later counts as delivered. Opens of an email whose sending isn't recorded are left out. Kentico's own totals differ in these two small ways.
 - **Purpose** in the tile's settings keeps one purpose. Leave it at **All purposes** for all of them.
 - The **Channel** filter keeps the emails of the chosen channels. A website channel adds no data. The **Country** filter doesn't apply, because the records are anonymous.
-- It has no **Rows** view.
+- It has no **Rows** view. The records behind its figures list each email to one recipient, and whether it was opened, clicked, bounced or unsubscribed from, to people who can view email channels, and only the emails of those channels. They never say who the recipient was, because Kentico doesn't record it.
 - The open rate of a period without emails shows "No data for this range".
 - Kentico's Statistics page covers all time. A tile covers the emails sent in its range, so to compare, choose a range that covers all sendings.
 - New figures can show some seconds late: Kentico saves the records in batches of about 10 seconds, and a tile keeps its result for 5 minutes by default ([Caching and limits](caching-and-limits.md)).
@@ -176,7 +181,7 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 
 ## Members
 
-Counts the people who registered on your website, by the day they registered. It has no settings and no **Rows** view, so it shows nobody's name or email address. The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
+Counts the people who registered on your website, by the day they registered. It has no settings and no **Rows** view. Names and email addresses show only in the records behind a figure, to people who can view the **Members** application. The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
 
 - The measure is **New members**.
 - Group or split by **Status**: **Enabled** or **Not enabled**. Or by **Sign-in**: **Own account** or **Outside account**, an account of another service the member signs in with.
@@ -207,7 +212,7 @@ With **Created** or **Modified** picked, you can use the **Line** view, group by
 
 - **Items** counts the items. **Scheduled to publish** and **Scheduled to unpublish** count those with a date set for it.
 - In the tile's settings, **Kind** keeps pages, reusable items, emails or headless items; leave it at **All kinds** for all. **Content types**, **Statuses** and **Workflow steps** keep those you choose; leave them empty for all.
-- With the **Rows** view a tile lists each item: **Modified**, **Created**, **Name**, **Content type**, **Channel**, **Language**, **Status**, **Workflow step**, **Scheduled to unpublish** and **Modified by**. The last one is the person's name and user name.
+- With the **Rows** view a tile lists each item: **Modified**, **Created**, **Name**, **Content type**, **Channel**, **Language**, **Status**, **Workflow step**, **Scheduled to unpublish** and **Modified by**. The last one is the person's name and user name. Each person gets the items of the workspaces and channels they can view, here and in **Show records**.
 
 ![A dashboard with new members, new members over time, content by status and recently modified content](assets/images/built-in-data-sources/content.png)
 
@@ -230,7 +235,7 @@ Names of unpublished items can give things away, so the person who adds a tile o
 
 **Kind** and **Content types** narrow what the tile reads, and so what it needs. **Statuses** and **Workflow steps** don't, because items move between them. For example, **Kind** set to **Reusable items** needs only the workspaces. Administrators have all access.
 
-If you lack access, **Save** is refused ([Tile messages › You can't see this tile's data](tile-messages.md#you-cant-see-this-tiles-data)). Whoever can see the dashboard sees the saved tile, as with every tile ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
+If you lack access, **Save** is refused ([Tile messages › You can't see this tile's data](tile-messages.md#you-cant-see-this-tiles-data)). Whoever can see the dashboard sees the saved tile's figures, as with every tile ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
 ### The currency
 
@@ -286,7 +291,7 @@ The **Form** filter lists, by name, the forms of the workspaces where you have *
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
-- A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
+- A tile that can't follow a filter says **1 filter not applied** in its corner, and lists for example **Not filtered by Channel** there.
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
 - Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
 

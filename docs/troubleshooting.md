@@ -54,7 +54,7 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
 | `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
 | `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
-| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`, `RecordsOnly`, `InWorkspace`, `InChannel`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
 | `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
@@ -94,6 +94,8 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.` | Name the filter in the registration's `Filters`, or remove the `FilterBy`. |
 | `{identifier}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` | Add `FilterBy` in `Describe`, or apply the filter in `Where`; or remove it from `Filters` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)). |
 | `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
+| `{identifier}: it calls InChannel more than once.` | Keep one `InChannel`. |
+| `{identifier}: it calls InWorkspace for {Application} more than once.` | Keep one `InWorkspace` for each application. `{Application}` is the class name, such as `FormsApplication`. |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
 | `{identifier}: Describe threw ArgumentException: The column '{column}' is declared more than once. (Parameter 'identifier')` | Give each `Column` of a row source its own identifier, ignoring case. |
@@ -101,6 +103,24 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
 | `{identifier}: Describe threw {Exception}: {message}` | Any other exception from `Describe`. |
+
+### Records problems
+
+A data source with a Rows view and no [`[RecordsPermission]`](detail-rows.md#offer-the-records-behind-a-number), or a data source or widget with the attribute that can't offer records, stops the site.
+
+| Message | Fix |
+|---|---|
+| `{identifier}: it offers the Rows view, whose rows are single records, so it needs RecordsPermission to say who may see them.` | Put `[RecordsPermission]` on the class, or offer the records only behind a number with `RecordsOnly()` instead of `Rows()`. On a row source, add `RecordsOnly()`. |
+| `{identifier}: it calls InWorkspace, so it must name the workspaces its tiles read in GetWorkspaces.` | Override `GetWorkspaces` ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). |
+| `{identifier}: it calls InChannel, so it must name the channels its tiles read in GetWorkspaces, or a channel application in RecordsPermission.` | Override `GetWorkspaces`, or name `EmailChannelApplication`, `WebPagesApplication` or `HeadlessChannelApplication` in the attribute. |
+| `{identifier}: RecordsPermission names an empty application.` | Pass an application's identifier, or no argument. |
+| `{identifier}: RecordsPermission has an empty Permission, or an Availability that is not a defined value.` | Set a permission name, or leave `Permission` out; use a `ReportAvailability` member. |
+| `{identifier}: RecordsPermission names no application, so the class must name what people need to view in GetWorkspaces.` | Override `GetWorkspaces`, or name an application. |
+| `{identifier}: it has RecordsPermission, but doesn't override LoadRecords.` | Override `LoadRecords` in the widget ([Custom widgets › Show records](custom-widgets.md#show-records)), or remove the attribute. |
+| `{identifier}: it has RecordsPermission, but describes no records; add Rows, or RecordsOnly to leave out the Rows view.` | Add one of them in `Describe`, or remove the attribute. |
+| `{identifier}: it has RecordsPermission and answers queries itself, so it must apply their Selection and say so with AppliesSelection.` | Narrow rows to `query.Selection` in `Query`, and call `AppliesSelection()` ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). |
+
+An application that isn't registered doesn't stop the site. It logs the warning `RECORDS_APPLICATION`: `RecordsPermission of report component {Identifier} ({Type}) names the application {Application}, which isn't registered, so nobody can list its records.` Use the identifier of an application the site has, such as `OrdersApplication.IDENTIFIER`.
 
 ### Other startup errors
 
@@ -180,6 +200,7 @@ Every event the library and its optional packages log, with its category. Event 
 | Event | Level | Category | When |
 |---|---|---|---|
 | `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
+| `RECORDS_APPLICATION` (2) | Warning | `XperienceCommunity.Reporting.Data.ReportingModule` | `RecordsPermission` names an application that isn't registered ([above](#records-problems)). |
 | `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
 | `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who can't see tiles of a dashboard failed, so the warning about them isn't shown. |
 | `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |
@@ -193,6 +214,14 @@ Every event the library and its optional packages log, with its category. Event 
 ### "Configure this tile" on every tile of a data source
 
 The tiles' saved views or settings no longer fit the data source: a field identifier was renamed or removed, a settings property was renamed, or a validation rule was added that existing values fail. Keep identifiers stable, or ask editors to reconfigure the tiles ([Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load)).
+
+## A save is refused
+
+| Message | Where | What to do |
+|---|---|---|
+| "With this choice you couldn't see the whole dashboard anymore, so you couldn't edit it. Add yourself or one of your roles first." | **General** or **New dashboard** | Add yourself or one of your roles to **Access to the whole dashboard**, or choose **Everyone with View** ([Choose who can see it](dashboard-views.md#choose-who-can-see-it)). |
+| "Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Revert to published to go on from the saved dashboard." | **Save** in edit mode | Select **Revert to published** in the drop-down of **Save** and make your changes again, or ask someone with **Manage access**. |
+| "A chosen value of the filter “{name}” no longer exists. Choose again." | **Apply** in the **New view** or **View settings** panel | Take the value out. It also shows for a value the filter doesn't offer you, such as one [Save as view](dashboard-views.md#save-the-filters-youre-using-as-a-view) took from a view. |
 
 ### Related pages
 

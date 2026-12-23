@@ -1,5 +1,6 @@
 
 using CMS.Core;
+using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.EmailEngine;
 using CMS.Membership;
@@ -8,6 +9,7 @@ using CMS.Membership.Internal;
 using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
+using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
 using Microsoft.AspNetCore.Http;
@@ -126,7 +128,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -145,19 +147,29 @@ internal sealed class FakeTiles : ITileStore
             ids[tile.Placement.TileId] = Add(tile with { DashboardId = dashboardId });
         }
 
-        if (Dashboards.FindIndex(stored => stored.Id == dashboardId) is >= 0 and var index)
-        {
-            Dashboards[index] = Dashboards[index] with { Audience = audience };
-        }
-
         int next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
-        Views[dashboardId] = [.. newViews.Select(view => view with
+        var before = (Views.GetValueOrDefault(dashboardId) ?? []).ToDictionary(view => view.Id);
+        Views[dashboardId] = [.. newViews.Select(view => WithAudience(view, before.GetValueOrDefault(view.Id)?.Audience ?? view.Audience) with
         {
             Id = view.Id < 0 ? next++ : view.Id,
             Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })],
         })];
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task SaveViewAudiences(int dashboardId, IReadOnlyDictionary<int, SheetAudience> audiences, CancellationToken cancellationToken)
+    {
+        Views[dashboardId] = [.. (Views.GetValueOrDefault(dashboardId) ?? []).Select(view => WithAudience(view, audiences.GetValueOrDefault(view.Id) ?? view.Audience))];
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Gives a view another audience.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="audience">Who can see it.</param>
+    /// <returns>The view with it.</returns>
+    private static StoredView WithAudience(StoredView view, SheetAudience audience) =>
+        view with { IsRestricted = audience.IsRestricted, Roles = audience.Roles, Users = audience.Users };
 
     /// <inheritdoc />
     public Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken) =>
@@ -273,8 +285,17 @@ internal sealed class FakeChannels : IChannelAccess
     /// <summary>Gets the pairs of user and channel.</summary>
     public HashSet<(int UserId, int ChannelId)> Viewable { get; } = [];
 
+    /// <summary>Gets the site's channels.</summary>
+    public List<(int Id, ChannelType Type)> Channels { get; } = [];
+
     /// <inheritdoc />
     public Task<bool> CanViewAll(UserInfo user, int channelId) => Task.FromResult(Viewable.Contains((user.UserID, channelId)));
+
+    /// <inheritdoc />
+    public Task<bool> HasPermission(UserInfo user, int channelId, string permission) => Task.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<int>> GetChannels(ChannelType type) => Task.FromResult<IReadOnlyList<int>>([.. Channels.Where(channel => channel.Type == type).Select(channel => channel.Id)]);
 }
 
 /// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>
@@ -487,8 +508,10 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Source);
         services.AddSingleton(Sales);
         services.AddSingleton(Articles);
+        services.AddSingleton(Placed);
         services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
+        services.AddSingleton(Service.Resolve<IFormComponentMapper>());
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
             Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(customerDataPlatformOptionsType), customerDataPlatformOptions)!);
@@ -507,6 +530,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="SalesSource"/>.</summary>
     public SalesProbe Sales { get; } = new();
+
+    /// <summary>Gets what the placed source returns.</summary>
+    public PlacedProbe Placed { get; } = new();
 
     /// <summary>Gets the probe of <see cref="ArticleSource"/>.</summary>
     public ArticleProbe Articles { get; } = new();
@@ -558,6 +584,12 @@ internal sealed class LoaderHarness : IDisposable
     /// <returns>The user.</returns>
     public static ReportViewer AllowedAll(int userId = 42) => new(userId, _ => Task.FromResult(true), _ => Task.FromResult(true));
 
+    /// <summary>Gets or sets the permissions of other applications the user has when a load or export names none, as "application permission"; null for someone who gets no single records.</summary>
+    public string[]? Applications { get; set; }
+
+    /// <summary>Gets or sets whether the user may view a workspace or channel, when a load gives no IDs; none by default.</summary>
+    public Func<ReportWorkspace, bool> CanView { get; set; } = _ => false;
+
     /// <summary>Loads a tile in a new scope, as one page command would.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="dashboardId">The dashboard of the URL.</param>
@@ -569,9 +601,12 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
     /// <param name="viewId">The view the user opened; null when none is named.</param>
+    /// <param name="applications">The permissions of other applications the user has, as "application permission"; null for someone who can't list records at all.</param>
+    /// <param name="recordsKey">The key of the records to load; null for the tile.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null)
+        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null,
+        string[]? applications = null, string? recordsKey = null)
     {
         var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
@@ -581,14 +616,16 @@ internal sealed class LoaderHarness : IDisposable
             new ReportViewer(
                 SignedIn.UserId,
                 permission => Task.FromResult(permitted && permission == "Tests.Secret"),
-                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true)),
+                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) ?? CanView(workspace)),
+                (applications ?? Applications) is not { } granted ? null : (application, permission, _) => Task.FromResult(granted.Contains($"{application} {permission}"))),
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],
             canUpdate,
             CancellationToken.None,
             draft: draft,
-            viewId: viewId);
+            viewId: viewId,
+            recordsKey: recordsKey);
     }
 
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>
@@ -598,7 +635,8 @@ internal sealed class LoaderHarness : IDisposable
     {
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(),
-            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false)), CancellationToken.None);
+            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false),
+                Applications is null ? null : (application, permission, _) => Task.FromResult(Applications.Contains($"{application} {permission}"))), CancellationToken.None);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

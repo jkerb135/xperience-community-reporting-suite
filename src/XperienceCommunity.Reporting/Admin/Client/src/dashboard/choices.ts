@@ -1,4 +1,5 @@
 import { text } from "./texts.ts";
+import type { FilterValues } from "./range.ts";
 import type { DashboardFilter, FilterOption } from "./types.ts";
 
 /**
@@ -22,3 +23,27 @@ export const chosenAfter = (options: readonly FilterOption[], before: readonly s
   ...before.filter((value) => !options.some((option) => option.value === value)),
   ...options.map((option) => option.value).filter((value) => after.includes(value)),
 ];
+
+/** A filter in use, as the bar of applied filters names it. */
+export interface AppliedFilter {
+  readonly identifier: string;
+  readonly name: string;
+  /** The labels of its values, in the order of the options; at least one. */
+  readonly labels: readonly string[];
+  /** Whether the view locks it, so it can't be taken out. */
+  readonly isLocked: boolean;
+}
+
+/**
+ * Names the filters in use.
+ * @param filters The filters the page offers.
+ * @param inUse The values in use by filter identifier; "All" is left out.
+ * @returns The filters with a value, in the order of the Filters panel.
+ */
+export const appliedFilters = (filters: readonly DashboardFilter[], inUse: FilterValues): readonly AppliedFilter[] =>
+  filters.filter(({ identifier }) => inUse[identifier]?.length).map((filter) => ({
+    identifier: filter.identifier,
+    name: filter.displayName,
+    labels: optionsOf(filter, inUse[filter.identifier]!).filter(({ value }) => inUse[filter.identifier]!.includes(value)).map(({ label }) => label),
+    isLocked: filter.rule?.isLocked ?? false,
+  }));

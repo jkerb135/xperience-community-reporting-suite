@@ -44,6 +44,10 @@ The permissions the application declares, as constants of `ReportingPermissions`
 
 An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles are hidden from everyone but administrators. Use the constants.
 
+## Single records
+
+`Permission` and seeing the dashboard aren't enough to see single records: the rows of a Rows tile, its export, and the records behind a figure. Put `[RecordsPermission]` on the data source or widget class to say who may, such as `[RecordsPermission(MembersApplication.IDENTIFIER)]`. A data source with a Rows view must have it, or the site doesn't start. Without it, nobody can list the records behind a figure, not even administrators ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
+
 ## Limit which values a person sees
 
 A permission shows a tile or hides it. To show the same tile to two people with different data, such as one team's country, override a filter's `GetAllowedValues` ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit reaches only tiles that apply that filter, so keep sensitive data behind a permission unless its data source applies it.
@@ -58,7 +62,8 @@ A permission you declare always applies when someone views a tile, except **Mark
 | Opening a dashboard | A tile whose permission (not **Marketing data**) the user lacks isn't sent at all. A tile whose data source or widget is no longer registered is sent, because its permission is unknown. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
 | Saving a dashboard | The author can view every workspace a new or changed tile reads from ([Workspaces](#workspaces)), and has **Marketing data** for the library's data sources. |
-| Export | The **Export** permission, then everything a tile load checks. The query always runs again; the cache is neither read nor written. |
+| Export | The **Export** permission, then everything a tile load checks, and for a Rows tile the checks for single records. The query always runs again; the cache is neither read nor written. |
+| Single records (Rows tile, its export, **Show records**) | Every `[RecordsPermission]` of the class, and **View** in every workspace and channel named. With [`InWorkspace` or `InChannel`](detail-rows.md#filter-records-by-workspace-or-channel), at least one of those declared, and only its records. Checked on every request. A Rows tile's result is cached for each set of visible workspaces and channels; **Show records** and exports use no cache. |
 
 Users with the **Administrator** privilege level have every permission.
 
@@ -76,13 +81,13 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
     Task.FromResult(FindForm(settings).GetWorkspaces());
 ```
 
-Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile doesn't need it: whoever can see the dashboard or view sees the tile. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile's figures doesn't need it: whoever can see the dashboard or view sees the tile. Its [single records](#single-records) do. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
 
 ### Channels
 
 Pages, emails and headless items belong to a channel and to no workspace. A data source or widget that reads them returns `new ReportChannel(channelId)` from `GetWorkspaces`, with the channel's `ChannelInfo.ChannelID`, one for each channel it reads. `ReportChannel` is a `ReportWorkspace`, so one list can hold both.
 
-To add or change such a tile, a person needs the **View** permission of the channel's application, and for a website channel also the **Read** permission for all of its pages (or the channel's **Manage permissions** permission). A channel that no longer exists is refused. Administrators always pass. As with workspaces, viewing a saved tile doesn't need this access. The library's **Content items** data source names the channels of the items it counts this way.
+To add or change such a tile, a person needs the **View** permission of the channel's application, and for a website channel also the **Read** permission for all of its pages (or the channel's **Manage permissions** permission). A channel that no longer exists is refused. Administrators always pass. As with workspaces, viewing a saved tile's figures doesn't need this access; its single records do. The library's **Content items** data source names the channels of the items it counts this way.
 
 The sample uses two helpers: one names a form's workspace, the other keeps forms the user can't view out of the drop-down.
 
@@ -125,7 +130,7 @@ public static class FormWorkspaces
 }
 ```
 
-- Without the override, only `Permission` is checked, so everyone with it sees the data of every workspace.
+- Without the override, only `Permission` is checked for the figures, so everyone with it sees the data of every workspace.
 - `GetWorkspaces` runs on every load, also when the result is cached. Keep it fast.
 - It also runs before the settings are checked, so they can be empty or no longer valid. Return no workspaces for them, as the sample does.
 - The library also hides the detail columns in the tile's properties from an editor who can't view the workspace.

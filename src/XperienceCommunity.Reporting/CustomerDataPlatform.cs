@@ -18,6 +18,9 @@ internal sealed class CustomerDataPlatformDetector(IOptions<CustomerDataPlatform
 /// <summary>The names of the Customer Data Platform table and columns for SQL that reads profiles, so no other file touches its API.</summary>
 internal static class CustomerDataPlatformNames
 {
+    /// <summary>The identifier of Kentico's Profiles application, whose class isn't public.</summary>
+    public const string ProfilesApplication = "Kentico.Xperience.Application.Profiles";
+
     /// <summary>The table that links each profile to its contact.</summary>
     public const string ProfileReferenceTable = "OM_ProfileReference";
 

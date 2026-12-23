@@ -2,37 +2,23 @@ import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
-import { axisText } from "./format.ts";
-import { text } from "./texts.ts";
+import { axisLabelLocation, axisText } from "./format.ts";
+import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
 import type { Grain } from "./types.ts";
 
-/** One line of a Line chart; the last segment is dashed when its period isn't complete. */
+/** One line of a Line chart, with what selecting it or one of its points offers; the last segment is dashed when its period isn't complete. */
 export interface LineData {
   readonly name: string;
   readonly color: string;
-  /** The value of the chart's link filter that selecting the line sets; none for no link. */
   readonly filterValue?: string | null;
+  readonly recordsKey?: string | null;
   readonly points: readonly { readonly day: string; readonly value: number }[];
 }
 
 /** One bar or slice. */
-export interface PartData {
-  readonly label: string;
+export interface PartData extends ChartItem {
   readonly value: number;
   readonly color: string;
-  /** The value of the chart's link filter that selecting the bar or slice sets; none for no link. */
-  readonly filterValue?: string | null;
-}
-
-/** What selecting a chart item does: sets the dashboard filter its items stand for. */
-export interface ChartLink {
-  /** The filter's name, as the Filters panel shows it. */
-  readonly name: string;
-  /**
-   * Sets the filter to an item's value, or back to All when it already has it.
-   * @param value The item's value.
-   */
-  readonly select: (value: string) => void;
 }
 
 /**
@@ -66,7 +52,7 @@ export const rootIn = (element: HTMLElement, still: boolean) => {
 export const plain = (text: string) => text.replace(/[[\]]/g, "$&$&");
 
 /** What every kind of chart item knows about itself. */
-type Item = Pick<PartData, "label" | "value" | "filterValue">;
+type Item = ChartItem & { readonly value: number };
 
 /**
  * The words for an item, in its tooltip and as its accessible name.
@@ -76,7 +62,17 @@ type Item = Pick<PartData, "label" | "value" | "filterValue">;
  * @returns For example "Germany: 12. Select to filter by Country".
  */
 const itemText = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
-  `${item.label}: ${format(item.value)}${link && item.filterValue ? `. ${text("chart.link", { filter: link.name })}` : ""}`;
+  `${item.label}: ${format(item.value)}${link && canSelect(item) ? `. ${selectHint(item, link.filter)}` : ""}`;
+
+/**
+ * Finds where a chart item was selected.
+ * @param event The browser's event: a pointer, or a key on the focused item.
+ * @returns The pointer's place, or the one below the item.
+ */
+const spotOf = (event: object): Spot => {
+  const { clientX: x, clientY: y } = event as Partial<MouseEvent>;
+  return x || y ? { x: x ?? 0, y: y ?? 0 } : spotBelow(document.activeElement);
+};
 
 /**
  * Gives the items of a chart their tooltip, and a click on a linked one its effect.
@@ -94,9 +90,9 @@ export const describe = <T extends am5.Graphics>(template: am5.Template<T>, form
     return plain(item?.label === undefined ? item?.name ?? "" : itemText(item as Item, format, link));
   });
   items.events.on("click", (event) => {
-    const value = itemOf(event.target)?.filterValue;
-    if (link && value) {
-      link.select(value);
+    const item = itemOf(event.target);
+    if (link && item?.label !== undefined && canSelect(item as Item)) {
+      link.select(item as Item, spotOf(event.originalEvent));
     }
   });
 };
@@ -109,7 +105,7 @@ export const describe = <T extends am5.Graphics>(template: am5.Template<T>, form
  * @returns The settings; none for an item without a link.
  */
 export const buttonSettings = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
-  link && item.filterValue ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: itemText(item, format, link) } : {};
+  link && canSelect(item) ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: itemText(item, format, link) } : {};
 
 /**
  * Draws a Line chart by day, week or month with point markers and hover values.
@@ -125,7 +121,8 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
 export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: Grain, partialLast: boolean, format: (value: number) => string, still: boolean,
   link: ChartLink | null) => {
   const root = rootIn(element, still);
-  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
+  // The space on the right holds the half of the last date label that reaches past its point.
+  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 20 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
   // amCharts names months in English only.
@@ -133,7 +130,19 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
     const time = target.dataItem?.get("value" as never) as number | undefined;
     return label === undefined || time === undefined ? label : axisText(time, grain);
   });
+  // amCharts places a label by its own interval, which can hold several points, so each one is moved to the point of the date it names.
+  for (const place of ["location", "multiLocation"] as const) {
+    xRenderer.labels.template.adapters.add(place, (location, target) => {
+      const start = target.dataItem?.get("value" as never) as number | undefined;
+      const end = target.dataItem?.get("endValue" as never) as number | undefined;
+      return start === undefined || end === undefined ? location : axisLabelLocation(start, end, grain);
+    });
+  }
   const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, { baseInterval: { timeUnit: grain === "Day" ? "day" : grain === "Week" ? "week" : "month", count: 1 }, renderer: xRenderer }));
+  if (grain === "Week") {
+    // Only the first day of a week has a point, so labels don't name the first day of a month.
+    xAxis.set("gridIntervals", [1, 2, 3, 4, 6, 8, 13, 26, 52].map(count => ({ timeUnit: "week", count })));
+  }
   const yRenderer = am5xy.AxisRendererY.new(root, {});
   yRenderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
   yRenderer.labels.template.adapters.add("text", (text, target) => {
@@ -146,22 +155,32 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
     const color = resolve(element, line.color);
     const series = chart.series.push(am5xy.LineSeries.new(root, { name: line.name, xAxis, yAxis, valueYField: "value", valueXField: "date", stroke: color, fill: color, connect: false }));
     series.strokes.template.setAll({ strokeWidth: 2, templateField: "strokeSettings" });
-    const value = link ? line.filterValue : null;
-    if (link && value) {
-      // The legend under the chart is the keyboard path to the same choice.
+    const item = { label: line.name, filterValue: line.filterValue, recordsKey: line.recordsKey };
+    if (link && canSelect(item)) {
+      // The legend under the chart is the keyboard path to the same choice, and the table to a point.
       series.strokes.template.setAll({ cursorOverStyle: "pointer" });
-      series.strokes.template.events.on("click", () => link.select(value));
+      series.strokes.template.events.on("click", (event) => link.select(item, spotOf(event.originalEvent)));
     }
-    series.bullets.push(() => am5.Bullet.new(root, { sprite: am5.Circle.new(root, { radius: 3, fill: resolve(element, "var(--color-paper-background)"), stroke: color, strokeWidth: 2 }) }));
+    series.bullets.push((_, __, dataItem) => {
+      const point = am5.Container.new(root, {});
+      point.children.push(am5.Circle.new(root, { radius: 3, fill: resolve(element, "var(--color-paper-background)"), stroke: color, strokeWidth: 2 }));
+      if (link && canSelect(item)) {
+        // A point is too small to hit, so a larger circle nobody sees takes the click.
+        const target = point.children.push(am5.Circle.new(root, { radius: 9, fill: color, fillOpacity: 0, cursorOverStyle: "pointer" }));
+        target.events.on("click", (event) => link.select({ ...item, day: (dataItem.dataContext as { day: string }).day }, spotOf(event.originalEvent)));
+      }
+      return am5.Bullet.new(root, { sprite: point });
+    });
     const tooltip = am5.Tooltip.new(root, {});
     tooltip.label.adapters.add("text", (_, target) => {
       const row = target.dataItem?.dataContext as { date: number; value: number } | undefined;
-      return row ? plain(itemText({ label: line.name, value: row.value, filterValue: value }, format, link)) : "";
+      return row ? plain(itemText({ ...item, value: row.value }, format, link)) : "";
     });
     series.set("tooltip", tooltip);
     // A segment's stroke settings apply from its point onward, so the second-to-last point starts the dashed last segment.
     series.data.setAll(line.points.map((point, index) => ({
       date: new Date(`${point.day}T00:00:00Z`).getTime(),
+      day: point.day,
       value: point.value,
       strokeSettings: partialLast && index === line.points.length - 2 ? { strokeDasharray: [4, 3] } : undefined,
     })));
@@ -236,7 +255,7 @@ export const drawDonut = (element: HTMLElement, parts: readonly PartData[], cent
     text: plain(center), centerX: am5.p50, centerY: am5.p50, fontSize: 18, fontWeight: "700",
     fill: resolve(element, "var(--color-text-default-on-light)"), populateText: false,
   }));
-  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
+  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && canSelect(part) ? { cursorOverStyle: "pointer" } : {}) } })));
   return () => root.dispose();
 };
 
@@ -258,6 +277,6 @@ export const drawFunnel = (element: HTMLElement, parts: readonly PartData[], for
   series.links.template.set("height", 4);
   series.slices.template.setAll({ templateField: "sliceSettings", tooltipText: "" });
   describe(series.slices.template, format, link);
-  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && part.filterValue ? { cursorOverStyle: "pointer" } : {}) } })));
+  series.data.setAll(parts.map((part) => ({ ...part, sliceSettings: { fill: resolve(element, part.color), ...(link && canSelect(part) ? { cursorOverStyle: "pointer" } : {}) } })));
   return () => root.dispose();
 };

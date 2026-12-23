@@ -1,5 +1,3 @@
-using CMS.Membership;
-
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
@@ -13,10 +11,10 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// </summary>
 /// <param name="drafts">Keeps the unsaved changes.</param>
 /// <param name="dashboards">Reads the dashboard.</param>
-/// <param name="audience">Lists the people and roles a view can be for.</param>
+/// <param name="people">Tells who a new view can be for.</param>
 /// <param name="registry">The registered filters.</param>
 /// <param name="choices">Reads the values the user may choose in a filter.</param>
-internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, IDashboardAudience audience, ReportRegistry registry, FilterChoices choices)
+internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, AudienceChoices people, ReportRegistry registry, FilterChoices choices)
 {
     /// <summary>Refuses a change to a view that is gone.</summary>
     internal static string MissingMessage => ReportingText.Get("views.missing");
@@ -43,9 +41,16 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return (0, DashboardCommands.NoUpdateMessage);
         }
 
-        if (!canManageAccess && (request.IsRestricted is not null || request.RoleIds is not null || request.UserIds is not null))
+        bool choosesPeople = request.IsRestricted is not null || request.RoleIds is not null || request.UserIds is not null;
+        if (choosesPeople && !canManageAccess)
         {
             return (0, NotAllowedMessage);
+        }
+
+        // Unsaved changes leave the audience of a saved view as it is, so a choice made here would be lost.
+        if (choosesPeople && request.ViewId > 0)
+        {
+            return (0, ReportingText.Get("views.accessinsettings"));
         }
 
         var views = await drafts.ReadViews(dashboardId, cancellationToken);
@@ -98,7 +103,9 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
 
         // A new view is for everyone unless its author may not choose that; then it stays closed until someone who may opens it.
         var before = existing?.Audience ?? (canManageAccess ? SheetAudience.Everyone : new SheetAudience(true, [], []));
-        var (isRestricted, roles, users) = await Choose(before, request.IsRestricted, request.RoleIds, request.UserIds, cancellationToken);
+        var (isRestricted, roles, users) = choosesPeople
+            ? await people.Check(new SheetAudience(request.IsRestricted ?? true, request.RoleIds ?? before.Roles, request.UserIds ?? before.Users), cancellationToken)
+            : before;
 
         // Below every ID in use: a negative one can't be the ID of a saved view, and saving gives the view a real one.
         var changed = new StoredView(existing?.Id ?? (views.Select(view => view.Id).Append(0).Min() - 1), name, places, roles, users, isRestricted) { Filters = filters };
@@ -187,61 +194,11 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
         return null;
     }
 
-    /// <summary>Chooses who can see the whole dashboard.</summary>
-    /// <param name="dashboardId">The dashboard in the page's URL.</param>
-    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
-    /// <param name="canManageAccess">Whether the user may choose people.</param>
-    /// <param name="request">What the client sent.</param>
-    /// <param name="cancellationToken">Cancels the reads and the write.</param>
-    /// <returns>Why it was refused; null when it was changed.</returns>
-    public async Task<string?> SaveAudience(int dashboardId, bool canUpdate, bool canManageAccess, AudienceArguments request, CancellationToken cancellationToken)
-    {
-        if (!canUpdate)
-        {
-            return DashboardCommands.NoUpdateMessage;
-        }
-
-        if (!canManageAccess)
-        {
-            return NotAllowedMessage;
-        }
-
-        var before = await drafts.ReadAudience(dashboardId, cancellationToken);
-        await drafts.ChangeAudience(dashboardId, await Choose(before, request.IsRestricted, request.RoleIds, request.UserIds, cancellationToken), cancellationToken);
-        return null;
-    }
-
-    /// <summary>Lists who can be chosen: every role, and everyone who can open the application except administrators, who see every dashboard anyway.</summary>
+    /// <summary>Lists who can be chosen to see a new view.</summary>
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="canManageAccess">Whether the user may choose people; without it nobody is named.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The roles and users by name.</returns>
-    public async Task<ViewPeople> ListPeople(int dashboardId, bool canManageAccess, CancellationToken cancellationToken)
-    {
-        if (!canManageAccess || await dashboards.FindDashboard(dashboardId, cancellationToken) is null)
-        {
-            return new ViewPeople([], []);
-        }
-
-        var users = (await audience.ListUsers(cancellationToken))
-            .Where(user => !user.IsAdministrator && audience.HasPermission(user.Id, SystemPermissions.VIEW))
-            .Select(user => new ViewPerson(user.Id, user.Name));
-        return new ViewPeople(
-            [.. (await audience.ListRoles(cancellationToken)).OrderBy(role => role.Name, StringComparer.CurrentCultureIgnoreCase)],
-            [.. users.OrderBy(user => user.Name, StringComparer.CurrentCultureIgnoreCase)]);
-    }
-
-    /// <summary>Works out an audience from what the client sent. Roles and users that no longer exist are left out.</summary>
-    /// <param name="before">The audience so far.</param>
-    /// <param name="isRestricted">Whether only the roles and users can see it; null keeps it, but naming someone restricts it.</param>
-    /// <param name="roleIds">The roles; null keeps them.</param>
-    /// <param name="userIds">The users; null keeps them.</param>
-    /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <returns>The audience; without roles and users when it isn't restricted.</returns>
-    private async Task<SheetAudience> Choose(SheetAudience before, bool? isRestricted, List<int>? roleIds, List<int>? userIds, CancellationToken cancellationToken) =>
-        isRestricted ?? (before.IsRestricted || roleIds is not null || userIds is not null)
-            ? new SheetAudience(true,
-                roleIds is null ? before.Roles : [.. roleIds.Intersect((await audience.ListRoles(cancellationToken)).Select(role => role.Id))],
-                userIds is null ? before.Users : [.. userIds.Intersect((await audience.ListUsers(cancellationToken)).Select(user => user.Id))])
-            : SheetAudience.Everyone;
+    public async Task<ViewPeople> ListPeople(int dashboardId, bool canManageAccess, CancellationToken cancellationToken) =>
+        canManageAccess && await dashboards.FindDashboard(dashboardId, cancellationToken) is not null ? await people.List(cancellationToken) : new ViewPeople([], []);
 }

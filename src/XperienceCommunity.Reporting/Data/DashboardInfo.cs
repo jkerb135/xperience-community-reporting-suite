@@ -1,10 +1,12 @@
 using System.Data;
+using System.Text.Json;
 
 using CMS;
 using CMS.DataEngine;
 using CMS.Workspaces;
 
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Loading;
 
 [assembly: RegisterObjectType(typeof(DashboardInfo), DashboardInfo.OBJECT_TYPE)]
 
@@ -167,6 +169,15 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
     {
         get => GetDateTimeValue(nameof(DashboardLastModified), DateTime.MinValue);
         set => SetValue(nameof(DashboardLastModified), value);
+    }
+
+    /// <summary>Sets who can see the whole dashboard; nothing is saved.</summary>
+    /// <param name="audience">Who can.</param>
+    internal void SetAudience(SheetAudience audience)
+    {
+        DashboardIsRestricted = audience.IsRestricted;
+        DashboardRoles = JsonSerializer.Serialize(audience.Roles);
+        DashboardUsers = JsonSerializer.Serialize(audience.Users);
     }
 
     /// <summary>Deletes through the provider, which raises the object events and deletes the dashboard's tiles.</summary>

@@ -35,11 +35,12 @@ The registration works as for any data source ([Writing a data source › Regist
 
 ## Declare the expressions
 
-Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes, as here:
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes. In this example, `[RecordsPermission]` lets people who can view **Orders** see the rows and list the orders behind a figure ([Detail rows](detail-rows.md#offer-the-records-behind-a-number)):
 
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
 /// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>Declares the tables and every field with its SQL expression.</summary>
@@ -79,7 +80,10 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
 | `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
-| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns`. The class then needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | Offers the same columns only as the records behind a number, not as a Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). An extender can't call it. |
+| `InWorkspace(applicationType, sql)` | Says which workspace a row belongs to, so people get the single records of the workspaces they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). An extender can't call it. |
+| `InChannel(sql)` | The same for the channel a row belongs to. An extender can't call it. |
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
 
@@ -254,6 +258,7 @@ Some data lives in a different table per object: every Form Builder form has its
 /// </summary>
 /// <param name="forms">Reads Form Builder forms.</param>
 /// <param name="classes">Reads the classes that hold each form's table and fields.</param>
+[RecordsPermission(FormsApplication.IDENTIFIER)]
 public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoProvider<DataClassInfo> classes) : SqlReportDataSource<FormEntriesSettings>
 {
     /// <summary>Declares the submission date, a count and detail rows. Until a form is chosen, the source reads an empty table.</summary>
@@ -301,7 +306,7 @@ public sealed class FormOptionsProvider(IInfoProvider<BizFormInfo> forms, IAuthe
 }
 ```
 
-The data source also overrides `GetWorkspaces`, so only people who can view the form's workspace can add its tiles or change their form, and the drop-down offers only those forms ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
+The data source also overrides `GetWorkspaces`, so only people who can view the form's workspace can add its tiles or change their form, or see its submissions, and the drop-down offers only those forms ([Permissions in code › Workspaces](developer-permissions.md#workspaces)).
 
 `From(TSettings)` runs for every query, so it may read the database. Return only names you looked up yourself, never text from the settings.
 

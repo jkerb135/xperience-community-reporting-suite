@@ -27,6 +27,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// </summary>
 /// <param name="forms">Reads Form Builder forms.</param>
 /// <param name="classes">Reads the classes that hold each form's table and fields.</param>
+[RecordsPermission(FormsApplication.IDENTIFIER)]
 internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, IInfoProvider<DataClassInfo> classes) : SqlReportDataSource<FormSubmissionsSettings>
 {
     /// <summary>The identifier of the data source.</summary>
@@ -41,10 +42,13 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
     /// <summary>The column this source adds for the form's code name, which the Form filter matches.</summary>
     private const string FormCodeNameColumn = "XperienceReportingFormCodeName";
 
+    /// <summary>The column this source adds for the form's workspace.</summary>
+    private const string WorkspaceColumn = "XperienceReportingWorkspaceID";
+
     /// <summary>Declares the submission date, the form, a count and detail rows, over an empty table that stands in when there is no form to read.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn}, CAST(NULL AS nvarchar(200)) AS {FormCodeNameColumn} WHERE 1 = 0) s")
+        .From($"(SELECT CAST(NULL AS datetime2) AS {Submitted}, CAST(NULL AS nvarchar(200)) AS {FormNameColumn}, CAST(NULL AS nvarchar(200)) AS {FormCodeNameColumn}, CAST(NULL AS int) AS {WorkspaceColumn} WHERE 1 = 0) s")
         .TimeDimension("Submitted", "{$xperiencecommunity.reporting.sources.formsubmissions.submitted$}", $"s.{Submitted}")
         .Dimension("Form", "{$xperiencecommunity.reporting.sources.formsubmissions.form$}", $"s.{FormNameColumn}")
         .LinksTo(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
@@ -52,6 +56,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
         // A form outside the tile's own forms leaves no rows.
         .FilterBy(ReportingFilters.Form, $"s.{FormCodeNameColumn}")
         .Measure("Submissions", "{$xperiencecommunity.reporting.sources.formsubmissions.submissions$}", "COUNT(*)", ReportFormat.Number)
+        .InWorkspace(typeof(FormsApplication), $"s.{WorkspaceColumn}")
         .Rows();
 
     /// <summary>Reads the tables of the chosen forms, or of all forms, together. Reads the database.</summary>
@@ -62,10 +67,10 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
         // One form offers its own fields as row columns; different forms have only the date in common.
         string columns = IsOneForm(settings) ? "f.*" : $"f.{Submitted}";
         var tables = Chosen(settings)
-            .Select(form => (form.FormID, Table: classes.Get(form.FormClassID)?.ClassTableName))
+            .Select(form => (form.FormID, form.FormWorkspaceID, Table: classes.Get(form.FormClassID)?.ClassTableName))
             .Where(form => !string.IsNullOrEmpty(form.Table))
             .Select(form => string.Create(CultureInfo.InvariantCulture,
-                $"SELECT {columns}, (SELECT FormDisplayName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormNameColumn}, (SELECT FormName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormCodeNameColumn} FROM [{form.Table}] f"))
+                $"SELECT {columns}, (SELECT FormDisplayName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormNameColumn}, (SELECT FormName FROM CMS_Form WHERE FormID = {form.FormID}) AS {FormCodeNameColumn}, {form.FormWorkspaceID} AS {WorkspaceColumn} FROM [{form.Table}] f"))
             .ToList();
         return tables.Count == 0 ? null : $"({string.Join(" UNION ALL ", tables)}) s";
     }
@@ -89,7 +94,7 @@ internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, II
         return Task.FromResult<IReadOnlyList<ReportColumn>>([new(Submitted, "{$xperiencecommunity.reporting.sources.formsubmissions.submitted$}", ReportFormat.Text), .. columns]);
     }
 
-    /// <summary>Names the workspaces of the forms the tile reads: a user has to be able to view each of them. Reads the database.</summary>
+    /// <summary>Names the workspaces of the forms the tile reads: adding the tile takes access to all of them, and single submissions show only from those a person can view. Reads the database.</summary>
     /// <param name="settings">The tile's settings.</param>
     /// <param name="cancellationToken">Not used: the forms are read synchronously.</param>
     /// <returns>The workspaces; none when there is no form to read.</returns>

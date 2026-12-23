@@ -29,6 +29,7 @@ public sealed class SqlReportDataSourceBuilder
     {
         this.inner = inner;
         inner.Sql = this;
+        inner.AppliesSelection();
     }
 
     /// <summary>Gets what writes the columns of the declared Info classes, to use in an SQL expression: <c>$"SUM({source.Columns.Of&lt;OrderInfo&gt;(o =&gt; o.OrderTotalTax)})"</c>.</summary>
@@ -390,6 +391,56 @@ public sealed class SqlReportDataSourceBuilder
     {
         RefuseWhileExtending(nameof(Rows));
         inner.Rows();
+        return this;
+    }
+
+    /// <summary>
+    /// Offers the detail rows only as the records behind a number, to people with the permissions of <see cref="RecordsPermissionAttribute"/>, and not
+    /// as the Rows view, which everyone who sees the dashboard could read. Use it instead of <see cref="Rows"/> for names, email addresses and other
+    /// personal data; the columns are given the same way.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
+    public SqlReportDataSourceBuilder RecordsOnly()
+    {
+        RefuseWhileExtending(nameof(RecordsOnly));
+        inner.RecordsOnly();
+        return this;
+    }
+
+    /// <summary>
+    /// Says which workspace a row belongs to, so that people see single records only of the workspaces they can view: in the Rows view, behind a number and
+    /// in exports. Totals still count every row. <c>GetWorkspaces</c> must return the workspaces the tile reads. A row that belongs to none of the
+    /// declared workspaces and channels shows only to people who can view them all.
+    /// </summary>
+    /// <param name="applicationType">The workspace-scoped application that owns the data, such as <c>typeof(FormsApplication)</c>.</param>
+    /// <param name="sql">The expression of the workspace's ID, such as a column.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the expression is empty.</exception>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
+    public SqlReportDataSourceBuilder InWorkspace(Type applicationType, string sql)
+    {
+        ArgumentNullException.ThrowIfNull(applicationType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        RefuseWhileExtending(nameof(InWorkspace));
+        inner.Places.Add(new(applicationType, sql));
+        return this;
+    }
+
+    /// <summary>
+    /// Says which channel a row belongs to, so that people see single records only of the channels they can view: in the Rows view, behind a number and in
+    /// exports. Totals still count every row. Either <c>GetWorkspaces</c> returns the channels the tile reads, or <see cref="RecordsPermissionAttribute"/> names a channel
+    /// application, such as <c>EmailChannelApplication.IDENTIFIER</c>, for every channel of its type.
+    /// </summary>
+    /// <param name="sql">The expression of the channel's ID (<c>ChannelInfo.ChannelID</c>), such as a column.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the expression is empty.</exception>
+    /// <exception cref="InvalidOperationException">When an extender calls it.</exception>
+    public SqlReportDataSourceBuilder InChannel(string sql)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        RefuseWhileExtending(nameof(InChannel));
+        inner.Places.Add(new(null, sql));
         return this;
     }
 

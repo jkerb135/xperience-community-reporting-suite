@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Aira;
-using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Tests;
@@ -19,7 +18,7 @@ public class DashboardAnalystTests
         harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30));
         harness.Tiles.Add(1, widget: "Tests.Marketing");
         var tile = (await harness.Tiles.Find(1, CancellationToken.None))! with { Kind = sameKind ? ReportComponentKind.Widget : ReportComponentKind.DataSource, Title = "Tile" };
-        await harness.Tiles.ReplaceTiles(1, [tile], [], SheetAudience.Everyone, CancellationToken.None);
+        await harness.Tiles.ReplaceTiles(1, [tile], [], CancellationToken.None);
         if (!permitted)
         {
             harness.Permissions.Denied.Add(ReportingPermissions.MarketingData);

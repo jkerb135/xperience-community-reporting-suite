@@ -80,6 +80,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<IDraftStore, DraftStore>();
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileVisibility>();
+        services.AddScoped<RecordsAccess>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileFilters>();
         services.AddScoped<FilterChoices>();
@@ -90,6 +91,8 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<DashboardDrafts>();
         services.AddScoped<DashboardCommands>();
         services.AddScoped<ViewCommands>();
+        services.AddScoped<AudienceChoices>();
+        services.AddScoped<AccessFields>();
         services.AddScoped<DashboardFilters>();
         services.AddScoped<ActiveDashboardContext>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();

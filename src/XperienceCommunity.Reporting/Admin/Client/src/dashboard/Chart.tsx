@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { ChartLink, LineData, PartData } from "./charts.ts";
+import type { LineData, PartData } from "./charts.ts";
+import type { ChartItem, ChartLink, Spot } from "./links.ts";
 import type { MapPart } from "./map.ts";
 import type { Grain } from "./types.ts";
 
@@ -19,7 +20,7 @@ interface ChartProps {
   readonly summary: string;
   /** Whether to draw it without animation, as for paper. */
   readonly still?: boolean;
-  /** What selecting an item with a filter value does; null or absent when items aren't linked. */
+  /** What selecting an item does; null or absent when items offer nothing. */
   readonly link?: ChartLink | null;
 }
 
@@ -35,13 +36,13 @@ export const Chart = ({ data, format, summary, still = false, link = null }: Cha
   formatRef.current = format;
   const linkRef = useRef(link);
   linkRef.current = link;
-  const shown = JSON.stringify([data, link?.name ?? null]);
+  const shown = JSON.stringify([data, link?.filter ?? null]);
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let canceled = false;
     const formatted = (value: number) => formatRef.current(value);
-    const linked = link ? { name: link.name, select: (value: string) => linkRef.current?.select(value) } : null;
+    const linked = link ? { filter: link.filter, select: (item: ChartItem, at: Spot) => linkRef.current?.select(item, at) } : null;
     const draw = data.kind === "map"
       ? import(/* webpackChunkName: "map" */ "./map.ts").then((map) => (target: HTMLElement) => map.drawMap(target, data.parts, formatted, still, linked))
       : import(/* webpackChunkName: "charts" */ "./charts.ts").then((charts) => (target: HTMLElement) =>

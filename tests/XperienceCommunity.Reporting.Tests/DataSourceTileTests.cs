@@ -317,6 +317,7 @@ public class DataSourceTileTests
     public async Task A_view_whose_source_finds_nothing_shows_no_data_instead_of_an_error(string view)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, view);
         harness.Source.AnswerWith();
 

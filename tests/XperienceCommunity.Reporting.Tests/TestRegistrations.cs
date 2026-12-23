@@ -1,3 +1,8 @@
+using CMS.Membership;
+
+using Kentico.Xperience.Admin.Base.UIPages;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
+
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Tests;
 
@@ -20,6 +25,7 @@ using XperienceCommunity.Reporting.Tests;
     Filters = ["Tests.Channel"], Availability = ReportAvailability.WithCustomerDataPlatform)]
 [assembly: RegisterReportDataSource<SalesSource>("Tests.Sales", "Sales", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
+[assembly: RegisterReportDataSource<PlacedSource>("Tests.Placed", "Placed", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
@@ -29,6 +35,9 @@ namespace XperienceCommunity.Reporting.Tests;
 /// <summary>Controls what <see cref="ProbeWidget"/> returns and records what it received.</summary>
 public sealed class WidgetProbe
 {
+    /// <summary>Gets or sets what the widget was last asked for the records with.</summary>
+    public (ReportContext Context, string RecordsKey, ProbeProperties Properties)? LastRecords { get; set; }
+
     private int calls;
 
     /// <summary>Gets how many times the widget loaded.</summary>
@@ -73,6 +82,7 @@ public sealed class ProbeProperties : IReportWidgetProperties
 
 /// <summary>A widget whose behavior the test sets through <see cref="WidgetProbe"/>.</summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
 public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbeProperties>
 {
     /// <inheritdoc />
@@ -82,6 +92,13 @@ public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbePropertie
     /// <inheritdoc />
     public override Task<ReportResult> Load(ReportContext context, ProbeProperties properties, CancellationToken cancellationToken) =>
         probe.Record(context, properties, cancellationToken);
+
+    /// <inheritdoc />
+    public override Task<TableResult> LoadRecords(ReportContext context, string recordsKey, ProbeProperties properties, CancellationToken cancellationToken)
+    {
+        probe.LastRecords = (context, recordsKey, properties);
+        return Task.FromResult(new TableResult([new("Name", ReportFormat.Text)], [["Ann"]]));
+    }
 }
 
 /// <summary>A widget that can't be created, for registration tests.</summary>
@@ -146,6 +163,7 @@ public sealed class SourceProbe
 /// its country can be shown on a map, so a Map view also asks for the country code.
 /// </summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
 public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
 {
     /// <inheritdoc />
@@ -160,7 +178,8 @@ public sealed class ProbeSource(SourceProbe probe) : ReportDataSource
             .Measure("Unique", "Unique emails", ReportFormat.Number, additive: false)
             .Measure("Amount", "Amount", ReportFormat.SiteCurrency)
             .AdditionalDate("Changed", "Last change")
-            .Rows();
+            .Rows()
+            .AppliesSelection();
     }
 
     /// <inheritdoc />
@@ -206,6 +225,8 @@ public sealed class SalesProbe
 
 /// <summary>A row source with every kind of field, whose rows the test sets through <see cref="SalesProbe"/>.</summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
+[RecordsPermission(UsersApplication.IDENTIFIER, Permission = SystemPermissions.UPDATE)]
 public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, NoSettings>
 {
     /// <inheritdoc />
@@ -226,6 +247,41 @@ public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, No
 
     /// <inheritdoc />
     public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record();
+}
+
+/// <summary>One row of <see cref="PlacedSource"/>.</summary>
+/// <param name="Name">The name.</param>
+/// <param name="WorkspaceId">The Forms workspace it belongs to, or null.</param>
+/// <param name="ChannelId">The channel it belongs to, or null.</param>
+public sealed record Placed(string Name, int? WorkspaceId = null, int? ChannelId = null);
+
+/// <summary>Holds the rows and the workspaces and channels of <see cref="PlacedSource"/>.</summary>
+public sealed class PlacedProbe
+{
+    /// <summary>Gets or sets every row the source returns.</summary>
+    public IReadOnlyList<Placed> Rows { get; set; } = [];
+
+    /// <summary>Gets or sets the workspaces and channels it says it reads.</summary>
+    public IReadOnlyList<ReportWorkspace> Workspaces { get; set; } = [];
+}
+
+/// <summary>A row source whose rows belong to a workspace or a channel.</summary>
+/// <param name="probe">The test's probe.</param>
+[RecordsPermission]
+public sealed class PlacedSource(PlacedProbe probe) : RowReportDataSource<Placed, NoSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<Placed> source) => source
+        .Count("Items", "Items")
+        .InWorkspace(typeof(FormsApplication), item => item.WorkspaceId)
+        .InChannel(item => item.ChannelId)
+        .Column("Name", "Name", item => item.Name);
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(NoSettings settings, CancellationToken cancellationToken) => Task.FromResult(probe.Workspaces);
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<Placed>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Placed>>(probe.Rows);
 }
 
 /// <summary>One row of <see cref="ArticleSource"/>.</summary>
@@ -250,6 +306,7 @@ public sealed class ArticleSettings : IReportSettings
 
 /// <summary>A row source that uses the extension points: labels, its own filter rule, its own row limit, and columns that depend on the settings.</summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
 public sealed class ArticleSource(ArticleProbe probe) : RowReportDataSource<Article, ArticleSettings>
 {
     /// <summary>Gets a limit far below the default.</summary>

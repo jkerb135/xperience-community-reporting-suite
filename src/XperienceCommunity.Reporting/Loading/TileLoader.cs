@@ -28,6 +28,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="settingsRules">Checks stored settings against the validation rules on their class.</param>
 /// <param name="options">The tile timeout and the longest range.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
+/// <param name="recordsAccess">Tells who may list the records behind a tile's numbers.</param>
 /// <param name="filterChoices">Reads what a user may choose in a filter and is limited to.</param>
 /// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
@@ -42,6 +43,7 @@ internal sealed partial class TileLoader(
     TileSettingsRules settingsRules,
     IOptions<ReportingOptions> options,
     TileFilters tileFilters,
+    RecordsAccess recordsAccess,
     FilterChoices filterChoices,
     ILogger<TileLoader> logger)
 {
@@ -67,11 +69,16 @@ internal sealed partial class TileLoader(
     /// <param name="draft">The tile with the current user's unsaved changes, already checked to be on the dashboard; null for the saved tile.</param>
     /// <param name="viewId">The saved view the user opened, 0 for the whole dashboard; null to find where they see the tile. Ignored with <paramref name="draft"/>.</param>
     /// <param name="draftView">With <paramref name="draft"/>, the view the current user is editing; null for the whole dashboard.</param>
+    /// <param name="recordsKey">
+    /// For the records behind something the tile shows, its key, from the client: the outcome then holds up to one row more than a table shows, to tell
+    /// that there are others. Refused for whoever lacks the access of <see cref="RecordsAccess"/>, and the cache is neither read nor written. Null for the tile itself.
+    /// </param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, ReportViewer viewer, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
         bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
-        int? exportRows = null, StoredTile? draft = null, int? viewId = null, StoredView? draftView = null)
+        int? exportRows = null, StoredTile? draft = null, int? viewId = null, StoredView? draftView = null,
+        string? recordsKey = null)
     {
         ArgumentNullException.ThrowIfNull(viewer);
         ArgumentNullException.ThrowIfNull(filterValues);
@@ -151,13 +158,24 @@ internal sealed partial class TileLoader(
                 ExceptionDispatchInfo.Throw(visibilityFailure);
             }
 
+            object instance = services.GetRequiredService(component.ComponentType);
+            bool isRows = view?.Kind == ReportViewKind.Rows;
+            var records = isRows || recordsKey is not null ? await recordsAccess.Find(component, instance, settings.Own, viewer, timeout.Token) : RecordsScope.Everything;
+            if (records is null)
+            {
+                string denied = ReportingText.Get("records.denied");
+                return recordsKey is null ? TileOutcome.Loaded(ReportResult.Empty(denied)) : TileOutcome.InvalidRequest(denied);
+            }
+
+            bool isFiltered = records.Visible is { Count: > 0 };
+
             // Answered here instead of asking the source: one that takes an empty list for "All" would show everything.
             if (selected.Values.Any(values => values.Count == 0))
             {
                 return TileOutcome.Loaded(ReportResult.Empty(ReportingText.Get("results.noaccess")));
             }
 
-            // Not keyed by user: the visibility check above already ran for this user, and the values they are limited to are in the key.
+            // Not keyed by user: the visibility check above already ran for this user, and the values and records they are limited to are in the key.
             var key = new TileCacheKey(
                 component.Identifier,
                 component.SettingsTypes.Count == 0 ? string.Empty : tile.Properties ?? string.Empty,
@@ -166,25 +184,44 @@ internal sealed partial class TileLoader(
                 to,
                 JsonSerializer.Serialize(read.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
                 withCustomerDataPlatform,
-                CultureInfo.CurrentUICulture.Name);
-            bool cacheable = component.CacheMinutes > 0 && exportRows is null;
+                CultureInfo.CurrentUICulture.Name,
+                records.Key);
+            bool cacheable = component.CacheMinutes > 0 && exportRows is null && recordsKey is null;
 
             // The first of several simultaneous loads runs the query; the others wait here and find its result in the cache. After a failure the next one tries.
             using var turn = cacheable ? await gate.Enter(key, timeout.Token) : null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
-                return TileOutcome.Loaded(Offered(cached, read, dashboard, openView));
+                return TileOutcome.Loaded(await Offer(cached), isFiltered);
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
             {
                 Extenders = [.. component.Extenders.Select(extender =>
                     new AppliedExtender((SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType), settings.Of(extender.SettingsType)))],
+                VisiblePlaces = records.Visible,
             };
-            var load = services.GetRequiredService(component.ComponentType) switch
+            if (recordsKey is not null)
+            {
+                var listed = await LoadRecords(instance, component, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
+                if (listed is null)
+                {
+                    return TileOutcome.InvalidRequest(ReportingText.Get("records.invalid"));
+                }
+
+                if ((listed as TableResult)?.FindProblem(TableResult.MaxRows + 1) is { } recordsProblem)
+                {
+                    ResultRefused(logger, component.Identifier, tileId, recordsProblem);
+                    return TileOutcome.Error;
+                }
+
+                return TileOutcome.Loaded(listed, isFiltered);
+            }
+
+            var load = instance switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings.Own, timeout.Token),
-                var source => ReportViews.Run((ReportDataSource)source, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings.Own, context, timeout.Token, exportRows + 1),
+                _ => ReportViews.Run((ReportDataSource)instance, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings.Own, context, timeout.Token, exportRows + 1),
             };
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.
@@ -207,7 +244,14 @@ internal sealed partial class TileLoader(
                 cache.Set(key, result, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(component.CacheMinutes), Size = 1 });
             }
 
-            return TileOutcome.Loaded(Offered(result!, read, dashboard, openView));
+            return TileOutcome.Loaded(await Offer(result!), isFiltered);
+
+            // What a person may do with a result depends on them and the dashboard, so it isn't in the cached one.
+            async Task<ReportResult> Offer(ReportResult loaded)
+            {
+                var offered = Offered(loaded, read, dashboard, openView);
+                return HasRecords(offered) && await recordsAccess.Find(component, instance, settings.Own, viewer, timeout.Token) is null ? WithoutRecords(offered) : offered;
+            }
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
@@ -220,6 +264,20 @@ internal sealed partial class TileLoader(
             return TileOutcome.Error;
         }
     }
+
+    /// <summary>Reads the records behind something a tile shows.</summary>
+    /// <param name="instance">The data source or widget.</param>
+    /// <param name="component">Its registration.</param>
+    /// <param name="view">A data source tile's view; null for a widget.</param>
+    /// <param name="recordsKey">The key of what the user selected.</param>
+    /// <param name="settings">The tile's settings; null for the defaults.</param>
+    /// <param name="context">The range, filters and contact model.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The records; null when the view has nothing with this key.</returns>
+    private async Task<ReportResult?> LoadRecords(object instance, ReportComponentRegistration component, TileView? view, string recordsKey, object? settings,
+        ReportContext context, CancellationToken cancellationToken) => instance is ReportWidget widget
+            ? await widget.LoadRecordsWithProperties(context, recordsKey, settings, cancellationToken)
+            : await ReportViews.Records((ReportDataSource)instance, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, recordsKey, settings, context, cancellationToken);
 
     /// <summary>Checks a requested range: in order, not after today in the server's time zone, at most the longest range, with a previous period the calendar can hold.</summary>
     /// <param name="from">First day of the range.</param>
@@ -352,6 +410,32 @@ internal sealed partial class TileLoader(
         };
     }
 
+    /// <summary>Tells whether anything in a result offers its records.</summary>
+    /// <param name="result">The result.</param>
+    /// <returns>True when something has a key.</returns>
+    private static bool HasRecords(ReportResult result) => result switch
+    {
+        KpiResult number => number.RecordsKey is not null,
+        BreakdownResult breakdown => breakdown.Rows.Any(row => row.RecordsKey is not null),
+        SeriesResult series => series.Series.Any(line => line.RecordsKey is not null),
+        _ => false,
+    };
+
+    /// <summary>Takes the keys of the records out of a result, for people who may not list them.</summary>
+    /// <param name="result">The result, possibly shared through the cache; it isn't changed.</param>
+    /// <returns>A copy without keys.</returns>
+    private static ReportResult WithoutRecords(ReportResult result) => result switch
+    {
+        KpiResult number => new KpiResult(number.Value, number.PreviousValue, number.Format),
+        BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { RecordsKey = null })], breakdown.Format, breakdown.Display)
+        {
+            Total = breakdown.Total,
+            Filter = breakdown.Filter,
+        },
+        SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { RecordsKey = null })], series.Format) { Grain = series.Grain, Filter = series.Filter },
+        _ => result,
+    };
+
     /// <summary>Logs a result refused for its shape's limits.</summary>
     /// <param name="logger">The logger.</param>
     /// <param name="identifier">The data source's or widget's identifier.</param>
@@ -360,7 +444,7 @@ internal sealed partial class TileLoader(
     [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
     private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model and language give the same result for every user.</summary>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model, language and visible records give the same result for every user.</summary>
     /// <param name="Component">The data source or widget identifier.</param>
     /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
@@ -369,5 +453,6 @@ internal sealed partial class TileLoader(
     /// <param name="Filters">The declared filters' values as a JSON array of arrays in declaration order, null for "All".</param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     /// <param name="Language">The language of the names and labels in the result.</param>
-    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language);
+    /// <param name="Records">Which single records it holds.</param>
+    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language, string Records);
 }

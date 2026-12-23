@@ -127,22 +127,6 @@ public class DraftInfo : AbstractInfo<DraftInfo, IInfoProvider<DraftInfo>>, IInf
         set => SetValue(nameof(DraftViews), value, string.Empty);
     }
 
-    /// <summary>Gets or sets the JSON of who could see the whole dashboard when the changes began.</summary>
-    [DatabaseField]
-    public virtual string DraftOriginalAudience
-    {
-        get => GetStringValue(nameof(DraftOriginalAudience), string.Empty);
-        set => SetValue(nameof(DraftOriginalAudience), value, string.Empty);
-    }
-
-    /// <summary>Gets or sets the JSON of who can see the whole dashboard, with the changes.</summary>
-    [DatabaseField]
-    public virtual string DraftAudience
-    {
-        get => GetStringValue(nameof(DraftAudience), string.Empty);
-        set => SetValue(nameof(DraftAudience), value, string.Empty);
-    }
-
     /// <summary>Gets or sets when the last change was made.</summary>
     [DatabaseField]
     public virtual DateTime DraftLastModified

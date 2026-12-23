@@ -58,7 +58,7 @@ public class SqlExecutionTests
             ContactsSource.Identifier => RunAll(new ContactsSource(detector), new ContactsSettings(), customerDataPlatform),
             ContentItemsSource.Identifier => RunAll(new ContentItemsSource(null!), new ContentItemsSettings(), customerDataPlatform),
             OrdersSource.Identifier => RunAll(new OrdersSource(Options.Create(new ReportingOptions())), new OrdersSettings(), customerDataPlatform),
-            ProductsSoldSource.Identifier => RunAll(new ProductsSoldSource(), new OrdersSettings(), customerDataPlatform),
+            ProductsSoldSource.Identifier => RunAll(new ProductsSoldSource(Options.Create(new ReportingOptions())), new OrdersSettings(), customerDataPlatform),
             EmailsSource.Identifier => RunAll(new EmailsSource(), new EmailsSettings(), customerDataPlatform),
             MembersSource.Identifier => RunAll(new MembersSource(), new NoReportSettings(), customerDataPlatform),
             _ => throw new ArgumentOutOfRangeException(nameof(source)),

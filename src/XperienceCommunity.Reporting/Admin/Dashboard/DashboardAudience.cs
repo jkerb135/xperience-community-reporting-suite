@@ -54,7 +54,7 @@ internal sealed class DashboardAudience(
     public async Task<bool> CanView(int userId, ReportWorkspace workspace) => Find(userId) is { } user
         && (workspace is ReportChannel channel
             ? await channels.CanViewAll(user, channel.ChannelId)
-            : workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, Application(workspace).Identifier, workspace.WorkspaceId, user));
+            : workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, AdminApplications.IdentifierOf(workspace.ApplicationType), workspace.WorkspaceId, user));
 
     /// <inheritdoc />
     public bool CanOpenUsers(int userId) => Evaluate(userId, UsersApplication.IDENTIFIER, SystemPermissions.VIEW);
@@ -72,14 +72,6 @@ internal sealed class DashboardAudience(
             .FirstOrDefault(declared => declared.Name == permission)?.DisplayName;
         return ReportingText.Get("access.permission", string.IsNullOrEmpty(name) ? permission : localization.LocalizeString(name));
     }
-
-    /// <summary>Finds how an application is registered in the administration.</summary>
-    /// <param name="workspace">The application and workspace.</param>
-    /// <returns>The registration.</returns>
-    /// <exception cref="InvalidOperationException">When the type isn't a registered application.</exception>
-    private static UIApplicationAttribute Application(ReportWorkspace workspace) =>
-        workspace.ApplicationType.Assembly.GetCustomAttributes<UIApplicationAttribute>().FirstOrDefault(application => application.Type == workspace.ApplicationType)
-            ?? throw new InvalidOperationException($"{workspace.ApplicationType} isn't registered as an application in its own assembly.");
 
     /// <summary>Gives the name to show for a user: the full name with the user name, or the user name alone.</summary>
     /// <param name="user">The user.</param>

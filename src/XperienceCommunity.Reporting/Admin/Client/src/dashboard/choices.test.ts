@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { chosenAfter, optionsOf } from "./choices.ts";
+import { appliedFilters, chosenAfter, optionsOf } from "./choices.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const option = (value: string) => ({ value, label: `Option ${value}` });
@@ -24,3 +24,12 @@ test("a chosen value that is no longer offered gets an option that says so", () 
 
 // Bug: a value of the view's rule is listed twice, or named as gone.
 test("the values a view opens with are listed once, with their label", () => assert.deepEqual(optionsOf(filter(["2", "7"]), ["2", "7"]), [...options, option("7")]));
+
+// Bugs: the bar shows a filter on "All", shows values instead of their labels, or offers to take out what the view locks.
+test("the applied filters are those with a value, by label, and tell which are locked", () => {
+  const locked: DashboardFilter = { ...filter(["2"]), identifier: "channel", displayName: "Channel", rule: { isLocked: true, values: [option("2")] } };
+  assert.deepEqual(appliedFilters([filter(), { ...filter(), identifier: "form" }, locked], { country: ["1", "3"], channel: ["2"], gone: ["4"] }), [
+    { identifier: "country", name: "Country", labels: ["Option 1", "Option 3"], isLocked: false },
+    { identifier: "channel", name: "Channel", labels: ["Option 2"], isLocked: true },
+  ]);
+});

@@ -31,6 +31,7 @@ public class RowReportDataSourceTests
     public async Task Rows_are_grouped_and_computed_as_an_SQL_source_does(string view, string expected)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, view, "Tests.Sales");
         harness.Sales.Sales =
         [
@@ -71,6 +72,7 @@ public class RowReportDataSourceTests
     public async Task Rows_outside_the_range_or_the_chosen_filter_values_are_left_out(string[] channels, string expected)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Sales");
         var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
         harness.Sales.Sales =
@@ -114,6 +116,7 @@ public class RowReportDataSourceTests
     public async Task Rows_load_once_per_period_however_often_a_view_asks(string view, int loads, string expected)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, view, "Tests.Sales");
         var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
         harness.Sales.Sales = [.. Enumerable.Range(0, 6).Select(index => new Sale(today, $"P{index}")), new(today.AddDays(-10), "Old")];
@@ -132,6 +135,7 @@ public class RowReportDataSourceTests
     public async Task A_sources_own_filter_rule_gets_every_chosen_value_and_does_not_run_at_All(string[] regions, string expected)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Articles", """{"onlyAuthors":true}""");
         harness.Articles.Articles = [new(1, "ann", "eu", "us"), new(2, "bob", "us"), new(3, "cid")];
 
@@ -171,6 +175,7 @@ public class RowReportDataSourceTests
     public async Task A_source_can_offer_fewer_columns_for_its_settings_and_each_keeps_its_values(bool onlyAuthors, string headers, string expected)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Articles", onlyAuthors ? """{"onlyAuthors":true}""" : null);
         harness.Articles.Articles = [new(7, "ann")];
 
@@ -193,6 +198,7 @@ public class RowReportDataSourceTests
     public async Task A_widget_that_shapes_its_rows_gives_the_same_result_as_a_source_with_those_rows(string view)
     {
         using var harness = new LoaderHarness();
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, view, "Tests.Sales");
         var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
         harness.Sales.Sales =
@@ -205,7 +211,7 @@ public class RowReportDataSourceTests
         ];
         Dictionary<string, IReadOnlyList<string>> filters = new() { ["Tests.Channel"] = ["web", "shop"] };
 
-        var tile = await harness.Load(filters: filters);
+        var tile = await harness.Load(filters: filters, applications: RecordsTests.Allowed);
         Assert.True(ReportViews.TryRead(view, out var read));
         var widget = ReportData.From(harness.Sales.Sales, new SalesSource(harness.Sales).Describe)
             .Show(new ReportView(read!), new ReportContext(LoaderHarness.Today.AddDays(-6), LoaderHarness.Today, filters, customerDataPlatform: false));
