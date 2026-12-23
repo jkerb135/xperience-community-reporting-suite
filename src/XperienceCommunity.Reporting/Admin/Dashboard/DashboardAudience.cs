@@ -51,9 +51,10 @@ internal sealed class DashboardAudience(
     public bool HasPermission(int userId, string permission) => Evaluate(userId, DashboardsApplication.IDENTIFIER, permission);
 
     /// <inheritdoc />
-    public async Task<bool> CanView(int userId, ReportWorkspace workspace) => workspace is ReportChannel channel
-        ? await channels.CanViewAll(listed[userId], channel.ChannelId)
-        : workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, Application(workspace).Identifier, workspace.WorkspaceId, listed[userId]);
+    public async Task<bool> CanView(int userId, ReportWorkspace workspace) => Find(userId) is { } user
+        && (workspace is ReportChannel channel
+            ? await channels.CanViewAll(user, channel.ChannelId)
+            : workspacePermissions.EvaluateApplicationPermission(WorkspaceDataPermissions.VIEW, Application(workspace).Identifier, workspace.WorkspaceId, user));
 
     /// <inheritdoc />
     public bool CanOpenUsers(int userId) => Evaluate(userId, UsersApplication.IDENTIFIER, SystemPermissions.VIEW);
@@ -86,11 +87,17 @@ internal sealed class DashboardAudience(
     private static string Name(UserInfo user) =>
         $"{user.FirstName} {user.LastName}".Trim() is { Length: > 0 } fullName ? $"{fullName} ({user.UserName})" : user.UserName;
 
-    /// <summary>Asks Kentico whether a listed user has an application permission.</summary>
+    /// <summary>Finds a user who can sign in to the administration. Reads Kentico when the users weren't listed.</summary>
+    /// <param name="userId">The user's ID.</param>
+    /// <returns>The user; null when they are gone, disabled or without access to the administration.</returns>
+    private UserInfo? Find(int userId) =>
+        listed.TryGetValue(userId, out var user) ? user : users.Get(userId) is { UserEnabled: true, UserAdministrationAccess: true } found ? found : null;
+
+    /// <summary>Asks Kentico whether a user has an application permission.</summary>
     /// <param name="userId">The user's ID.</param>
     /// <param name="application">The application's identifier.</param>
     /// <param name="permission">The permission's name.</param>
-    /// <returns>True when granted.</returns>
-    private bool Evaluate(int userId, string application, string permission) =>
-        permissions.Evaluate(new ApplicationPermissionEvaluationContext { ApplicationName = application, PermissionName = permission, User = listed[userId] });
+    /// <returns>True when granted; false for someone who can't sign in to the administration.</returns>
+    private bool Evaluate(int userId, string application, string permission) => Find(userId) is { } user
+        && permissions.Evaluate(new ApplicationPermissionEvaluationContext { ApplicationName = application, PermissionName = permission, User = user });
 }
