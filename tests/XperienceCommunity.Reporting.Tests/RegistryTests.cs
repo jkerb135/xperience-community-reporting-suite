@@ -103,6 +103,10 @@ public class RegistryTests
     [InlineData("records of a source that ignores the selection", "Acme.One")]
     [InlineData("records without an application or workspaces", "Acme.One")]
     [InlineData("records of an empty application", "Acme.One")]
+    // Bugs: everyone who sees the dashboard can read single rows, or a source filters its records by workspaces nobody can be checked for and so hides them all.
+    [InlineData("rows without a permission", "Acme.One")]
+    [InlineData("rows in workspaces nobody names", "Acme.One")]
+    [InlineData("rows in channels nobody names", "Acme.One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -128,6 +132,9 @@ public class RegistryTests
             "records of a source that ignores the selection" => [Source<SelectionIgnoredSource>("Acme.One")],
             "records without an application or workspaces" => [Source<NobodyNamedSource>("Acme.One")],
             "records of an empty application" => [Source<EmptyApplicationSource>("Acme.One")],
+            "rows without a permission" => [Source<OpenRowsSource>("Acme.One")],
+            "rows in workspaces nobody names" => [Source<UnnamedWorkspacesSource>("Acme.One")],
+            "rows in channels nobody names" => [Source<UnnamedChannelsSource>("Acme.One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 
@@ -286,6 +293,31 @@ public sealed class SelectionIgnoredSource : InvalidSource
 {
     /// <inheritdoc />
     public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Number).Dimension("Name", "Name").RecordsOnly();
+}
+
+/// <summary>Offers the Rows view and names no permission.</summary>
+public sealed class OpenRowsSource : InvalidSource
+{
+    /// <inheritdoc />
+    public override void Describe(ReportDataSourceBuilder source) => source.Measure("Count", "Count", ReportFormat.Number).Rows();
+}
+
+/// <summary>Says which workspace a row belongs to, but not which workspaces it reads.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class UnnamedWorkspacesSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.From("T t").Measure("Count", "Count", "COUNT(*)", ReportFormat.Number)
+        .InWorkspace(typeof(Kentico.Xperience.Admin.DigitalMarketing.UIPages.FormsApplication), "t.W").Rows();
+}
+
+/// <summary>Says which channel a row belongs to, but neither which channels it reads nor a channel application.</summary>
+[RecordsPermission("Tests.Application")]
+public sealed class UnnamedChannelsSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.From("T t").Measure("Count", "Count", "COUNT(*)", ReportFormat.Number)
+        .InChannel("t.C").Rows();
 }
 
 /// <summary>Names neither an application nor workspaces.</summary>

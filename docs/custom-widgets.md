@@ -282,7 +282,7 @@ The browser of everyone who may list the records gets the key, so put nothing se
 
 The [**Carts and orders** widget](#write-a-widget) above lists the orders of its two order bars. Its first bar has no key, because no application of Kentico shows carts, so there is no permission to ask for. The example site's **Active contacts** and **Coffee sampler funnel** widgets list the contacts they count, through a shared method (`Reporting/Examples/ContactRecords.cs`).
 
-Return at most 500 rows (`TableResult.MaxRows`), newest first, or one more to say that there are others. The panel keeps your order. Records aren't cached. The library removes the keys for people who may not list the records.
+Return at most 500 rows (`TableResult.MaxRows`), newest first, or one more to say that there are others. The panel keeps your order. Records aren't cached. The library removes the keys for people who may not list the records. A widget's records aren't filtered by workspace or channel: a person needs **View** in every one that `GetWorkspaces` returns.
 
 A widget that shapes its result with [`ReportData`](#shape-rows-with-reportdata) gets the keys from `Show`. Declare the columns with `Column` in `From`, and return `Records(view, context, recordsKey)` from `LoadRecords`, with the same rows, fields and view as in `Load`.
 

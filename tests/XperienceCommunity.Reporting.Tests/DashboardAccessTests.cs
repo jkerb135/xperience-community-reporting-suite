@@ -1,6 +1,7 @@
 using System.Reflection;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
@@ -121,9 +122,39 @@ public class DashboardAccessTests
         harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
         using var scope = harness.Services.CreateScope();
 
-        var response = await new CreatePage(scope.ServiceProvider.GetRequiredService<DashboardAccess>()) { WorkspaceId = workspaceId }.Save(new DashboardSettingsModel { Name = "New" });
+        var response = await new CreatePage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), scope.ServiceProvider.GetRequiredService<AccessFields>()) { WorkspaceId = workspaceId }.Save(new DashboardSettingsModel { Name = "New" }, []);
 
         Assert.Equal(FormSubmissionStatus.ValidationFailure, Assert.IsAssignableFrom<ICommandResponse<FormSubmissionResult>>(response).Result.Status);
+    }
+
+    // Bug: someone creates a dashboard for others only, and can't open what they just made; only an administrator can undo it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_choice_that_would_lock_its_author_out_is_refused(bool administrator)
+    {
+        using var harness = WithDashboards();
+        harness.SignedIn.UserId = 2;
+        if (administrator)
+        {
+            harness.Tiles.Administrators.Add(2);
+        }
+
+        using var scope = harness.Services.CreateScope();
+        var fields = scope.ServiceProvider.GetRequiredService<AccessFields>();
+        var page = new CreatePage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), fields);
+        var items = await fields.Build(new SheetAudience(true, [], []), [], CancellationToken.None);
+        async Task<bool> IsRefused() => (await page.Save(new DashboardSettingsModel { Name = "New" }, [.. items])) is ICommandResponse<FormSubmissionResult> { Result.Status: FormSubmissionStatus.ValidationFailure };
+
+        // Without what writes, a save that isn't refused throws.
+        if (administrator)
+        {
+            await Assert.ThrowsAnyAsync<Exception>(IsRefused);
+        }
+        else
+        {
+            Assert.True(await IsRefused());
+        }
     }
 
     // Bugs: the server trusts the row's ID, so a user pulls a hidden dashboard into their own workspace, or it trusts the drop-down's value.
@@ -294,14 +325,16 @@ public class DashboardAccessTests
 
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
-    private sealed class CreatePage(DashboardAccess access) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!)
+    /// <param name="fields">Reads who can see the new dashboard.</param>
+    private sealed class CreatePage(DashboardAccess access, AccessFields fields) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!, fields, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;
 
         /// <summary>Saves a form that passed Kentico's own rules.</summary>
         /// <param name="model">The submitted values.</param>
+        /// <param name="items">The form's items.</param>
         /// <returns>The response.</returns>
-        public Task<ICommandResponse> Save(DashboardSettingsModel model) => ProcessFormData(model, []);
+        public Task<ICommandResponse> Save(DashboardSettingsModel model, ICollection<IFormItem> items) => ProcessFormData(model, items);
     }
 }

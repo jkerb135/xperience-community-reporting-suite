@@ -9,7 +9,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="userId">The person's user ID; null only for the developer's local assistant.</param>
 /// <param name="hasPermission">Tells whether the person has a permission of the dashboards application.</param>
 /// <param name="canView">Tells whether the person may view the data of a workspace.</param>
-/// <param name="hasApplicationPermission">Tells whether the person has a permission of any application; null for someone who can't list records.</param>
+/// <param name="hasApplicationPermission">Tells whether the person has a permission of any application; null for someone who gets no single records.</param>
 internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView,
     Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? hasApplicationPermission = null)
 {
@@ -27,7 +27,7 @@ internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPerm
 
     /// <summary>
     /// Gets what tells whether the person has a permission of any application, by the application's identifier, the permission's name and the workspaces
-    /// the tile reads. Null for everyone but the signed-in user, so no email, export or assistant ever gets the records behind a number.
+    /// the tile reads. Null for everyone but the signed-in user, so no email or assistant ever gets single records.
     /// </summary>
     public Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? HasApplicationPermission { get; } = hasApplicationPermission;
 

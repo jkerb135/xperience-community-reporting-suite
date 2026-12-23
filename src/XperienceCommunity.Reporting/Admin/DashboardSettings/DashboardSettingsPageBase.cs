@@ -15,7 +15,7 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Creates or edits a dashboard's name and default range, and on an existing dashboard its hidden filters. A new dashboard belongs to the switcher's workspace. A new dashboard opens; an edited one stays on its settings.</summary>
+/// <summary>Creates or edits a dashboard's name, default range and who can see it, and on an existing dashboard its hidden filters and who can see each view. A new dashboard belongs to the switcher's workspace. A new dashboard opens; an edited one stays on its settings.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves dashboards.</param>
@@ -25,6 +25,8 @@ namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
 /// <param name="registry">Names the filters the dashboard already hides.</param>
+/// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
+/// <param name="permissions">Evaluates the permission to choose who can see it.</param>
 internal abstract class DashboardSettingsPageBase(
     IFormItemCollectionProvider formItems,
     IFormDataBinder formData,
@@ -34,7 +36,9 @@ internal abstract class DashboardSettingsPageBase(
     ITileStore tiles,
     TileFilters tileFilters,
     ActiveDashboardContext activeDashboard,
-    ReportRegistry registry) : ModelEditPage<DashboardSettingsModel>(formItems, formData)
+    ReportRegistry registry,
+    AccessFields accessFields,
+    IUIPermissionEvaluator permissions) : ModelEditPage<DashboardSettingsModel>(formItems, formData)
 {
     private DashboardSettingsModel? model;
 
@@ -57,7 +61,8 @@ internal abstract class DashboardSettingsPageBase(
 
     /// <summary>
     /// Builds the form. On the edit form, first tells the Hidden filters selector which filters the dashboard can hide (reads its tiles);
-    /// the create form leaves the field out, since a new dashboard has no tiles to read them.
+    /// the create form leaves the field out, since a new dashboard has no tiles to read them. The fields that tell who can see the dashboard and its
+    /// views come last, and only for a user who may choose that.
     /// </summary>
     /// <returns>The form items.</returns>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
@@ -69,9 +74,30 @@ internal abstract class DashboardSettingsPageBase(
         }
 
         var items = await base.GetFormItems();
-        return DashboardId is null
-            ? [.. items.Where(item => item is not IFormComponent { Name: nameof(DashboardSettingsModel.HiddenFilters) })]
-            : items;
+        if (DashboardId is null)
+        {
+            items = [.. items.Where(item => item is not IFormComponent { Name: nameof(DashboardSettingsModel.HiddenFilters) })];
+        }
+
+        if ((await permissions.Evaluate(ReportingPermissions.ManageAccess)).Succeeded)
+        {
+            var saved = DashboardId is { } edited ? await tiles.FindDashboard(edited, CancellationToken.None) : null;
+            var views = saved is null ? [] : await tiles.ListViews(saved.Id, CancellationToken.None);
+            items = [.. items, .. await accessFields.Build(saved?.Audience ?? SheetAudience.Everyone, views, CancellationToken.None)];
+        }
+
+        return items;
+    }
+
+    /// <summary>Saves after Kentico's rules passed. Binds only the model's own fields to it.</summary>
+    /// <param name="args">The submitted form.</param>
+    /// <param name="items">The form items with their submitted values.</param>
+    /// <param name="formFieldValueProvider">The submitted values.</param>
+    /// <returns>What <see cref="ProcessFormData"/> answers.</returns>
+    protected override async Task<ICommandResponse> SubmitInternal(FormSubmissionCommandArguments args, ICollection<IFormItem> items, IFormFieldValueProvider formFieldValueProvider)
+    {
+        BindComponentsToModel(Model, [.. items.OfType<IFormComponent>().Where(field => !AccessFields.Owns(field))]);
+        return await ProcessFormData(Model, items);
     }
 
     /// <summary>An edited dashboard must exist and the user must be able to see the whole of it. Kentico asks before every command too.</summary>
@@ -111,6 +137,21 @@ internal abstract class DashboardSettingsPageBase(
             dashboard.DashboardHiddenFilters = hidden.Count == 0 ? string.Empty : JsonSerializer.Serialize(hidden);
         }
 
+        // Empty for a user who may not choose who can see it, whose form has no such fields: it then stays as it is.
+        var views = DashboardId is { } existing ? await tiles.ListViews(existing, CancellationToken.None) : [];
+        var audiences = await accessFields.Read(formItems, views.Select(view => view.Id), CancellationToken.None);
+        if (audiences.TryGetValue(AccessFields.Whole, out var whole))
+        {
+            var changed = DashboardId is { } saved ? await tiles.FindDashboard(saved, CancellationToken.None) : null;
+            changed ??= new StoredDashboard(0, string.Empty, model.Name, 0, WorkspaceId > 0 ? WorkspaceId : null);
+            if (!await access.WouldSeeWhole(changed, whole, CancellationToken.None))
+            {
+                return await Refuse(formItems, ReportingText.Get("settings.access.lockedout"));
+            }
+
+            dashboard.SetAudience(whole);
+        }
+
         dashboard.DashboardDisplayName = model.Name.Trim();
         dashboard.DashboardDefaultRangeDays = int.Parse(model.DefaultRange, CultureInfo.InvariantCulture);
         if (DashboardId is null)
@@ -120,7 +161,13 @@ internal abstract class DashboardSettingsPageBase(
             dashboard.Generalized.EnsureCodeName();
         }
 
-        dashboards.Set(dashboard);
+        using (var scope = new CMSTransactionScope())
+        {
+            dashboards.Set(dashboard);
+            await tiles.SaveViewAudiences(dashboard.DashboardID, audiences, CancellationToken.None);
+            scope.Commit();
+        }
+
         var parameters = new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), dashboard.DashboardID } };
         // The breadcrumbs belong to the parent page and show the name, so all templates are fetched again after a rename too.
         return DashboardId is null

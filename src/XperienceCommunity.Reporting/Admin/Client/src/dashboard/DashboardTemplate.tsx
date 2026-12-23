@@ -3,8 +3,9 @@ import { createPortal } from "react-dom";
 import { Trans } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, MenuItem, NotificationBarAlert, NotificationBarWarning, Select } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, MenuItem, NotificationBarAlert, NotificationBarWarning, Select, SplitButton, SplitButtonDisabledState } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
+import { AppliedFilters } from "./AppliedFilters.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 import { ItemMenu } from "./ItemMenu.tsx";
 import type { Spot } from "./links.ts";
@@ -17,7 +18,7 @@ import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
-import { ViewPanel } from "./ViewPanel.tsx";
+import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
 
@@ -51,6 +52,13 @@ const requestOf = (tile: DashboardTile, viewId: number, state: ViewState) => ({
   to: state.to,
   filters: Object.fromEntries(tile.filters.filter((id) => state.filters[id]).map((id) => [id, state.filters[id]])),
 });
+
+/**
+ * Whether a tile shows only some of its rows because of the user's permissions.
+ * @param load The tile's load.
+ * @returns True once such rows are loaded.
+ */
+const leavesOutRows = (load: TileLoad | undefined) => load?.status === "done" && load.answer.isFiltered;
 
 /**
  * Has the browser save text as a file.
@@ -134,7 +142,7 @@ const ResizeHandle = forwardRef<HTMLSpanElement, { readonly axis: string; readon
 
 /**
  * The Dashboard page: the filter bar and the tile grid. Edit mode adds the Page Builder-style bars, moving and resizing by mouse and
- * keyboard, Add tile and Remove, with Save and Cancel in Kentico's header; tile properties open in Kentico's side panel. Every change goes to the user's own draft on the server
+ * keyboard, Add tile and Remove, with Save, whose menu has New view and Revert to published, in Kentico's header; tile properties open in Kentico's side panel. Every change goes to the user's own draft on the server
  * until Save. Range and filters live in sessionStorage per dashboard.
  */
 export const DashboardTemplate = (props: DashboardProperties) => {
@@ -170,6 +178,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [ready, setReady] = useState(dashboardView === initial.viewId);
   // The view in the side panel: null for a new one, undefined for no panel.
   const [viewPanel, setViewPanel] = useState<DashboardView | null | undefined>(undefined);
+  const [viewStart, setViewStart] = useState<ViewStart | null>(null);
+  const [saveMenu, setSaveMenu] = useState(false);
   const [filters, setFilters] = useState(initial.filters);
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
@@ -378,18 +388,39 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     await openView(id);
   };
 
-  /** Opens the panel of a view, or of the whole dashboard, after a move that is still being saved. */
-  const openViewPanel = async (item: DashboardView | null) => {
+  /**
+   * Opens the panel of a view after a move that is still being saved.
+   * @param item The view; null for a new one.
+   * @param start What a new view starts with; null for nothing.
+   */
+  const openViewPanel = async (item: DashboardView | null, start: ViewStart | null = null) => {
     await saving.current;
+    setViewStart(start);
     setViewPanel(item);
   };
 
-  /** Opens edit mode, with the changes the user didn't save before when there are any. */
-  const startEditing = async () => {
+  /**
+   * Opens edit mode, with the changes the user didn't save before when there are any.
+   * @returns False when those couldn't be read; the page then stays out of edit mode.
+   */
+  const startEditing = async (): Promise<boolean> => {
     setEditing(true);
     if (draftSince && !await reloadTiles()) {
       setEditing(false);
       setProblem(text("draft.loadfailed"));
+      return false;
+    }
+    return true;
+  };
+
+  /** Opens the panel of a new view with the tiles and the filter values the page shows. */
+  const saveAsView = async () => {
+    const start = {
+      tileIds: tiles.filter((tile) => !tile.isHidden).map((tile) => tile.id),
+      filters: Object.fromEntries(Object.entries(inUse).map(([id, values]) => [id, { isLocked: filters.find((filter) => filter.identifier === id)?.rule?.isLocked ?? false, values }])),
+    };
+    if (editing || await startEditing()) {
+      await openViewPanel(null, start);
     }
   };
 
@@ -751,6 +782,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       inNoView={!tile.isHidden && editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id))}
       ignored={tile.isHidden ? 0 : ignoredFilters(tile, filters, inUse).length}
       hints={tile.isHidden ? [] : [
+        ...(leavesOutRows(loads[tile.id]) ? [text("tile.hint.filteredrows")] : []),
         ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
         ...tile.fixedFilters.map((filter) => filter.text),
         // Named only for filters in use, so the tile says which chosen filter it ignores. A fixed filter has its own line.
@@ -798,10 +830,18 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const actions = props.canUpdate && (
     <div className="rp-actions">
       {editing ? (
-        <>
-          <Button label={text("common.cancel")} color={ButtonColor.Secondary} disabled={leaving?.busy} onClick={() => void cancel()} />
-          <Button label={text("common.save")} color={ButtonColor.Primary} inProgress={leaving?.busy} onClick={() => void saveDraft(false)} />
-        </>
+        <SplitButton label={text("common.save")} color={ButtonColor.Primary} size={ButtonSize.M} inProgress={leaving?.busy}
+          disabledState={leaving?.busy ? SplitButtonDisabledState.ALL : SplitButtonDisabledState.NONE} open={saveMenu} onToggle={setSaveMenu} onClick={() => void saveDraft(false)}>
+          <MenuItem primaryLabel={text("views.new")} onClick={() => {
+            setSaveMenu(false);
+            void openViewPanel(null);
+          }} />
+          {/* Without changes there is nothing to revert, only edit mode to leave. */}
+          <MenuItem primaryLabel={draftSince ? text("draft.revert") : text("common.cancel")} onClick={() => {
+            setSaveMenu(false);
+            void cancel();
+          }} />
+        </SplitButton>
       ) : (
         <Button label={text("dashboard.edit")} icon="xp-edit" color={ButtonColor.Secondary} onClick={() => void startEditing()} ref={editButton} />
       )}
@@ -833,21 +873,17 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         </NotificationBarWarning>
       )}
       {props.canUpdate && <MissingAccess tiles={tiles} views={views} whole={whole} draft={editing} />}
-      {(sheets.length > 1 || editing) && (
+      {sheets.length > 1 && (
         <div className="rp-views" role="group" aria-label={text("views.group")}>
-          {sheets.length > 1 && (
-            <div className="rp-views-pick">
-              <Select label={text("views.pick")} value={String(dashboardView)} onChange={(value) => value && Number(value) !== dashboardView && void openView(Number(value))}>
-                {sheets.map((item) => (
-                  <MenuItem key={item.id} primaryLabel={props.canUpdate && !item.hasPeople ? text("views.adminsonly", { name: item.name }) : item.name}
-                    value={String(item.id)} selected={item.id === dashboardView} />
-                ))}
-              </Select>
-            </div>
-          )}
+          <div className="rp-views-pick">
+            <Select label={text("views.pick")} value={String(dashboardView)} onChange={(value) => value && Number(value) !== dashboardView && void openView(Number(value))}>
+              {sheets.map((item) => (
+                <MenuItem key={item.id} primaryLabel={props.canUpdate && !item.hasPeople ? text("views.adminsonly", { name: item.name }) : item.name}
+                  value={String(item.id)} selected={item.id === dashboardView} />
+              ))}
+            </Select>
+          </div>
           {editing && shownView && <Button label={text("views.settings")} icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(shownView)} />}
-          {editing && !shownView && props.canManageAccess && <Button label={text("views.audience")} icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(whole)} />}
-          {editing && <Button label={text("views.new")} icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openViewPanel(null)} />}
         </div>
       )}
       <FilterBar
@@ -860,6 +896,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         printButton={printButton}
         onFilters={chooseFilters}
       />
+      <AppliedFilters filters={filters} inUse={inUse} onFilters={chooseFilters} onSave={props.canUpdate ? () => void saveAsView() : null} />
       {movable && (
         <div id={HINT_ID} className="rp-hint">
           <Icon name="xp-i-circle" /> <Trans i18nKey={keyOf("layout.keyboardhint")} components={{ kbd: <span className="rp-kbd" /> }} />
@@ -1004,7 +1041,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         setRecords(null);
         focusInPlace(() => selected.current);
       }} />
-      <ViewPanel edited={viewPanel} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id, said) => void viewChanged(id, said)} />
+      <ViewPanel edited={viewPanel} start={viewStart} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id, said) => void viewChanged(id, said)} />
       <Dialog
         isOpen={removing !== null}
         headline={text("remove.headline")}

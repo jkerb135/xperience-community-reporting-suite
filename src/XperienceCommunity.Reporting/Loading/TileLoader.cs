@@ -157,10 +157,15 @@ internal sealed partial class TileLoader(
             }
 
             object instance = services.GetRequiredService(component.ComponentType);
-            if (recordsKey is not null && !await recordsAccess.IsAllowed(component, instance, settings.Own, viewer, timeout.Token))
+            bool isRows = view?.Kind == ReportViewKind.Rows;
+            var records = isRows || recordsKey is not null ? await recordsAccess.Find(component, instance, settings.Own, viewer, timeout.Token) : RecordsScope.Everything;
+            if (records is null)
             {
-                return TileOutcome.InvalidRequest(ReportingText.Get("records.denied"));
+                string denied = ReportingText.Get("records.denied");
+                return recordsKey is null ? TileOutcome.Loaded(ReportResult.Empty(denied)) : TileOutcome.InvalidRequest(denied);
             }
+
+            bool isFiltered = records.Visible is { Count: > 0 };
 
             // Answered here instead of asking the source: one that takes an empty list for "All" would show everything.
             if (selected.Values.Any(values => values.Count == 0))
@@ -168,7 +173,7 @@ internal sealed partial class TileLoader(
                 return TileOutcome.Loaded(ReportResult.Empty(ReportingText.Get("results.noaccess")));
             }
 
-            // Not keyed by user: the visibility check above already ran for this user, and the values they are limited to are in the key.
+            // Not keyed by user: the visibility check above already ran for this user, and the values and records they are limited to are in the key.
             var key = new TileCacheKey(
                 component.Identifier,
                 component.SettingsTypes.Count == 0 ? string.Empty : tile.Properties ?? string.Empty,
@@ -177,33 +182,35 @@ internal sealed partial class TileLoader(
                 to,
                 JsonSerializer.Serialize(read.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
                 withCustomerDataPlatform,
-                CultureInfo.CurrentUICulture.Name);
+                CultureInfo.CurrentUICulture.Name,
+                records.Key);
             bool cacheable = component.CacheMinutes > 0 && exportRows is null && recordsKey is null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
-                return TileOutcome.Loaded(await Offer(cached));
+                return TileOutcome.Loaded(await Offer(cached), isFiltered);
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
             {
                 Extenders = [.. component.Extenders.Select(extender =>
                     new AppliedExtender((SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType), settings.Of(extender.SettingsType)))],
+                VisiblePlaces = records.Visible,
             };
             if (recordsKey is not null)
             {
-                var records = await LoadRecords(instance, component, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
-                if (records is null)
+                var listed = await LoadRecords(instance, component, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
+                if (listed is null)
                 {
                     return TileOutcome.InvalidRequest(ReportingText.Get("records.invalid"));
                 }
 
-                if ((records as TableResult)?.FindProblem(TableResult.MaxRows + 1) is { } recordsProblem)
+                if ((listed as TableResult)?.FindProblem(TableResult.MaxRows + 1) is { } recordsProblem)
                 {
                     ResultRefused(logger, component.Identifier, tileId, recordsProblem);
                     return TileOutcome.Error;
                 }
 
-                return TileOutcome.Loaded(records);
+                return TileOutcome.Loaded(listed, isFiltered);
             }
 
             var load = instance switch
@@ -231,13 +238,13 @@ internal sealed partial class TileLoader(
                 cache.Set(key, result, TimeSpan.FromMinutes(component.CacheMinutes));
             }
 
-            return TileOutcome.Loaded(await Offer(result!));
+            return TileOutcome.Loaded(await Offer(result!), isFiltered);
 
             // What a person may do with a result depends on them and the dashboard, so it isn't in the cached one.
             async Task<ReportResult> Offer(ReportResult loaded)
             {
                 var offered = Offered(loaded, read, dashboard, openView);
-                return HasRecords(offered) && !await recordsAccess.IsAllowed(component, instance, settings.Own, viewer, timeout.Token) ? WithoutRecords(offered) : offered;
+                return HasRecords(offered) && await recordsAccess.Find(component, instance, settings.Own, viewer, timeout.Token) is null ? WithoutRecords(offered) : offered;
             }
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
@@ -431,7 +438,7 @@ internal sealed partial class TileLoader(
     [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
     private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model and language give the same result for every user.</summary>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model, language and visible records give the same result for every user.</summary>
     /// <param name="Component">The data source or widget identifier.</param>
     /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
@@ -440,5 +447,6 @@ internal sealed partial class TileLoader(
     /// <param name="Filters">The declared filters' values as a JSON array of arrays in declaration order, null for "All".</param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     /// <param name="Language">The language of the names and labels in the result.</param>
-    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language);
+    /// <param name="Records">Which single records it holds.</param>
+    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language, string Records);
 }

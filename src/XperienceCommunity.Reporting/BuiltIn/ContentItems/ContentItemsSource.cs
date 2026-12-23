@@ -74,6 +74,8 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledPublishWhen)})", ReportFormat.Number)
         .Measure("ScheduledToUnpublish", "{$xperiencecommunity.reporting.sources.contentitems.scheduledtounpublish$}",
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledUnpublishWhen)})", ReportFormat.Number)
+        .InWorkspace(typeof(ContentHubApplication), $"i.{nameof(ContentItemInfo.ContentItemWorkspaceID)}")
+        .InChannel($"i.{nameof(ContentItemInfo.ContentItemChannelID)}")
         .Rows();
 
     /// <summary>Gives the columns of an item in the Rows view.</summary>

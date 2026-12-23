@@ -174,6 +174,8 @@ export interface LoadTileResult {
   readonly message: string | null;
   readonly componentIdentifier: string | null;
   readonly result: string | null;
+  /** Whether the rows of a Rows tile leave out those the user may not see. */
+  readonly isFiltered: boolean;
 }
 
 /** The ListRecords command's answer: a table as JSON, or why there is none. */
@@ -182,6 +184,8 @@ export interface ListRecordsResult {
   readonly result: string | null;
   /** Whether there are more records than the table holds. */
   readonly hasMore: boolean;
+  /** Whether some may be left out because the user may not see them. */
+  readonly isFiltered: boolean;
 }
 
 /** The ExportTile command's answer; both null when the export was refused. */

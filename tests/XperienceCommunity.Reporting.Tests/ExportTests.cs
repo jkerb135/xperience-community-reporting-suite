@@ -14,7 +14,7 @@ public class ExportTests
     /// <param name="configure">Sets the reporting options.</param>
     private static LoaderHarness Harness(Action<ReportingOptions>? configure = null)
     {
-        var harness = new LoaderHarness(configure);
+        var harness = new LoaderHarness(configure) { Applications = RecordsTests.Allowed };
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Sales", "Sales & Café", 30));
         return harness;
     }

@@ -8,15 +8,23 @@ import { text } from "./texts.ts";
 import type { ChangeResult, DashboardFilter, DashboardTile, DashboardView, SaveViewResult, ViewFilters, ViewPeople } from "./types.ts";
 
 interface ViewPanelProps {
-  /** The view to change, or the whole dashboard, of which only who can see it changes; null adds a view, undefined closes the panel. */
+  /** The view to change; null adds a view, undefined closes the panel. */
   readonly edited: DashboardView | null | undefined;
+  /** What a new view starts with; null for nothing. */
+  readonly start: ViewStart | null;
   /** Every view, in its order. */
   readonly views: readonly DashboardView[];
-  /** Whether the user can choose who can see it. */
+  /** Whether the user can choose who can see a new view. */
   readonly canManageAccess: boolean;
   readonly onClose: () => void;
   /** Called after a change was stored in the user's draft, with the ID of what to show, 0 for the whole dashboard, and what to tell a screen reader. */
   readonly onChanged: (viewId: number, said: string) => void;
+}
+
+/** The tiles and filters a new view starts with. */
+export interface ViewStart {
+  readonly tileIds: readonly number[];
+  readonly filters: ViewFilters;
 }
 
 /** What the panel's fields hold. */
@@ -31,10 +39,10 @@ interface Fields {
 }
 
 /**
- * The side panel where a view is added, changed or deleted: its name, its tiles, its filters and who can see it. For the whole dashboard it only has who can
- * see it. Everything goes to the user's draft.
+ * The side panel where a view is added, changed or deleted: its name, its tiles and its filters, and until it is saved also who can see it; after that, the
+ * dashboard's General page has it. Everything goes to the user's draft.
  */
-export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }: ViewPanelProps) => {
+export const ViewPanel = ({ edited, start, views, canManageAccess, onClose, onChanged }: ViewPanelProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [fields, setFields] = useState<Fields | null>(null);
   const [tiles, setTiles] = useState<readonly DashboardTile[] | null>(null);
@@ -43,7 +51,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const open = edited !== undefined;
-  const isWhole = edited?.id === 0;
+  // An ID below 0 is that of a view that isn't saved yet.
+  const isNew = !edited || edited.id < 0;
+  const choosesPeople = isNew && canManageAccess;
 
   // Only on opening, so nothing typed is overwritten. Reads the tiles of the whole dashboard, because the page may show another view.
   useEffect(() => {
@@ -56,22 +66,26 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       return undefined;
     }
     setFields({
-      name: edited?.name ?? "", tileIds: edited?.tileIds ?? [], isRestricted: edited?.isRestricted ?? false, roleIds: edited?.roleIds ?? [], userIds: edited?.userIds ?? [],
-      position: edited ? views.findIndex((view) => view.id === edited.id) : views.length, filters: edited?.filters ?? {},
+      name: edited?.name ?? "", tileIds: edited?.tileIds ?? start?.tileIds ?? [], isRestricted: edited?.isRestricted ?? false, roleIds: edited?.roleIds ?? [], userIds: edited?.userIds ?? [],
+      position: edited ? views.findIndex((view) => view.id === edited.id) : views.length, filters: edited?.filters ?? start?.filters ?? {},
     });
     let current = true;
     void Promise.all([
       executeCommand<{ tiles: readonly DashboardTile[] }, object>("ListTiles", { draft: true, viewId: 0 }),
-      canManageAccess ? executeCommand<ViewPeople>("ListViewPeople") : undefined,
+      choosesPeople ? executeCommand<ViewPeople>("ListViewPeople") : undefined,
       executeCommand<{ filters: readonly DashboardFilter[] }>("ListViewFilters"),
     ]).then(([list, found, read]) => {
       if (!current) {
         return;
       }
       setTiles(list?.tiles ?? null);
+      if (start && list) {
+        // The page may have shown the saved dashboard, with a tile the user's changes no longer have.
+        setFields((current) => current && { ...current, tileIds: current.tileIds.filter((id) => list.tiles.some((tile) => tile.id === id)) });
+      }
       setPeople(found ?? null);
       setFilters(read?.filters ?? null);
-      if (!list || !read || (canManageAccess && !found)) {
+      if (!list || !read || (choosesPeople && !found)) {
         setProblem(text("views.loadfailed"));
       }
     }).catch(() => current && setProblem(text("views.loadfailed")));
@@ -90,18 +104,8 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
     const { isRestricted, roleIds, userIds, ...rest } = fields;
     // Someone listed before stays listed for as long as the panel is open, but only counts while the choice is "only these".
     const people = { isRestricted, ...(isRestricted ? { roleIds, userIds } : {}) };
-    if (isWhole) {
-      const answer = await executeCommand<ChangeResult, object>("SaveAudience", people).catch(() => undefined);
-      setBusy(null);
-      if (answer?.saved) {
-        onChanged(0, text("views.applied"));
-      } else {
-        setProblem(answer?.message ?? text("views.audiencefailed"));
-      }
-      return;
-    }
     const answer = await executeCommand<SaveViewResult, object>("SaveView",
-      { viewId: edited?.id ?? 0, ...rest, ...(canManageAccess ? people : {}) }).catch(() => undefined);
+      { viewId: edited?.id ?? 0, ...rest, ...(choosesPeople ? people : {}) }).catch(() => undefined);
     setBusy(null);
     if (answer?.viewId) {
       onChanged(answer.viewId, text("views.viewapplied"));
@@ -135,11 +139,11 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       onChange={(chosen) => change({ [field]: chosen.map(Number) })} />
   );
 
-  const ready = fields !== null && tiles !== null && filters !== null && (!canManageAccess || people !== null) && busy === null;
+  const ready = fields !== null && tiles !== null && filters !== null && (!choosesPeople || people !== null) && busy === null;
   const places = views.length + (edited ? 0 : 1);
   return (
     <SidePanel
-      headline={isWhole ? text("views.whole.headline") : edited ? text("views.headline", { name: edited.name }) : text("views.new")}
+      headline={edited ? text("views.headline", { name: edited.name }) : text("views.new")}
       size={SidePanelSize.Stackable}
       isVisible={open}
       tooltips={{ close: text("common.close") }}
@@ -147,8 +151,8 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
       notificationBar={problem ? <NotificationBarAlert>{problem}</NotificationBarAlert> : undefined}
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-          {edited && !isWhole ? <Button label={text("views.delete")} color={ButtonColor.Secondary} disabled={busy !== null} inProgress={busy === "delete"} onClick={() => void remove()} /> : <span />}
-          <Button label={text("common.apply")} color={ButtonColor.Primary} disabled={!ready || (!isWhole && (!fields.name.trim() || fields.tileIds.length === 0 || Object.values(fields.filters).some((rule) => rule.values.length === 0)))} inProgress={busy === "save"} onClick={() => void save()} />
+          {edited ? <Button label={text("views.delete")} color={ButtonColor.Secondary} disabled={busy !== null} inProgress={busy === "delete"} onClick={() => void remove()} /> : <span />}
+          <Button label={text("common.apply")} color={ButtonColor.Primary} disabled={!ready || !fields.name.trim() || fields.tileIds.length === 0 || Object.values(fields.filters).some((rule) => rule.values.length === 0)} inProgress={busy === "save"} onClick={() => void save()} />
         </div>
       }
     >
@@ -156,10 +160,10 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
         <div ref={focusOnMount} tabIndex={-1} className="rp-access">
           {fields && (
             <Stack spacing={Spacing.XL}>
-              {!isWhole && <div><p>{text("views.explanation")}</p></div>}
-              {!isWhole && <Input label={text("views.name")} markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />}
-              {!isWhole && tiles && choices(text("views.tiles"), "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
-              {!isWhole && filters && filters.length > 0 && (
+              <div><p>{text("views.explanation")}</p></div>
+              <Input label={text("views.name")} markAsRequired value={fields.name} onChange={(event) => change({ name: event.target.value })} />
+              {tiles && choices(text("views.tiles"), "tileIds", tiles.map((tile) => ({ id: tile.id, name: tile.title })))}
+              {filters && filters.length > 0 && (
                 <ViewFilterRules filters={filters} rules={fields.filters} onChange={(rules) => change({ filters: rules })} />
               )}
               {people && (
@@ -175,8 +179,9 @@ export const ViewPanel = ({ edited, views, canManageAccess, onClose, onChanged }
               {people && fields.isRestricted && choices(text("views.users"), "userIds", people.users)}
               {people && fields.isRestricted && fields.roleIds.length + fields.userIds.length === 0 && <div><p>{text("views.audience.nobody")}</p></div>}
               {people && <div><p>{text("views.audience.data")}</p></div>}
-              {!canManageAccess && <div><p>{text("views.audience.denied")}{!edited && ` ${text("views.audience.denied.new")}`}</p></div>}
-              {!isWhole && places > 1 && (
+              {isNew && !canManageAccess && <div><p>{text("views.audience.denied")}</p></div>}
+              {!isNew && <div><p>{text("views.audience.saved")}</p></div>}
+              {places > 1 && (
                 <Select label={text("views.order")} value={String(fields.position)} explanationText={text("views.order.explanation")}
                   onChange={(value) => value && change({ position: Number(value) })}>
                   {Array.from({ length: places }, (_, index) => (

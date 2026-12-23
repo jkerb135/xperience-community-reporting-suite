@@ -149,6 +149,19 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             data = value is null ? data.WhereNull(column) : data.WhereEquals(column, value);
         }
 
+        // Only single records: a total is the same for everyone. A row belongs to a workspace or to a channel, so one of them is enough.
+        if (query.Kind == ReportQueryKind.Rows && query.Context.VisiblePlaces is { } places)
+        {
+            var fields = schema.Places.Where(field => places.Any(field.Covers)).ToList();
+            var visible = new WhereCondition();
+            foreach (var field in fields)
+            {
+                visible.Or().WhereIn($"({field.Sql})", field.Ids(places));
+            }
+
+            data = data.Where(fields.Count == 0 ? visible.NoResults() : visible);
+        }
+
         // Each on its own, so that an OR in one can't let in rows the other conditions leave out.
         foreach (var (extender, extenderSettings) in query.Context.Extenders)
         {

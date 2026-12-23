@@ -20,7 +20,7 @@ Your role needs these permissions of the **Dashboards** application ([Permission
 | Marketing data | The Form submissions data source |
 | Export | Downloading the rows |
 
-To add the tile it also needs **View** for the **Forms** application in the form's workspace. People who only read the dashboard need neither **Marketing data** nor that access.
+To add the tile it also needs **View** for the **Forms** application in the form's workspace. People who only read the dashboard need neither **Marketing data** nor that access to see the line. To see the submissions in the rows tile, they need **View** for **Forms** in the form's workspace.
 
 ## Count one form's submissions by week
 

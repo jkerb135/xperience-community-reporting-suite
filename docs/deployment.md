@@ -24,7 +24,7 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 2. Commit the files under `xperiencereporting.dashboard`, `xperiencereporting.tile` and `xperiencereporting.view` with the rest of your changes.
 3. On the other environment, stop the site and run `dotnet run --kxp-ci-restore` in the project folder.
 
-Views and their tiles are carried too; the roles and users who can see them are not, so choose them again on each environment ([Views of a dashboard](dashboard-views.md#who-can-see-this)). The choice **Only these roles and users** is carried, for the whole dashboard and for views. On the target site it arrives for administrators only, until someone with **Manage access** chooses people there.
+Views and their tiles are carried too; the roles and users who can see them are not, so choose them again on each environment ([Views of a dashboard](dashboard-views.md#who-can-see-this)). The choice **Only these roles and users** is carried, for the whole dashboard and for views. On the target site it arrives for administrators only, until someone with **Manage access** chooses people there, on the dashboard's **General** page.
 
 A tile is a child of its dashboard: it's serialized, restored and deleted together with it. A restore also deletes the dashboards that aren't in the repository, as it does for every object type continuous integration covers. See Kentico's [Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration) for the details of store and restore, and [Configure CI/CD repositories](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/configure-ci-cd-repositories) to include or exclude these object types.
 

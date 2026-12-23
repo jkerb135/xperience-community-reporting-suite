@@ -140,6 +140,9 @@ public sealed class ReportDataSourceBuilder
         return this;
     }
 
+    /// <summary>Gets what tells which workspace or channel a row belongs to.</summary>
+    internal List<ReportPlaceField> Places { get; } = [];
+
     /// <summary>Adds a field.</summary>
     /// <param name="field">The field.</param>
     /// <returns>The builder.</returns>
@@ -197,12 +200,18 @@ public sealed class ReportDataSourceBuilder
             problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once.");
         }
 
+        foreach (var duplicate in Places.GroupBy(place => place.ApplicationType).Where(group => group.Count() > 1))
+        {
+            problems.Add(duplicate.Key is null ? "it calls InChannel more than once." : $"it calls InWorkspace for {duplicate.Key.Name} more than once.");
+        }
+
         // Duplicates are reported above; the description keeps the first of each so it can still be built.
         var distinct = fields.Where(field => field.Identifier is not null).DistinctBy(field => field.Identifier, StringComparer.OrdinalIgnoreCase).ToList();
         return new ReportSourceSchema(distinct, rows && !recordsOnly, SqlFrom, FilterColumns)
         {
             HasRecords = rows || recordsOnly,
             AppliesSelection = appliesSelection,
+            Places = Places,
         };
     }
 }

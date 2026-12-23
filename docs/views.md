@@ -165,7 +165,8 @@ The data source's detail rows, one row per record: for **Form submissions**, one
 
 - The columns are set by the data source, sometimes by its settings: the chosen form's fields, for example. You don't pick them.
 - A tile shows at most 10 columns.
-- Detail rows can hold personal data, such as names and email addresses. Everyone who may use the data source sees them ([Permissions › Detail rows and personal data](permissions.md#detail-rows-and-personal-data)).
+- Detail rows can hold personal data, such as names and email addresses. Only people with the permission for single records see them; others see "You don't have permission to see these records." ([Permissions › Detail rows and personal data](permissions.md#detail-rows-and-personal-data)).
+- Some data sources show each person only the rows of the workspaces or channels they can view. The tile's info icon then says **Shows only the rows your permissions let you see**.
 
 ### Related pages
 

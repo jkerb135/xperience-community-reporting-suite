@@ -13,15 +13,15 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 ## Edit mode
 
 1. Open the dashboard.
-2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Cancel** and **Save**, an **Add tile** strip appears below the last tile, and the free cells of the grid are drawn as dashed squares.
+2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Save**, which has a drop-down, an **Add tile** strip appears below the last tile, and the free cells of the grid are drawn as dashed squares.
 3. Make your changes.
-4. Select **Save** to publish them, or **Cancel** to leave without them ([Save or cancel your changes](#save-or-cancel-your-changes)).
+4. Select **Save** to publish them, or **Revert to published** in its drop-down to discard them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 
-In edit mode **New view** appears above the tiles, beside the **View** drop-down, and **View settings** once you choose a view. They make arrangements of the dashboard for roles and users ([Views of a dashboard](dashboard-views.md)). While a view is chosen, you edit that view: **Remove** takes a tile out of the view only, and the **Add tile** strip reads **Choose tiles for this view**.
+The drop-down of **Save** has **New view**, and **View settings** appears beside the **View** drop-down once you choose a view. They make arrangements of the dashboard for roles and users ([Views of a dashboard](dashboard-views.md)). While a view is chosen, you edit that view: **Remove** takes a tile out of the view only, and the **Add tile** strip reads **Choose tiles for this view**.
 
-![The top of a dashboard in edit mode, with Cancel and Save level with the breadcrumbs](assets/images/building-a-dashboard/edit-mode-header.png)
+![The top of a dashboard in edit mode, with Save level with the breadcrumbs](assets/images/building-a-dashboard/edit-mode-header.png)
 
-**Cancel** and **Save** stay visible while you scroll. In a narrow window they sit beside the dashboard's title.
+**Save** and its drop-down stay visible while you scroll. In a narrow window they sit beside the dashboard's title.
 
 Nothing you do in edit mode changes the live dashboard. Every change goes to your own unsaved copy: moving, resizing, adding and removing tiles, and **Apply** in the properties panel. Everyone else, including email reports, AIRA and the MCP server, keeps getting the saved dashboard until you save.
 
@@ -172,14 +172,19 @@ A screen reader announces each change, for example "Moved Form submissions to co
 1. In edit mode, point at the tile or focus it, and select **Remove** (bin) on its bar.
 2. Confirm. The dialog says "Its settings are deleted when you save."
 
-The tile leaves your unsaved copy at once, and the live dashboard when you save, for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. Its settings are deleted with it. **Cancel** brings the tile back.
+The tile leaves your unsaved copy at once, and the live dashboard when you save, for everyone. Only the tile is removed: the data source and its data stay, and you can add the tile again at any time. Its settings are deleted with it. Before you save, **Revert to published** brings the tile back.
 
 ## Save or cancel your changes
 
-In edit mode **Cancel** and **Save** are in the header row.
+In edit mode **Save** is in the header row. Its drop-down has **New view** ([Views of a dashboard](dashboard-views.md#make-a-view)) and one of:
+
+- **Revert to published**, when you have unsaved changes. It asks "Discard your changes?" and explains that the dashboard goes back to how it was last saved and that this can't be undone. Choose **Discard**, or **Keep them** to go on editing.
+- **Cancel**, when you have none. It leaves edit mode at once.
+
+What happens to your changes:
 
 - **Save** publishes everything at once and leaves edit mode. A message says "Dashboard saved." From then on everyone sees the new dashboard, and emails, AIRA and the MCP server use it.
-- **Cancel** without changes leaves edit mode at once. With changes it asks "Discard your changes?" and explains that the dashboard goes back to how it was last saved and that this can't be undone. Choose **Discard**, or **Keep them** to go on editing.
+- **Revert to published** discards them and leaves edit mode. Who can see the dashboard and its saved views isn't among them; you change that on **General**, at once ([Views of a dashboard](dashboard-views.md#choose-who-can-see-it)).
 
 ### Leave without saving
 
@@ -188,7 +193,7 @@ You can leave the page, or close the browser, with unsaved changes. They are kep
 ![The bar above the tiles that says there are unsaved changes, with Discard and Continue editing](assets/images/building-a-dashboard/unsaved-changes.png)
 
 - **Continue editing** opens edit mode with your changes.
-- **Discard** asks "Discard your changes?" as **Cancel** does, then deletes them.
+- **Discard** asks "Discard your changes?" as **Revert to published** does, then deletes them.
 
 There is one unsaved copy for each person and dashboard. It isn't part of continuous integration, and it is deleted with the dashboard or the user.
 
@@ -196,7 +201,7 @@ There is one unsaved copy for each person and dashboard. It isn't part of contin
 
 If somebody else saved the dashboard after you began changing it, **Save** asks "Someone else saved this dashboard". It explains that replacing their version loses their changes. Choose:
 
-- **Go back** to stay in edit mode. To keep their changes and give up yours, select **Cancel**.
+- **Go back** to stay in edit mode. To keep their changes and give up yours, then select **Revert to published** in the drop-down of **Save**.
 - **Replace theirs** to save yours over theirs.
 
 ### Related pages

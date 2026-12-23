@@ -8,7 +8,7 @@ nav_order: 20
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Choose the period a dashboard shows, compare it with the period before, narrow every tile with a filter, read the numbers behind a chart, and list the records behind a number. Everything on this page works for anyone who can open the dashboard, except [showing records](#show-the-records-behind-a-number), which needs a permission; none of it changes the dashboard for other people.
+Choose the period a dashboard shows, compare it with the period before, narrow every tile with a filter, read the numbers behind a chart, and list the records behind a number. Everything on this page works for anyone who can open the dashboard, except single records: [showing records](#show-the-records-behind-a-number) and reading the rows of a [Rows](views.md#rows) tile need a permission; none of it changes the dashboard for other people.
 
 ## Change the date range
 
@@ -76,6 +76,15 @@ The button counts the filters in use, not the chosen values, for example **Filte
 
 Only the tiles that follow the filter reload; the others keep their data.
 
+### Applied filters
+
+While any filter is in use, an **Applied filters:** bar shows under the date range, also for values a view opens with or locks. It has one tag for each filter, such as "Country: Albania (+1)": the first value, and how many more there are. Point at a tag to see all of them.
+
+- Select the **x** on a tag to take that filter out. It goes to **All** at once.
+- Select **Clear all** to take out every filter at once.
+- A filter your view locks has no **x**, and **Clear all** leaves it. Its tooltip ends with "Set by this view." **Clear all** isn't shown when every filter in use is locked.
+- With **Update**, **Save as view** starts a new view with these filters ([Views of a dashboard](dashboard-views.md#save-the-filters-youre-using-as-a-view)).
+
 ### Choose several values from a list
 
 The **Filters** panel, the [view panels](dashboard-views.md#make-a-view) and the [subscription panel](email-reports.md#get-a-dashboard-by-email) use the same field to choose several things.
@@ -120,11 +129,13 @@ A tile whose data source doesn't read a filter ignores it. While that filter is 
 
 An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter lists it in the same way, unless your view locks that filter. A tile with fixed values always has the icon, and its list says for example **Always filtered by Country: Germany**. When you choose something else in that filter, it counts as not applied.
 
-An icon without a label means that every filter in use is applied, but there is something to know about the tile. **Not filtered by date range** in its list means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
+An icon without a label means that every filter in use is applied, but there is something to know about the tile. **Not filtered by date range** in its list means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items). **Shows only the rows your permissions let you see** in the list of a Rows tile means that rows of workspaces or channels you can't view are left out.
 
 ## Show the records behind a number
 
 Open a side panel that lists the records a figure counts, such as the orders of one status. This is offered only for some data sources, and only to people with the right permission ([Permissions › Who can show records](permissions.md#who-can-show-records)). If you're offered nothing, you don't have it, or the data source has no records to list.
+
+Some data sources list only the records of the workspaces or channels you can view. The panel then warns you under the heading **Filtered by your permissions**: "This list shows only the records your permissions let you see. It may not match the total, which counts every record."
 
 Select a number, a bar, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
 
@@ -160,7 +171,7 @@ Where an item of the chart can be selected, its name in the table is a button to
 
 The table is also what [Export CSV](exporting.md) writes for a chart.
 
-Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all of them.
+Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all the rows you may see.
 
 ## Views of a dashboard
 
@@ -170,7 +181,7 @@ People who can edit the dashboard start on the whole dashboard, and the drop-dow
 
 ## Hidden tiles
 
-A tile shows only to people who have the permission its data source or widget names, and **View** in every workspace its settings read. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing.
+A tile shows only to people who have the permission its data source or widget names. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing. A Rows tile is different when only its records are kept from you: it shows, with "You don't have permission to see these records."
 
 - Rows left empty close up, so the tiles below move up. An empty space beside a tile you can see stays as it is.
 - A filter that no tile you can see follows isn't offered in **Filter**.

@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move, clone, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
+Find, create, rename, move, clone, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users on its **General** page ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -42,7 +42,7 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range and [hidden filters](#hide-filters). Without the application's **Update** permission there is only the dashboard, and no menu.
+If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it). Without the application's **Update** permission there is only the dashboard, and no menu.
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
@@ -69,7 +69,8 @@ You need the application's **Create** permission.
 2. In the list, select **New dashboard**.
 3. Enter a **Name**, up to 200 characters.
 4. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
-5. Save.
+5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Everyone with View** ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
+6. Save.
 
 ![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
 
@@ -99,7 +100,7 @@ Take a filter off a dashboard when its readers shouldn't narrow the figures by i
 
 The field lists the filters that a saved tile of the dashboard reads, and those already hidden. To hide the filter of a tile you just added, save the dashboard first. The **New dashboard** form doesn't have the field, because a new dashboard has no tiles.
 
-The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Cancel** in edit mode doesn't undo it.
+The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Revert to published** in edit mode doesn't undo it.
 
 For a hidden filter:
 
@@ -119,7 +120,7 @@ You need the application's **Update** permission.
 2. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
 3. Select **Move**.
 
-Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this**. Moving it to **Shared** shows it to everyone who can open Dashboards.
+Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this** on its **General** page. Moving it to **Shared** shows it to everyone who can open Dashboards.
 
 ## Clone a dashboard
 
@@ -142,7 +143,7 @@ The list reloads with the message "Dashboard cloned." The copy is made from the 
 
 It doesn't get the email subscriptions, so nobody gets a second email they didn't ask for, or anyone's unsaved changes. Kentico makes it a code name of its own from its name.
 
-Changing who can see the copy needs **Update** and **Manage access** ([Views of a dashboard](dashboard-views.md#who-can-see-this)). If saving the copy fails, no part of it is left.
+Changing who can see the copy, on its **General** page, needs **Update** and **Manage access** ([Views of a dashboard](dashboard-views.md#who-can-see-this)). If saving the copy fails, no part of it is left.
 
 ## Print a dashboard
 

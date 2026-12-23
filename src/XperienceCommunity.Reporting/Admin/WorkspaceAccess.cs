@@ -1,4 +1,3 @@
-using CMS.ContentEngine;
 using CMS.Membership;
 using CMS.Membership.Internal;
 using CMS.Workspaces;
@@ -26,7 +25,7 @@ internal sealed class WorkspaceAccess(IWorkspacePermissionEvaluator permissions,
     /// <summary>
     /// Tells whether the signed-in user has a permission of any application. Kentico stores the permissions of some applications, such as Forms, only per
     /// workspace; when a tile reads workspaces of the application, the user needs the permission in each of them. Of an application Kentico creates for
-    /// each channel, the user needs the permission in every channel, and to see everything in it.
+    /// each channel, the user needs the permission in every channel the tile names, or else in every channel of its type, and to see everything in it.
     /// </summary>
     /// <param name="application">The application's identifier.</param>
     /// <param name="permission">The permission's name.</param>
@@ -36,7 +35,8 @@ internal sealed class WorkspaceAccess(IWorkspacePermissionEvaluator permissions,
     {
         if (AdminApplications.ChannelTypeOf(application) is { } channelType)
         {
-            return await users.Get() is { } reader && await HasPermissionInChannels(reader, channelType, permission);
+            return await users.Get() is { } reader && await HasPermissionInChannels(reader,
+                workspaces.OfType<ReportChannel>().Select(channel => channel.ChannelId).ToList() is { Count: > 0 } named ? named : await channels.GetChannels(channelType), permission);
         }
 
         var own = workspaces.Where(workspace => workspace is not ReportChannel
@@ -58,14 +58,13 @@ internal sealed class WorkspaceAccess(IWorkspacePermissionEvaluator permissions,
         return true;
     }
 
-    /// <summary>Tells whether a user has a permission in every channel of a type, and sees everything in them.</summary>
+    /// <summary>Tells whether a user has a permission in every one of some channels, and sees everything in them.</summary>
     /// <param name="user">The user.</param>
-    /// <param name="type">The type.</param>
+    /// <param name="ids">The channels.</param>
     /// <param name="permission">The permission's name.</param>
-    /// <returns>True when they do; false also when there is no such channel.</returns>
-    private async Task<bool> HasPermissionInChannels(UserInfo user, ChannelType type, string permission)
+    /// <returns>True when they do; false also without a channel.</returns>
+    private async Task<bool> HasPermissionInChannels(UserInfo user, IReadOnlyList<int> ids, string permission)
     {
-        var ids = await channels.GetChannels(type);
         foreach (int id in ids)
         {
             if (!await channels.CanViewAll(user, id) || !await channels.HasPermission(user, id, permission))

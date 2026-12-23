@@ -127,7 +127,7 @@
     <value>Go back</value>
   </data>
   <data name="xperiencecommunity.reporting.draft.conflict.explanation" xml:space="preserve">
-    <value>It was saved after you started your changes. If you replace it, their changes are lost. To keep theirs, go back and select Cancel, which discards yours.</value>
+    <value>It was saved after you started your changes. If you replace it, their changes are lost. To keep theirs, go back and select Revert to published, which discards yours.</value>
   </data>
   <data name="xperiencecommunity.reporting.draft.conflict.headline" xml:space="preserve">
     <value>Someone else saved this dashboard</value>
@@ -159,6 +159,9 @@
   <data name="xperiencecommunity.reporting.draft.loadfailed" xml:space="preserve">
     <value>Your unsaved changes couldn't be loaded. Try again.</value>
   </data>
+  <data name="xperiencecommunity.reporting.draft.revert" xml:space="preserve">
+    <value>Revert to published</value>
+  </data>
   <data name="xperiencecommunity.reporting.draft.saved" xml:space="preserve">
     <value>Dashboard saved</value>
   </data>
@@ -180,6 +183,15 @@
   <data name="xperiencecommunity.reporting.filters.all" xml:space="preserve">
     <value>All</value>
   </data>
+  <data name="xperiencecommunity.reporting.filters.applied" xml:space="preserve">
+    <value>Applied filters:</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.applied.more" xml:space="preserve">
+    <value>{{name}}: {{value}} (+{{number}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.applied.one" xml:space="preserve">
+    <value>{{name}}: {{value}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.filters.button" xml:space="preserve">
     <value>Filter</value>
   </data>
@@ -197,6 +209,9 @@
   </data>
   <data name="xperiencecommunity.reporting.filters.noneavailable" xml:space="preserve">
     <value>None available to you</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.saveasview" xml:space="preserve">
+    <value>Save as view</value>
   </data>
   <data name="xperiencecommunity.reporting.filters.setbyview" xml:space="preserve">
     <value>Set by this view.</value>
@@ -338,6 +353,12 @@
   </data>
   <data name="xperiencecommunity.reporting.records.filter" xml:space="preserve">
     <value>Filter by {{filter}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.filtered" xml:space="preserve">
+    <value>This list shows only the records your permissions let you see. It may not match the total, which counts every record.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.filtered.title" xml:space="preserve">
+    <value>Filtered by your permissions</value>
   </data>
   <data name="xperiencecommunity.reporting.records.more" xml:space="preserve">
     <value>Showing the first {{count}} records in this selection. Choose a shorter range or filter the dashboard to see the others.</value>
@@ -573,6 +594,9 @@
   <data name="xperiencecommunity.reporting.tile.hidden.explanation" xml:space="preserve">
     <value>You don't have permission to see this data. The tile shows only to people who have it.</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.hint.filteredrows" xml:space="preserve">
+    <value>Shows only the rows your permissions let you see</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.hint.nofilter" xml:space="preserve">
     <value>Not filtered by {{filter}}</value>
   </data>
@@ -630,20 +654,14 @@
   <data name="xperiencecommunity.reporting.views.adminsonly" xml:space="preserve">
     <value>{{name}} (administrators only)</value>
   </data>
-  <data name="xperiencecommunity.reporting.views.applied" xml:space="preserve">
-    <value>Applied</value>
-  </data>
   <data name="xperiencecommunity.reporting.views.audience" xml:space="preserve">
     <value>Who can see this</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.data" xml:space="preserve">
-    <value>Whoever can see this sees the data of its tiles, also without permission for marketing data or forms.</value>
+    <value>Whoever can see this sees the figures of its tiles, also without permission for marketing data or forms. Single records still need their own permission.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.denied" xml:space="preserve">
-    <value>You don't have permission to choose who can see this view. Someone with the Manage access permission can.</value>
-  </data>
-  <data name="xperiencecommunity.reporting.views.audience.denied.new" xml:space="preserve">
-    <value>Until then only administrators can.</value>
+    <value>You don't have permission to choose who can see this view. Until someone with the Manage access permission does, only administrators can see it.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.everyone" xml:space="preserve">
     <value>Everyone with View</value>
@@ -660,8 +678,8 @@
   <data name="xperiencecommunity.reporting.views.audience.restricted.explanation" xml:space="preserve">
     <value>Administrators always can, so they aren't listed under Users.</value>
   </data>
-  <data name="xperiencecommunity.reporting.views.audiencefailed" xml:space="preserve">
-    <value>Who can see this couldn't be changed. Try again.</value>
+  <data name="xperiencecommunity.reporting.views.audience.saved" xml:space="preserve">
+    <value>Who can see this view is chosen on the dashboard's General page.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.choosetiles" xml:space="preserve">
     <value>Choose tiles for this view</value>
@@ -752,8 +770,5 @@
   </data>
   <data name="xperiencecommunity.reporting.views.viewapplied" xml:space="preserve">
     <value>View applied</value>
-  </data>
-  <data name="xperiencecommunity.reporting.views.whole.headline" xml:space="preserve">
-    <value>Who can see the whole dashboard</value>
   </data>
 </root>

@@ -48,9 +48,6 @@
   <data name="xperiencecommunity.reporting.edit.fixedvaluemissing" xml:space="preserve">
     <value>Choose at least one value for the filter “{0}”, or let the tile follow the dashboard.</value>
   </data>
-  <data name="xperiencecommunity.reporting.edit.lockedout" xml:space="preserve">
-    <value>You aren't among the roles and users who can see the whole dashboard, so you couldn't edit it anymore. Add yourself first.</value>
-  </data>
   <data name="xperiencecommunity.reporting.edit.noteditable" xml:space="preserve">
     <value>You can't edit this tile's data source or widget.</value>
   </data>
@@ -64,7 +61,7 @@
     <value>You don't have permission to edit this dashboard.</value>
   </data>
   <data name="xperiencecommunity.reporting.edit.peoplechanged" xml:space="preserve">
-    <value>Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Cancel to go on from the saved dashboard.</value>
+    <value>Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Revert to published to go on from the saved dashboard.</value>
   </data>
   <data name="xperiencecommunity.reporting.edit.placenotfree" xml:space="preserve">
     <value>The tile can't go there: that space isn't free anymore. Reload the page to see the current layout, or use the Add tile button.</value>
@@ -329,6 +326,36 @@
   </data>
   <data name="xperiencecommunity.reporting.results.yes" xml:space="preserve">
     <value>Yes</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.everyone" xml:space="preserve">
+    <value>Everyone with View</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.explanation" xml:space="preserve">
+    <value>Everyone means everyone with the View permission for Dashboards and, if the dashboard belongs to a workspace, access to that workspace. Whoever can see this sees the figures of its tiles, also without permission for marketing data or forms. Single records still need their own permission.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.label" xml:space="preserve">
+    <value>Who can see this</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.lockedout" xml:space="preserve">
+    <value>With this choice you couldn't see the whole dashboard anymore, so you couldn't edit it. Add yourself or one of your roles first.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.restricted" xml:space="preserve">
+    <value>Only these roles and users</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.users.explanation" xml:space="preserve">
+    <value>Administrators can always see it, so they aren't listed. Without roles or users, only administrators can.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.view" xml:space="preserve">
+    <value>Access to the view “{0}”</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.access.whole" xml:space="preserve">
+    <value>Access to the whole dashboard</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.created" xml:space="preserve">
     <value>Dashboard created.</value>
@@ -1202,6 +1229,9 @@
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.tablesort" xml:space="preserve">
     <value>A Table view sorts by one of its own columns.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.accessinsettings" xml:space="preserve">
+    <value>Who can see a saved view is chosen under General.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.bar" xml:space="preserve">
     <value>Bar</value>

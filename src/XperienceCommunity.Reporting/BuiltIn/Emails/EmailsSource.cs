@@ -109,6 +109,7 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Measure("OpenRate", "{$xperiencecommunity.reporting.sources.emails.openrate$}", $"1.0 * SUM(s.Opened) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
         .Measure("ClickRate", "{$xperiencecommunity.reporting.sources.emails.clickrate$}", $"1.0 * SUM(s.Clicked) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
         .Measure("UnsubscribeRate", "{$xperiencecommunity.reporting.sources.emails.unsubscriberate$}", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false)
+        .InChannel($"e.{nameof(ChannelInfo.ChannelID)}")
         .RecordsOnly();
 
     /// <summary>Gives the columns of an email to one recipient, whom Kentico doesn't record, for those who may list them.</summary>

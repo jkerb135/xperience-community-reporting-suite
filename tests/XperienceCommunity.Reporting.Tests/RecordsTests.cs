@@ -8,6 +8,7 @@ using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Admin;
+using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Loading;
 
 namespace XperienceCommunity.Reporting.Tests;
@@ -55,17 +56,124 @@ public class RecordsTests
         }
     }
 
-    // Bug: a data source with detail rows whose developer never thought of records lists them, to administrators or to everyone.
+    // Bugs: the rows of a tile or its export need less than the records behind a number, or rows cached for one person show to another.
     [Fact]
-    public async Task A_source_that_names_no_permission_offers_nobody_records()
+    public async Task A_tile_of_rows_and_its_export_need_the_same_permissions()
+    {
+        using var harness = Site("""{"kind":"Rows"}""", new Sale(today, "Tea", Buyer: "ann"));
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Sales", "Sales", 30));
+
+        Assert.Equal(["ann"], Buyers(await harness.Load(applications: Allowed)));
+        foreach (string[]? some in (string[]?[])[null, [], [Allowed[0]]])
+        {
+            Assert.IsType<EmptyReportResult>((await harness.Load(applications: some)).Result);
+            harness.Applications = some;
+            Assert.Null((await harness.Export("Tests.Secret", ReportingPermissions.Export)).Content);
+        }
+
+        harness.Applications = Allowed;
+        Assert.Contains("ann", (await harness.Export("Tests.Secret", ReportingPermissions.Export)).Content, StringComparison.Ordinal);
+    }
+
+    // Bugs: one workspace a person can't view hides every record, records of that workspace show, rows cached for one person show to another, the number itself changes, or nothing says the list is filtered.
+    [Theory]
+    [InlineData(new[] { 5, 6 }, new[] { 7 }, "five|six|seven|nowhere", false)]
+    [InlineData(new[] { 5 }, new[] { 7 }, "five|seven", true)]
+    [InlineData(new[] { 6 }, new int[0], "six", true)]
+    [InlineData(new int[0], new[] { 7 }, "seven", true)]
+    [InlineData(new int[0], new int[0], null, false)]
+    public async Task Records_are_those_of_the_workspaces_and_channels_a_person_can_view(int[] workspaces, int[] channels, string? expected, bool isFiltered)
+    {
+        using var harness = new LoaderHarness { CanView = _ => true, Applications = [] };
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Items"]}""", "Tests.Placed");
+        harness.Tiles.AddSource(2, """{"kind":"Rows"}""", "Tests.Placed");
+        harness.Placed.Rows = [new("five", 5), new("six", 6), new("seven", ChannelId: 7), new("nowhere")];
+        harness.Placed.Workspaces = [new(typeof(FormsApplication), 5), new(typeof(FormsApplication), 6), new ReportChannel(7)];
+        Assert.Equal(4, Buyers(await harness.Load(2)).Count());
+        harness.CanView = place => place is ReportChannel channel ? channels.Contains(channel.ChannelId) : workspaces.Contains(place.WorkspaceId);
+
+        var number = Assert.IsType<KpiResult>((await harness.Load(1)).Result);
+        var records = await harness.Load(1, recordsKey: "{}");
+        var rows = await harness.Load(2);
+
+        Assert.Equal((4, expected is not null), (number.Value, number.RecordsKey is not null));
+        Assert.Equal((isFiltered, isFiltered), (records.IsFiltered, rows.IsFiltered));
+        Assert.Equal(expected is null ? TileState.InvalidRequest : TileState.Loaded, records.State);
+        if (expected is not null)
+        {
+            Assert.Equal(expected, string.Join("|", Buyers(records)));
+            Assert.Equal(expected, string.Join("|", Buyers(rows)));
+        }
+    }
+
+    // Bug: a site without forms tells its readers that they lack a permission.
+    [Fact]
+    public async Task A_tile_that_reads_no_workspace_has_no_records_rather_than_hidden_ones()
     {
         using var harness = new LoaderHarness();
-        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Articles"]}""", "Tests.Articles");
+        using var scope = harness.Services.CreateScope();
+        var access = scope.ServiceProvider.GetRequiredService<RecordsAccess>();
+        var viewer = new ReportViewer(42, _ => Task.FromResult(true), _ => Task.FromResult(true), (_, _, _) => Task.FromResult(true));
+        var component = harness.Registry.FindComponent("Tests.Placed")! with { Records = [new(FormsApplication.IDENTIFIER)] };
 
-        var tile = await harness.Load(applications: Allowed);
+        var scopeOfNobody = await access.Find(component, new PlacedSource(harness.Placed), null, viewer, CancellationToken.None);
 
-        Assert.Null(Assert.IsType<KpiResult>(tile.Result).RecordsKey);
-        Assert.Equal(TileState.InvalidRequest, (await harness.Load(applications: Allowed, recordsKey: "{}")).State);
+        Assert.Empty(scopeOfNobody!.Visible!);
+        Assert.NotEqual(RecordsScope.Everything.Key, scopeOfNobody.Key);
+    }
+
+    // Bugs: emails need access to every email channel, or show those of a channel where the person lacks the application's permission or sees only a part.
+    [Theory]
+    [InlineData(new[] { 7, 8 }, new[] { 7, 8 }, new int[0])]
+    [InlineData(new[] { 7, 8 }, new[] { 7 }, new[] { 7 })]
+    [InlineData(new[] { 7 }, new[] { 7, 8 }, new[] { 7 })]
+    [InlineData(new[] { 7 }, new[] { 8 }, null)]
+    public async Task Emails_are_listed_from_the_channels_a_person_has_the_permission_in(int[] viewable, int[] permitted, int[]? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Channels.Channels.AddRange([(7, ChannelType.Email), (8, ChannelType.Email), (9, ChannelType.Website)]);
+        using var scope = harness.Services.CreateScope();
+        var viewer = new ReportViewer(42, _ => Task.FromResult(true), place => Task.FromResult(viewable.Contains(((ReportChannel)place).ChannelId)),
+            (application, _, places) => Task.FromResult(application == EmailChannelApplication.IDENTIFIER && places.OfType<ReportChannel>().All(place => permitted.Contains(place.ChannelId))));
+        var component = harness.Registry.FindComponent("XperienceReporting.Emails")!;
+
+        var found = await scope.ServiceProvider.GetRequiredService<RecordsAccess>().Find(component, scope.ServiceProvider.GetRequiredService(component.ComponentType), null, viewer, CancellationToken.None);
+
+        Assert.Equal(expected, found is null ? null : (found.Visible ?? []).Cast<ReportChannel>().Select(channel => channel.ChannelId));
+    }
+
+    // Bugs: SQL records ignore what the person can view, one condition lets in what the other leaves out, or a total starts to follow them.
+    [Fact]
+    public void An_SQL_source_narrows_records_but_never_totals()
+    {
+        _ = KenticoForms.Provider;
+        static string Sql(ReportQueryKind kind, params ReportWorkspace[] visible)
+        {
+            var context = new ReportContext(LoaderHarness.Today, LoaderHarness.Today, new Dictionary<string, IReadOnlyList<string>>(), false) { VisiblePlaces = visible };
+            bool isRows = kind == ReportQueryKind.Rows;
+            return new ContentItemsSource(null!).BuildQuery(new ReportQuery(context, kind, [], isRows ? [] : ["Items"], isRows ? ["ContentItemLanguageMetadataDisplayName"] : [], null, 10),
+                new ContentItemsSettings()).ToString(true);
+        }
+
+        string both = Sql(ReportQueryKind.Rows, new(typeof(ContentHubApplication), 51), new ReportChannel(72));
+        string nothing = Sql(ReportQueryKind.Rows, new ReportWorkspace(typeof(FormsApplication), 51));
+
+        Assert.Matches(@"\([^()]*\(i\.ContentItemWorkspaceID\)[^()]*51[^()]*OR[^()]*\(i\.ContentItemChannelID\)[^()]*72[^()]*\)", both.ReplaceLineEndings(" "));
+        Assert.DoesNotContain("51", nothing, StringComparison.Ordinal);
+        Assert.Contains("0 = 1", nothing.Replace("0=1", "0 = 1", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.DoesNotContain("51", Sql(ReportQueryKind.Aggregate, new ReportWorkspace(typeof(ContentHubApplication), 51)), StringComparison.Ordinal);
+    }
+
+    // Bug: a built-in source whose rows belong to workspaces or channels shows them all to whoever has one permission.
+    [Theory]
+    [InlineData("XperienceReporting.FormSubmissions", "FormsApplication")]
+    [InlineData("XperienceReporting.ContentItems", "ContentHubApplication|channel")]
+    [InlineData("XperienceReporting.Emails", "channel")]
+    public void These_sources_say_where_each_row_belongs(string source, string expected)
+    {
+        using var harness = new LoaderHarness();
+
+        Assert.Equal(expected, string.Join("|", harness.Registry.FindComponent(source)!.Schema!.Places.Select(place => place.ApplicationType?.Name ?? "channel")));
     }
 
     // Bug: the tile's own permission stops counting once someone asks for the records instead of the tile.
@@ -202,10 +310,11 @@ public class RecordsTests
         var viewer = new ReportViewer(42, _ => Task.FromResult(true), workspace => Task.FromResult(viewable.Contains(workspace.WorkspaceId)), (_, _, _) => Task.FromResult(true));
         var permission = application is null ? new RecordsPermissionAttribute() : new RecordsPermissionAttribute(application);
 
-        Task<bool> Ask(params RecordsPermissionAttribute[] permissions) =>
-            access.IsAllowed(harness.Registry.FindComponent("Tests.Source")! with { Records = permissions }, new ProbeSource(harness.Source), null, viewer, CancellationToken.None);
+        async Task<bool> Ask(params RecordsPermissionAttribute[] permissions) =>
+            await access.Find(harness.Registry.FindComponent("Tests.Source")! with { Records = permissions }, new ProbeSource(harness.Source), null, viewer, CancellationToken.None) is not null;
 
         Assert.Equal(expected, await Ask(permission));
+        Assert.False(await Ask());
         Assert.False(await Ask(new RecordsPermissionAttribute(MembersApplication.IDENTIFIER) { Availability = ReportAvailability.WithCustomerDataPlatform }));
     }
 
