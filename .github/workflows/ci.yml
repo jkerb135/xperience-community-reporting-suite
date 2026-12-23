@@ -62,6 +62,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
       - name: Install dependencies (locked)
         run: dotnet restore tests/XperienceCommunity.Reporting.Tests --locked-mode
 
@@ -81,22 +86,16 @@ jobs:
       - name: Test Solution
         run: dotnet test XperienceCommunity.Reporting.slnx --configuration Release --no-build --no-restore
 
-  # Tells early that a new Xperience version breaks the AIRA agent, which uses Kentico internals. Never blocks a change.
-  aira_newest_xperience:
-    name: AIRA agent with the newest Xperience (may fail)
-    runs-on: ubuntu-latest
-    continue-on-error: true
+      # The Release build above installed the client's packages.
+      - name: Check the types of the administration client
+        working-directory: src/XperienceCommunity.Reporting/Admin/Client
+        run: npm run typecheck
 
-    steps:
-      - uses: actions/checkout@v7
+      - name: Test the administration client
+        working-directory: src/XperienceCommunity.Reporting/Admin/Client
+        run: npm test
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - name: Build against the newest Xperience
-        run: |
-          sed -i 's/VersionOverride="[^"]*"/VersionOverride="*"/' src/XperienceCommunity.Reporting.Aira/XperienceCommunity.Reporting.Aira.csproj
-          rm src/*/packages.lock.json
-          dotnet build src/XperienceCommunity.Reporting.Aira -p:CentralPackageFloatingVersionsEnabled=true
+  database:
+    name: Database
+    needs: dotnet-format
+    uses: ./.github/workflows/database-tests.yml

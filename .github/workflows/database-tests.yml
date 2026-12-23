@@ -1,0 +1,72 @@
+name: "Database tests"
+
+# Runs all .NET tests, including those that need an Xperience database, on a new one that is gone with the runner.
+on:
+  workflow_call:
+    inputs:
+      newest:
+        description: Test with the newest Xperience version instead of the one the library is built with.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests with an Xperience database
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      # Protects nothing: the server lives only as long as this job, and only the runner reaches it.
+      DATABASE_PASSWORD: Ci-${{ github.run_id }}
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Ci-${{ github.run_id }}
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Ci-${{ github.run_id }} -C -Q 'SELECT 1' || exit 1"
+          --health-interval 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The AIRA agent has a version range of its own. The locked versions would hold the old one.
+      - name: Switch to the newest Xperience
+        if: inputs.newest
+        run: |
+          sed -i 's/VersionOverride="[^"]*"/VersionOverride="*"/' src/XperienceCommunity.Reporting.Aira/XperienceCommunity.Reporting.Aira.csproj
+          sed -i 's/\(Include="Kentico.Xperience.Admin" Version=\)"[^"]*"/\1"*"/' Directory.Packages.props
+          rm src/*/packages.lock.json tests/*/packages.lock.json
+          echo "CentralPackageFloatingVersionsEnabled=true" >> "$GITHUB_ENV"
+          dotnet tool update kentico.xperience.dbmanager
+
+      # Apart from the tests, so that the failed step tells whether the library or only the AIRA agent is broken.
+      - name: Build the library
+        run: dotnet build src/XperienceCommunity.Reporting
+
+      - name: Build the AIRA agent
+        run: dotnet build src/XperienceCommunity.Reporting.Aira
+
+      - name: Create the database
+        run: |
+          dotnet tool restore
+          dotnet kentico-xperience-dbmanager -- -s 127.0.0.1 -d xperience -u sa -p "$DATABASE_PASSWORD" -a "$DATABASE_PASSWORD"
+
+      - name: Test
+        env:
+          REPORTING_TEST_DATABASE: Data Source=127.0.0.1;Initial Catalog=xperience;User ID=sa;Password=${{ env.DATABASE_PASSWORD }};Encrypt=False
+        run: dotnet test tests/XperienceCommunity.Reporting.Tests
