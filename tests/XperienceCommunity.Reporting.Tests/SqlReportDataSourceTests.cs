@@ -11,9 +11,6 @@ public class SqlReportDataSourceTests
 {
     private static readonly DateOnly to = new(2026, 6, 14);
 
-    /// <summary>Starts Kentico's services.</summary>
-    public SqlReportDataSourceTests() => KenticoText.Start();
-
     /// <summary>Builds a query of <see cref="ContactSource"/> with a channel filter value.</summary>
     private static (ContactSource Source, ReportQuery Query) Query(ReportQueryKind kind, IReadOnlyList<ReportGrouping> groupBy, IReadOnlyList<string> measures,
         IReadOnlyList<string>? columns = null, ReportSort? sort = null)

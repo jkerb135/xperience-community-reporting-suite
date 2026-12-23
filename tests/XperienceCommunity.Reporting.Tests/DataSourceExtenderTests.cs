@@ -23,9 +23,6 @@ public class DataSourceExtenderTests
 {
     private static readonly DateOnly to = new(2026, 6, 14);
 
-    /// <summary>Starts Kentico's services, which a query needs to write its text; no database connection is opened.</summary>
-    public DataSourceExtenderTests() => KenticoText.Start();
-
     /// <summary>Builds an in-memory discoverable assembly with an extender, its filters, and a data source and a widget it can name.</summary>
     /// <param name="extenders">The extenders with their identifier, order, target and filters.</param>
     private static ReportRegistry Register(params (Type Type, string Identifier, int Order, string Target, string[] Filters)[] extenders)
