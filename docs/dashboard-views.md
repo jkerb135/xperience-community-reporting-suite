@@ -8,7 +8,7 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Show each group of people only the tiles meant for them, in an arrangement of its own, from one master dashboard. You need the application's **Update** permission to make views, and **Manage access** to choose who can see them. Don't confuse this with the [views of a tile](views.md), such as Number or Line.
+Show each group of people only the tiles meant for them, in an arrangement of its own, from one master dashboard. You need the application's **Update** permission to make views, and **Manage access** to choose who can see them: in the **New view** panel for a new view, and on the dashboard's **General** page after that. Don't confuse this with the [views of a tile](views.md), such as Number or Line.
 
 ![The New view panel with a name, two tiles and a role chosen](assets/images/dashboard-views/new-view.png)
 
@@ -25,8 +25,8 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
 
 ## Make a view
 
-1. Select **Edit dashboard**. In edit mode you see **New view** beside the **View** drop-down.
-2. Select **New view**. The **New view** panel opens on the right.
+1. Select **Edit dashboard**.
+2. Open the drop-down of the **Save** button in the header and select **New view**. The **New view** panel opens on the right.
 3. Fill it in. In **Tiles**, **Roles** and **Users** you [choose several options from a list](reading-a-dashboard.md#choose-several-values-from-a-list); "None chosen" shows while a field is empty.
 
    | Field | What it does |
@@ -34,7 +34,7 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
    | **Name** | Required. Names must be different within a dashboard. |
    | **Tiles** | The tiles the view shows. Choose at least one. |
    | **Filter:** and the filter's name | One for each filter: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
-   | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**. |
+   | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**, until the view is saved. Then you choose it on [General](#choose-who-can-see-it). |
    | **Roles** | Everyone in these roles can see the view. Shown with **Only these roles and users**. |
    | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. Shown with **Only these roles and users**. |
    | **Order** | Where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. Shown when there is more than one view. |
@@ -42,15 +42,24 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
 4. Select **Apply**. **Apply** stays unavailable until the view has a name, a tile, and a value for every filter that isn't **Open**.
 5. Select **Save** in the header when you are done.
 
-The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Choose who can see the view only if you have **Manage access**. A new view by someone with it starts as **Everyone with View**. A view added without it is for administrators only until someone with **Manage access** chooses, and the drop-down says "(administrators only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is for administrators only too.
+The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Only someone with **Manage access** can choose who can see the view. A new view by someone with it starts as **Everyone with View**. A view added without it is for administrators only until someone with **Manage access** chooses, and the drop-down says "(administrators only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is for administrators only too.
 
-Everything you do with views goes to your own unsaved copy, like any change in edit mode. **Save** and **Cancel** cover it ([Building a dashboard › Save or cancel your changes](building-a-dashboard.md#save-or-cancel-your-changes)).
+The view goes to your own unsaved copy, like any change in edit mode. It exists for others only after **Save**, and **Revert to published** discards it ([Building a dashboard › Save or cancel your changes](building-a-dashboard.md#save-or-cancel-your-changes)). Who can see a saved view isn't part of the unsaved copy.
+
+### Save the filters you're using as a view
+
+While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) has **Save as view** for people with **Update**. It enters edit mode and opens the **New view** panel, filled in with:
+
+- **Tiles:** the tiles you see on the dashboard or view you are on.
+- A choice for each filter in use: **Opens with chosen values**, with the values in use. A filter that the current view locks is **Locked to chosen values**.
+
+Enter a **Name**, change what you like, select **Apply**, then **Save**. If you have unsaved changes, they open with edit mode, and **Save** publishes them too.
 
 ## Arrange a view
 
 Choose the view in the **View** drop-down. The tiles of the view show on their own grid.
 
-![A dashboard in edit mode with the Sales view chosen, View settings and New view beside the drop-down](assets/images/dashboard-views/view-chosen.png)
+![A dashboard in edit mode with the Sales view chosen and View settings beside the drop-down](assets/images/dashboard-views/view-chosen.png)
 
 Move and resize them as usual ([Building a dashboard › Move and resize tiles with the mouse](building-a-dashboard.md#move-and-resize-tiles-with-the-mouse)); this changes only the view's layout.
 
@@ -60,11 +69,11 @@ Move and resize them as usual ([Building a dashboard › Move and resize tiles w
 
 ## Change or delete a view
 
-Choose the view and select **View settings**. The panel has the same fields, with **Apply** and **Delete view**.
+Select **Edit dashboard**, choose the view and select **View settings**. The panel has the name, tiles, filters and order, with **Apply** and **Delete view**. For a saved view it says "Who can see this view is chosen on the dashboard's General page." For a view you haven't saved yet, it still has **Who can see this**.
 
 - You can rename a view, choose its tiles and arrange it with **Update** alone.
 - **Manage access** is needed to change who can see it, and to delete a view that anyone but administrators can see.
-- Saving is refused if who can see the dashboard or its views changed since you started and you don't have **Manage access**. The message says to select **Cancel** and go on from the saved dashboard.
+- Without **Manage access**, **Save** is refused if your changes would change who can see a view, for example when you replace the version of someone who added a view for some roles. The message says to select **Revert to published** and go on from the saved dashboard.
 
 ## Filters in a view
 
@@ -76,7 +85,7 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 | **Opens with chosen values** | Starts with your values. People can choose others, or **All**. |
 | **Locked to chosen values** | Shows only your values. Nobody can choose others in this view, also not an editor. |
 
-For the last two, a field appears under the drop-down: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header.
+For the last two, a field appears under the drop-down: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
 - You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
 - A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
@@ -133,14 +142,19 @@ Every dashboard starts as **Everyone with View**. Until you restrict it, its fig
 
 ### Choose who can see it
 
-You need **Manage access**.
+You need **Manage access**, and **Update** to open the dashboard's **General** page.
 
-1. Select **Edit dashboard**.
-2. On the whole dashboard, select **Who can see this** in the header. The panel **Who can see the whole dashboard** opens. For a view, choose the view and select **View settings**, or use **New view**.
-3. Choose **Everyone with View** or **Only these roles and users**. With the second, choose in the **Roles** and **Users** fields.
-4. Select **Apply**, then **Save**. Like every change in edit mode, it takes effect on **Save**.
+1. Open the dashboard and select **General** in the menu on the right.
+2. Find the section **Access to the whole dashboard**, or **Access to the view “Name”** for a view. Each saved view has its own section, and you can collapse each one.
+3. Under **Who can see this**, choose **Everyone with View** or **Only these roles and users**. With the second, choose in the **Roles** and **Users** fields.
+4. Select **Save**.
 
-![The Who can see the whole dashboard panel with Only these roles and users and a role chosen](assets/images/dashboard-views/who-can-see-this.png)
+The change applies at once. It isn't part of the dashboard's unsaved changes, so saving or reverting them never alters it.
+
+- A view you haven't saved yet has no section. Choose its people in the [New view panel](#make-a-view) or its **View settings**.
+- The **New dashboard** form has the section for the whole dashboard. There you need **Create** and **Manage access**.
+- Without **Manage access** the sections don't show, and saving **General** leaves who can see the dashboard and its views as it is.
+- You can't lock yourself out. Unless you are an administrator, a choice that would leave you unable to see the whole dashboard is refused with "With this choice you couldn't see the whole dashboard anymore, so you couldn't edit it. Add yourself or one of your roles first." Nothing on the form is saved.
 
 Someone who can see nothing of a dashboard can't open it and doesn't see it in the list. Its link says "This dashboard no longer exists."
 
@@ -162,8 +176,6 @@ Seeing a dashboard or a view is enough to see the figures of its saved tiles, wi
 ### What you can share
 
 Marketing data and workspace access are needed to add a tile, to change its data in **Properties**, and to put it on another view. **Save** is refused otherwise with "You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them:" and the tiles' titles. What is published already never blocks saving other changes.
-
-You also can't lock yourself out. If a save would leave you unable to see the whole dashboard, **Save** is refused with "You aren't among the roles and users who can see the whole dashboard, so you couldn't edit it anymore. Add yourself first."
 
 In edit mode a tile you can't see yourself says **Hidden from you** ([Tile messages](tile-messages.md#hidden-from-you)). You meet it for a tile with a developer's permission, or for your own unsaved tile whose data you can't see.
 

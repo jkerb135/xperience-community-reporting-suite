@@ -14,7 +14,6 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// the dashboard in the page's URL, so a direct call can't change what the page wouldn't let the user change.
 /// </summary>
 /// <param name="drafts">Keeps the unsaved changes.</param>
-/// <param name="access">Tells whether the user would still see the dashboard.</param>
 /// <param name="visibility">Tells which tiles the user may publish.</param>
 /// <param name="layoutRules">Checks a whole layout.</param>
 /// <param name="registry">The registered data sources and widgets.</param>
@@ -23,7 +22,6 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="choices">Tells which filter values the user may choose.</param>
 internal sealed class DashboardCommands(
     DashboardDrafts drafts,
-    DashboardAccess access,
     TileVisibility visibility,
     TileLayoutRules layoutRules,
     ReportRegistry registry,
@@ -51,9 +49,6 @@ internal sealed class DashboardCommands(
 
     /// <summary>Refuses to save over a dashboard somebody else saved since the user began to change it.</summary>
     internal static string ConflictMessage => ReportingText.Get("edit.conflict");
-
-    /// <summary>Refuses to save a draft after which the user couldn't edit the dashboard anymore.</summary>
-    internal static string LockedOutMessage => ReportingText.Get("edit.lockedout");
 
     /// <summary>Refuses to save a draft that would change who can see the dashboard or a view, from a user who may not choose that.</summary>
     internal static string PeopleChangedMessage => ReportingText.Get("edit.peoplechanged");
@@ -125,7 +120,7 @@ internal sealed class DashboardCommands(
         }
 
         var (problem, isConflict) = await drafts.Save(dashboardId, replaceOthers,
-            (draft, saved) => FindAccessProblem(dashboardId, draft, saved, canManageAccess, viewer, cancellationToken), cancellationToken);
+            (draft, saved) => FindAccessProblem(draft, saved, canManageAccess, viewer, cancellationToken), cancellationToken);
         return (isConflict ? ConflictMessage : problem, isConflict);
     }
 
@@ -133,32 +128,24 @@ internal sealed class DashboardCommands(
     /// Tells whether a draft would give people access the user may not give. Whoever sees the dashboard or a view sees its tiles, so a tile
     /// that is new, new to a view, or shows other data must be one whose data the user may see on their own.
     /// </summary>
-    /// <param name="dashboardId">The dashboard.</param>
     /// <param name="draft">The draft.</param>
     /// <param name="saved">The saved dashboard.</param>
     /// <param name="canManageAccess">Whether the user may choose who can see the dashboard and its views.</param>
     /// <param name="viewer">The user.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>Why it can't be saved; null when it can.</returns>
-    private async Task<string?> FindAccessProblem(int dashboardId, StoredDraft draft, StoredDraft saved, bool canManageAccess,
+    private async Task<string?> FindAccessProblem(StoredDraft draft, StoredDraft saved, bool canManageAccess,
         ReportViewer viewer, CancellationToken cancellationToken)
     {
         // What only administrators can see gives nobody anything, so an editor may add a view and leave choosing its people to someone else.
         static string Audiences(StoredDraft state) => JsonSerializer.Serialize(state.Views
             .OrderBy(view => view.Id)
-            .Select(view => (view.Id, view.Audience))
-            .Prepend((Id: 0, state.Audience))
-            .Where(sheet => sheet.Audience.HasPeople)
-            .Select(sheet => new { sheet.Id, sheet.Audience }));
+            .Where(view => view.Audience.HasPeople)
+            .Select(view => new { view.Id, view.Audience }));
 
         if (!canManageAccess && Audiences(draft) != Audiences(saved))
         {
             return PeopleChangedMessage;
-        }
-
-        if (!await access.WouldSeeWhole(dashboardId, draft.Audience, cancellationToken))
-        {
-            return LockedOutMessage;
         }
 
         // What is published already stays so, so an editor without the access to such a tile's data can still arrange and save the rest.

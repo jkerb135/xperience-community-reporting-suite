@@ -1,5 +1,7 @@
 using CMS.Membership;
 
+using Kentico.Xperience.Admin.Base.Forms;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
@@ -228,7 +230,7 @@ public class DashboardAudienceTests
         Assert.Equal(nameof(TileState.Loaded), await Load(harness, 20));
     }
 
-    // Bug: the page hides the choice, but a direct call, a new view, or an old draft saved over a newer choice still gives access.
+    // Bug: the page hides the choice, but a direct call or a new view still gives access.
     [Fact]
     public async Task Without_Manage_access_nobody_can_change_who_can_see_it()
     {
@@ -236,44 +238,82 @@ public class DashboardAudienceTests
         SignIn(harness, Editor, ReportingPermissions.ManageAccess);
         AllowWorkspace(harness);
 
-        Assert.False((await OnPage(harness, page => page.SaveAudience(new AudienceArguments { IsRestricted = false }, CancellationToken.None))).Result.Saved);
         Assert.NotNull((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 1, IsRestricted = false }, CancellationToken.None))).Result.Message);
+        Assert.NotNull((await OnPage(harness, page => page.SaveView(new SaveViewArguments { Name = "Open", TileIds = [20], IsRestricted = false }, CancellationToken.None))).Result.Message);
 
         // A view they add is closed until someone who may opens it.
         await SaveView(harness, new SaveViewArguments { Name = "New", TileIds = [20] });
         Assert.True((await Save(harness)).Saved);
         SignIn(harness, Outsider, dataAccess);
         Assert.False(await CanOpen(harness));
-
-        // Someone who may choose people adds the seller while the editor has a draft.
-        SignIn(harness, Editor, ReportingPermissions.ManageAccess);
-        await SaveView(harness, new SaveViewArguments { ViewId = 1, Name = "Renamed" });
-        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Audience = new SheetAudience(true, [], [Editor, Seller]) };
-        Assert.False((await Save(harness)).Saved);
-        Assert.Equal([Editor, Seller], harness.Tiles.Dashboards[0].Audience.Users);
     }
 
-    // Bug: the choice is taken but not kept, or people who can no longer be chosen are stored.
+    // Bugs: unsaved changes begun before the settings were changed put the old people back when they are saved, or are reported as a conflict.
     [Fact]
-    public async Task With_Manage_access_the_choice_takes_effect_on_save()
+    public async Task Saving_older_changes_keeps_who_was_chosen_in_the_settings_since()
+    {
+        using var harness = WithAudiences();
+        SignIn(harness, Editor, ReportingPermissions.ManageAccess);
+        await SaveView(harness, new SaveViewArguments { ViewId = 1, Name = "Renamed" });
+
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Audience = new SheetAudience(true, [], [Editor, Outsider]) };
+        await harness.Tiles.SaveViewAudiences(1, new Dictionary<int, SheetAudience> { [1] = new(true, [], [Outsider]) }, CancellationToken.None);
+
+        Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Result.Saved);
+        Assert.Equal([Editor, Outsider], harness.Tiles.Dashboards[0].Audience.Users);
+        Assert.Equal("Renamed", harness.Tiles.Views[1][0].Name);
+        Assert.Equal([Outsider], harness.Tiles.Views[1][0].Users);
+        Assert.Empty(harness.Tiles.Views[1][0].Roles);
+    }
+
+    // Bugs: a choice for a saved view is accepted and then lost; or that for a new view is lost, or keeps people who don't exist.
+    [Fact]
+    public async Task Unsaved_changes_choose_people_only_for_a_new_view()
+    {
+        using var harness = WithAudiences();
+        harness.Audience.Add(Outsider, "Outsider", [SystemPermissions.VIEW]);
+        SignIn(harness, Editor);
+        AllowWorkspace(harness);
+
+        Assert.NotNull((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 2, IsRestricted = false }, CancellationToken.None))).Result.Message);
+        await SaveView(harness, new SaveViewArguments { Name = "New", TileIds = [20], IsRestricted = true, UserIds = [Outsider, 999] });
+        Assert.True((await Save(harness)).Saved);
+
+        Assert.Equal([Outsider], harness.Tiles.Views[1][2].Users);
+        SignIn(harness, Outsider, dataAccess);
+        Assert.Equal([20], await Tiles(harness));
+    }
+
+    // Bugs: the fields of one view overwrite those of another, start without the people chosen before, carry a default limit of Kentico's
+    // that refuses every save or a second person, or a submitted ID that doesn't exist is stored.
+    [Fact]
+    public async Task The_settings_form_has_the_people_of_the_dashboard_and_of_each_view()
     {
         using var harness = WithAudiences();
         harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW]);
-        harness.Audience.Add(Outsider, "Outsider", [SystemPermissions.VIEW]);
-        SignIn(harness, Editor);
-        await OnPage(harness, page => page.SaveAudience(new AudienceArguments { IsRestricted = true, UserIds = [Editor, Outsider, 999] }, CancellationToken.None));
-        await SaveView(harness, new SaveViewArguments { ViewId = 2, IsRestricted = false });
+        harness.Audience.Add(Seller, "Seller", [SystemPermissions.VIEW]);
+        using var scope = harness.Services.CreateScope();
+        var form = scope.ServiceProvider.GetRequiredService<AccessFields>();
+        var items = await form.Build(new SheetAudience(true, [], [Editor]), harness.Tiles.Views[1], CancellationToken.None);
 
-        SignIn(harness, Outsider, dataAccess);
-        Assert.False(await CanOpen(harness));
-        SignIn(harness, Editor);
-        Assert.True((await Save(harness)).Saved);
+        Assert.All(items.OfType<IFormComponent>(), field => Assert.DoesNotContain(field.ValidationRules, rule => rule is MaxLengthValidationRule or MaxItemsValidationRule { Properties.MaxItems: not 0 }));
+        var unchanged = await form.Read(items, [1, 2], CancellationToken.None);
+        Assert.Equal([Editor], unchanged[AccessFields.Whole].Users);
+        Assert.Equal([SalesRole], unchanged[1].Roles);
+        Assert.True(unchanged[2].IsRestricted);
+        Assert.False(unchanged[2].HasPeople);
 
-        SignIn(harness, Outsider, dataAccess);
-        Assert.Equal([10, 20], (await Tiles(harness)).Order());
-        Assert.Equal([Editor, Outsider], harness.Tiles.Dashboards[0].Audience.Users);
-        SignIn(harness, Seller, dataAccess);
-        Assert.Equal([20], await Tiles(harness, viewId: 2));
+        IFormComponent Field(int id, string part) => items.OfType<IFormComponent>().Single(field => field.Name == AccessFields.NameOf(id, part));
+        Field(1, "Choice").SetObjectValue("everyone");
+        Field(2, "Users").SetObjectValue(new[] { Seller, 999 });
+        var changed = await form.Read(items, [1, 2], CancellationToken.None);
+        Assert.Equal([Editor], changed[AccessFields.Whole].Users);
+        Assert.False(changed[1].IsRestricted);
+        Assert.Empty(changed[1].Roles);
+        Assert.Equal([Seller], changed[2].Users);
+
+        // A view deleted while the form was open.
+        Assert.Equal([AccessFields.Whole, 1], (await form.Read(items, [1], CancellationToken.None)).Keys.Order());
     }
 
     // Bug: an editor publishes data they may not see, or reads it from their own unsaved change.
@@ -323,19 +363,6 @@ public class DashboardAudienceTests
 
         Assert.True((await Save(harness)).Saved);
         Assert.Equal("Renamed", harness.Tiles.Views[1][0].Name);
-    }
-
-    // Bug: an editor saves themselves out of the dashboard, and only an administrator can undo it.
-    [Fact]
-    public async Task A_save_that_would_lock_its_author_out_is_refused()
-    {
-        using var harness = WithAudiences();
-        foreach (var (user, saves) in new[] { (Editor, false), (Administrator, true) })
-        {
-            SignIn(harness, user);
-            await OnPage(harness, page => page.SaveAudience(new AudienceArguments { UserIds = [] }, CancellationToken.None));
-            Assert.Equal(saves, (await Save(harness)).Saved);
-        }
     }
 
     // Bug: being chosen, or the dashboard being for everyone, counts as the permission a developer asked for, or as the one to export.

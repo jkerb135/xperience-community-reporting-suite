@@ -17,8 +17,6 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
             {
                 OriginalViews = Read<StoredView>(row.DraftOriginalViews),
                 Views = Read<StoredView>(row.DraftViews),
-                OriginalAudience = ReadAudience(row.DraftOriginalAudience),
-                Audience = ReadAudience(row.DraftAudience),
             }
             : null;
 
@@ -30,8 +28,6 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
         row.DraftTiles = JsonSerializer.Serialize(draft.Tiles);
         row.DraftOriginalViews = JsonSerializer.Serialize(draft.OriginalViews);
         row.DraftViews = JsonSerializer.Serialize(draft.Views);
-        row.DraftOriginalAudience = JsonSerializer.Serialize(draft.OriginalAudience);
-        row.DraftAudience = JsonSerializer.Serialize(draft.Audience);
         row.DraftLastModified = draft.LastModified;
         await drafts.SetAsync(row, cancellationToken);
     }
@@ -50,11 +46,6 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
     /// <param name="json">The JSON this class wrote; empty for none.</param>
     /// <returns>The items.</returns>
     private static IReadOnlyList<T> Read<T>(string json) => json.Length == 0 ? [] : JsonSerializer.Deserialize<List<T>>(json) ?? [];
-
-    /// <summary>Reads who can see the whole dashboard from JSON.</summary>
-    /// <param name="json">The JSON this class wrote; empty when nobody restricted it.</param>
-    /// <returns>The audience.</returns>
-    private static SheetAudience ReadAudience(string json) => json.Length == 0 ? SheetAudience.Everyone : JsonSerializer.Deserialize<SheetAudience>(json) ?? SheetAudience.Everyone;
 
     /// <summary>Finds the row of a person's draft.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>

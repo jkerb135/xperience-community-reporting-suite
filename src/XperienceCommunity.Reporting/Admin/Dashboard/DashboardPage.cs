@@ -274,15 +274,7 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<ChangeResult>> RemoveView(ViewArguments arguments, CancellationToken cancellationToken) =>
         Changed(await Views.Remove(DashboardId, await CanUpdate(cancellationToken), await Has(ReportingPermissions.ManageAccess), arguments.ViewId, cancellationToken));
 
-    /// <summary>Chooses in the user's draft who can see the whole dashboard.</summary>
-    /// <param name="arguments">Who can.</param>
-    /// <param name="cancellationToken">Canceled when the request ends.</param>
-    /// <returns>Whether it was changed, or why not.</returns>
-    [PageCommand(Permission = SystemPermissions.UPDATE)]
-    public async Task<ICommandResponse<ChangeResult>> SaveAudience(AudienceArguments arguments, CancellationToken cancellationToken) =>
-        Changed(await Views.SaveAudience(DashboardId, await CanUpdate(cancellationToken), await Has(ReportingPermissions.ManageAccess), arguments, cancellationToken));
-
-    /// <summary>Lists who can be chosen to see the dashboard or a view.</summary>
+    /// <summary>Lists who can be chosen to see a new view.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The roles and users.</returns>
     [PageCommand(Permission = ReportingPermissions.ManageAccess)]
@@ -305,9 +297,8 @@ internal sealed partial class DashboardPage(
         {
             // Created here and not with the page, because it needs Kentico's internal services: without them only the warning is lost.
             var finder = services.GetRequiredService<MissingAccessFinder>();
-            (IReadOnlyList<StoredTile>, IReadOnlyList<StoredView>, SheetAudience)? draft = arguments.Draft
-                ? ((await drafts.Read(DashboardId, cancellationToken)).Tiles, await drafts.ReadViews(DashboardId, cancellationToken),
-                    await drafts.ReadAudience(DashboardId, cancellationToken))
+            (IReadOnlyList<StoredTile>, IReadOnlyList<StoredView>)? draft = arguments.Draft
+                ? ((await drafts.Read(DashboardId, cancellationToken)).Tiles, await drafts.ReadViews(DashboardId, cancellationToken))
                 : null;
             return ResponseFrom(await finder.Find(DashboardId, await CanUpdate(cancellationToken), await ReportViewer.SignedInId(users), cancellationToken, draft));
         }
@@ -334,11 +325,9 @@ internal sealed partial class DashboardPage(
         var viewer = await Viewer();
         IReadOnlyList<StoredTile> tiles;
         IReadOnlyList<StoredView> views;
-        SheetAudience? audience;
         StoredView? view;
         if (draft && canUpdate)
         {
-            audience = await drafts.ReadAudience(DashboardId, cancellationToken);
             views = await drafts.ReadViews(DashboardId, cancellationToken);
             view = views.FirstOrDefault(item => item.Id == viewId);
             tiles = StoredView.Arrange(edited, view);
@@ -348,8 +337,9 @@ internal sealed partial class DashboardPage(
             (tiles, var sheets, int shown) = await visibility.Arrange(DashboardId, viewer, cancellationToken, viewId);
             views = sheets.Views;
             view = views.FirstOrDefault(item => item.Id == shown);
-            audience = sheets.Whole ? (await access.FindWhole(DashboardId, cancellationToken))?.Audience : null;
         }
+
+        var audience = (await access.FindWhole(DashboardId, cancellationToken))?.Audience;
 
         DashboardView Offer(StoredView? item, SheetAudience who) =>
             new(item?.Id ?? 0, item?.Name ?? ReportingText.Get("views.wholedashboard"), canUpdate ? item?.Places.Select(place => place.TileId).ToList() : null,

@@ -15,6 +15,8 @@ export const STYLES = `
 .rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}
 .rp-ftoggle{display:flex;flex-wrap:wrap;gap:16px;margin-left:auto}
 .rp-custom{max-width:360px}
+.rp-applied{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;outline:none}
+.rp-applied:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px;border-radius:4px}
 .rp-hint{font-size:13px;color:var(--color-text-low-emphasis);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
 .rp-kbd{display:inline-block;border:1px solid var(--color-border-default);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;line-height:16px;background:var(--color-paper-background)}
 /* grid */

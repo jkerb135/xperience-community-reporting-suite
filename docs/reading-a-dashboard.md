@@ -76,6 +76,15 @@ The button counts the filters in use, not the chosen values, for example **Filte
 
 Only the tiles that follow the filter reload; the others keep their data.
 
+### Applied filters
+
+While any filter is in use, an **Applied filters:** bar shows under the date range, also for values a view opens with or locks. It has one tag for each filter, such as "Country: Albania (+1)": the first value, and how many more there are. Point at a tag to see all of them.
+
+- Select the **x** on a tag to take that filter out. It goes to **All** at once.
+- Select **Clear all** to take out every filter at once.
+- A filter your view locks has no **x**, and **Clear all** leaves it. Its tooltip ends with "Set by this view." **Clear all** isn't shown when every filter in use is locked.
+- With **Update**, **Save as view** starts a new view with these filters ([Views of a dashboard](dashboard-views.md#save-the-filters-youre-using-as-a-view)).
+
 ### Choose several values from a list
 
 The **Filters** panel, the [view panels](dashboard-views.md#make-a-view) and the [subscription panel](email-reports.md#get-a-dashboard-by-email) use the same field to choose several things.

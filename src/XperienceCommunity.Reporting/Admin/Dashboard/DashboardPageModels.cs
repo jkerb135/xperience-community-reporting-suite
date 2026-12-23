@@ -164,20 +164,7 @@ internal class ViewArguments
     public int ViewId { get; set; }
 }
 
-/// <summary>Asks to change who can see the whole dashboard. What is null stays as it is.</summary>
-internal sealed class AudienceArguments
-{
-    /// <summary>Gets or sets whether only the roles and users can, besides administrators.</summary>
-    public bool? IsRestricted { get; set; }
-
-    /// <summary>Gets or sets the IDs of the roles.</summary>
-    public List<int>? RoleIds { get; set; }
-
-    /// <summary>Gets or sets the IDs of the users.</summary>
-    public List<int>? UserIds { get; set; }
-}
-
-/// <summary>Asks to add a view or change one. What is null stays as it is.</summary>
+/// <summary>Asks to add a view or change one. What is null stays as it is. Who can see it can be chosen only until it is saved.</summary>
 internal sealed class SaveViewArguments : ViewArguments
 {
     /// <summary>Gets or sets the name.</summary>

@@ -215,6 +215,14 @@ Every event the library and its optional packages log, with its category. Event 
 
 The tiles' saved views or settings no longer fit the data source: a field identifier was renamed or removed, a settings property was renamed, or a validation rule was added that existing values fail. Keep identifiers stable, or ask editors to reconfigure the tiles ([Data source settings › What is checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load)).
 
+## A save is refused
+
+| Message | Where | What to do |
+|---|---|---|
+| "With this choice you couldn't see the whole dashboard anymore, so you couldn't edit it. Add yourself or one of your roles first." | **General** or **New dashboard** | Add yourself or one of your roles to **Access to the whole dashboard**, or choose **Everyone with View** ([Choose who can see it](dashboard-views.md#choose-who-can-see-it)). |
+| "Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Revert to published to go on from the saved dashboard." | **Save** in edit mode | Select **Revert to published** in the drop-down of **Save** and make your changes again, or ask someone with **Manage access**. |
+| "A chosen value of the filter “{name}” no longer exists. Choose again." | **Apply** in the **New view** or **View settings** panel | Take the value out. It also shows for a value the filter doesn't offer you, such as one [Save as view](dashboard-views.md#save-the-filters-youre-using-as-a-view) took from a view. |
+
 ### Related pages
 
 - [Testing](testing.md)

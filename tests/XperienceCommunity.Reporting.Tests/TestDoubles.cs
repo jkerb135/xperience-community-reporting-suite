@@ -9,6 +9,7 @@ using CMS.Membership.Internal;
 using Kentico.Membership;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
+using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
 using Microsoft.AspNetCore.Http;
@@ -127,7 +128,7 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
 
     /// <inheritdoc />
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
@@ -146,19 +147,29 @@ internal sealed class FakeTiles : ITileStore
             ids[tile.Placement.TileId] = Add(tile with { DashboardId = dashboardId });
         }
 
-        if (Dashboards.FindIndex(stored => stored.Id == dashboardId) is >= 0 and var index)
-        {
-            Dashboards[index] = Dashboards[index] with { Audience = audience };
-        }
-
         int next = Views.Values.SelectMany(views => views).Select(view => view.Id).Append(0).Max() + 1;
-        Views[dashboardId] = [.. newViews.Select(view => view with
+        var before = (Views.GetValueOrDefault(dashboardId) ?? []).ToDictionary(view => view.Id);
+        Views[dashboardId] = [.. newViews.Select(view => WithAudience(view, before.GetValueOrDefault(view.Id)?.Audience ?? view.Audience) with
         {
             Id = view.Id < 0 ? next++ : view.Id,
             Places = [.. view.Places.Select(place => place with { TileId = ids[place.TileId] })],
         })];
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public Task SaveViewAudiences(int dashboardId, IReadOnlyDictionary<int, SheetAudience> audiences, CancellationToken cancellationToken)
+    {
+        Views[dashboardId] = [.. (Views.GetValueOrDefault(dashboardId) ?? []).Select(view => WithAudience(view, audiences.GetValueOrDefault(view.Id) ?? view.Audience))];
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Gives a view another audience.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="audience">Who can see it.</param>
+    /// <returns>The view with it.</returns>
+    private static StoredView WithAudience(StoredView view, SheetAudience audience) =>
+        view with { IsRestricted = audience.IsRestricted, Roles = audience.Roles, Users = audience.Users };
 
     /// <inheritdoc />
     public Task<IReadOnlyList<StoredView>> ListViews(int dashboardId, CancellationToken cancellationToken) =>
@@ -500,6 +511,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Placed);
         services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
+        services.AddSingleton(Service.Resolve<IFormComponentMapper>());
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),
             Activator.CreateInstance(typeof(OptionsWrapper<>).MakeGenericType(customerDataPlatformOptionsType), customerDataPlatformOptions)!);

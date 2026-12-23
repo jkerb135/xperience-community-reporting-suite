@@ -40,7 +40,7 @@ public class TileFilterTests
     private static async Task SetRule(LoaderHarness harness, TileFilterRule? rule)
     {
         var tile = (await harness.Tiles.Find(1, CancellationToken.None))! with { Title = "Tile", Filters = rule is null ? null : FilterRules.Write(new Dictionary<string, TileFilterRule> { ["tests.channel"] = rule }) };
-        await harness.Tiles.ReplaceTiles(1, [tile], [], SheetAudience.Everyone, CancellationToken.None);
+        await harness.Tiles.ReplaceTiles(1, [tile], [], CancellationToken.None);
     }
 
     /// <summary>Writes a rule from its mode and values.</summary>

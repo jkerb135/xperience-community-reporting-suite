@@ -22,7 +22,7 @@ Add a list of choices to the dashboard's **Filters** side panel, such as website
 - `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the label of the filter's choices in the Filters panel. It can be [translated](translating.md#translate-the-names-you-register).
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or a view locks it, and the dashboard doesn't [hide it](dashboards.md#hide-filters) (a view's lock shows it even then). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side.
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or a view locks it, and the dashboard doesn't [hide it](dashboards.md#hide-filters) (a view's lock shows it even then). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side. While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) names it and its values.
 
 ### Filters that come with the library
 

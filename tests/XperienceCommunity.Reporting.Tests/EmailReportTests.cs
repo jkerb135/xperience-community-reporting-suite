@@ -425,7 +425,7 @@ public class EmailReportTests
         {
             string? ignoring = FilterRules.Write(new Dictionary<string, TileFilterRule> { ["Tests.Channel"] = new(TileFilterMode.Ignore, []) });
             var tile = (await harness.Tiles.Find(1, CancellationToken.None))! with { Filters = ignoring };
-            await harness.Tiles.ReplaceTiles(1, [tile], [], SheetAudience.Everyone, CancellationToken.None);
+            await harness.Tiles.ReplaceTiles(1, [tile], [], CancellationToken.None);
         }
 
         harness.Audience.Add(1, "User 1", [SystemPermissions.VIEW, "Tests.Secret"], email: Address(1));

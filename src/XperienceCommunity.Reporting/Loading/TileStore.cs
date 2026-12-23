@@ -80,11 +80,9 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
-            DashboardIsRestricted = dashboard.Audience.IsRestricted,
-            DashboardRoles = JsonSerializer.Serialize(dashboard.Audience.Roles),
-            DashboardUsers = JsonSerializer.Serialize(dashboard.Audience.Users),
             DashboardHiddenFilters = dashboard.HiddenFilters.Count == 0 ? string.Empty : JsonSerializer.Serialize(dashboard.HiddenFilters),
         };
+        info.SetAudience(dashboard.Audience);
         if (info.DashboardName.Length == 0)
         {
             // The code name names the dashboard's continuous integration file; Kentico makes it unique.
@@ -102,7 +100,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
 
         foreach (var (order, view) in newViews.Index())
         {
-            var row = new ViewInfo { ViewDashboardID = info.DashboardID };
+            var row = Fill(new ViewInfo { ViewDashboardID = info.DashboardID }, view.Audience);
             Fill(row, order, view, guids);
             await views.SetAsync(row, cancellationToken);
         }
@@ -153,7 +151,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
                 .Select(ToStored)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
     {
         Forget();
         using var scope = new CMSTransactionScope();
@@ -161,7 +159,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         var old = (await ViewRows(dashboardId, cancellationToken)).ToDictionary(row => row.ViewID);
         foreach (var (order, view) in newViews.Index())
         {
-            var row = old.Remove(view.Id, out var existing) ? existing : new ViewInfo { ViewDashboardID = dashboardId };
+            // The audience of a saved view may have changed in the dashboard's settings since the view was read, so only a new view gets one here.
+            var row = old.Remove(view.Id, out var existing) ? existing : Fill(new ViewInfo { ViewDashboardID = dashboardId }, view.Audience);
             Fill(row, order, view, guids);
             if (row.HasChanged)
             {
@@ -176,13 +175,26 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
 
         if (await dashboards.GetAsync(dashboardId, cancellationToken) is { } dashboard)
         {
-            dashboard.DashboardIsRestricted = audience.IsRestricted;
-            dashboard.DashboardRoles = JsonSerializer.Serialize(audience.Roles);
-            dashboard.DashboardUsers = JsonSerializer.Serialize(audience.Users);
-
             // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles or views alone.
             dashboard.DashboardLastModified = DateTime.Now;
             await dashboards.SetAsync(dashboard, cancellationToken);
+        }
+
+        scope.Commit();
+        Forget();
+    }
+
+    /// <inheritdoc />
+    public async Task SaveViewAudiences(int dashboardId, IReadOnlyDictionary<int, SheetAudience> audiences, CancellationToken cancellationToken)
+    {
+        Forget();
+        using var scope = new CMSTransactionScope();
+        foreach (var row in await ViewRows(dashboardId, cancellationToken))
+        {
+            if (audiences.TryGetValue(row.ViewID, out var audience) && Fill(row, audience).HasChanged)
+            {
+                await views.SetAsync(row, cancellationToken);
+            }
         }
 
         scope.Commit();
@@ -297,7 +309,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.TileFilters = tile.Filters;
     }
 
-    /// <summary>Copies a view to its row, with its tiles by GUID.</summary>
+    /// <summary>Copies a view to its row, with its tiles by GUID; who can see it is left as the row has it.</summary>
     /// <param name="row">The row.</param>
     /// <param name="order">The view's place among the dashboard's views, from 0.</param>
     /// <param name="view">The view.</param>
@@ -307,10 +319,19 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.ViewName = view.Name;
         row.ViewOrder = order;
         row.ViewTiles = JsonSerializer.Serialize(view.Places.Select(place => new ViewPlace(guids[place.TileId], place.X, place.Y, place.Width, place.Height)));
-        row.ViewIsRestricted = view.IsRestricted;
-        row.ViewRoles = JsonSerializer.Serialize(view.Roles);
-        row.ViewUsers = JsonSerializer.Serialize(view.Users);
         row.ViewFilters = view.Filters.Count == 0 ? string.Empty : JsonSerializer.Serialize(view.Filters);
+    }
+
+    /// <summary>Sets who can see a view on its row.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="audience">Who can.</param>
+    /// <returns>The same row.</returns>
+    private static ViewInfo Fill(ViewInfo row, SheetAudience audience)
+    {
+        row.ViewIsRestricted = audience.IsRestricted;
+        row.ViewRoles = JsonSerializer.Serialize(audience.Roles);
+        row.ViewUsers = JsonSerializer.Serialize(audience.Users);
+        return row;
     }
 
     /// <summary>Maps a dashboard row to what the library reads.</summary>

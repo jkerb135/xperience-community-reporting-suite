@@ -54,14 +54,19 @@ internal interface ITileStore
 
     /// <summary>
     /// Replaces a dashboard's tiles and views in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
-    /// written only when something about it changed; any other tile gets a new ID.
+    /// written only when something about it changed; any other tile gets a new ID. Who can see a view the dashboard has stays as it is saved.
     /// </summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
     /// <param name="newViews">Every view in its order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>.</param>
-    /// <param name="audience">Who can see the whole dashboard.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, SheetAudience audience, CancellationToken cancellationToken);
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
+
+    /// <summary>Changes who can see views of a dashboard, in one transaction. The whole dashboard's audience is saved with its other settings.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="audiences">Who can see each view, by the view's ID, already checked; a view that isn't on the dashboard is skipped.</param>
+    /// <param name="cancellationToken">Cancels the writes.</param>
+    public Task SaveViewAudiences(int dashboardId, IReadOnlyDictionary<int, SheetAudience> audiences, CancellationToken cancellationToken);
 
     /// <summary>Reads every view of a dashboard.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
