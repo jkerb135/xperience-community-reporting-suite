@@ -9,6 +9,8 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
+using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 [assembly: RegisterModule(typeof(ReportingModule))]
 
@@ -34,7 +36,10 @@ internal sealed partial class ReportingModule : Module
         ApplicationEvents.Initialized.Execute += (_, _) => Install();
     }
 
-    /// <summary>Runs the installer, and creates the first dashboard on a new installation unless it is turned off; both write to the database. Logs a failure instead of throwing, so the host still starts.</summary>
+    /// <summary>
+    /// Runs the installer, and creates the first dashboard on a new installation unless it is turned off; both write to the database. Logs a failure
+    /// instead of throwing, so the host still starts. Then warns of permissions that can't be granted.
+    /// </summary>
     private void Install()
     {
         // Registered only by AddXperienceReporting; without it the library is inert.
@@ -60,7 +65,25 @@ internal sealed partial class ReportingModule : Module
                 InstallFailed(logger, exception);
             }
         }
+
+        if (services.GetService<ILogger<ReportingModule>>() is { } warnings)
+        {
+            // The application may come from a module this site doesn't have, so it is no reason not to start.
+            foreach (var (component, application) in RecordsAccess.FindUnregistered(services.GetRequiredService<ReportRegistry>().Components))
+            {
+                ApplicationMissing(warnings, component.Identifier, component.ComponentType, application);
+            }
+        }
     }
+
+    /// <summary>Logs a <see cref="RecordsPermissionAttribute"/> that names an application nobody registered.</summary>
+    /// <param name="logger">The logger.</param>
+    /// <param name="identifier">The data source or widget.</param>
+    /// <param name="type">Its class.</param>
+    /// <param name="application">The identifier it names.</param>
+    [LoggerMessage(EventId = 2, EventName = "RECORDS_APPLICATION", Level = LogLevel.Warning,
+        Message = "RecordsPermission of report component {Identifier} ({Type}) names the application {Application}, which isn't registered, so nobody can list its records.")]
+    private static partial void ApplicationMissing(ILogger logger, string identifier, Type type, string application);
 
     /// <summary>Logs a failed installation; dashboards can't be stored until a later start installs.</summary>
     /// <param name="logger">The logger.</param>

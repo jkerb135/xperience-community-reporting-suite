@@ -8,7 +8,7 @@ nav_order: 20
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Choose the period a dashboard shows, compare it with the period before, narrow every tile with a filter, and read the numbers behind a chart. Everything on this page works for anyone who can open the dashboard; none of it changes the dashboard for other people.
+Choose the period a dashboard shows, compare it with the period before, narrow every tile with a filter, read the numbers behind a chart, and list the records behind a number. Everything on this page works for anyone who can open the dashboard, except [showing records](#show-the-records-behind-a-number), which needs a permission; none of it changes the dashboard for other people.
 
 ## Change the date range
 
@@ -93,7 +93,9 @@ Some charts are linked to a filter: select a bar, a slice, a line, a country on 
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
 
-To undo it, select the same item again while it's the only chosen value, which sets that filter back to **All**. You can also open the **Filters** panel, take out the value or select **Clear all**, and select **Apply**.
+When an item can also [show its records](#show-the-records-behind-a-number), selecting it opens a menu first: choose **Filter by** and the filter's name.
+
+To undo it, select the same item again while it's the only chosen value, which sets that filter back to **All**; from the menu, that is **Stop filtering by**. You can also open the **Filters** panel, take out the value or select **Clear all**, and select **Apply**.
 
 | Chart | With a mouse | With a keyboard |
 |---|---|---|
@@ -103,9 +105,9 @@ To undo it, select the same item again while it's the only chosen value, which s
 | [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
 | [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
 
-The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, as does the accessible name of a bar or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
+The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, followed by "or show records" when it has both, as does the accessible name of a bar or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
 
-A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked:
+A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked to a filter, though some of them [show records](#show-the-records-behind-a-number):
 
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
 - a chart over time that isn't split, tables, **Show as table** and Number tiles;
@@ -114,11 +116,27 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 
 ### Not filtered by
 
-A tile whose data source doesn't read a filter ignores it. While that filter is in use, such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
+A tile whose data source doesn't read a filter ignores it. While that filter is in use, the top right corner of such a tile, or the line under its title when it is narrow, says **1 filter not applied**, or how many, so a number that doesn't change when you filter isn't mistaken for a filtered one. Point at it, tap it or move to it with Tab to see which, for example **Not filtered by Country**. **Escape** closes the list. On paper and in a PDF, the lines are written out under the title.
 
-An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter says **Not filtered by** in the same way, unless your view locks that filter. A tile with fixed values always says so, for example **Always filtered by Country: Germany**.
+An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter lists it in the same way, unless your view locks that filter. A tile with fixed values always has the icon, and its list says for example **Always filtered by Country: Germany**. When you choose something else in that filter, it counts as not applied.
 
-**Not filtered by date range** means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
+An icon without a label means that every filter in use is applied, but there is something to know about the tile. **Not filtered by date range** in its list means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
+
+## Show the records behind a number
+
+Open a side panel that lists the records a figure counts, such as the orders of one status. This is offered only for some data sources, and only to people with the right permission ([Permissions › Who can show records](permissions.md#who-can-show-records)). If you're offered nothing, you don't have it, or the data source has no records to list.
+
+Select a number, a bar, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
+
+The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title.
+
+- It lists up to 500 records, the newest first. With more, it says "Showing the first 500 records in this selection. Choose a shorter range or filter the dashboard to see the others."
+- The records follow the tile's settings and date, your filters and any limit on what you may see. They're read each time the panel opens, so they can be newer than a cached figure.
+- A point of a line lists its day, week or month, as far as that lies in the dashboard's range. The line itself, or its legend entry, lists the whole range.
+
+With a keyboard, move with Tab to a number, bar, country or legend entry and press **Enter**. For one point of a line, select [**Show as table**](#see-a-charts-numbers-as-a-table), where each value is a button. In the menu, the arrow keys move between the choices. **Escape** closes the menu or the panel, and the focus goes back.
+
+Records aren't offered in edit mode, on paper or in a PDF, in dashboard emails, in exports, to AIRA or to the MCP server. [Table](views.md#table) and [Rows](views.md#rows) tiles don't offer them either, and neither does an **Other** item.
 
 ## Read a map and a funnel
 
@@ -137,6 +155,8 @@ Every chart (Line, Bar, Donut, Map and funnel) can show its data as a table inst
 ![The weekly figures of a chart shown as a table](assets/images/reading-a-dashboard/show-as-table.png)
 
 A map's table lists the countries by value, with the groups without a country last. A funnel's table has the columns **Step**, **Value**, **Of the first step** and **From the step before**, with "–" where the step compared with is 0.
+
+Where an item of the chart can be selected, its name in the table is a button too; in a chart over time, each value is one.
 
 The table is also what [Export CSV](exporting.md) writes for a chart.
 

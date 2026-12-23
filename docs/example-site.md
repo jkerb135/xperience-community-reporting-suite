@@ -72,7 +72,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | File | Registers | Page |
 |---|---|---|
 | `GettingStarted.cs` | | [Getting started](getting-started.md) |
-| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`) | [Writing a data source](writing-a-data-source.md) |
+| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`), with names and email addresses only as the records behind a number | [Writing a data source](writing-a-data-source.md), [Detail rows](detail-rows.md#personal-data-only-as-records) |
 | `ContentItems.cs` | Data source **Articles** (`DancingGoat.Articles`) | [Writing a data source › Read content items](writing-a-data-source.md#read-content-items) |
 | `Analytics/WebsiteSessionsSource.cs` | Data source **Website sessions** (`DancingGoat.WebsiteSessions`) | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
 | `Analytics/WebsiteVisitorsSource.cs` | Data source **Website visitors** (`DancingGoat.WebsiteVisitors`) | [Writing a data source › Count unique visitors](writing-a-data-source.md#count-unique-visitors) |
@@ -82,10 +82,10 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `FilterLimits.cs` | Filter **Country** (`ReportingFilters.Country`), replacing the library's with one that limits the `GermanTeam` role to Germany. It limits nobody until a role with that code name exists and has members | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |
-| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`) | [Custom widgets](custom-widgets.md) |
+| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`), with the orders as records | [Custom widgets](custom-widgets.md) |
 | `OrdersAndCustomers.cs` | Widget **Orders and new customers** (`DancingGoat.OrdersAndCustomers`) | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | `ReadyMadeTiles.cs` | Ready-made tile **Monthly revenue** (`DancingGoat.MonthlyRevenue`) | [Ready-made tiles](ready-made-tiles.md) |
-| `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`); data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
+| `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`), with the contacts as records; data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | `ProvisioningDashboards.cs` | | [Provisioning dashboards](provisioning-dashboards.md) |
 | `McpServer.cs` | | [Building dashboards with a coding agent](mcp-server.md) |
 | `AiraAgent.cs` | | [Asking AIRA about dashboards](aira-agent.md) |

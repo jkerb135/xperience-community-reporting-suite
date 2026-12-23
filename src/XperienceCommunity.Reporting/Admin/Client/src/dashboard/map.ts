@@ -1,15 +1,13 @@
 import * as am5 from "@amcharts/amcharts5";
 import * as am5map from "@amcharts/amcharts5/map";
 import worldLow from "@amcharts/amcharts5-geodata/worldLow";
-import { buttonSettings, describe, plain, resolve, rootIn, type ChartLink } from "./charts.ts";
+import { buttonSettings, describe, plain, resolve, rootIn } from "./charts.ts";
+import type { ChartItem, ChartLink } from "./links.ts";
 
 /** One country of a map: a row with a code the map has. */
-export interface MapPart {
-  readonly label: string;
+export interface MapPart extends ChartItem {
   readonly value: number;
   readonly countryCode: string;
-  /** The value of the chart's link filter that selecting the country sets; none for no link. */
-  readonly filterValue?: string | null;
 }
 
 /** The outlines the map leaves out: Antarctica, which would take a band of the tile for no data. */

@@ -40,6 +40,15 @@ export const STYLES = `
 .rp-tile:hover .rp-tact,.rp-tile:focus-within .rp-tact{opacity:1}
 .rp-tdesc{margin:0;flex:none;font-size:12px;line-height:16px;max-height:32px;color:var(--color-text-low-emphasis);padding:0 16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .rp-thint{font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);padding:0 16px;display:flex;gap:4px;align-items:center}
+.rp-note{flex:none;display:inline-flex}
+.rp-note-button{flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px;border:0;border-radius:12px;background:transparent;color:var(--color-text-low-emphasis);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer}
+.rp-note-button svg{font-size:16px}
+.rp-note-button:hover{background:var(--color-hover, rgba(156,136,127,.3))}
+.rp-note-button:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
+.rp-pbbar .rp-note-button{color:inherit}
+.rp-note-list{position:fixed;z-index:1000;padding-top:4px;max-width:320px}
+.rp-note-list ul{margin:0;padding:8px 12px;list-style:none;border-radius:8px;background:var(--color-paper-background);box-shadow:0 2px 12px rgba(0,0,0,.25);font-size:12px;line-height:20px;overflow-wrap:anywhere}
+@container (max-width: 340px){.rp-thead{flex-wrap:wrap;row-gap:0}.rp-thead h2{flex-basis:calc(100% - 64px)}.rp-thead .rp-note-button{margin-left:-4px}}
 .rp-tbody{flex:1 1 auto;min-height:0;padding:8px 16px 14px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .rp-ib{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--color-text-default-on-light);padding:0;font-size:16px}
 .rp-ib:hover{background:var(--color-hover, rgba(156,136,127,.3))}
@@ -61,6 +70,10 @@ export const STYLES = `
 .rp-lgb:hover{text-decoration:underline}
 .rp-lgb:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px}
 .rp-lgb[aria-pressed="true"]{font-weight:700}
+.rp-menu{position:fixed;z-index:1000;display:flex;flex-direction:column;min-width:160px;max-width:320px;padding:4px;border-radius:8px;background:var(--color-paper-background);box-shadow:0 2px 12px rgba(0,0,0,.25);outline:none}
+.rp-menu button{font:inherit;font-size:14px;line-height:20px;color:var(--color-text-default-on-light);background:none;border:0;border-radius:6px;padding:8px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.rp-menu button:hover{background:var(--color-divider-default)}
+.rp-menu button:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
 .rp-lg-name{flex:1 1 auto;white-space:nowrap}
 .rp-lg-val{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-low-emphasis)}
 .rp-fn-rate{display:block;white-space:normal;line-height:16px;color:var(--color-text-low-emphasis)}
@@ -101,6 +114,8 @@ export const STYLES = `
 .rp-draft{display:flex;gap:8px}
 .rp-access-open{flex:none;white-space:nowrap}
 .rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
+.rp-records{min-width:0}
+.rp-records .rp-scroll{flex:none}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}
 .rp-access h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:700;overflow-wrap:anywhere}
 .rp-access ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}

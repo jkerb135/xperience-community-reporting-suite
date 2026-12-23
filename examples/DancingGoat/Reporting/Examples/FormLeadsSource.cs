@@ -18,6 +18,7 @@ using DancingGoat.Reporting.Examples;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using XperienceCommunity.Reporting;
 
@@ -39,6 +40,7 @@ namespace DancingGoat.Reporting.Examples;
 /// </summary>
 /// <param name="activities">Builds the repeat submitters' subquery.</param>
 /// <param name="forms">Finds the chosen form's workspace.</param>
+[RecordsPermission(FormsApplication.IDENTIFIER)]
 public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInfoProvider<BizFormInfo> forms) : SqlReportDataSource<FormLeadsSettings>
 {
     /// <summary>Declares the activities with their contact and country, the measures and the detail rows.</summary>

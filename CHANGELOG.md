@@ -11,6 +11,7 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 - **Dashboards** in the Xperience administration: tiles on a grid, views per role or user, workspaces, cloning, printing and saving as PDF.
 - **Tiles**: numbers with a comparison to the previous period, lines, bars, donuts, world maps, tables and detail rows, plus funnels from custom widgets. Ready-made tiles cover common reports.
 - **Data sources** that come with the library: contacts, activities, form submissions and content items (also by the day they were created or last modified), and, switched on in code, orders, products sold, emails and members. They work with and without Customer Data Platform.
+- **Show records**: list the records behind a number, chart item or point, for people with the permission the data source or widget names.
 - **Filters** with one or more values, date ranges, a tile following another date of its data source or none, and filters preset, locked or hidden by whoever builds the dashboard.
 - **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
 - **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets and filters; dashboards declared in code; permissions per data source or widget.

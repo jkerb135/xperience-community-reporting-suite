@@ -19,7 +19,10 @@ This widget counts the people active in the range and in the previous period, in
 /// <summary>
 /// Counts the people with at least one activity in the range: distinct contacts, or distinct profiles while Customer Data Platform is on.
 /// </summary>
-public sealed class ActivePeopleWidget : ReportWidget
+/// <param name="activities">Finds the contacts behind the count.</param>
+/// <param name="contacts">Reads those contacts.</param>
+[RecordsPermission(ContactManagementApplication.IDENTIFIER, Availability = ReportAvailability.WithoutCustomerDataPlatform)]
+public sealed class ActivePeopleWidget(IInfoProvider<ActivityInfo> activities, IInfoProvider<ContactInfo> contacts) : ReportWidget
 {
     /// <summary>Counts the people active in the range and in the previous period. Reads the database twice.</summary>
     /// <param name="context">The selected range, its previous period, and whether Customer Data Platform is on.</param>
@@ -29,8 +32,21 @@ public sealed class ActivePeopleWidget : ReportWidget
     {
         int current = await CountPeople(context.CustomerDataPlatform, context.From, context.To, cancellationToken);
         int previous = await CountPeople(context.CustomerDataPlatform, context.PreviousFrom, context.PreviousTo, cancellationToken);
-        return new KpiResult(current, previous, ReportFormat.Number);
+        return new KpiResult(current, previous, ReportFormat.Number) { RecordsKey = "contacts" };
     }
+
+    /// <summary>Lists the contacts active in the range. Never called while Customer Data Platform is on, because the attribute doesn't count then.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="recordsKey">Not used: the widget shows one number.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The contacts, the newest first.</returns>
+    public override Task<TableResult> LoadRecords(ReportContext context, string recordsKey, CancellationToken cancellationToken) =>
+        contacts.ToRecords(
+            activities.Get()
+                .Column(nameof(ActivityInfo.ActivityContactID))
+                .WhereGreaterOrEquals(nameof(ActivityInfo.ActivityCreated), context.From.ToDateTime(TimeOnly.MinValue))
+                .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue)),
+            cancellationToken);
 
     /// <summary>Counts the people with an activity between two days, both included. Reads the database.</summary>
     /// <param name="customerDataPlatform">Whether to count profiles instead of contacts.</param>

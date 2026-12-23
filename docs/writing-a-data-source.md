@@ -62,14 +62,23 @@ Derive from `RowReportDataSource<TRow, TSettings>`, or `RowReportDataSource<TRow
 ```csharp
 /// <summary>New store customers, read through Kentico's object API; the library groups and counts them as each tile's view asks.</summary>
 /// <param name="customers">Reads store customers from the database.</param>
+[RecordsPermission(CustomersApplication.IDENTIFIER)]
 public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : RowReportDataSource<CustomerInfo>
 {
-    /// <summary>Offers the creation date, whether the customer has a member account, and a count of customers.</summary>
+    /// <summary>
+    /// Offers the creation date, whether the customer has a member account, and a count of customers. The names and email addresses show only as the
+    /// records behind a number, to people who can view Kentico's Customers application.
+    /// </summary>
     /// <param name="source">Collects the fields.</param>
     public override void Describe(RowReportDataSourceBuilder<CustomerInfo> source) => source
         .TimeDimension("Created", "Created", customer => customer.CustomerCreatedWhen)
         .Dimension("HasAccount", "Has an account", customer => customer.CustomerMemberID > 0, ReportDimensionType.Boolean)
-        .Count("Customers", "New customers");
+        .Count("Customers", "New customers")
+        .Column("CreatedOn", "Created", customer => customer.CustomerCreatedWhen)
+        .Column("FirstName", "First name", customer => customer.CustomerFirstName)
+        .Column("LastName", "Last name", customer => customer.CustomerLastName)
+        .Column("Email", "Email", customer => customer.CustomerEmail)
+        .RecordsOnly();
 
     /// <summary>Loads the customers created in the range. Reads the database.</summary>
     /// <param name="context">The range.</param>
@@ -78,7 +87,8 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
     /// <returns>The customers, with only the columns that <see cref="Describe"/> reads.</returns>
     public override Task<IEnumerable<CustomerInfo>> Load(ReportContext context, NoReportSettings settings, CancellationToken cancellationToken) =>
         customers.Get()
-            .Columns(nameof(CustomerInfo.CustomerCreatedWhen), nameof(CustomerInfo.CustomerMemberID))
+            .Columns(nameof(CustomerInfo.CustomerCreatedWhen), nameof(CustomerInfo.CustomerMemberID), nameof(CustomerInfo.CustomerFirstName),
+                nameof(CustomerInfo.CustomerLastName), nameof(CustomerInfo.CustomerEmail))
             .WhereGreaterOrEquals(nameof(CustomerInfo.CustomerCreatedWhen), context.From.ToDateTime(TimeOnly.MinValue))
             .WhereLessThan(nameof(CustomerInfo.CustomerCreatedWhen), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue))
             .TopN(MaxRows + 1)
@@ -87,6 +97,8 @@ public sealed class NewCustomersSource(IInfoProvider<CustomerInfo> customers) : 
 ```
 
 The data source class is created through dependency injection, scoped to the request, so the constructor gets `IInfoProvider<CustomerInfo>` here.
+
+Names and email addresses are personal data, so the source calls `RecordsOnly()`: it has no Rows view, and `[RecordsPermission(CustomersApplication.IDENTIFIER)]` keeps the records behind a number to people who can view Kentico's Customers application ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). `Load` reads the columns those records need too.
 
 ### Load the rows
 
@@ -318,6 +330,7 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 | `LinksTo(filter, filterValue)` | Selecting the bar, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
 | `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
 | `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | Offers the columns only as the records behind a number, not as a Rows view. | For personal data ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
 
 A data source needs at least one measure. Field identifiers are unique within the data source, ignoring case; column identifiers are unique among the columns. They're stored in tiles' views, so renaming one turns the tiles that use it into "Configure this tile".
 
@@ -404,6 +417,8 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 | `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
 | `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
 | `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | Detail rows only as the records behind a number | No Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
+| `AppliesSelection()` | That `Query` narrows rows to `query.Selection` | Required with `[RecordsPermission]` ([Detail rows › Data sources that answer queries themselves](detail-rows.md#data-sources-that-answer-queries-themselves)). |
 
 Unlike a row source, your `Query` applies the range and the filters itself. When you declare an additional date, read `query.Context.Date`: null means your time dimension, an identifier means that date, and `ReportContext.AllDates` means ignore the range. **None (all dates)** is offered here only for a source without a time dimension.
 
@@ -471,6 +486,7 @@ The sample passes the tile's grouping, sort and limit on to the service, and the
 | `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or of the date the tile follows, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
 | `Measures` | 1 to 6 measure identifiers. Empty for rows. |
 | `Columns` | The row column identifiers. Empty for aggregates. |
+| `Selection` | For the records behind a number, the values the rows must have ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). Empty otherwise. |
 | `Sort` | A `ReportSort` (`Identifier`, `Descending`) naming one of the result columns, or null when any order will do. |
 | `Limit` | The most rows to return. |
 | `ResultColumns` | The columns the answer must have, in order: the groupings, then the measures; or the row columns. |

@@ -15,7 +15,7 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
     /// <summary>Creates a builder that declares into a source's description.</summary>
     /// <param name="inner">The description being built.</param>
-    internal RowReportDataSourceBuilder(ReportDataSourceBuilder inner) => this.inner = inner;
+    internal RowReportDataSourceBuilder(ReportDataSourceBuilder inner) => this.inner = inner.AppliesSelection();
 
     /// <summary>Gets how to read what was declared from the rows.</summary>
     internal RowPlan<TRow> Plan { get; } = new();
@@ -215,6 +215,17 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
         inner.Rows();
         Plan.Columns.Add((new ReportColumn(identifier, displayName, format ?? ReportFormat.Text), value));
+        return this;
+    }
+
+    /// <summary>
+    /// Offers the detail columns only for the records behind a number, to people with the permissions of <see cref="RecordsPermissionAttribute"/>, and
+    /// not as the Rows view, which everyone who sees the dashboard could read. Use it when a column holds names, email addresses or other personal data.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    public RowReportDataSourceBuilder<TRow> RecordsOnly()
+    {
+        inner.RecordsOnly();
         return this;
     }
 }

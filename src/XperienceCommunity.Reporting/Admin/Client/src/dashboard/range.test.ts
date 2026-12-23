@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { choicesFor, droppedOnOpen, filterTexts, previousPeriod, presetState, readState, selectLinked, stepRange, valuesInUse } from "./range.ts";
+import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, presetState, previousPeriod, readState, selectLinked, stepRange, valuesInUse } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const today = "2026-12-20";
@@ -76,3 +76,16 @@ for (const [name, saved, expected] of [
   test(`readState: ${name}`, () =>
     assert.deepEqual(readState(typeof saved === "string" ? saved : JSON.stringify(saved), today, 366, { c: ["us", "cz"] }), expected));
 }
+
+// Bug: the records of a week's or month's point include days the chart doesn't show, or only the first day of its period.
+test("a point stands for its period as far as it is in the range", () => {
+  assert.deepEqual(periodOf("2026-11-10", "Day", "2026-11-05", "2026-12-10"), { from: "2026-11-10", to: "2026-11-10" });
+  assert.deepEqual(periodOf("2026-11-02", "Week", "2026-11-05", "2026-12-10"), { from: "2026-11-05", to: "2026-11-08" });
+  assert.deepEqual(periodOf("2026-12-01", "Month", "2026-11-05", "2026-12-10"), { from: "2026-12-01", to: "2026-12-10" });
+});
+
+// Bug: a tile looks as if it follows the filter someone set, or warns about filters nobody set.
+test("a tile ignores the filters in use that it doesn't read", () => {
+  const filters = [{ identifier: "Channel" }, { identifier: "Country" }, { identifier: "Form" }];
+  assert.deepEqual(ignoredFilters({ filters: ["Channel"] }, filters, { Channel: ["1"], Country: ["DE"] }), [{ identifier: "Country" }]);
+});

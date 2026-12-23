@@ -17,6 +17,18 @@ internal static class ReportGrains
         _ => throw new ArgumentOutOfRangeException(nameof(grain), grain.ToString(), null),
     };
 
+    /// <summary>Gives the last day of a bucket.</summary>
+    /// <param name="start">The bucket's first day.</param>
+    /// <param name="grain">The buckets.</param>
+    /// <returns>The day itself, the Sunday of its ISO week, or the last of its month.</returns>
+    public static DateOnly BucketEnd(DateOnly start, ReportGrain grain) => grain switch
+    {
+        ReportGrain.Day => start,
+        ReportGrain.Week => start.AddDays(6),
+        ReportGrain.Month => start.AddMonths(1).AddDays(-1),
+        _ => throw new ArgumentOutOfRangeException(nameof(grain), grain.ToString(), null),
+    };
+
     /// <summary>Gives the SQL that turns a date expression into the first day of its bucket, matching <see cref="BucketStart"/>.</summary>
     /// <param name="sql">The developer's date or date-time expression.</param>
     /// <param name="grain">The buckets.</param>

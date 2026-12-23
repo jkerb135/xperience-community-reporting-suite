@@ -227,6 +227,8 @@ internal sealed class ReportRegistry
 
         CheckSettings(FindSettingsType(attribute.ComponentType), added, errors);
 
+        var records = CheckRecords(attribute, schema, errors);
+
         // Its tiles would look filtered and show everything.
         foreach (var filter in unapplied)
         {
@@ -237,7 +239,67 @@ internal sealed class ReportRegistry
             ? null
             : new ReportComponentRegistration(attribute.Kind, attribute.Identifier, attribute.DisplayName, attribute.CustomerDataPlatformDisplayName,
                 attribute.Description, attribute.IconName, attribute.Permission, declared, attribute.CacheMinutes, attribute.MinWidth, attribute.MinHeight,
-                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema, added);
+                attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema, added)
+            {
+                Records = records,
+            };
+    }
+
+    /// <summary>Reads what people need to list the records of a data source or widget, and checks that it can give them.</summary>
+    /// <param name="attribute">The registration.</param>
+    /// <param name="schema">A data source's description; null for a widget.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    /// <returns>The permissions; empty when nobody can list the records.</returns>
+    private static List<RecordsPermissionAttribute> CheckRecords(RegisterReportComponentAttribute attribute, ReportSourceSchema? schema, List<string> errors)
+    {
+        var permissions = attribute.ComponentType.GetCustomAttributes<RecordsPermissionAttribute>(inherit: false).ToList();
+        if (permissions.Count == 0)
+        {
+            return permissions;
+        }
+
+        if (permissions.Exists(permission => permission.Application is not null && string.IsNullOrWhiteSpace(permission.Application)))
+        {
+            errors.Add($"{attribute.Identifier}: RecordsPermission names an empty application.");
+        }
+
+        if (permissions.Exists(permission => string.IsNullOrWhiteSpace(permission.Permission) || !Enum.IsDefined(permission.Availability)))
+        {
+            errors.Add($"{attribute.Identifier}: RecordsPermission has an empty Permission, or an Availability that is not a defined value.");
+        }
+
+        if (permissions.Exists(permission => permission.Application is null) && !Overrides(attribute.ComponentType, nameof(ReportDataSource.GetWorkspaces)))
+        {
+            errors.Add($"{attribute.Identifier}: RecordsPermission names no application, so the class must name what people need to view in GetWorkspaces.");
+        }
+
+        if (attribute.Kind == ReportComponentKind.Widget && !Overrides(attribute.ComponentType, nameof(ReportWidget.LoadRecords)))
+        {
+            errors.Add($"{attribute.Identifier}: it has RecordsPermission, but doesn't override LoadRecords.");
+        }
+
+        if (schema is { HasRecords: false })
+        {
+            errors.Add($"{attribute.Identifier}: it has RecordsPermission, but describes no records; add Rows, or RecordsOnly to leave out the Rows view.");
+        }
+        else if (schema is { AppliesSelection: false })
+        {
+            // Such a source would list records of every group, whichever one was selected.
+            errors.Add($"{attribute.Identifier}: it has RecordsPermission and answers queries itself, so it must apply their Selection and say so with AppliesSelection.");
+        }
+
+        return permissions;
+    }
+
+    /// <summary>Tells whether a data source or widget overrides a method of the library's base classes.</summary>
+    /// <param name="componentType">Its class.</param>
+    /// <param name="method">The method's name.</param>
+    /// <returns>True when a class of its own declares the method.</returns>
+    private static bool Overrides(Type componentType, string method)
+    {
+        Type[] bases = [typeof(ReportDataSource), typeof(ReportDataSource<>), typeof(ReportWidget), typeof(ReportWidget<>)];
+        return componentType.GetMethods().Any(found => found.Name == method && found.DeclaringType is { } declaring
+            && !bases.Contains(declaring.IsGenericType ? declaring.GetGenericTypeDefinition() : declaring));
     }
 
     /// <summary>Runs a data source's description, then its extenders', and checks the whole.</summary>

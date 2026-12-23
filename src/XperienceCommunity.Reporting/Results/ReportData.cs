@@ -52,15 +52,49 @@ public sealed class ReportData
     /// <exception cref="InvalidOperationException">When a value read from a row isn't of the declared type, or there are too many groups to fold.</exception>
     public ReportResult Show(ReportView view, ReportContext context)
     {
+        Check(view, context);
+
+        // The rows are in memory, so every query is answered at once and nothing here waits for a thread.
+        return ReportViews.Run(source, schema, view.View, settings: null, context, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// Gives the records behind something <see cref="Show"/> drew, to return from <see cref="ReportWidget.LoadRecords"/>: the described columns of the
+    /// rows that count, newest first.
+    /// </summary>
+    /// <param name="view">The view given to <see cref="Show"/>.</param>
+    /// <param name="context">The context <see cref="ReportWidget.LoadRecords"/> got.</param>
+    /// <param name="recordsKey">The key <see cref="ReportWidget.LoadRecords"/> got.</param>
+    /// <returns>The records; a table without rows when there are none.</returns>
+    /// <exception cref="ArgumentException">When the view doesn't fit the described fields, or draws nothing with this key.</exception>
+    /// <exception cref="InvalidOperationException">When no column is described, or a value read from a row isn't of the declared type.</exception>
+    public TableResult Records(ReportView view, ReportContext context, string recordsKey)
+    {
+        Check(view, context);
+        ArgumentNullException.ThrowIfNull(recordsKey);
+        if (!schema.HasRecords)
+        {
+            throw new InvalidOperationException("The description of the rows has no column to list records with.");
+        }
+
+        var records = ReportViews.Records(source, schema, view.View, recordsKey, settings: null, context, CancellationToken.None).GetAwaiter().GetResult()
+            ?? throw new ArgumentException("The view draws nothing with this key.", nameof(recordsKey));
+        return records as TableResult ?? new TableResult([.. source.GetRowColumns(CancellationToken.None).GetAwaiter().GetResult()
+            .Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))], []);
+    }
+
+    /// <summary>Checks the arguments of a view.</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="context">The widget's context.</param>
+    /// <exception cref="ArgumentException">When one is missing or the view doesn't fit the described fields.</exception>
+    private void Check(ReportView view, ReportContext context)
+    {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(context);
         if (ReportViews.FindProblem(view.View, schema) is { } problem)
         {
             throw new ArgumentException(problem, nameof(view));
         }
-
-        // The rows are in memory, so every query is answered at once and nothing here waits for a thread.
-        return ReportViews.Run(source, schema, view.View, settings: null, context, CancellationToken.None).GetAwaiter().GetResult();
     }
 
     /// <summary>Answers a view's queries from rows in memory.</summary>

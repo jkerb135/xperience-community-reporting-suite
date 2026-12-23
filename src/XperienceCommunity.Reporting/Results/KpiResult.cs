@@ -15,6 +15,13 @@ public sealed class KpiResult(decimal value, decimal? previousValue, ReportForma
     /// <summary>Gets how the figures show.</summary>
     public ReportFormat Format { get; } = format;
 
+    /// <summary>
+    /// Gets or sets what <see cref="ReportWidget.LoadRecords"/> is given to find the records behind the figure; null when it offers none.
+    /// Everyone who may list the records gets it in the browser, so it must hold nothing secret. The library sets it for data sources, and removes it
+    /// for everyone else.
+    /// </summary>
+    public string? RecordsKey { get; init; }
+
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => FindValueFormatProblem(Format);
 }

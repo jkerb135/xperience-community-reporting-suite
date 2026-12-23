@@ -56,6 +56,15 @@ public sealed class ReportQuery
     /// <summary>Gets the most rows to return.</summary>
     public int Limit { get; }
 
+    /// <summary>
+    /// Gets what narrows detail rows to the bar, slice, line or country whose records a user asked for: every one of these must match. Empty for a tile,
+    /// and when they asked for the records behind a whole number. A period they selected is the range of the <see cref="Context"/>.
+    /// </summary>
+    public IReadOnlyList<ReportSelectedValue> Selection { get; init; } = [];
+
+    /// <summary>Gets whether the query is for the records behind a number, which the library sorts newest first.</summary>
+    internal bool IsForRecords { get; init; }
+
     /// <summary>Gets the columns the answer must have, in order: the groupings, then the measures; or the row columns.</summary>
     public IReadOnlyList<string> ResultColumns => Kind == ReportQueryKind.Rows ? Columns : [.. GroupBy.Select(group => group.Identifier), .. Measures];
 }

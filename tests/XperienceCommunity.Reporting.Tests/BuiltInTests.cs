@@ -119,7 +119,7 @@ public class BuiltInTests
             {
                 ContactsSource.Identifier => new ContactsSource(detector).BuildQuery(Count("NewContacts"), new ContactsSettings()).ToString(true),
                 OrdersSource.Identifier => new OrdersSource(Options.Create(new ReportingOptions())).BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
-                ProductsSoldSource.Identifier => new ProductsSoldSource().BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
+                ProductsSoldSource.Identifier => new ProductsSoldSource(Options.Create(new ReportingOptions())).BuildQuery(Count("Orders"), new OrdersSettings()).ToString(true),
                 EmailsSource.Identifier => new EmailsSource().BuildQuery(Count("EmailsSent"), new EmailsSettings()).ToString(true),
 
                 // Its table list reads the database; the filter lives in its conditions alone.
@@ -180,7 +180,7 @@ public class BuiltInTests
         var orders = new OrdersSource(Options.Create(new ReportingOptions()));
 
         Assert.All(
-            [orders.BuildQuery(total, chosen), orders.BuildQuery(rows, chosen), new ProductsSoldSource().BuildQuery(total, chosen)],
+            [orders.BuildQuery(total, chosen), orders.BuildQuery(rows, chosen), new ProductsSoldSource(Options.Create(new ReportingOptions())).BuildQuery(total, chosen)],
             query => Assert.Contains("PaymentReceived", query.ToString(true), StringComparison.Ordinal));
         Assert.DoesNotContain("PaymentReceived", orders.BuildQuery(total, new OrdersSettings()).ToString(true), StringComparison.Ordinal);
     }

@@ -52,18 +52,16 @@ internal sealed record ReportComponentRegistration(
     /// <summary>Gets the description shown in the picker, in the user's language, or null.</summary>
     public string? Description { get => ReportingText.Resolve(field); init; } = Description;
 
+    /// <summary>Gets what people need to list the records behind its numbers; empty when nobody can.</summary>
+    public IReadOnlyList<RecordsPermissionAttribute> Records { get; init; } = [];
+
     /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
     public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];
 
     /// <summary>Tells whether it works with the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
     /// <returns>True when its tiles may load.</returns>
-    public bool IsAvailable(bool customerDataPlatform) => Availability switch
-    {
-        ReportAvailability.WithoutCustomerDataPlatform => !customerDataPlatform,
-        ReportAvailability.WithCustomerDataPlatform => customerDataPlatform,
-        ReportAvailability.Always or _ => true,
-    };
+    public bool IsAvailable(bool customerDataPlatform) => Availability.Includes(customerDataPlatform);
 
     /// <summary>Tells whether a user may use it: it works with the site's contact model and the user has its permission.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>

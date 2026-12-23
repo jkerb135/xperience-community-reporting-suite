@@ -1,8 +1,11 @@
+using System.Globalization;
+
 using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.EmailLibrary;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
@@ -22,6 +25,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// Emails by the day they were sent. Opens, clicks and unsubscriptions count for that day too, whenever they happened, so that no rate can be
 /// above 100%. Every email to one recipient counts once, like the unique opens and clicks of Kentico's own statistics.
 /// </summary>
+[RecordsPermission(EmailChannelApplication.IDENTIFIER)]
 internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
 {
     /// <summary>The identifier of the data source.</summary>
@@ -104,7 +108,31 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Measure("Unsubscribed", "{$xperiencecommunity.reporting.sources.emails.unsubscribed$}", "SUM(s.Unsubscribed)", ReportFormat.Number)
         .Measure("OpenRate", "{$xperiencecommunity.reporting.sources.emails.openrate$}", $"1.0 * SUM(s.Opened) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
         .Measure("ClickRate", "{$xperiencecommunity.reporting.sources.emails.clickrate$}", $"1.0 * SUM(s.Clicked) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
-        .Measure("UnsubscribeRate", "{$xperiencecommunity.reporting.sources.emails.unsubscriberate$}", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false);
+        .Measure("UnsubscribeRate", "{$xperiencecommunity.reporting.sources.emails.unsubscriberate$}", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false)
+        .RecordsOnly();
+
+    /// <summary>Gives the columns of an email to one recipient, whom Kentico doesn't record, for those who may list them.</summary>
+    /// <param name="settings">Not used: the columns are the same for every tile.</param>
+    /// <param name="cancellationToken">Not used: nothing is read.</param>
+    /// <returns>The columns.</returns>
+    public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(EmailsSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportColumn>>(
+        [
+            new("Sent", "{$xperiencecommunity.reporting.sources.emails.datesent$}", ReportFormat.Text),
+            new("EmailLabel", "{$xperiencecommunity.reporting.sources.emails.email$}", ReportFormat.Text),
+            new(nameof(EmailConfigurationInfo.EmailConfigurationPurpose), "{$xperiencecommunity.reporting.sources.emails.purpose$}", ReportFormat.Text) { Labels = purpose => EmailPurposeNames.Of((string)purpose) },
+            new(nameof(ChannelInfo.ChannelDisplayName), "{$xperiencecommunity.reporting.sources.emails.channel$}", ReportFormat.Text),
+            new("Opened", "{$xperiencecommunity.reporting.sources.emails.opened$}", ReportFormat.Text) { Labels = YesNo },
+            new("Clicked", "{$xperiencecommunity.reporting.sources.emails.clicked$}", ReportFormat.Text) { Labels = YesNo },
+            new("Bounced", "{$xperiencecommunity.reporting.sources.emails.bounced$}", ReportFormat.Text) { Labels = YesNo },
+            new("Unsubscribed", "{$xperiencecommunity.reporting.sources.emails.unsubscribed$}", ReportFormat.Text) { Labels = YesNo },
+        ]);
+
+    /// <summary>Says whether something happened to an email.</summary>
+    /// <param name="happened">1 when it did, 0 when it didn't.</param>
+    /// <returns>Yes or No.</returns>
+    private static string YesNo(object happened) =>
+        ReportingText.Get(Convert.ToBoolean(happened, CultureInfo.InvariantCulture) ? "sources.emails.yes" : "sources.emails.no");
 
     /// <summary>Keeps the emails with the chosen purpose.</summary>
     /// <param name="where">Collects the conditions.</param>

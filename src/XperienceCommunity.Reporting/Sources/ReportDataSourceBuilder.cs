@@ -10,6 +10,8 @@ public sealed class ReportDataSourceBuilder
 {
     private readonly List<ReportField> fields = [];
     private bool rows;
+    private bool recordsOnly;
+    private bool appliesSelection;
 
     /// <summary>The number of fields declared before the extender that is running, which it can't change.</summary>
     private int kept;
@@ -115,6 +117,29 @@ public sealed class ReportDataSourceBuilder
         return this;
     }
 
+    /// <summary>
+    /// Offers the detail rows only as the records behind a number, to people with the permissions of <see cref="RecordsPermissionAttribute"/>, and not
+    /// as the Rows view, which everyone who sees the dashboard could read. Use it for names, email addresses and other personal data. The columns come
+    /// from <see cref="ReportDataSource.GetRowColumns"/>.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder RecordsOnly()
+    {
+        recordsOnly = true;
+        return this;
+    }
+
+    /// <summary>
+    /// Says that the source narrows detail rows to <see cref="ReportQuery.Selection"/>, which it must to have a <see cref="RecordsPermissionAttribute"/>.
+    /// Only a source that answers queries itself calls it; the library does the narrowing for SQL and row sources.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    public ReportDataSourceBuilder AppliesSelection()
+    {
+        appliesSelection = true;
+        return this;
+    }
+
     /// <summary>Adds a field.</summary>
     /// <param name="field">The field.</param>
     /// <returns>The builder.</returns>
@@ -174,6 +199,10 @@ public sealed class ReportDataSourceBuilder
 
         // Duplicates are reported above; the description keeps the first of each so it can still be built.
         var distinct = fields.Where(field => field.Identifier is not null).DistinctBy(field => field.Identifier, StringComparer.OrdinalIgnoreCase).ToList();
-        return new ReportSourceSchema(distinct, rows, SqlFrom, FilterColumns);
+        return new ReportSourceSchema(distinct, rows && !recordsOnly, SqlFrom, FilterColumns)
+        {
+            HasRecords = rows || recordsOnly,
+            AppliesSelection = appliesSelection,
+        };
     }
 }

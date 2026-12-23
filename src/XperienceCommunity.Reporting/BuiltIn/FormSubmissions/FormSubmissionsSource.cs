@@ -27,6 +27,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// </summary>
 /// <param name="forms">Reads Form Builder forms.</param>
 /// <param name="classes">Reads the classes that hold each form's table and fields.</param>
+[RecordsPermission(FormsApplication.IDENTIFIER)]
 internal sealed class FormSubmissionsSource(IInfoProvider<BizFormInfo> forms, IInfoProvider<DataClassInfo> classes) : SqlReportDataSource<FormSubmissionsSettings>
 {
     /// <summary>The identifier of the data source.</summary>

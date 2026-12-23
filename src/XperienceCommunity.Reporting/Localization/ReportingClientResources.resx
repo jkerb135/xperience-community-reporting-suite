@@ -36,6 +36,9 @@
   <data name="xperiencecommunity.reporting.chart.bar.summary" xml:space="preserve">
     <value>Bar chart of {{title}}: {{values}}.</value>
   </data>
+  <data name="xperiencecommunity.reporting.chart.choices" xml:space="preserve">
+    <value>Select to filter by {{filter}} or show records</value>
+  </data>
   <data name="xperiencecommunity.reporting.chart.donut.summary" xml:space="preserve">
     <value>Donut chart of {{title}}: {{values}}.</value>
   </data>
@@ -74,6 +77,9 @@
   </data>
   <data name="xperiencecommunity.reporting.chart.partial.week" xml:space="preserve">
     <value>First week partial: starts {{day}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.records" xml:space="preserve">
+    <value>Select to show records</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.top.group" xml:space="preserve">
     <value>group</value>
@@ -324,6 +330,27 @@
   <data name="xperiencecommunity.reporting.range.previous_other" xml:space="preserve">
     <value>Previous {{count}} days</value>
   </data>
+  <data name="xperiencecommunity.reporting.records.count_one" xml:space="preserve">
+    <value>{{count}} record in this selection.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.count_other" xml:space="preserve">
+    <value>{{count}} records in this selection.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.filter" xml:space="preserve">
+    <value>Filter by {{filter}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.more" xml:space="preserve">
+    <value>Showing the first {{count}} records in this selection. Choose a shorter range or filter the dashboard to see the others.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.show" xml:space="preserve">
+    <value>Show records</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.title" xml:space="preserve">
+    <value>{{title}}: {{item}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.unfilter" xml:space="preserve">
+    <value>Stop filtering by {{filter}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.remove.confirm" xml:space="preserve">
     <value>Remove</value>
   </data>
@@ -537,6 +564,9 @@
   <data name="xperiencecommunity.reporting.tile.failed.explanation" xml:space="preserve">
     <value>Try again. If it keeps failing, ask your administrator to check the event log.</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.filterinfo" xml:space="preserve">
+    <value>About the filters</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.hidden" xml:space="preserve">
     <value>Hidden from you</value>
   </data>
@@ -554,6 +584,12 @@
   </data>
   <data name="xperiencecommunity.reporting.tile.identifier" xml:space="preserve">
     <value>Identifier:</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.ignored_one" xml:space="preserve">
+    <value>{{count}} filter not applied</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.ignored_other" xml:space="preserve">
+    <value>{{count}} filters not applied</value>
   </data>
   <data name="xperiencecommunity.reporting.tile.loading" xml:space="preserve">
     <value>Loading…</value>

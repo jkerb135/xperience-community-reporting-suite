@@ -108,5 +108,11 @@ public class UserAccessTests
 
         /// <inheritdoc />
         public Task<bool> CanViewAll(UserInfo user, int channelId) => Task.FromResult(true);
+
+        /// <inheritdoc />
+        public Task<bool> HasPermission(UserInfo user, int channelId, string permission) => Task.FromResult(true);
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<int>> GetChannels(CMS.ContentEngine.ChannelType type) => throw new NotSupportedException();
     }
 }

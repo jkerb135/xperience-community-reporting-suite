@@ -9,7 +9,9 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="userId">The person's user ID; null only for the developer's local assistant.</param>
 /// <param name="hasPermission">Tells whether the person has a permission of the dashboards application.</param>
 /// <param name="canView">Tells whether the person may view the data of a workspace.</param>
-internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView)
+/// <param name="hasApplicationPermission">Tells whether the person has a permission of any application; null for someone who can't list records.</param>
+internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPermission, Func<ReportWorkspace, Task<bool>> canView,
+    Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? hasApplicationPermission = null)
 {
     /// <summary>
     /// Gets the person's user ID. Null is the developer's local assistant, which sees every view and has no limits. 0 is nobody's: a request
@@ -23,6 +25,12 @@ internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPerm
     /// <summary>Gets what tells whether the person may view the data of a workspace.</summary>
     public Func<ReportWorkspace, Task<bool>> CanView { get; } = canView ?? throw new ArgumentNullException(nameof(canView));
 
+    /// <summary>
+    /// Gets what tells whether the person has a permission of any application, by the application's identifier, the permission's name and the workspaces
+    /// the tile reads. Null for everyone but the signed-in user, so no email, export or assistant ever gets the records behind a number.
+    /// </summary>
+    public Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? HasApplicationPermission { get; } = hasApplicationPermission;
+
     /// <summary>Gets the person as filters see them. The local assistant has the user ID 0 there, so test <see cref="UserId"/> to tell it apart.</summary>
     public ReportFilterContext FilterContext => new(UserId ?? 0, CanView);
 
@@ -32,7 +40,7 @@ internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPerm
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
     /// <returns>The user; one with the ID 0 when nobody is signed in.</returns>
     public static async Task<ReportViewer> SignedIn(IAuthenticatedUserAccessor users, WorkspaceAccess workspaces, Func<string, Task<bool>> hasPermission) =>
-        new(await SignedInId(users), hasPermission, workspaces.CanView);
+        new(await SignedInId(users), hasPermission, workspaces.CanView, workspaces.HasPermission);
 
     /// <summary>Gives the signed-in user's ID.</summary>
     /// <param name="users">Gives the signed-in user.</param>

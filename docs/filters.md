@@ -206,7 +206,7 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
 
 A filter named in `Filters` must be registered: a missing one stops the site at startup with "the filter '...' is not registered" ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).
 
-A tile whose data source or widget doesn't read a filter ignores it, and says so under its title: "Not filtered by Payment method" ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)). Editors can also set a single tile to ignore a declared filter or to use fixed values of it, with no code on your side ([in the properties panel](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or with [`TileDefinition.Filters`](provisioning-dashboards.md#define-and-create-a-dashboard) in code).
+A tile whose data source or widget doesn't read a filter ignores it, and says so in its top right corner: "1 filter not applied", with "Not filtered by Payment method" in the list behind it ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)). Editors can also set a single tile to ignore a declared filter or to use fixed values of it, with no code on your side ([in the properties panel](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or with [`TileDefinition.Filters`](provisioning-dashboards.md#define-and-create-a-dashboard) in code).
 
 A filter can also be set from a chart: an SQL data source or a row source links a dimension to it ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)), and a custom widget links the items of its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
@@ -226,6 +226,7 @@ The **Orders** data source applies the payment method filter with one line of `D
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
 /// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>Declares the tables and every field with its SQL expression.</summary>

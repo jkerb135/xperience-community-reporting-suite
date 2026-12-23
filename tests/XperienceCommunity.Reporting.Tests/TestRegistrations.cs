@@ -1,3 +1,7 @@
+using CMS.Membership;
+
+using Kentico.Xperience.Admin.Base.UIPages;
+
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Tests;
 
@@ -29,6 +33,9 @@ namespace XperienceCommunity.Reporting.Tests;
 /// <summary>Controls what <see cref="ProbeWidget"/> returns and records what it received.</summary>
 public sealed class WidgetProbe
 {
+    /// <summary>Gets or sets what the widget was last asked for the records with.</summary>
+    public (ReportContext Context, string RecordsKey, ProbeProperties Properties)? LastRecords { get; set; }
+
     private int calls;
 
     /// <summary>Gets how many times the widget loaded.</summary>
@@ -73,6 +80,7 @@ public sealed class ProbeProperties : IReportWidgetProperties
 
 /// <summary>A widget whose behavior the test sets through <see cref="WidgetProbe"/>.</summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
 public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbeProperties>
 {
     /// <inheritdoc />
@@ -82,6 +90,13 @@ public sealed class ProbeWidget(WidgetProbe probe) : ReportWidget<ProbePropertie
     /// <inheritdoc />
     public override Task<ReportResult> Load(ReportContext context, ProbeProperties properties, CancellationToken cancellationToken) =>
         probe.Record(context, properties, cancellationToken);
+
+    /// <inheritdoc />
+    public override Task<TableResult> LoadRecords(ReportContext context, string recordsKey, ProbeProperties properties, CancellationToken cancellationToken)
+    {
+        probe.LastRecords = (context, recordsKey, properties);
+        return Task.FromResult(new TableResult([new("Name", ReportFormat.Text)], [["Ann"]]));
+    }
 }
 
 /// <summary>A widget that can't be created, for registration tests.</summary>
@@ -206,6 +221,8 @@ public sealed class SalesProbe
 
 /// <summary>A row source with every kind of field, whose rows the test sets through <see cref="SalesProbe"/>.</summary>
 /// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
+[RecordsPermission(UsersApplication.IDENTIFIER, Permission = SystemPermissions.UPDATE)]
 public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, NoSettings>
 {
     /// <inheritdoc />

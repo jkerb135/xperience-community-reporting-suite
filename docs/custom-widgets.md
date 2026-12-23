@@ -48,9 +48,16 @@ public sealed class CartsAndOrdersProperties : IReportWidgetProperties
 /// <param name="carts">Reads shopping carts.</param>
 /// <param name="orders">Reads orders.</param>
 /// <param name="statuses">Reads order statuses.</param>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, IInfoProvider<OrderInfo> orders, IInfoProvider<OrderStatusInfo> statuses)
     : ReportWidget<CartsAndOrdersProperties>
 {
+    /// <summary>The records key of the orders placed.</summary>
+    private const string Placed = "placed";
+
+    /// <summary>The records key of the orders fulfilled.</summary>
+    private const string Fulfilled = "fulfilled";
+
     /// <summary>Counts carts and orders in the selected range. Reads the database.</summary>
     /// <param name="context">The selected range.</param>
     /// <param name="properties">The tile's properties.</param>
@@ -66,15 +73,8 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
             .WhereGreaterOrEquals(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), from)
             .WhereLessThan(nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), to)
             .GetCountAsync(cancellationToken);
-        var placed = orders.Get()
-            .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), from)
-            .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), to);
-        int orderCount = await placed.GetCountAsync(cancellationToken);
-        int fulfilledCount = await placed
-            .WhereIn(nameof(OrderInfo.OrderOrderStatusID), statuses.Get()
-                .WhereEquals(nameof(OrderStatusInfo.OrderStatusName), "Fulfilled")
-                .Column(nameof(OrderStatusInfo.OrderStatusID)))
-            .GetCountAsync(cancellationToken);
+        int orderCount = await Orders(context, onlyFulfilled: false).GetCountAsync(cancellationToken);
+        int fulfilledCount = await Orders(context, onlyFulfilled: true).GetCountAsync(cancellationToken);
 
         if (cartCount + orderCount == 0)
         {
@@ -82,9 +82,57 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
         }
 
         return new BreakdownResult(
-            [new("Carts changed", cartCount), new("Orders placed", orderCount), new("Orders fulfilled", fulfilledCount)],
+            [
+                // No key, so no records: people who can view orders can't open carts anywhere in the administration.
+                new("Carts changed", cartCount),
+                new("Orders placed", orderCount) { RecordsKey = Placed },
+                new("Orders fulfilled", fulfilledCount) { RecordsKey = Fulfilled },
+            ],
             ReportFormat.Number,
             properties.Donut ? BreakdownDisplay.Donut : BreakdownDisplay.Bar);
+    }
+
+    /// <summary>Lists the orders of a bar. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="recordsKey">The bar's key.</param>
+    /// <param name="properties">Not used: the donut has the same orders.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The orders, newest first, with one row more than a table shows when there are others.</returns>
+    /// <exception cref="ArgumentException">When the key isn't one the widget gave.</exception>
+    public override async Task<TableResult> LoadRecords(ReportContext context, string recordsKey, CartsAndOrdersProperties properties, CancellationToken cancellationToken)
+    {
+        if (recordsKey is not (Placed or Fulfilled))
+        {
+            throw new ArgumentException("The tile has no such bar.", nameof(recordsKey));
+        }
+
+        var found = await Orders(context, onlyFulfilled: recordsKey == Fulfilled)
+            .OrderByDescending(nameof(OrderInfo.OrderCreatedWhen))
+            .TopN(TableResult.MaxRows + 1)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+
+        return new TableResult(
+            [new("Order date", ReportFormat.Text), new("Number", ReportFormat.Text), new("Total", ReportFormat.Currency("USD"))],
+            [.. found.Select(order => new object?[]
+            {
+                order.OrderCreatedWhen.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), order.OrderNumber, order.OrderGrandTotal,
+            })]);
+    }
+
+    /// <summary>Builds the query of the orders placed in the range.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="onlyFulfilled">Whether to keep only the fulfilled ones.</param>
+    /// <returns>The query, not yet run.</returns>
+    private ObjectQuery<OrderInfo> Orders(ReportContext context, bool onlyFulfilled)
+    {
+        var placed = orders.Get()
+            .WhereGreaterOrEquals(nameof(OrderInfo.OrderCreatedWhen), context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(nameof(OrderInfo.OrderCreatedWhen), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        return onlyFulfilled
+            ? placed.WhereIn(nameof(OrderInfo.OrderOrderStatusID), statuses.Get()
+                .WhereEquals(nameof(OrderStatusInfo.OrderStatusName), "Fulfilled")
+                .Column(nameof(OrderStatusInfo.OrderStatusID)))
+            : placed;
     }
 }
 ```
@@ -221,6 +269,22 @@ A Series or Breakdown result can link its lines, bars, slices, countries or funn
 | `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | The value of that filter the item stands for, passed as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
 
 Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
+
+## Show records
+
+A widget can list the records behind its figures, as data source tiles do. It takes three things:
+
+1. `[RecordsPermission]` on the class ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
+2. `RecordsKey` on what people can select: `KpiResult`, `ReportBreakdownRow` or `ReportSeries`. Set it in an object initializer. It's a string of your choice, null by default for no records.
+3. An override of `LoadRecords(context, recordsKey, cancellationToken)`, or `LoadRecords(context, recordsKey, properties, cancellationToken)` on a `ReportWidget<TProperties>`, returning a `TableResult`.
+
+The browser of everyone who may list the records gets the key, so put nothing secret in it. It comes back from the browser, so check it in `LoadRecords`, and pass it on only as a parameter. For a point of a line, `context` covers only the point's period.
+
+The [**Carts and orders** widget](#write-a-widget) above lists the orders of its two order bars. Its first bar has no key, because no application of Kentico shows carts, so there is no permission to ask for. The example site's **Active contacts** and **Coffee sampler funnel** widgets list the contacts they count, through a shared method (`Reporting/Examples/ContactRecords.cs`).
+
+Return at most 500 rows (`TableResult.MaxRows`), newest first, or one more to say that there are others. The panel keeps your order. Records aren't cached. The library removes the keys for people who may not list the records.
+
+A widget that shapes its result with [`ReportData`](#shape-rows-with-reportdata) gets the keys from `Show`. Declare the columns with `Column` in `From`, and return `Records(view, context, recordsKey)` from `LoadRecords`, with the same rows, fields and view as in `Load`.
 
 ## Widgets and the result cache
 

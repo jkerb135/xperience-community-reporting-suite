@@ -1,5 +1,5 @@
 import { culture } from "./texts.ts";
-import type { DashboardFilter } from "./types.ts";
+import type { DashboardFilter, Grain } from "./types.ts";
 
 /** The chosen values per filter identifier; an empty list is "All", and a filter left as the view sets it is absent. */
 export type FilterValues = Readonly<Record<string, readonly string[]>>;
@@ -75,6 +75,36 @@ export const stepRange = (state: ViewState, direction: -1 | 1, today: string): V
 export const previousPeriod = (state: ViewState) => {
   const days = lengthOf(state.from, state.to);
   return { from: addDays(state.from, -days), to: addDays(state.from, -1) };
+};
+
+/**
+ * The last day of the period a point starts: the day itself, the Sunday of its week or the last day of its month.
+ * @param day The point's day, the start of its period.
+ * @param grain The period.
+ * @returns The last day.
+ */
+export const periodEnd = (day: string, grain: Grain) => {
+  if (grain === "Day") {
+    return day;
+  }
+  if (grain === "Week") {
+    return addDays(day, 6);
+  }
+  const date = new Date(`${day}T00:00:00Z`);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+};
+
+/**
+ * Gives the days a point of a line stands for, as far as they are in the chart's range.
+ * @param day The point's day, the start of its period.
+ * @param grain The period.
+ * @param from The range's first day.
+ * @param to The range's last day.
+ * @returns The first and last day.
+ */
+export const periodOf = (day: string, grain: Grain, from: string, to: string) => {
+  const end = periodEnd(day, grain);
+  return { from: day < from ? from : day, to: end > to ? to : end };
 };
 
 /**
@@ -191,3 +221,13 @@ export const filterTexts = (values: FilterValues, filters: readonly DashboardFil
  * @returns The key.
  */
 export const stateKey = (dashboardId: number) => `xperience-community-reporting:dashboard:${dashboardId}`;
+
+/**
+ * Finds the filters in use that a tile doesn't apply, because its data can't be filtered that way, an editor chose so, or it always uses values of its own.
+ * @param tile The tile, with the filters it reads.
+ * @param filters The dashboard's filters.
+ * @param inUse The values in use per filter; a filter on All is absent.
+ * @returns The filters, in the dashboard's order.
+ */
+export const ignoredFilters = <T extends Pick<DashboardFilter, "identifier">>(tile: { readonly filters: readonly string[] }, filters: readonly T[], inUse: FilterValues): T[] =>
+  filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier));
