@@ -68,8 +68,8 @@ The email starts with the dashboard's name, the days it covers and the filters i
 | Tile | In the email |
 |---|---|
 | **Number** | The figure and its comparison, worded as "Up 12.4% vs previous period (1,142)", "Up 12.4% vs last year (1,142)" or "84% of target (12,000)" |
-| **Line** | A table of the last 14 days, weeks or months |
-| **Bar**, **Donut**, **Map**, **Table** | A table of the first 10 rows |
+| **Line**, and a [**Bar** or **Column** by date](views.md#bars-and-columns-by-date) | A table of the last 14 days, weeks or months, each shown as its first day |
+| Other **Bar** and **Column**, **Donut**, **Map**, **Table** | A table of the first 10 rows |
 | Funnels of custom widgets | A table of the steps with their rates |
 | **Rows**, and tables of custom widgets | "Open the dashboard to see this." |
 | [**Text**](building-a-dashboard.md#add-a-text), and texts of custom widgets | The whole text, with its line breaks |

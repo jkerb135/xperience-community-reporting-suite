@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
-import type { LineData, PartData } from "./charts.ts";
+import type { Category, LineData, PartData } from "./charts.ts";
 import type { ChartItem, ChartLink, Spot } from "./links.ts";
 import type { MapPart } from "./map.ts";
 import type { Grain } from "./types.ts";
 
-/** What a chart draws: lines over time, horizontal bars, a donut, funnel steps or a world map. */
+/** What a chart draws: lines over time, horizontal bars, vertical columns, a donut, funnel steps or a world map. */
 export type ChartData =
   | { readonly kind: "line"; readonly lines: readonly LineData[]; readonly grain: Grain; readonly partialLast: boolean }
-  | { readonly kind: "bar"; readonly parts: readonly PartData[] }
+  | { readonly kind: "bar"; readonly parts: readonly PartData[]; readonly categories: readonly Category[] }
+  | { readonly kind: "column"; readonly parts: readonly PartData[]; readonly categories: readonly Category[] }
   | { readonly kind: "donut"; readonly parts: readonly PartData[]; readonly center: string }
   | { readonly kind: "funnel"; readonly parts: readonly PartData[] }
   | { readonly kind: "map"; readonly parts: readonly MapPart[] };
@@ -48,8 +49,8 @@ export const Chart = ({ data, format, summary, still = false, link = null }: Cha
       : import(/* webpackChunkName: "charts" */ "./charts.ts").then((charts) => (target: HTMLElement) =>
         data.kind === "line"
           ? charts.drawLines(target, data.lines, data.grain, data.partialLast, formatted, still, linked)
-          : data.kind === "bar"
-            ? charts.drawBars(target, data.parts, formatted, still, linked)
+          : data.kind === "bar" || data.kind === "column"
+            ? charts.drawBars(target, data.parts, data.categories, data.kind === "column", formatted, still, linked)
             : data.kind === "funnel"
               ? charts.drawFunnel(target, data.parts, formatted, still, linked)
               : charts.drawDonut(target, data.parts, data.center, formatted, still, linked));
@@ -65,6 +66,6 @@ export const Chart = ({ data, format, summary, still = false, link = null }: Cha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown]);
 
-  // Linked bars and countries are focusable buttons inside the chart, which an image role would hide.
-  return <div ref={element} className="rp-chart" role={link && (data.kind === "bar" || data.kind === "map") ? "group" : "img"} aria-label={summary} />;
+  // Linked bars, columns and countries are focusable buttons inside the chart, which an image role would hide.
+  return <div ref={element} className="rp-chart" role={link && (data.kind === "bar" || data.kind === "column" || data.kind === "map") ? "group" : "img"} aria-label={summary} />;
 };

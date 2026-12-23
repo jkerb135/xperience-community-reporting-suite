@@ -45,7 +45,8 @@ Each application instance has its own cache. The cache isn't cleared when data c
 | Range end | Today, in the server's time zone | | "The range ends after today." |
 | Measures per Line or Table | 6 | | The view can't be saved. |
 | Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |
-| Groups of a Bar or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Groups of a Bar, Column or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Periods of a Bar or Column by date | 50 (`BreakdownResult.MaxRows`) | | The tile shows [a message](tile-messages.md#too-many-periods-for-a-chart); no query runs. |
 | Rows of a Map | 300 (`BreakdownResult.MaxMapRows`) | | The tile shows an error. |
 | Steps of a funnel | 2 to 8 (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) | | The result is refused. |
 | Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
@@ -57,7 +58,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 
 The timeout stops waiting even when your code ignores the cancellation token, but your query keeps running until it finishes. Pass the token on.
 
-A result over a limit is never cut short: a tile either shows all of its result or an error, and the error is logged with the reason ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
+A result over a limit is never cut short: a tile shows all of its result, or a message or an error instead. An error is logged with the reason ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
 
 ### Related pages
 

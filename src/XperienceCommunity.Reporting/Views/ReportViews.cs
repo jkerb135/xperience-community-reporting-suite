@@ -83,6 +83,7 @@ internal static class ReportViews
         ReportViewKind.Number => "views.number",
         ReportViewKind.Line => "views.line",
         ReportViewKind.Bar => "views.bar",
+        ReportViewKind.Column => "views.column",
         ReportViewKind.Donut => "views.donut",
         ReportViewKind.Map => "views.map",
         ReportViewKind.Table => "views.table",
@@ -131,10 +132,11 @@ internal static class ReportViews
             // A split line has one measure; without a split, each measure is a line.
             ReportViewKind.Line when view.SplitBy is not null && (measures.Count != 1 || !filled) => ReportingText.Get("viewproblems.split"),
             ReportViewKind.Line when !filled => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
-            ReportViewKind.Bar or ReportViewKind.Donut when !filled => ReportingText.Get("viewproblems.bar"),
+            ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut when !filled => ReportingText.Get("viewproblems.bar"),
 
-            // "Other" takes a row of its own, and a breakdown holds at most 50.
-            ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
+            // "Other" takes a row of its own, and a breakdown holds at most 50. Bars and columns by a date have no top N.
+            ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut when ShowsPeriods(view, schema) => null,
+            ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
                 ReportingText.Get("viewproblems.bargroups", BreakdownResult.MaxRows),
             ReportViewKind.Map when !filled => ReportingText.Get("viewproblems.map"),
             ReportViewKind.Table when !filled => ReportingText.Get("viewproblems.table", MaxMeasures),
@@ -146,6 +148,13 @@ internal static class ReportViews
             _ => null,
         };
     }
+
+    /// <summary>Tells whether a view shows a bar or column for every period of the range in date order, which leaves out top N and "Other".</summary>
+    /// <param name="view">The view.</param>
+    /// <param name="schema">The source's description, for the date the view follows.</param>
+    /// <returns>True for a Bar or Column view grouped by the date.</returns>
+    private static bool ShowsPeriods(TileView view, ReportSourceSchema schema) =>
+        view.Kind is ReportViewKind.Bar or ReportViewKind.Column && schema.Find(view.GroupBy[0]) is { Kind: ReportFieldKind.Time };
 
     /// <summary>Runs a checked view: queries the source (twice for a Number compared with another period), checks each answer, and maps it to the view's result shape.</summary>
     /// <param name="source">The data source.</param>
@@ -170,6 +179,10 @@ internal static class ReportViews
         ReportQuery Aggregate(ReportContext at, IEnumerable<ReportField> by, IEnumerable<ReportField> values, ReportSort? sort, int limit) => new(
             at, ReportQueryKind.Aggregate, [.. by.Select(field => new ReportGrouping(field.Identifier, field.Kind == ReportFieldKind.Time ? view.Grain : null))],
             [.. values.Select(field => field.Identifier)], [], sort, limit);
+
+        // At most a row per day, also from a source that answers by day whatever the grain.
+        Task<ReportRows> AskByPeriod() => Ask(Aggregate(context, [schema.TimeDimension!], measures, new ReportSort(schema.TimeDimension!.Identifier, false),
+            context.To.DayNumber - context.From.DayNumber + 1));
 
         switch (view.Kind)
         {
@@ -211,14 +224,31 @@ internal static class ReportViews
                 return SplitLine(split, ranking, splitBy, measures[0], view.Grain, context);
 
             case ReportViewKind.Line:
-                var time = schema.TimeDimension!;
-                int days = context.To.DayNumber - context.From.DayNumber + 1;
-                var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
+                var lines = await AskByPeriod();
                 var perMeasure = measures.Select((measure, index) =>
                     new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)) { RecordsKey = RecordsKeys.Everything });
                 return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult([.. perMeasure], measures[0].Format!) { Grain = view.Grain };
 
-            case ReportViewKind.Bar or ReportViewKind.Donut:
+            case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema):
+                int periods = ReportGrains.Count(context.From, context.To, view.Grain);
+                if (periods > BreakdownResult.MaxRows)
+                {
+                    return new EmptyReportResult(ReportingText.Get("results.toolong", periods, BreakdownResult.MaxRows), hint: ReportingText.Get("results.toolong.hint"))
+                    {
+                        IsTooLong = true,
+                    };
+                }
+
+                var byPeriod = await AskByPeriod();
+                var bucketed = byPeriod.Rows.Count == 0 ? [] : Points(byPeriod.Rows.Select(row => (row[0], row[1])), measures[0], view.Grain, context);
+                var perPeriod = bucketed.Select(point => new ReportBreakdownRow(Label(groups[0], point.Day, view.Grain), point.Value)
+                {
+                    Day = point.Day,
+                    RecordsKey = RecordsKeys.Of(groups, [point.Day]),
+                });
+                return bucketed.Count == 0 ? NoData(schema) : new BreakdownResult([.. perPeriod], measures[0].Format!, DisplayOf(view)) { Grain = view.Grain };
+
+            case ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut:
                 // Folding needs every group; without it the source cuts at top N itself.
                 bool fold = view.Other && measures[0].Additive;
                 var bars = await Ask(Aggregate(context, WithLink(groups[0]), measures, new ReportSort(measures[0].Identifier, true), fold ? FoldRowLimit + 1 : view.TopN));
@@ -230,14 +260,14 @@ internal static class ReportViews
 
                 if (view.Kind != ReportViewKind.Donut)
                 {
-                    return new BreakdownResult(breakdown, measures[0].Format!) { Filter = groups[0].Filter };
+                    return new BreakdownResult(breakdown, measures[0].Format!, DisplayOf(view)) { Filter = groups[0].Filter };
                 }
 
                 // Averages and unique counts of groups don't add up to a whole. A full top N may have cut groups, which the total still counts.
                 decimal? total = !measures[0].Additive ? null
                     : fold || bars.Rows.Count < view.TopN ? breakdown.Sum(row => row.Value)
                     : Single(await Ask(Aggregate(context, [], measures, null, 1)), measures[0]);
-                return new BreakdownResult(breakdown, measures[0].Format!, BreakdownDisplay.Donut) { Filter = groups[0].Filter, Total = total };
+                return new BreakdownResult(breakdown, measures[0].Format!, BreakdownDisplay.Donut) { Filter = groups[0].Filter, Total = total, Grain = view.Grain };
 
             case ReportViewKind.Map:
                 // Every country, so no top N; the country code comes after the group and its filter value.
@@ -292,7 +322,7 @@ internal static class ReportViews
         {
             ReportViewKind.Number => [],
             ReportViewKind.Line => view.SplitBy is null ? [] : WithLink(schema.Find(view.SplitBy)!),
-            ReportViewKind.Bar or ReportViewKind.Donut => WithLink(schema.Find(view.GroupBy[0])!),
+            ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => WithLink(schema.Find(view.GroupBy[0])!),
             ReportViewKind.Map => MapFields(schema.Find(view.GroupBy[0])!),
             ReportViewKind.Table or ReportViewKind.Rows or null or _ => null,
         };
@@ -344,6 +374,11 @@ internal static class ReportViews
             new ReportQuery(context, ReportQueryKind.Rows, [], [], [], null, 1) { Selection = selection, IsForRecords = true, IsCount = true, IsForEveryone = isForEveryone },
             cancellationToken)).Rows[0][0], CultureInfo.InvariantCulture);
     }
+
+    /// <summary>Gives the chart of a Bar or Column view.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>The chart.</returns>
+    private static BreakdownDisplay DisplayOf(TileView view) => view.Kind == ReportViewKind.Column ? BreakdownDisplay.Column : BreakdownDisplay.Bar;
 
     /// <summary>Gives a grouping and, for a dimension linked to a filter, the hidden grouping of its filter values right after it.</summary>
     /// <param name="field">The field grouped by.</param>
@@ -527,9 +562,13 @@ internal static class ReportViews
         int value = linked ? 2 : 1;
         var labels = LinkedLabels(answer, group, view.Grain, labelColumn: 0, linked);
         var fields = WithLink(group).ToList();
-        string Key(IReadOnlyList<object?> row) => RecordsKeys.Of(fields, group.Kind == ReportFieldKind.Time ? [ReportGrains.BucketStart(Day(row[0]), view.Grain)] : row);
+        DateOnly? Period(IReadOnlyList<object?> row) => group.Kind == ReportFieldKind.Time && row[0] is { } date ? ReportGrains.BucketStart(Day(date), view.Grain) : null;
         var ranked = answer.Rows.Where(row => Measured(row[value], measure) is not null)
-            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null) { RecordsKey = Key(row) })
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null)
+            {
+                Day = Period(row),
+                RecordsKey = RecordsKeys.Of(fields, Period(row) is { } start ? [start] : row),
+            })
             .OrderByDescending(row => row.Value).ToList();
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)

@@ -97,15 +97,25 @@ public sealed class ReportView
         return new(new TileView { Kind = ReportViewKind.Line, Measures = [measure], SplitBy = splitBy, Grain = grain });
     }
 
-    /// <summary>Shows one measure by one field as bars, largest first.</summary>
+    /// <summary>Shows one measure by one field as horizontal bars, largest first; grouped by the date, every period of the range in date order.</summary>
     /// <param name="groupBy">The field's identifier.</param>
     /// <param name="measure">The measure's identifier.</param>
-    /// <param name="topN">The most groups shown, from 5 to 50 including "Other".</param>
-    /// <param name="other">Whether to add the remaining groups up as "Other".</param>
+    /// <param name="topN">The most groups shown, from 5 to 50 including "Other"; ignored when grouped by the date.</param>
+    /// <param name="other">Whether to add the remaining groups up as "Other"; ignored when grouped by the date.</param>
     /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
     /// <returns>The view.</returns>
     public static ReportView Bar(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
         new(new TileView { Kind = ReportViewKind.Bar, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
+
+    /// <summary>Shows one measure by one field as vertical columns, largest first; grouped by the date, every period of the range in date order.</summary>
+    /// <param name="groupBy">The field's identifier.</param>
+    /// <param name="measure">The measure's identifier.</param>
+    /// <param name="topN">The most groups shown, from 5 to 50 including "Other"; ignored when grouped by the date.</param>
+    /// <param name="other">Whether to add the remaining groups up as "Other"; ignored when grouped by the date.</param>
+    /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
+    /// <returns>The view.</returns>
+    public static ReportView Column(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
+        new(new TileView { Kind = ReportViewKind.Column, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
 
     /// <summary>Shows one measure by one field as a donut, largest first.</summary>
     /// <param name="groupBy">The field's identifier.</param>

@@ -49,7 +49,7 @@ internal sealed record ReportViewSlot(ReportSlotPart Part, ReportSlotField Field
     {
         ReportViewKind.Number => [oneMeasure],
         ReportViewKind.Line => [measures, new(ReportSlotPart.SplitBy, ReportSlotField.Dimension, 0, 1)],
-        ReportViewKind.Bar or ReportViewKind.Donut => [oneGrouping, oneMeasure],
+        ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => [oneGrouping, oneMeasure],
         ReportViewKind.Map => [new(ReportSlotPart.GroupBy, ReportSlotField.Country, 1, 1), oneMeasure],
         ReportViewKind.Table => [new(ReportSlotPart.GroupBy, ReportSlotField.Grouping, 0, ReportViews.MaxGroupings), measures],
         ReportViewKind.Rows or _ => [],

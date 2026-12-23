@@ -1,3 +1,5 @@
+using XperienceCommunity.Reporting.Views;
+
 namespace XperienceCommunity.Reporting;
 
 /// <summary>The no-data result of <see cref="ReportResult.Empty"/>.</summary>
@@ -14,6 +16,14 @@ internal sealed class EmptyReportResult(string message, bool dependsOnRange = fa
 
     /// <summary>Gets the plain text shown under the message; null for none.</summary>
     public string? Hint { get; } = hint;
+
+    /// <summary>
+    /// Gets whether there is data, but for more periods than a chart holds. The message and the hint are then the library's own.
+    /// </summary>
+    public bool IsTooLong { get; init; }
+
+    /// <summary>Gets what an assistant is told: the library's own words, because a widget's message could hold data.</summary>
+    public string ForAssistants => IsTooLong ? $"{Message} {Hint}" : ReportViews.NoDataMessage;
 
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => null;

@@ -67,7 +67,17 @@ export const dayText = (day: string, withYear = false) =>
   new Intl.DateTimeFormat(culture(), { month: "short", day: "numeric", year: withYear ? "numeric" : undefined, timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
 /**
- * Labels a date on the axis of a Line chart: the day, or the month for a chart by month, whose Januaries also name the year.
+ * Names the period of a bar, column or slice, for example "Nov 21, 2026" for a day or a week's Monday, or "Nov 2026" for a month.
+ * @param day The period's first day, "yyyy-MM-dd".
+ * @param grain The period.
+ * @returns The text.
+ */
+export const periodText = (day: string, grain: Grain) => grain === "Month"
+  ? new Intl.DateTimeFormat(culture(), { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`))
+  : dayText(day, true);
+
+/**
+ * Labels a date on the axis of a chart: the day, or the month for a chart by month, whose Januaries also name the year.
  * @param time The start of the period, in milliseconds.
  * @param grain The period.
  * @returns The text, for example "Nov 21" or "Jan 2026".

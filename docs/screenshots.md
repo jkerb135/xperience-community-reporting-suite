@@ -103,6 +103,7 @@ The pages read well without these.
 |---|---|---|
 | `assets/images/dashboard-views/access-on-general.png` | Views of a dashboard › Choose who can see it | **Store performance** › **General** with **Only these roles and users** and the role **Dashboards viewer** under **Access to the whole dashboard**, not saved. It replaces `who-can-see-this.png`, which shows a panel that no longer exists and isn't used by a page |
 | `assets/images/reading-a-dashboard/applied-filters.png` | Reading a dashboard › Applied filters | **Marketing overview** with two countries and one channel applied, so the bar shows **Clear all**, **Save as view** and a tag with "(+1)" |
+| `assets/images/views/column.png` | Views › Column | A **Contacts** tile (**New contacts**, Column, grouped by **Created**, grain **Week**), range **90 days**. The tile only |
 | `assets/images/reading-a-dashboard/not-filtered-by.png` | Reading a dashboard › Not filtered by | **Store performance** with a payment method chosen; a tile whose data source doesn't read the country filter |
 | `assets/images/exporting/row-limit.png` | Exporting › The row limit | `MaxExportRows` set low (for example 10) in `AddXperienceReporting`; export a Rows tile with more rows |
 | `assets/images/exporting/excel.png` | Exporting › Open the file in Excel | The file of a Rows tile opened in Excel |

@@ -22,6 +22,7 @@ public class RowReportDataSourceTests
     [InlineData("""{"kind":"Bar","measures":["Revenue"],"groupBy":["Product"]}""", "Coffee=30|Tea=12|(none)=0")]
     [InlineData("""{"kind":"Bar","measures":["Average"],"groupBy":["Product"]}""", "Coffee=15|Tea=6")]
     [InlineData("""{"kind":"Bar","measures":["Sales"],"groupBy":["Channel"]}""", "Website=3 (web)|shop=1 (shop)|(none)=1")]
+    [InlineData("""{"kind":"Column","measures":["Sales"],"groupBy":["Channel"]}""", "Website=3 (web)|shop=1 (shop)|(none)=1")]
     [InlineData("""{"kind":"Map","measures":["Sales"],"groupBy":["Country"]}""", "Germany=2 [DE]|No country=3")]
     [InlineData("""{"kind":"Line","measures":["Sales"],"grain":"Week"}""", "Sales: 06-01=2 06-08=2 06-15=1")]
     [InlineData("""{"kind":"Line","measures":["Buyers"],"splitBy":"Product","grain":"Week"}""", "(none): 06-01=0 06-08=1 06-15=0|Coffee: 06-01=1 06-08=0 06-15=0|Tea: 06-01=0 06-08=1 06-15=1")]
@@ -62,6 +63,55 @@ public class RowReportDataSourceTests
         var outcome = await harness.Load(from: wednesday, to: wednesday.AddDays(2));
 
         Assert.Equal(expected, Text(outcome.Result));
+    }
+
+    // Bugs: months are sorted by value, or by their name across a year; a month without sales is missing or an average of nothing reads as 0;
+    // top N cuts months off; or the table and the CSV file show other values than the chart.
+    [Theory]
+    [InlineData("Bar", "Sales", "2025-11-01=1|2025-12-01=3|2026-01-01=0|2026-02-01=2")]
+    [InlineData("Column", "Sales", "2025-11-01=1|2025-12-01=3|2026-01-01=0|2026-02-01=2")]
+    [InlineData("Column", "Average", "2025-11-01=5|2025-12-01=20|2026-02-01=8")]
+    public async Task Bars_and_columns_by_month_are_in_date_order_with_empty_months_shown(string kind, string measure, string expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"{{kind}}","measures":["{{measure}}"],"groupBy":["At"],"grain":"Month","topN":1,"other":true}""", "Tests.Sales");
+        harness.Sales.Sales =
+        [
+            new(new(2025, 12, 31), null, 10), new(new(2025, 12, 1), null, 20), new(new(2025, 12, 2), null, 30),
+            new(new(2026, 2, 1), null, 6), new(new(2026, 2, 28), null, 10), new(new(2025, 11, 30), null, 5),
+        ];
+
+        var outcome = await harness.Load(from: new(2025, 11, 15), to: new(2026, 2, 28));
+
+        var result = Assert.IsType<BreakdownResult>(outcome.Result);
+        Assert.Equal(expected, Text(result));
+        Assert.Equal((Enum.Parse<BreakdownDisplay>(kind), ReportGrain.Month), (result.Display, result.Grain));
+        var tile = Assert.Single(await harness.Tiles.List(1, CancellationToken.None));
+        var table = ResultTables.From(tile, result, harness.Registry.FindFor(tile)!)!;
+        Assert.Equal(expected, string.Join("|", table.Rows.Select(row => string.Create(CultureInfo.InvariantCulture, $"{row[0]:yyyy-MM-dd}={row[1]}"))));
+    }
+
+    // Bug: a chart of more periods than fit is cut off and reads as complete, or an assistant is told that there is no data.
+    [Theory]
+    [InlineData(50, "Day", true)]
+    [InlineData(51, "Day", false)]
+    [InlineData(51, "Week", true)]
+    public async Task More_periods_than_fit_give_a_message_instead_of_a_cut_chart(int days, string grain, bool fits)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Column","measures":["Sales"],"groupBy":["At"],"grain":"{{grain}}"}""", "Tests.Sales");
+        harness.Sales.Sales = [new(LoaderHarness.Today.ToDateTime(TimeOnly.MinValue), null, 10)];
+
+        var result = (await harness.Load(from: LoaderHarness.Today.AddDays(1 - days))).Result;
+
+        Assert.Equal(fits, result is BreakdownResult);
+        if (!fits)
+        {
+            var message = Assert.IsType<EmptyReportResult>(result);
+            Assert.Contains("51", message.Message, StringComparison.Ordinal);
+            Assert.False(message.DependsOnRange);
+            Assert.NotEqual(ReportViews.NoDataMessage, message.ForAssistants);
+        }
     }
 
     // Bug: rows that Load returned without narrowing are counted, so the tile ignores the range or a filter that it says it follows.

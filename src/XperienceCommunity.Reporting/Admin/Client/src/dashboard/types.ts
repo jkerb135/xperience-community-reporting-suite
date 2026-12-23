@@ -9,7 +9,7 @@ export interface ReportFormat {
 
 /** A tile's view as the dashboard needs it for footnotes; null for widgets and unreadable views. */
 export interface TileView {
-  readonly kind: "Number" | "Line" | "Bar" | "Donut" | "Map" | "Table" | "Rows";
+  readonly kind: "Number" | "Line" | "Bar" | "Column" | "Donut" | "Map" | "Table" | "Rows";
   readonly grain: Grain;
   readonly topN: number;
   readonly other: boolean;
@@ -158,9 +158,11 @@ export type ReportResult =
   | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";
-    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null }[];
+    readonly rows: readonly { readonly label: string; readonly value: number; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean; readonly countryCode?: string | null; readonly day?: string | null }[];
     readonly format: ReportFormat;
-    readonly display: "Bar" | "Donut" | "Map" | "Funnel";
+    readonly display: "Bar" | "Column" | "Donut" | "Map" | "Funnel";
+    /** The period a row with a day stands for. */
+    readonly grain: Grain;
     /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
     readonly total?: number | null;
     readonly filter?: string | null;

@@ -17,6 +17,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave it |
 | [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take it out |
 | [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
+| [Too many periods for a chart](#too-many-periods-for-a-chart) | Group by week or month, or shorten the range |
 | [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave it |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
@@ -85,6 +86,10 @@ A tile that doesn't follow the date range, such as one set to **None (all dates)
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 
 A [Number](views.md#number) tile shows 0 rather than this message, unless its measure is an average: the average of nothing isn't 0, so it says "No data for this range".
+
+## Too many periods for a chart
+
+A [Bar or Column by date](views.md#bars-and-columns-by-date) holds at most 50 days, weeks or months. With more, the tile says for example "This range has 90 periods. A chart shows up to 50." and, under it, "Group by week or month in the tile's properties, or pick a shorter range." A [Line](views.md#line) shows more periods. Exporting the tile is refused with the first sentence.
 
 ## None of this data is available to you
 

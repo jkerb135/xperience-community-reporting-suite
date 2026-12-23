@@ -84,6 +84,10 @@ public static class TestsEveryViewDashboard
                     ["Tests.Channel"] = TileFilter.Fixed("5", "web"),
                 },
             },
+            new("Tests.Source", "Column", 6, 14, 6, 4)
+            {
+                View = ReportView.Column("Country", "Count", topN: 8, other: true),
+            },
         ])
         {
             DefaultRangeDays = 90,

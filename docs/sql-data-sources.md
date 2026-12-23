@@ -184,7 +184,7 @@ For a condition `FilterBy` can't express, such as a nested query, override [`Whe
 
 ## Link a dimension to a filter
 
-A dimension that stands for a dashboard filter can set it: marketers select a bar, slice or line, and the dashboard filters to that item alone. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links and filters by its country with these three calls in `Describe`, after joining `CountryInfo` as `co`:
+A dimension that stands for a dashboard filter can set it: marketers select a bar, column, slice or line, and the dashboard filters to that item alone. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links and filters by its country with these three calls in `Describe`, after joining `CountryInfo` as `co`:
 
 - `.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)`
 - `.LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`

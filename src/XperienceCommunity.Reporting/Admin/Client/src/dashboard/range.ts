@@ -131,6 +131,21 @@ export const periodEnd = (day: string, grain: Grain) => {
 };
 
 /**
+ * Lists every period from the first to the last one, so that a chart keeps a gap for one without a value.
+ * @param first The start of the first period.
+ * @param last The start of the last one.
+ * @param grain The period.
+ * @returns The starts of the periods, in order.
+ */
+export const periodsBetween = (first: string, last: string, grain: Grain) => {
+  const starts: string[] = [];
+  for (let start = first; start <= last; start = addDays(periodEnd(start, grain), 1)) {
+    starts.push(start);
+  }
+  return starts;
+};
+
+/**
  * Gives the days a point of a line stands for, as far as they are in the chart's range.
  * @param day The point's day, the start of its period.
  * @param grain The period.

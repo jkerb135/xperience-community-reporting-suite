@@ -99,6 +99,7 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Line(measures, grain)` | `grain`: `ReportGrain.Day` |
 | `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
 | `Bar(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
+| `Column(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
 | `Donut(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
 | `Map(groupBy, measure)` | None. `groupBy` is a dimension the data source shows on a map. |
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
@@ -106,7 +107,7 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 
 `compareWith` is a `ReportComparison`: `None`, `PreviousPeriod`, `LastYear` or `Target`, as in the tile's [**Compare with**](views.md#number) field. `ReportView.Number("Revenue", ReportComparison.LastYear)` compares with last year, and `ReportView.Number("Revenue", ReportComparison.Target, target: 3000)` with a target, per month for a measure that adds up. The target has the measure's own unit, so 0.25M is 25%, and a duration is in seconds. `Number` throws `ArgumentOutOfRangeException` for `Target` without a target greater than 0, and for a value that isn't a comparison.
 
-In a Bar, Donut or Table, `grain` applies only when it is grouped by the date the view follows.
+In a Bar, Column, Donut or Table, `grain` applies only when it is grouped by the date the view follows. A Bar or Column grouped by that date ignores `topN` and `other` and shows [every period, at most 50](views.md#bars-and-columns-by-date). With the default `ReportGrain.Day`, a range longer than 50 days shows a message, so set `grain` for a longer range.
 
 A view follows the data source's time dimension. Two methods on a view change that, and each returns a new view:
 

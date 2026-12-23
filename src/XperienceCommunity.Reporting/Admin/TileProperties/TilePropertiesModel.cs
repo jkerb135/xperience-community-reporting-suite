@@ -36,7 +36,7 @@ internal sealed class TilePropertiesModel
     [RequiredValidationRule]
     public string? TileDate { get; set; }
 
-    /// <summary>Gets or sets the one measure of a Number, Bar, Donut or Map view.</summary>
+    /// <summary>Gets or sets the one measure of a Number, Bar, Column, Donut or Map view.</summary>
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.measure.label$}", Order = 6)]
     [RequiredValidationRule]
     public string? TileMeasure { get; set; }
@@ -46,7 +46,7 @@ internal sealed class TilePropertiesModel
     [RequiredValidationRule]
     public IEnumerable<string> TileMeasures { get; set; } = [];
 
-    /// <summary>Gets or sets the field a Bar or Donut view groups by.</summary>
+    /// <summary>Gets or sets the field a Bar, Column or Donut view groups by.</summary>
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.groupby.label$}", Order = 4)]
     [RequiredValidationRule]
     public string? TileGroupBy { get; set; }
@@ -80,7 +80,7 @@ internal sealed class TilePropertiesModel
     [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.sortdescending.label$}", Order = 10)]
     public bool TileSortDescending { get; set; } = true;
 
-    /// <summary>Gets or sets the most groups a Bar or Donut view shows.</summary>
+    /// <summary>Gets or sets the most groups a Bar, Column or Donut view shows.</summary>
     [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.topgroups.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.topgroups.explanation$}", Order = 11)]
     [MinimumIntegerValueValidationRule(5)]
     [MaximumIntegerValueValidationRule(50)]
@@ -98,7 +98,7 @@ internal sealed class TilePropertiesModel
     [MaximumIntegerValueValidationRule(TableResult.MaxRows)]
     public int TileTopDetailRows { get; set; } = 50;
 
-    /// <summary>Gets or sets whether a Bar or Donut view folds the rest of the groups into "Other".</summary>
+    /// <summary>Gets or sets whether a Bar, Column or Donut view folds the rest of the groups into "Other".</summary>
     [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.other.label$}", Order = 12)]
     public bool TileOther { get; set; }
 
@@ -186,7 +186,7 @@ internal sealed class TilePropertiesModel
         (model.TileMonthlyTarget, model.TileTarget) = IsMonthly(schema, model.TileMeasure) ? (target, (decimal?)null) : (null, target);
         switch (kind)
         {
-            case ReportViewKind.Bar or ReportViewKind.Donut:
+            case ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut:
                 model.TileTopGroups = view.TopN;
                 break;
             case ReportViewKind.Table:
@@ -259,17 +259,17 @@ internal sealed class TilePropertiesModel
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
             TopN = kind switch
             {
-                ReportViewKind.Bar or ReportViewKind.Donut => TileTopGroups,
+                ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => TileTopGroups,
                 ReportViewKind.Table => TileTopRows,
                 ReportViewKind.Rows => TileTopDetailRows,
                 ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Map or _ => new TileView().TopN,
             },
-            Other = kind is ReportViewKind.Bar or ReportViewKind.Donut && TileOther,
+            Other = kind is ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut && TileOther,
             SortBy = kind switch
             {
                 ReportViewKind.Table when !string.IsNullOrEmpty(TileSortBy) => Followed(TileSortBy),
                 ReportViewKind.Rows when !string.IsNullOrEmpty(TileRowsSortBy) => TileRowsSortBy,
-                ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
+                ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
             },
             SortDescending = TileSortDescending,
             Compare = compare,

@@ -42,7 +42,7 @@ internal static class ResultTables
             case BreakdownResult groups:
                 return new(
                     [new(component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? ReportingText.Get("results.group"), ReportFormat.Text), new(ReportingText.Get("results.value"), groups.Format)],
-                    [.. groups.Rows.Select(row => (IReadOnlyList<object?>)[row.Label, row.Value])]);
+                    [.. groups.Rows.Select(row => (IReadOnlyList<object?>)[row.Day is { } day ? day : row.Label, row.Value])]);
 
             default:
                 return result as TableResult;

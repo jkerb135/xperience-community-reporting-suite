@@ -242,7 +242,7 @@ internal sealed class DashboardCode
             }],
             ReportViewKind.Line when view.SplitBy is { } splitBy => [Text(view.Measures[0]), $"splitBy: {Text(splitBy)}", grain],
             ReportViewKind.Line => [List(view.Measures), grain],
-            ReportViewKind.Bar or ReportViewKind.Donut =>
+            ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut =>
                 [Text(view.GroupBy[0]), Text(view.Measures[0]), TopN(10), Optional(!view.Other, "other: true"), groupGrain],
             ReportViewKind.Map => [Text(view.GroupBy[0]), Text(view.Measures[0])],
             ReportViewKind.Table => [List(view.GroupBy), List(view.Measures), sortBy, ascending, TopN(10), groupGrain],

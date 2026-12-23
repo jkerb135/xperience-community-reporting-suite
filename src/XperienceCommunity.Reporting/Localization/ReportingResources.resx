@@ -348,6 +348,12 @@
   <data name="xperiencecommunity.reporting.results.target" xml:space="preserve">
     <value>Target</value>
   </data>
+  <data name="xperiencecommunity.reporting.results.toolong" xml:space="preserve">
+    <value>This range has {0} periods. A chart shows up to {1}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.results.toolong.hint" xml:space="preserve">
+    <value>Group by week or month in the tile’s properties, or pick a shorter range.</value>
+  </data>
   <data name="xperiencecommunity.reporting.results.value" xml:space="preserve">
     <value>Value</value>
   </data>
@@ -1225,10 +1231,10 @@
     <value>Unique visitors</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.bar" xml:space="preserve">
-    <value>A Bar or Donut view shows one measure by one field.</value>
+    <value>A Bar, Column or Donut view shows one measure by one field.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.bargroups" xml:space="preserve">
-    <value>A Bar or Donut view keeps 5 to {0} groups, including “Other”.</value>
+    <value>A Bar, Column or Donut view keeps 5 to {0} groups, including “Other”.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.comparedate" xml:space="preserve">
     <value>A tile that shows all dates has no period to compare.</value>
@@ -1283,6 +1289,9 @@
   </data>
   <data name="xperiencecommunity.reporting.views.bar" xml:space="preserve">
     <value>Bar</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.column" xml:space="preserve">
+    <value>Column</value>
   </data>
   <data name="xperiencecommunity.reporting.views.donut" xml:space="preserve">
     <value>Donut</value>

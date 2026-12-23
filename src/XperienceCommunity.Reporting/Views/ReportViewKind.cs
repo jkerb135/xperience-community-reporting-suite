@@ -9,8 +9,11 @@ internal enum ReportViewKind
     /// <summary>Measures by time bucket as lines, or one measure split into the top 5 groups and "Other".</summary>
     Line,
 
-    /// <summary>One measure by one field as bars, top N with optional "Other".</summary>
+    /// <summary>One measure by one field as horizontal bars: top N with optional "Other", or every period of a date in order.</summary>
     Bar,
+
+    /// <summary>The same as <see cref="Bar"/> as vertical columns.</summary>
+    Column,
 
     /// <summary>One measure by one field as a donut, top N with optional "Other".</summary>
     Donut,

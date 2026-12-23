@@ -65,10 +65,10 @@ internal sealed class TilePropertiesPage(
         [nameof(TilePropertiesModel.TileSortBy)] = [ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileRowsSortBy)] = [ReportViewKind.Rows],
         [nameof(TilePropertiesModel.TileSortDescending)] = [ReportViewKind.Table, ReportViewKind.Rows],
-        [nameof(TilePropertiesModel.TileTopGroups)] = [ReportViewKind.Bar, ReportViewKind.Donut],
+        [nameof(TilePropertiesModel.TileTopGroups)] = [ReportViewKind.Bar, ReportViewKind.Column, ReportViewKind.Donut],
         [nameof(TilePropertiesModel.TileTopRows)] = [ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileTopDetailRows)] = [ReportViewKind.Rows],
-        [nameof(TilePropertiesModel.TileOther)] = [ReportViewKind.Bar, ReportViewKind.Donut],
+        [nameof(TilePropertiesModel.TileOther)] = [ReportViewKind.Bar, ReportViewKind.Column, ReportViewKind.Donut],
         [nameof(TilePropertiesModel.TileCompare)] = [ReportViewKind.Number],
         [nameof(TilePropertiesModel.TileMonthlyTarget)] = [ReportViewKind.Number],
         [nameof(TilePropertiesModel.TileTarget)] = [ReportViewKind.Number],
@@ -260,7 +260,8 @@ internal sealed class TilePropertiesPage(
 
     /// <summary>
     /// Fills the view fields' choices from the data source's description and shows each field only for the views that use it. Grain
-    /// shows for Line, and for Bar, Donut or Table views grouped by the time dimension.
+    /// shows for Line, and for Bar, Column, Donut or Table views grouped by the time dimension. A Bar or Column by the time
+    /// dimension shows every period, so Top N and "Other" are hidden.
     /// </summary>
     /// <param name="fields">The model's fields by name.</param>
     /// <param name="component">The data source.</param>
@@ -333,13 +334,20 @@ internal sealed class TilePropertiesPage(
                     && TilePropertiesModel.IsMonthly(schema, measure) == monthly));
         }
 
+        bool GroupsByDate(IFormFieldValueProvider values) => time is not null
+            && values.TryGet<string>(nameof(TilePropertiesModel.TileGroupBy), out string? group) && string.Equals(group, time.Identifier, StringComparison.OrdinalIgnoreCase);
+        foreach (string name in new[] { nameof(TilePropertiesModel.TileTopGroups), nameof(TilePropertiesModel.TileOther) })
+        {
+            fields[name].AddVisibilityCondition(new TileFieldCondition([nameof(TilePropertiesModel.TileView), nameof(TilePropertiesModel.TileGroupBy)],
+                values => ViewIn(values) == ReportViewKind.Donut || !GroupsByDate(values)));
+        }
+
         fields[nameof(TilePropertiesModel.TileGrain)].AddVisibilityCondition(new TileFieldCondition(
             [nameof(TilePropertiesModel.TileView), nameof(TilePropertiesModel.TileGroupBy), nameof(TilePropertiesModel.TileGroupings)],
             values => ViewIn(values) switch
             {
                 ReportViewKind.Line => true,
-                ReportViewKind.Bar or ReportViewKind.Donut => time is not null
-                    && values.TryGet<string>(nameof(TilePropertiesModel.TileGroupBy), out string? group) && string.Equals(group, time.Identifier, StringComparison.OrdinalIgnoreCase),
+                ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => GroupsByDate(values),
                 ReportViewKind.Table => time is not null
                     && values.TryGet<IEnumerable<string>>(nameof(TilePropertiesModel.TileGroupings), out var groups)
                     && (groups ?? []).Contains(time.Identifier, StringComparer.OrdinalIgnoreCase),

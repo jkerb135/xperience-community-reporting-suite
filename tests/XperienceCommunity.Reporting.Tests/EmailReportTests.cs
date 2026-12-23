@@ -273,6 +273,27 @@ public class EmailReportTests
         Assert.Contains(Typed, email.PlainTextBody);
     }
 
+    // Bug: a chart by date sends the oldest days and leaves out the newest, or a donut leaves out its largest slices.
+    [Theory]
+    [InlineData("Bar", "131", "952")]
+    [InlineData("Column", "131", "952")]
+    [InlineData("Donut", "952", "131")]
+    public async Task Bars_and_columns_by_date_show_the_latest_periods(string kind, string shown, string missing)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.AddSource(1, $$"""{"kind":"{{kind}}","measures":["Average"],"groupBy":["At"],"grain":"Day","topN":50}""", "Tests.Sales");
+
+        // The first day has the largest amount and the last day the smallest.
+        harness.Sales.Sales = [.. Enumerable.Range(1, 31).Select(day => new Sale(new(2026, 5, day), null, day switch { 1 => 952, 31 => 131, _ => 300 + day }))];
+        Subscribe(harness, 1, schedule: new ReportSchedule(ReportFrequency.Monthly, DayOfWeek.Monday, 8));
+
+        await harness.SendDue();
+
+        var email = Assert.Single(harness.Emails.Queue);
+        Assert.Contains(shown, email.PlainTextBody);
+        Assert.DoesNotContain(missing, email.PlainTextBody);
+    }
+
     // Bug: people's details end up in the email queue, which others can read. A widget doesn't say whether its table lists people.
     [Fact]
     public async Task Detail_rows_and_tables_of_widgets_stay_out_of_the_email()

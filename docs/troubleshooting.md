@@ -190,7 +190,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A map row's country code is not two letters A to Z.` | Set `CountryCode` to two capital letters, or null. |
 | `A funnel has 2 to 8 steps.` | Return 2 to 8 rows. |
 | `A funnel step's value is negative.` | Return 0 or more for every step. |
-| `The breakdown's display is not Bar, Donut, Map or Funnel.` | Pass a defined `BreakdownDisplay` value. |
+| `The breakdown's display is not Bar, Column, Donut, Map or Funnel.` | Pass a defined `BreakdownDisplay` value. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
