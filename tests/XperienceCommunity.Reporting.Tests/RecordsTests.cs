@@ -147,7 +147,7 @@ public class RecordsTests
     public void An_SQL_source_narrows_records_but_never_totals()
     {
         _ = KenticoForms.Provider;
-        string Sql(ReportQueryKind kind, params ReportWorkspace[] visible)
+        static string Sql(ReportQueryKind kind, params ReportWorkspace[] visible)
         {
             var context = new ReportContext(LoaderHarness.Today, LoaderHarness.Today, new Dictionary<string, IReadOnlyList<string>>(), false) { VisiblePlaces = visible };
             bool isRows = kind == ReportQueryKind.Rows;

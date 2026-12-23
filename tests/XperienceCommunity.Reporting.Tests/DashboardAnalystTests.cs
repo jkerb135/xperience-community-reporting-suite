@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Aira;
-using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Tests;
