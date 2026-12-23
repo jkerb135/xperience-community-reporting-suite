@@ -497,6 +497,7 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Source);
         services.AddSingleton(Sales);
         services.AddSingleton(Articles);
+        services.AddSingleton(Placed);
         services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
         services.AddSingleton(
@@ -517,6 +518,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the probe of <see cref="SalesSource"/>.</summary>
     public SalesProbe Sales { get; } = new();
+
+    /// <summary>Gets what the placed source returns.</summary>
+    public PlacedProbe Placed { get; } = new();
 
     /// <summary>Gets the probe of <see cref="ArticleSource"/>.</summary>
     public ArticleProbe Articles { get; } = new();
@@ -568,6 +572,12 @@ internal sealed class LoaderHarness : IDisposable
     /// <returns>The user.</returns>
     public static ReportViewer AllowedAll(int userId = 42) => new(userId, _ => Task.FromResult(true), _ => Task.FromResult(true));
 
+    /// <summary>Gets or sets the permissions of other applications the user has when a load or export names none, as "application permission"; null for someone who gets no single records.</summary>
+    public string[]? Applications { get; set; }
+
+    /// <summary>Gets or sets whether the user may view a workspace or channel, when a load gives no IDs; none by default.</summary>
+    public Func<ReportWorkspace, bool> CanView { get; set; } = _ => false;
+
     /// <summary>Loads a tile in a new scope, as one page command would.</summary>
     /// <param name="tileId">The tile's ID.</param>
     /// <param name="dashboardId">The dashboard of the URL.</param>
@@ -594,8 +604,8 @@ internal sealed class LoaderHarness : IDisposable
             new ReportViewer(
                 SignedIn.UserId,
                 permission => Task.FromResult(permitted && permission == "Tests.Secret"),
-                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
-                applications is null ? null : (application, permission, _) => Task.FromResult(applications.Contains($"{application} {permission}"))),
+                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) ?? CanView(workspace)),
+                (applications ?? Applications) is not { } granted ? null : (application, permission, _) => Task.FromResult(granted.Contains($"{application} {permission}"))),
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],
@@ -613,7 +623,8 @@ internal sealed class LoaderHarness : IDisposable
     {
         using var scope = provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<TileExporter>().Export(1, 1, Today.AddDays(-6), Today, new Dictionary<string, IReadOnlyList<string>>(),
-            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false)), CancellationToken.None);
+            new ReportViewer(42, permission => Task.FromResult(permissions.Contains(permission)), _ => Task.FromResult(false),
+                Applications is null ? null : (application, permission, _) => Task.FromResult(Applications.Contains($"{application} {permission}"))), CancellationToken.None);
     }
 
     /// <summary>Sends the due email reports in a new scope, as one run of the scheduled task would.</summary>

@@ -16,6 +16,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.DigitalCommerce.UIPages;
+using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
 using XperienceCommunity.Reporting;
 
@@ -103,6 +104,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 /// </summary>
 /// <param name="forms">Reads Form Builder forms.</param>
 /// <param name="classes">Reads the classes that hold each form's table and fields.</param>
+[RecordsPermission(FormsApplication.IDENTIFIER)]
 public sealed class FormEntriesSource(IInfoProvider<BizFormInfo> forms, IInfoProvider<DataClassInfo> classes) : SqlReportDataSource<FormEntriesSettings>
 {
     /// <summary>Declares the submission date, a count and detail rows. Until a form is chosen, the source reads an empty table.</summary>

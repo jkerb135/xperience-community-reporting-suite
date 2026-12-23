@@ -86,7 +86,7 @@ Marketers now find **New or returning** among the fields of **Orders** and **Rep
 - An order counts as a repeat order when the same customer has an order with a lower ID, whatever its status or date. An order without a customer counts as a first order.
 - `Where` keeps the orders the tile's setting asks for ([Add settings](#add-settings)).
 
-`Describe` takes the same [builder](sql-data-sources.md#declare-the-expressions) as a data source, apart from `From` and `Rows`.
+`Describe` takes the same [builder](sql-data-sources.md#declare-the-expressions) as a data source, apart from `From`, `Rows`, `RecordsOnly`, `InWorkspace` and `InChannel`.
 
 ## Add settings
 
@@ -216,7 +216,7 @@ A data source can have several extenders, from your site and from packages. They
 | Rule | What it means for you |
 |---|---|
 | Only SQL data sources can be extended. | Extending a row source, a data source that answers queries itself, or a widget stops the site at startup. |
-| An extender only adds. | Calling `From` or `Rows` stops the site at startup, and so does a field identifier the data source or another extender already declared, ignoring case, or a second time dimension. |
+| An extender only adds. | Calling `From`, `Rows`, `RecordsOnly`, `InWorkspace` or `InChannel` stops the site at startup, and so does a field identifier the data source or another extender already declared, ignoring case, or a second time dimension. |
 | Conditions are joined with `AND`. | They can only leave rows out. |
 | A join must match at most one row for each row of the data source. | Otherwise counts and sums grow. For a one-to-many table, use `OUTER APPLY` with `TOP 1` or with an aggregate. `Join<TFrom, TInfo>` is an inner join, which also drops rows without a match; `LeftJoin` keeps them. |
 | Aliases are shared by the whole query. | Start your join aliases with your own name, such as `dancingGoatEarlier`, so they don't clash with the data source's or another extender's. |

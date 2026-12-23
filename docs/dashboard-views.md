@@ -129,7 +129,7 @@ The whole dashboard and every view each have one setting, **Who can see this**:
 
 **Only these roles and users** with nobody chosen means administrators only.
 
-Every dashboard starts as **Everyone with View**. Until you restrict it, its data shows to every role with **View**, also contact details in a [Rows](views.md#rows) tile. Restrict the dashboard, or the views, before you give **View** to a wider group.
+Every dashboard starts as **Everyone with View**. Until you restrict it, its figures show to every role with **View**. The rows of a [Rows](views.md#rows) tile show only to people with the permission for them ([Permissions › Who can show records](permissions.md#who-can-show-records)). Restrict the dashboard, or the views, before you give **View** to a wider group.
 
 ### Choose who can see it
 
@@ -150,9 +150,10 @@ Editing a dashboard, including its **General** page, moving it and deleting it, 
 
 ### What seeing a dashboard opens
 
-Seeing a dashboard or a view is enough to see the data of its saved tiles, within the view's [locked filters](#filters-in-a-view). Choosing who can see it is the consent to show them this data.
+Seeing a dashboard or a view is enough to see the figures of its saved tiles, within the view's [locked filters](#filters-in-a-view). Choosing who can see it is the consent to show them this data.
 
 - Viewers don't need **Marketing data**, nor **View** in the workspaces a tile reads, such as **Forms**.
+- Single records are the exception. A Rows tile, its export and **Show records** need the permission for them, and access to the workspaces or channels they belong to ([Permissions › Who can show records](permissions.md#who-can-show-records)).
 - A permission a developer declared on a data source or widget (anything except **Marketing data**) is still needed, and the tile stays hidden without it ([Permissions in code](developer-permissions.md#what-is-checked-and-when)).
 - **Export** is still needed to export.
 - Emails follow the same rules, from the view the person starts on.

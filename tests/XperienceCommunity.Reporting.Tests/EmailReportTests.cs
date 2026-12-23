@@ -261,6 +261,7 @@ public class EmailReportTests
         using var harness = WithDashboards();
         harness.Source.AnswerWith([Person, 3]);
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new TableResult([new("Email", ReportFormat.Text)], [[Person]]));
+        harness.Applications = RecordsTests.Allowed;
         harness.Tiles.AddSource(1, """{"kind":"Rows"}""");
         harness.Tiles.Add(2);
         Subscribe(harness, 1);

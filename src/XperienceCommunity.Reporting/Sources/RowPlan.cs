@@ -27,6 +27,9 @@ internal sealed class RowPlan<TRow>
     /// <summary>Gets what tells whether a row matches a filter's selected values, with the filter's identifier.</summary>
     public List<(string Filter, Func<TRow, IReadOnlyList<string>, bool> Matches)> Filters { get; } = [];
 
+    /// <summary>Gets what reads the ID of the workspace or channel a row belongs to.</summary>
+    public List<(ReportPlaceField Field, Func<TRow, int?> Id)> Places { get; } = [];
+
     /// <summary>Keeps the rows in the range and matching every filter that has values. A row without a date is in no range.</summary>
     /// <param name="rows">The rows, as loaded.</param>
     /// <param name="context">The range and the selected filter values.</param>
@@ -63,6 +66,12 @@ internal sealed class RowPlan<TRow>
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     public ReportRows Answer(ReportQuery query, IReadOnlyList<TRow> rows)
     {
+        if (query.Kind == ReportQueryKind.Rows && query.Context.VisiblePlaces is { } places)
+        {
+            var allowed = Places.Select(place => (place.Id, Ids: place.Field.Ids(places))).ToList();
+            rows = [.. rows.Where(row => allowed.Exists(place => place.Id(row) is { } id && place.Ids.Contains(id)))];
+        }
+
         if (query.IsForRecords)
         {
             rows = Records(query, rows);

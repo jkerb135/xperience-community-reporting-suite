@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using CMS;
 using CMS.Helpers;
 
+using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
@@ -255,7 +256,24 @@ internal sealed class ReportRegistry
         var permissions = attribute.ComponentType.GetCustomAttributes<RecordsPermissionAttribute>(inherit: false).ToList();
         if (permissions.Count == 0)
         {
+            if (schema is { HasRows: true })
+            {
+                errors.Add($"{attribute.Identifier}: it offers the Rows view, whose rows are single records, so it needs RecordsPermission to say who may see them.");
+            }
+
             return permissions;
+        }
+
+        bool namesWorkspaces = Overrides(attribute.ComponentType, nameof(ReportDataSource.GetWorkspaces));
+        if (schema?.Places.Any(place => place.ApplicationType is not null) == true && !namesWorkspaces)
+        {
+            errors.Add($"{attribute.Identifier}: it calls InWorkspace, so it must name the workspaces its tiles read in GetWorkspaces.");
+        }
+
+        if (schema?.Places.Any(place => place.ApplicationType is null) == true && !namesWorkspaces
+            && !permissions.Exists(permission => permission.Application is { } application && AdminApplications.ChannelTypeOf(application) is not null))
+        {
+            errors.Add($"{attribute.Identifier}: it calls InChannel, so it must name the channels its tiles read in GetWorkspaces, or a channel application in RecordsPermission.");
         }
 
         if (permissions.Exists(permission => permission.Application is not null && string.IsNullOrWhiteSpace(permission.Application)))
@@ -268,7 +286,7 @@ internal sealed class ReportRegistry
             errors.Add($"{attribute.Identifier}: RecordsPermission has an empty Permission, or an Availability that is not a defined value.");
         }
 
-        if (permissions.Exists(permission => permission.Application is null) && !Overrides(attribute.ComponentType, nameof(ReportDataSource.GetWorkspaces)))
+        if (permissions.Exists(permission => permission.Application is null) && !namesWorkspaces)
         {
             errors.Add($"{attribute.Identifier}: RecordsPermission names no application, so the class must name what people need to view in GetWorkspaces.");
         }

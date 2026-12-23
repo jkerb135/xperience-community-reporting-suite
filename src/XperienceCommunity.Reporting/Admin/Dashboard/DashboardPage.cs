@@ -129,7 +129,7 @@ internal sealed partial class DashboardPage(
         var outcome = await loader.Load(DashboardId, arguments.TileId, await Viewer(), from, to, arguments.Filters ?? [],
             await CanUpdate(cancellationToken), cancellationToken, draft: draft, viewId: arguments.ViewId, draftView: draftView);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
-            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson)));
+            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson), outcome.IsFiltered));
     }
 
     /// <summary>Lists the records behind a number, bar, slice, country or point. The loader checks the person's access to them on every request.</summary>
@@ -154,8 +154,8 @@ internal sealed partial class DashboardPage(
         return ResponseFrom(outcome.Result switch
         {
             TableResult { Rows.Count: > 0 } records => new ListRecordsResult(null,
-                JsonSerializer.Serialize<ReportResult>(new TableResult(records.Columns, [.. records.Rows.Take(TableResult.MaxRows)]), resultJson), records.Rows.Count > TableResult.MaxRows),
-            EmptyReportResult empty => new ListRecordsResult(empty.Message, null, false),
+                JsonSerializer.Serialize<ReportResult>(new TableResult(records.Columns, [.. records.Rows.Take(TableResult.MaxRows)]), resultJson), records.Rows.Count > TableResult.MaxRows, outcome.IsFiltered),
+            EmptyReportResult empty => new ListRecordsResult(empty.Message, null, false, outcome.IsFiltered),
             _ => new ListRecordsResult(outcome.Message ?? ReportingText.Get("results.nodata.always"), null, false),
         });
     }

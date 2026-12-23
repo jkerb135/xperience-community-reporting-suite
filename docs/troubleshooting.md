@@ -54,7 +54,7 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
 | `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
 | `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
-| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`, `RecordsOnly`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`, `RecordsOnly`, `InWorkspace`, `InChannel`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
 | `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
@@ -94,6 +94,8 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.` | Name the filter in the registration's `Filters`, or remove the `FilterBy`. |
 | `{identifier}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` | Add `FilterBy` in `Describe`, or apply the filter in `Where`; or remove it from `Filters` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)). |
 | `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
+| `{identifier}: it calls InChannel more than once.` | Keep one `InChannel`. |
+| `{identifier}: it calls InWorkspace for {Application} more than once.` | Keep one `InWorkspace` for each application. `{Application}` is the class name, such as `FormsApplication`. |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
 | `{identifier}: Describe threw ArgumentException: The column '{column}' is declared more than once. (Parameter 'identifier')` | Give each `Column` of a row source its own identifier, ignoring case. |
@@ -104,10 +106,13 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 
 ### Records problems
 
-A data source or widget with [`[RecordsPermission]`](detail-rows.md#offer-the-records-behind-a-number) that can't offer records stops the site.
+A data source with a Rows view and no [`[RecordsPermission]`](detail-rows.md#offer-the-records-behind-a-number), or a data source or widget with the attribute that can't offer records, stops the site.
 
 | Message | Fix |
 |---|---|
+| `{identifier}: it offers the Rows view, whose rows are single records, so it needs RecordsPermission to say who may see them.` | Put `[RecordsPermission]` on the class, or offer the records only behind a number with `RecordsOnly()` instead of `Rows()`. On a row source, add `RecordsOnly()`. |
+| `{identifier}: it calls InWorkspace, so it must name the workspaces its tiles read in GetWorkspaces.` | Override `GetWorkspaces` ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). |
+| `{identifier}: it calls InChannel, so it must name the channels its tiles read in GetWorkspaces, or a channel application in RecordsPermission.` | Override `GetWorkspaces`, or name `EmailChannelApplication`, `WebPagesApplication` or `HeadlessChannelApplication` in the attribute. |
 | `{identifier}: RecordsPermission names an empty application.` | Pass an application's identifier, or no argument. |
 | `{identifier}: RecordsPermission has an empty Permission, or an Availability that is not a defined value.` | Set a permission name, or leave `Permission` out; use a `ReportAvailability` member. |
 | `{identifier}: RecordsPermission names no application, so the class must name what people need to view in GetWorkspaces.` | Override `GetWorkspaces`, or name an application. |

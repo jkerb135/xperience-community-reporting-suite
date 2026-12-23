@@ -38,6 +38,9 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets whether detail rows are narrowed to the group a user selected, by the library or by the source itself.</summary>
     public bool AppliesSelection { get; init; }
 
+    /// <summary>Gets what tells which workspace or channel a row belongs to; empty when the source doesn't say.</summary>
+    public IReadOnlyList<ReportPlaceField> Places { get; init; } = [];
+
     /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with; null for other sources.</summary>
     public IReadOnlyList<(string Filter, string? Sql)> FilterColumns { get; }
 
@@ -95,7 +98,7 @@ internal sealed class ReportSourceSchema
     /// <param name="fields">The fields, with every date.</param>
     /// <returns>The description.</returns>
     private ReportSourceSchema With(IEnumerable<ReportField> fields) =>
-        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection };
+        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection, Places = Places };
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

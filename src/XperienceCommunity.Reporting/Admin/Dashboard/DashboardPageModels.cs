@@ -251,7 +251,8 @@ internal class LoadTileArguments : DraftArguments
 /// <param name="Message">A message for the state, or null.</param>
 /// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
 /// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
-internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result);
+/// <param name="IsFiltered">Whether the rows of a Rows tile leave out those the person may not see.</param>
+internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result, bool IsFiltered = false);
 
 /// <summary>Asks for the records behind something a tile shows.</summary>
 internal sealed class ListRecordsArguments : LoadTileArguments
@@ -264,7 +265,8 @@ internal sealed class ListRecordsArguments : LoadTileArguments
 /// <param name="Message">Why there are none to show; null when there are.</param>
 /// <param name="Result">The records as a table's JSON; null when there are none to show.</param>
 /// <param name="HasMore">Whether there are more than the table holds.</param>
-internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore);
+/// <param name="IsFiltered">Whether some may be left out because the person may not see them, also when there are none to show.</param>
+internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore, bool IsFiltered = false);
 
 /// <summary>A tile's exported file.</summary>
 /// <param name="FileName">The file's name; null when the export was refused.</param>

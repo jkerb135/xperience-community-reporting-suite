@@ -1,11 +1,14 @@
+using CMS.ContentEngine;
+
 using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Decides who may list the records behind a tile's numbers. That a dashboard shows them the tile isn't enough.</summary>
+/// <summary>Decides who may see the single records of a tile, and which. That a dashboard shows them the tile isn't enough.</summary>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
-internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPlatform)
+/// <param name="channels">Lists the channels of a type.</param>
+internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPlatform, IChannelAccess channels)
 {
     /// <summary>Finds the permissions that name an application nobody registered, so nobody can ever list the records.</summary>
     /// <param name="components">The data sources and widgets.</param>
@@ -16,44 +19,100 @@ internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPla
             .Select(application => (component, application)));
 
     /// <summary>
-    /// Tells whether a person may list the records: the data source or widget names a permission for it, and they have every one it names as well as
-    /// View in every workspace and channel it reads.
+    /// Finds which single records a person may see: in the Rows view, behind a number, and in an export. The data source or widget must name a permission
+    /// for them, and the person needs every one it names. When the data source says which workspace or channel each row belongs to, they get the records
+    /// of those where they have the permission and can view everything; otherwise they need that in every workspace and channel it reads.
     /// </summary>
     /// <param name="component">The data source or widget.</param>
     /// <param name="instance">Its instance, asked for the workspaces.</param>
     /// <param name="settings">The tile's settings; null for the defaults.</param>
     /// <param name="viewer">The person.</param>
     /// <param name="cancellationToken">Ends reading the workspaces.</param>
-    /// <returns>True when they may; false whenever nothing says so.</returns>
-    public async Task<bool> IsAllowed(ReportComponentRegistration component, object instance, object? settings, ReportViewer viewer, CancellationToken cancellationToken)
+    /// <returns>What they may see; null for nothing, also whenever nothing says so.</returns>
+    public async Task<RecordsScope?> Find(ReportComponentRegistration component, object instance, object? settings, ReportViewer viewer, CancellationToken cancellationToken)
     {
         var needed = component.Records.Where(permission => permission.Availability.Includes(customerDataPlatform.IsEnabled)).ToList();
         if (needed.Count == 0 || viewer.HasApplicationPermission is not { } hasPermission)
         {
-            return false;
+            return null;
         }
 
+        var fields = component.Schema?.Places ?? [];
         var workspaces = await TileWorkspaces.Get(instance, settings, cancellationToken).WaitAsync(cancellationToken);
-        foreach (var workspace in workspaces)
+        var places = workspaces.Where(IsCovered).ToList();
+
+        // A source can name a channel application instead of listing its channels, because the list would also decide who may add the tile.
+        if (fields.Any(field => field.ApplicationType is null) && !places.Exists(place => place is ReportChannel))
+        {
+            foreach (var type in needed.Select(permission => permission.Application).OfType<string>().Select(AdminApplications.ChannelTypeOf).OfType<ChannelType>().Distinct())
+            {
+                places.AddRange((await channels.GetChannels(type)).Select(id => new ReportChannel(id)));
+            }
+        }
+
+        foreach (var workspace in workspaces.Where(workspace => !IsCovered(workspace)))
         {
             if (!await viewer.CanView(workspace))
             {
-                return false;
+                return null;
             }
         }
 
         foreach (var permission in needed)
         {
             // Kentico grants an administrator every permission, also of an application that doesn't exist, so that is checked first.
-            bool isAllowed = permission.Application is { } application
-                ? AdminApplications.IsRegistered(application) && await hasPermission(application, permission.Permission, workspaces)
-                : workspaces.Count > 0;
+            bool isAllowed = permission.Application is not { } application
+                ? workspaces.Count > 0
+                : AdminApplications.IsRegistered(application)
+                    && (places.Exists(place => IsOf(place, application)) || await hasPermission(application, permission.Permission, workspaces));
             if (!isAllowed)
             {
-                return false;
+                return null;
             }
         }
 
-        return true;
+        if (fields.Count == 0)
+        {
+            return RecordsScope.Everything;
+        }
+
+        var visible = new List<ReportWorkspace>();
+        foreach (var place in places)
+        {
+            if (await viewer.CanView(place) && await HasPermissions(place))
+            {
+                visible.Add(place);
+            }
+        }
+
+        // A tile that reads no workspace or channel, such as one on a site without forms, has no records. That is no reason to say they are kept from the person.
+        return places.Count == 0 ? new RecordsScope([])
+            : visible.Count == 0 ? null
+            : visible.Count == places.Count ? RecordsScope.Everything
+            : new RecordsScope(visible);
+
+        bool IsCovered(ReportWorkspace workspace) => fields.Any(field => field.Covers(workspace));
+
+        // Tells whether the person has the permissions Kentico keeps for this one workspace or channel.
+        async Task<bool> HasPermissions(ReportWorkspace place)
+        {
+            foreach (var permission in needed)
+            {
+                if (permission.Application is { } application && IsOf(place, application) && !await hasPermission(application, permission.Permission, [place]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
+
+    /// <summary>Tells whether Kentico keeps the permissions of an application for a workspace or channel by itself.</summary>
+    /// <param name="place">The workspace or channel.</param>
+    /// <param name="application">The application's identifier.</param>
+    /// <returns>True when it does.</returns>
+    private static bool IsOf(ReportWorkspace place, string application) => place is ReportChannel
+        ? AdminApplications.ChannelTypeOf(application) is not null
+        : string.Equals(AdminApplications.IdentifierOf(place.ApplicationType), application, StringComparison.OrdinalIgnoreCase);
 }

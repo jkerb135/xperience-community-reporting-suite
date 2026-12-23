@@ -339,6 +339,12 @@
   <data name="xperiencecommunity.reporting.records.filter" xml:space="preserve">
     <value>Filter by {{filter}}</value>
   </data>
+  <data name="xperiencecommunity.reporting.records.filtered" xml:space="preserve">
+    <value>This list shows only the records your permissions let you see. It may not match the total, which counts every record.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.filtered.title" xml:space="preserve">
+    <value>Filtered by your permissions</value>
+  </data>
   <data name="xperiencecommunity.reporting.records.more" xml:space="preserve">
     <value>Showing the first {{count}} records in this selection. Choose a shorter range or filter the dashboard to see the others.</value>
   </data>
@@ -572,6 +578,9 @@
   </data>
   <data name="xperiencecommunity.reporting.tile.hidden.explanation" xml:space="preserve">
     <value>You don't have permission to see this data. The tile shows only to people who have it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hint.filteredrows" xml:space="preserve">
+    <value>Shows only the rows your permissions let you see</value>
   </data>
   <data name="xperiencecommunity.reporting.tile.hint.nofilter" xml:space="preserve">
     <value>Not filtered by {{filter}}</value>

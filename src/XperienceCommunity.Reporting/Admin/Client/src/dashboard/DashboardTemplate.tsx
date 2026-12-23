@@ -53,6 +53,13 @@ const requestOf = (tile: DashboardTile, viewId: number, state: ViewState) => ({
 });
 
 /**
+ * Whether a tile shows only some of its rows because of the user's permissions.
+ * @param load The tile's load.
+ * @returns True once such rows are loaded.
+ */
+const leavesOutRows = (load: TileLoad | undefined) => load?.status === "done" && load.answer.isFiltered;
+
+/**
  * Has the browser save text as a file.
  * @param name The file's name.
  * @param content The file's text.
@@ -751,6 +758,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       inNoView={!tile.isHidden && editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id))}
       ignored={tile.isHidden ? 0 : ignoredFilters(tile, filters, inUse).length}
       hints={tile.isHidden ? [] : [
+        ...(leavesOutRows(loads[tile.id]) ? [text("tile.hint.filteredrows")] : []),
         ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
         ...tile.fixedFilters.map((filter) => filter.text),
         // Named only for filters in use, so the tile says which chosen filter it ignores. A fixed filter has its own line.

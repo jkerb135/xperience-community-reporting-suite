@@ -7,6 +7,9 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="ComponentIdentifier">The missing data source's or widget's identifier for users who can edit the dashboard; otherwise null.</param>
 internal sealed record TileOutcome(TileState State, ReportResult? Result, string? Message, string? ComponentIdentifier = null)
 {
+    /// <summary>Gets whether single records were left out because the person may not see them.</summary>
+    public bool IsFiltered { get; init; }
+
     /// <summary>Gets the outcome of a tile that isn't on the dashboard, or that the user may not see.</summary>
     public static TileOutcome NotFound => new(TileState.NotFound, null, ReportingText.Get("tile.missing"));
 
@@ -21,8 +24,9 @@ internal sealed record TileOutcome(TileState State, ReportResult? Result, string
 
     /// <summary>Gives the outcome of a successful load.</summary>
     /// <param name="result">The widget's result.</param>
+    /// <param name="isFiltered">Whether single records were left out because the person may not see them.</param>
     /// <returns>The outcome.</returns>
-    public static TileOutcome Loaded(ReportResult result) => new(TileState.Loaded, result, null);
+    public static TileOutcome Loaded(ReportResult result, bool isFiltered = false) => new(TileState.Loaded, result, null) { IsFiltered = isFiltered };
 
     /// <summary>Gives the outcome of a tile whose data source or widget is no longer registered.</summary>
     /// <param name="identifier">The stored identifier, or null to hide it from users who can't remove the tile.</param>

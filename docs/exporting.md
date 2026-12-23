@@ -31,11 +31,13 @@ You can export every tile that shows data. The file holds the tile's data for th
 
 The file is named after the dashboard, the tile and the range, for example `marketing-overview-contact-us-submissions-2026-11-21-2026-12-20.csv`.
 
-A [Rows](views.md#rows) tile can hold personal data, such as the names and email addresses people entered in a form. Store and share the file according to your organization's data protection policy. Administrators can see who exported what ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
+You can export a [Rows](views.md#rows) tile only if you may see its rows. The file holds only the rows your permissions let you see, and doesn't say that others were left out ([Permissions › Who can show records](permissions.md#who-can-show-records)).
+
+A Rows tile can hold personal data, such as the names and email addresses people entered in a form. Store and share the file according to your organization's data protection policy. Administrators can see who exported what ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
 
 ## The row limit
 
-An export holds at most 50,000 rows, unless a developer set another limit. When the data has more, nothing is downloaded and a message says so: "This tile has more than 50,000 rows for this range, the most one export can hold. Choose a shorter range or a filter and try again." The export of a data source's tile is never cut off silently: a file you get always holds every row.
+An export holds at most 50,000 rows, unless a developer set another limit. When the data has more, nothing is downloaded and a message says so: "This tile has more than 50,000 rows for this range, the most one export can hold. Choose a shorter range or a filter and try again." The export of a data source's tile is never cut off silently: a file you get always holds every row you may see.
 
 ## Open the file in Excel
 

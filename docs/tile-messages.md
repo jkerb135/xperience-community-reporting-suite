@@ -72,6 +72,10 @@ The text for editors is "You don't have access to everything it reads, or it was
 
 Open the tile's **Properties** and narrow **Kind** or **Content types** to what you can see, or remove the tile. **Save** is refused while such a tile is in your changes: "You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them:" and the tiles' titles ([Views of a dashboard › What you can share](dashboard-views.md#what-you-can-share)).
 
+## You don't have permission to see these records
+
+A [Rows](views.md#rows) tile says this instead of showing rows. You can see the dashboard, but not the single records of this data source, or none of the workspaces or channels they belong to. The tile can't be exported. Ask an administrator for the permission ([Permissions › Who can show records](permissions.md#who-can-show-records)).
+
 ## No data for this range
 
 The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
