@@ -420,6 +420,9 @@
   <data name="xperiencecommunity.reporting.records.none.title" xml:space="preserve">
     <value>You can't view these records</value>
   </data>
+  <data name="xperiencecommunity.reporting.records.page" xml:space="preserve">
+    <value>{{first}}–{{last}} of {{total}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.records.show" xml:space="preserve">
     <value>Show records</value>
   </data>
