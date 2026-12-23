@@ -118,7 +118,7 @@ A tile whose data source doesn't read a filter ignores it. While that filter is 
 
 An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter says **Not filtered by** in the same way, unless your view locks that filter. A tile with fixed values always says so, for example **Always filtered by Country: Germany**.
 
-**Not filtered by date range** means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or an editor set its [**Date**](views.md#pick-the-date) to **None (all dates)**.
+**Not filtered by date range** means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
 
 ## Read a map and a funnel
 

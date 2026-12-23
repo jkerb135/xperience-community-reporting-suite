@@ -442,7 +442,7 @@
     <value>Created</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.description" xml:space="preserve">
-    <value>Pages, reusable items and emails as they are now, by status and workflow step, or by the day they were created or last modified.</value>
+    <value>Pages, reusable items, emails and headless items as they are now, by status and workflow step, or by the day they were created or last modified.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.displayname" xml:space="preserve">
     <value>Content items</value>
@@ -958,7 +958,7 @@
     <value>Average order value</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.description" xml:space="preserve">
-    <value>Pages, reusable items and emails as they are now, whatever the date range.</value>
+    <value>Pages, reusable items, emails and headless items as they are now, whatever the date range.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.title" xml:space="preserve">
     <value>Content by status</value>

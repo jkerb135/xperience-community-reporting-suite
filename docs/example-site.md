@@ -16,7 +16,7 @@ Try the Dashboards application on Kentico's Dancing Goat sample site, with and w
 - A local SQL Server that accepts your Windows account
 - An Xperience by Kentico license key in a text file
 
-The example site switches on all three optional data sources (`IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`), so its **Add tile** dialog offers all 26 ready-made tiles ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
+The example site switches on all three optional data sources (`IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`), so its **Add tile** dialog offers all 28 ready-made tiles ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 
 ## Two databases
 

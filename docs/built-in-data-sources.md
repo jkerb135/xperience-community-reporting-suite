@@ -21,7 +21,7 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
 | [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
 | [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | None |
-| [Content items](#content-items) | None: how things are now | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
+| [Content items](#content-items) | None: how things are now. A tile can pick Created or Modified | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
 
@@ -56,7 +56,11 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Members (optional) | New members | The number of people who registered, compared with the previous period |
 | Members (optional) | New members over time | New members by day |
 | Content | Content by status | The items of each status, as they are now |
+| Content | Created content over time | Items by the week they were created, in the range |
+| Content | Recently created content | The 50 newest items, whatever the date range |
 | Content | Recently modified content | The 50 latest changes to items, as they are now |
+
+The Content tiles count pages, reusable items, emails and headless items; narrow them with **Kind** in the [Content items](#content-items) settings.
 
 The Website tiles count tracked visitors only, so their figures can be lower than those of a web analytics tool. With Customer Data Platform the Audience tiles are named after profiles. The Store tiles are offered on a site without a store too; there the numbers show 0 and the rest shows no data.
 
@@ -179,7 +183,17 @@ Counts the people who registered on your website, by the day they registered. It
 
 ## Content items
 
-Counts the pages, reusable items, emails and headless items of your content as they are **now**, whatever the date range. The tile says "Not filtered by date range". How content looked last month isn't stored, so there is nothing to compare with an earlier period. The dashboard filters don't apply either.
+Counts the pages, reusable items, emails and headless items of your content as they are **now**. By default a tile ignores the date range and says "Not filtered by date range". The dashboard filters don't apply either.
+
+To count by date, set the tile's [**Date**](views.md#pick-the-date) field:
+
+| **Date** | The range keeps |
+|---|---|
+| **None (all dates)** (default) | All items |
+| **Created** | The items created in the range. It is stored per language, so a new translation counts as created on the day it was added |
+| **Modified** | The items whose latest change is in the range. An item changed in May and again in June counts in June only |
+
+With **Created** or **Modified** picked, you can use the **Line** view, group by date and compare with the previous period. Items deleted since aren't counted. **Status**, **Workflow step** and the other values are always the current ones, also with a date picked. How content looked last month isn't stored.
 
 - An item in two languages counts twice, once per language. Folders of a website channel aren't counted.
 - Group or split by **Status**, **Workflow step**, **Content type**, **Channel**, **Language** or **Last modified by**. The status is that of the item's latest version:
@@ -193,7 +207,7 @@ Counts the pages, reusable items, emails and headless items of your content as t
 
 - **Items** counts the items. **Scheduled to publish** and **Scheduled to unpublish** count those with a date set for it.
 - In the tile's settings, **Kind** keeps pages, reusable items, emails or headless items; leave it at **All kinds** for all. **Content types**, **Statuses** and **Workflow steps** keep those you choose; leave them empty for all.
-- With the **Rows** view a tile lists each item: **Modified**, **Name**, **Content type**, **Channel**, **Language**, **Status**, **Workflow step** and **Modified by**. The last one is the person's name and user name.
+- With the **Rows** view a tile lists each item: **Modified**, **Created**, **Name**, **Content type**, **Channel**, **Language**, **Status**, **Workflow step**, **Scheduled to unpublish** and **Modified by**. The last one is the person's name and user name.
 
 ![A dashboard with new members, new members over time, content by status and recently modified content](assets/images/built-in-data-sources/content.png)
 
@@ -308,7 +322,7 @@ To add fields, filters or conditions to one of these data sources, write an [ext
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
 | Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
 | Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | None |
-| Content items | `XperienceReporting.ContentItems` | `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
+| Content items | `XperienceReporting.ContentItems` | `Created`, `Modified`, `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
 
 ### Related pages
 
