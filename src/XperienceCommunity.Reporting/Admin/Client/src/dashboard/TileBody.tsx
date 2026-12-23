@@ -187,6 +187,11 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
 
+  if (result.shape === "text") {
+    // Focusable like a table, so that a text longer than its tile can be scrolled with the keyboard.
+    return <div className="rp-scroll rp-text" tabIndex={0} role="region" aria-labelledby={`rp-tile-${tile.id}`}>{result.text}</div>;
+  }
+
   if (result.shape === "table") {
     const footnote = tile.view?.kind === "Rows" ? text("table.rows", { count: result.rows.length }) : null;
     return (

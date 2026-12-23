@@ -291,9 +291,6 @@
   <data name="xperiencecommunity.reporting.picker.addhere" xml:space="preserve">
     <value>Add tile here</value>
   </data>
-  <data name="xperiencecommunity.reporting.picker.custom" xml:space="preserve">
-    <value>Custom</value>
-  </data>
   <data name="xperiencecommunity.reporting.picker.empty" xml:space="preserve">
     <value>There is nothing you can add.</value>
   </data>
@@ -311,6 +308,9 @@
   </data>
   <data name="xperiencecommunity.reporting.picker.sources" xml:space="preserve">
     <value>Build your own</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.widgets" xml:space="preserve">
+    <value>Widgets</value>
   </data>
   <data name="xperiencecommunity.reporting.print.button" xml:space="preserve">
     <value>Print</value>

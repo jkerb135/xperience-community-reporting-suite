@@ -84,6 +84,7 @@ export const STYLES = `
 /* A tile too narrow for the legend beside the donut stacks it below. */
 @container (max-width: 460px){.rp-dn{flex-direction:column;align-items:stretch;gap:8px}.rp-dn .rp-chart{width:116px;height:116px;align-self:center}.rp-lg-row{line-height:20px}}
 .rp-scroll{flex:1 1 auto;min-height:0;overflow:auto}
+.rp-text{font-size:14px;line-height:20px;white-space:pre-wrap;overflow-wrap:break-word}
 .rp-dt{width:100%;border-collapse:collapse;font-size:13px}
 .rp-dt th{font-weight:400;color:var(--color-text-low-emphasis);text-align:left;padding:6px 8px;border-bottom:1px solid var(--color-divider-default);white-space:nowrap;position:sticky;top:0;background:var(--color-paper-background)}
 .rp-dt td{padding:0 8px;height:36px;border-bottom:1px solid var(--color-divider-default);white-space:nowrap}

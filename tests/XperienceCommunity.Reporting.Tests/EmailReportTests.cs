@@ -32,7 +32,7 @@ public class EmailReportTests
     /// <param name="on">Whether the site sends dashboards by email.</param>
     /// <param name="currencyCode">The currency of the site.</param>
     /// <returns>The harness.</returns>
-    private static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true, string currencyCode = "USD")
+    internal static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true, string currencyCode = "USD")
     {
         var harness = new LoaderHarness(options => options.IncludeDigitalCommerce(currencyCode).EmailReports = on, now);
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared dashboard", 30));
@@ -48,7 +48,7 @@ public class EmailReportTests
     /// <param name="dashboardId">The dashboard.</param>
     /// <param name="schedule">The schedule; every morning when null.</param>
     /// <param name="filters">The saved filter values; none when null.</param>
-    private static void Subscribe(LoaderHarness harness, int id, string[]? permissions = null, int[]? workspaces = null, int dashboardId = 1, ReportSchedule? schedule = null,
+    internal static void Subscribe(LoaderHarness harness, int id, string[]? permissions = null, int[]? workspaces = null, int dashboardId = 1, ReportSchedule? schedule = null,
         Dictionary<string, IReadOnlyList<string>>? filters = null)
     {
         harness.Audience.Add(id, $"User {id}", permissions ?? [SystemPermissions.VIEW, "Tests.Secret"], workspaces, email: Address(id));

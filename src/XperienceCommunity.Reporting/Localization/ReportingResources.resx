@@ -1326,6 +1326,21 @@
   <data name="xperiencecommunity.reporting.views.wholedashboard" xml:space="preserve">
     <value>Whole dashboard</value>
   </data>
+  <data name="xperiencecommunity.reporting.widgets.text.description" xml:space="preserve">
+    <value>A text you write, such as what the dashboard is for or how to read it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.widgets.text.displayname" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="xperiencecommunity.reporting.widgets.text.empty" xml:space="preserve">
+    <value>There is no text yet.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.widgets.text.settings.text.explanation" xml:space="preserve">
+    <value>Plain text with line breaks. HTML shows as typed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.widgets.text.settings.text.label" xml:space="preserve">
+    <value>Text</value>
+  </data>
   <data name="xperiencecommunity.reporting.workspaces.all" xml:space="preserve">
     <value>All dashboards</value>
   </data>

@@ -19,7 +19,7 @@ public abstract class ReportWidget
     /// <param name="context">The selected date range, its previous period, and the values of the filters the widget declared.</param>
     /// <param name="cancellationToken">Canceled when the tile's load times out or the request ends.</param>
     /// <returns>
-    /// A <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/> or <see cref="TableResult"/>, or
+    /// A <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>, <see cref="TableResult"/> or <see cref="TextResult"/>, or
     /// <see cref="ReportResult.Empty"/> when there is no data. A result over its shape's limits shows as an error, not truncated.
     /// </returns>
     public abstract Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken);

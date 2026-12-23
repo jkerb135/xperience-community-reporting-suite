@@ -94,6 +94,8 @@ public class RegistryTests
     [InlineData("typed column that isn't a property", "Acme.One")]
     // Bug: a link to a filter the source never applies makes clicking a bar appear to do nothing.
     [InlineData("link to a filter the source doesn't read", "Acme.One")]
+    // Bug: a tile follows a filter, and never says so when it ignores another.
+    [InlineData("static widget with a filter", "Acme.One")]
     // Bug: a tile looks filtered and shows everything.
     [InlineData("filter nothing applies", "Acme.One")]
     [InlineData("FilterBy names a filter the registration doesn't", "Acme.One")]
@@ -121,6 +123,7 @@ public class RegistryTests
             "default below minimum" => [Widget<ProbeWidget>("Acme.One", ("MinHeight", 4), ("DefaultHeight", 3))],
             "wider than the grid" => [Widget<ProbeWidget>("Acme.One", ("DefaultWidth", 13))],
             "taller than 24 rows" => [Widget<ProbeWidget>("Acme.One", ("DefaultHeight", 25))],
+            "static widget with a filter" => [Filter<ChannelFilter>("Tests.Channel"), Widget<ProbeWidget>("Acme.One", ("Filters", new[] { "Tests.Channel" }), ("IsStatic", true))],
             "negative cache" => [Widget<ProbeWidget>("Acme.One", ("CacheMinutes", -1))],
             "typed column of an undeclared class" => [Source<UndeclaredClassSource>("Acme.One")],
             "typed column that isn't a property" => [Source<NotAPropertySource>("Acme.One")],

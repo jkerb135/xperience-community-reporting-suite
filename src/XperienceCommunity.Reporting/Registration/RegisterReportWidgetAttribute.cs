@@ -13,6 +13,15 @@ namespace XperienceCommunity.Reporting;
 public sealed class RegisterReportWidgetAttribute<TWidget>(string identifier, string displayName) : RegisterReportComponentAttribute(identifier, displayName)
     where TWidget : ReportWidget
 {
+    /// <summary>
+    /// Gets or sets whether its tiles show the same whatever the range and filters are, such as a text or a list of links; false by default. Such a
+    /// tile doesn't say which filters in use it ignores. The host doesn't start when it also names <see cref="RegisterReportComponentAttribute.Filters"/>.
+    /// </summary>
+    public bool IsStatic { get; set; }
+
+    /// <inheritdoc />
+    internal override bool ShowsFixedContent => IsStatic;
+
     /// <inheritdoc />
     internal override ReportComponentKind Kind => ReportComponentKind.Widget;
 

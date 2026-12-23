@@ -8,7 +8,7 @@ nav_order: 70
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Build a tile that dimensions and measures can't express: a funnel from two tables, a figure from an outside service, a ratio of two queries. A custom widget returns a finished result in one of five shapes, and the library draws it. Marketers find it under **Custom widgets** in the **Add tile** dialog; it has no view to choose.
+Build a tile that dimensions and measures can't express: a funnel from two tables, a figure from an outside service, a ratio of two queries, a note on how a figure is counted. A custom widget returns a finished result in one of six shapes, and the library draws it. Marketers find it under **Widgets** in the **Add tile** dialog, beside the library's [**Text** tile](building-a-dashboard.md#add-a-text); it has no view to choose.
 
 Prefer a data source when you can: one data source gives marketers every view, grouping and measure, while a widget shows one thing.
 {: .developer }
@@ -26,7 +26,7 @@ Prefer a data source when you can: one data source gives marketers every view, g
     DefaultHeight = 4)]
 ```
 
-`RegisterReportWidget<TWidget>` takes the same arguments and members as `RegisterReportDataSource` ([Writing a data source › Register it](writing-a-data-source.md#register-it)), and the identifier is unique across data sources and widgets. Here the tile starts 6 columns wide and 4 rows high.
+`RegisterReportWidget<TWidget>` takes the same arguments and members as `RegisterReportDataSource` ([Writing a data source › Register it](writing-a-data-source.md#register-it)), plus [`IsStatic`](#show-text), and the identifier is unique across data sources and widgets. Here the tile starts 6 columns wide and 4 rows high.
 
 ## Write a widget
 
@@ -219,6 +219,7 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
 | Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
+| Text | `TextResult(text)` | The [text](#show-text), with its line breaks; markup shows as typed | Not blank, at most 10,000 characters (`TextResult.MaxLength`) |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
 
 Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds), `Currency("USD")` with a three-letter code, and `Text` for table columns only.
@@ -296,6 +297,42 @@ When a chart shows only some groups and adds the others up, tell the library whi
 | `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | The whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
 
 `ReportData` and data source tiles set these themselves. Leave `Total` null on other charts: a value there adds a **Share** column to **Show as table**.
+
+## Show text
+
+Return a `TextResult` to put words on a dashboard that your code writes. Marketers who want to write their own use the library's [**Text** tile](building-a-dashboard.md#add-a-text), so you don't need a widget for that. The example site's **How revenue is counted** widget shows a fixed note:
+
+<!-- sample: CustomWidgets.cs#revenue-note-registration -->
+```csharp
+[assembly: RegisterReportWidget<RevenueNoteWidget>(
+    "DancingGoat.RevenueNote",
+    "How revenue is counted",
+    Description = "What the revenue figures include.",
+    IconName = Icons.Paragraph,
+    CacheMinutes = 0,
+    IsStatic = true)]
+```
+
+<!-- sample: CustomWidgets.cs#revenue-note-widget -->
+```csharp
+/// <summary>Says how the revenue figures on a dashboard are counted.</summary>
+public sealed class RevenueNoteWidget : ReportWidget
+{
+    /// <summary>Gives the note.</summary>
+    /// <param name="context">Not used: the note is the same for every range and filter.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>The note, on two lines.</returns>
+    public override Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken) =>
+        Task.FromResult<ReportResult>(new TextResult(
+            "Revenue is what orders add up to, with tax and shipping.\nOrders of every status count."));
+}
+```
+
+- **The text.** `TextResult(text)` takes 1 to 10,000 characters (`TextResult.MaxLength`), not only white space. It is plain text: line breaks are kept, and markup shows as typed. A blank or longer text is refused: the tile shows an error and the reason is logged.
+- **`IsStatic`.** False by default. Set it to true on a widget that shows the same whatever the range and filters are, such as a text. Its tiles don't say which filters they ignore or that they aren't filtered by date, on the dashboard or in emails. A static widget can't read filters: a registration that also names `Filters` [stops the site](troubleshooting.md#registration-problems).
+- **What the tile offers.** A text has no **Show as table**, **Export CSV** or **Show records**. A text longer than its tile scrolls, and prints in full. Emails hold the whole text.
+- **Who sees it.** The widget's `Permission` applies as usual. The AIRA analyst doesn't read the text of a widget, even with `AllowAssistant`.
+- **Without the Text tile.** To stop marketers from adding the library's **Text** tile, call `options.Exclude("XperienceReporting.Text")` ([Getting started](getting-started.md#leave-data-sources-and-widgets-out)).
 
 ## Map and funnel
 

@@ -238,7 +238,7 @@ internal sealed partial class EmailReportSender(
             var component = registry.FindComponent(tile.ComponentIdentifier);
             var block = EmailReportBlock.For(tile, outcome, component);
 
-            if (outcome.State == TileState.Loaded)
+            if (outcome.State == TileState.Loaded && component?.IsStatic != true)
             {
                 // The email names its filters once, at the top, so a tile that ignores one or has values of its own says so.
                 var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, viewer.FilterContext, cancellationToken);

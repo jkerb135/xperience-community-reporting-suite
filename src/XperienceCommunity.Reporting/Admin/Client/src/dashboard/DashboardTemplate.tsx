@@ -820,8 +820,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       canUpdate={props.canUpdate}
       canExport={props.canExport}
       inNoView={!tile.isHidden && editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id))}
-      ignored={tile.isHidden ? 0 : ignoredFilters(tile, filters, inUse).length}
-      hints={tile.isHidden ? [] : [
+      ignored={tile.isHidden || tile.isStatic ? 0 : ignoredFilters(tile, filters, inUse).length}
+      hints={tile.isHidden || tile.isStatic ? [] : [
         ...(leavesOutRows(loads[tile.id]) ? [text("tile.hint.filteredrows")] : []),
         ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
         ...tile.fixedFilters.map((filter) => filter.text),
@@ -1032,11 +1032,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
               {printOrder(shown).map((item) => {
                 const tile = tileById.get(item.id);
                 const load = loads[item.id];
-                // A table, or a chart shown as one, grows to all its rows and may run over pages; every other tile keeps its height and stays on one page.
-                const long = load?.status === "done" && (load.result?.shape === "table" || asTables.has(item.id));
+                // A table, a chart shown as one, or a text grows to all it holds and may run over pages; every other tile keeps its height and stays on one page.
+                const isText = load?.status === "done" && load.result?.shape === "text";
+                const long = isText || (load?.status === "done" && (load.result?.shape === "table" || asTables.has(item.id)));
+                const height = item.h * ROW_HEIGHT + (item.h - 1) * GAP;
                 return tile && (
                   <div key={item.id} className={long ? "rp-long" : undefined}
-                    style={{ width: `calc(${item.percent / 100} * (100% + ${GAP}px) - ${GAP}px)`, height: long ? undefined : item.h * ROW_HEIGHT + (item.h - 1) * GAP }}>
+                    style={{ width: `calc(${item.percent / 100} * (100% + ${GAP}px) - ${GAP}px)`, height: long ? undefined : height, minHeight: isText ? height : undefined }}>
                     {renderTile(tile, true)}
                   </div>
                 );

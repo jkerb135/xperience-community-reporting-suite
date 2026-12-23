@@ -8,12 +8,15 @@ namespace XperienceCommunity.Reporting.EmailReports;
 
 /// <summary>One tile as an email shows it: a line of text or a table. All of it is plain text, some of it typed by website visitors.</summary>
 /// <param name="Title">The tile's title.</param>
-/// <param name="Text">The figure or message; null when there is a table.</param>
+/// <param name="Text">The figure, message or text, which can have line breaks; null when there is a table.</param>
 /// <param name="Table">The table, or null.</param>
 internal sealed record EmailReportBlock(string Title, string? Text, EmailReportTable? Table = null)
 {
     /// <summary>Gets the smaller lines under the figure or table.</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>Gets whether <see cref="Text"/> is something to read rather than a figure or message, which are larger.</summary>
+    public bool IsProse { get; init; }
 
     /// <summary>Most rows of a table an email shows.</summary>
     public const int MaxRows = 10;
@@ -37,6 +40,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             _ when view?.Kind == ReportViewKind.Rows => new(tile.Title, ReportingText.Get("email.openforthis")),
             EmptyReportResult empty => new(tile.Title, empty.Message) { Notes = empty.Hint is { } hint ? [hint] : [] },
             KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
+            TextResult text => new(tile.Title, text.Text) { IsProse = true },
             SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: outcome.Result is SeriesResult),
 
             // The email stays in the site's email queue, where people without access to the dashboard can read it. So it never holds detail

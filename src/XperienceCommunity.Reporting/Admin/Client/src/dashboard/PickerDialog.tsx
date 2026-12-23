@@ -16,7 +16,7 @@ interface PickerDialogProps {
 
 /**
  * The Add tile dialog in Page Builder's Add widget style: a search box and cards, the finished tiles first, under their own headings and
- * Custom, then the data sources to build a tile from. Clicking a card selects it and a double click adds it; Add tile adds the selected card.
+ * Widgets, then the data sources to build a tile from. Clicking a card selects it and a double click adds it; Add tile adds the selected card.
  */
 export const PickerDialog = ({ isOpen, items, error, busy, onAdd, onClose }: PickerDialogProps) => {
   const [search, setSearch] = useState("");
@@ -63,7 +63,7 @@ export const PickerDialog = ({ isOpen, items, error, busy, onAdd, onClose }: Pic
         {items === null && !error ? <Spinner /> : (
           <>
             {headings.map((heading, index) => group(heading, `rp-pick-ready-${index}`, shown.filter((item) => item.group === heading)))}
-            {group(text("picker.custom"), "rp-pick-widgets", shown.filter((item) => item.group === null && item.isWidget))}
+            {group(text("picker.widgets"), "rp-pick-widgets", shown.filter((item) => item.group === null && item.isWidget))}
             {group(text("picker.sources"), "rp-pick-sources", shown.filter((item) => item.group === null && !item.isWidget))}
             {shown.length === 0 && <p className="rp-hint">{items?.length ? text("select.nomatch") : text("picker.empty")}</p>}
           </>

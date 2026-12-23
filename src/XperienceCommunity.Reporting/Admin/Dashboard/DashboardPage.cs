@@ -460,7 +460,7 @@ internal sealed partial class DashboardPage(
             [.. tileFilters.Reaching(tile, shownOn).Select(filter => filter.Identifier)],
             isHidden ? [] : [.. (await filterChoices.DescribeFixed(filters, tile, shownOn, (await Viewer()).FilterContext, cancellationToken))
                 .Select(text => new DashboardFixedFilter(text.Key, text.Value))],
-            schema is null || schema.TimeDimension is not null,
+            schema is null || schema.TimeDimension is not null, component?.IsStatic == true,
             component?.DisplayNameFor(customerDataPlatform.IsEnabled), view,
             version, isHidden);
     }

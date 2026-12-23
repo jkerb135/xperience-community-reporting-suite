@@ -12,7 +12,7 @@ Choose the period a dashboard shows, compare it with the period before, narrow e
 
 ## Change the date range
 
-The bar at the top of the dashboard holds the date range. Every tile shows the same range, except one that [isn't filtered by date](#not-filtered-by), and changing it reloads every tile.
+The bar at the top of the dashboard holds the date range. Every tile shows the same range, except one that [isn't filtered by date](#not-filtered-by) and a [text](building-a-dashboard.md#add-a-text), and changing it reloads every tile.
 
 ### Presets
 
@@ -133,7 +133,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 
 ### Not filtered by
 
-A tile whose data source doesn't read a filter ignores it. While that filter is in use, the top right corner of such a tile, or the line under its title when it is narrow, says **1 filter not applied**, or how many, so a number that doesn't change when you filter isn't mistaken for a filtered one. Point at it, tap it or move to it with Tab to see which, for example **Not filtered by Country**. **Escape** closes the list. On paper and in a PDF, the lines are written out under the title.
+A tile whose data source doesn't read a filter ignores it. While that filter is in use, the top right corner of such a tile, or the line under its title when it is narrow, says **1 filter not applied**, or how many, so a number that doesn't change when you filter isn't mistaken for a filtered one. Point at it, tap it or move to it with Tab to see which, for example **Not filtered by Country**. **Escape** closes the list. On paper and in a PDF, the lines are written out under the title. A [text tile](building-a-dashboard.md#add-a-text), and any tile a developer marked as the same whatever you choose, never says this.
 
 An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter lists it in the same way, unless your view locks that filter. A tile with fixed values always has the icon, and its list says for example **Always filtered by Country: Germany**. When you choose something else in that filter, it counts as not applied.
 

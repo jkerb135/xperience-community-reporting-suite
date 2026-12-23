@@ -33,6 +33,8 @@ export interface DashboardTile {
   /** The filters the tile always uses the same values of, with what it says about each. */
   readonly fixedFilters: readonly { readonly identifier: string; readonly text: string }[];
   readonly filteredByDate: boolean;
+  /** Whether it shows the same whatever the range and filters are, so it doesn't name those it ignores. */
+  readonly isStatic: boolean;
   /** The data source's or widget's display name; null when it's no longer registered. */
   readonly componentName: string | null;
   readonly view: TileView | null;
@@ -164,6 +166,7 @@ export type ReportResult =
     readonly filter?: string | null;
   }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly Cell[])[] }
+  | { readonly shape: "text"; readonly text: string }
   | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean; readonly hint?: string | null };
 
 /** A cell of a table: text, a number, a moment in UTC, a day without a time ("yyyy-MM-dd"), or null for none. */

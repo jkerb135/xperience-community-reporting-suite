@@ -48,6 +48,7 @@ To end someone's emails, open **Subscriptions** on the dashboard, select **Chang
 An email leaves the administration and its permissions behind, so it holds less than the dashboard:
 
 - **Rows** tiles are never included, whatever their columns hold, and neither are tables from custom widgets.
+- Texts are included whole, from **Text** tiles and from custom widgets. Don't put anything in them that shouldn't be in an email.
 - Totals are included. A group's name can still identify someone if a data source lets marketers group by something personal, such as an email address. Developers shouldn't offer such a dimension ([Detail rows](detail-rows.md)).
 
 Keep in mind where the figures are stored:

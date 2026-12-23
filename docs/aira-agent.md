@@ -94,7 +94,7 @@ These can't be changed. To make activities readable, register a data source of y
 | Numbers and group names of tiles with `AllowAssistant` | Yes, for the tiles and days the question needs: at most 200 values per tile, text cut to 200 characters |
 | Numbers of other tiles | Never |
 | Tiles with the **Rows** view, which list single records | Never |
-| Tables of custom widgets | Never |
+| Texts of [**Text** tiles](building-a-dashboard.md#add-a-text), and tables and texts of custom widgets | Never |
 | Names of the filter values a view or a tile sets, such as a country or a form | Yes, with the numbers they narrow |
 | What people type in the chat | Yes, as with any AIRA question |
 
