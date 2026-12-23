@@ -52,7 +52,8 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## Show records
 
 - **Table tiles offer no records.** Neither do Rows tiles, which already list them, or **Other** items.
-- **The number of records can differ from the figure.** The panel lists every record in the selection, also ones a measure leaves out, such as rows without a value for an average, or repeats for a count of distinct values.
+- **The number of records can differ from the figure.** The panel lists every record in the selection, also ones a measure leaves out, such as rows without a value for an average, or repeats for a count of distinct values. The example site's widgets that count contacts can list fewer: an activity stays when its contact is deleted.
+- **The records of Emails need every email channel.** People who can view only some email channels aren't offered them, even on a tile or view with only those channels.
 - **A map's combined row can offer none.** On a [data source tile](views.md#map), the entry under **Not on the map:** that adds up several groups has no records when one of them has a country code that isn't two letters.
 - **The panel doesn't page or export.** It lists at most 500 records. Choose a shorter range or filter the dashboard to see others.
 

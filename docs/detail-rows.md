@@ -83,12 +83,12 @@ Without the attribute nobody is offered records, not even administrators, also w
 
 | Member of `RecordsPermissionAttribute` | Meaning |
 |---|---|
-| The constructor argument | The identifier of an application of Kentico or of your own, such as `OrdersApplication.IDENTIFIER`. People need the permission in that application. For one whose permissions are given per workspace, such as Forms, they need it in every workspace of it that `GetWorkspaces` names. |
+| The constructor argument | The identifier of an application of Kentico or of your own, such as `OrdersApplication.IDENTIFIER`. People need the permission in that application. For one whose permissions are given per workspace, such as Forms, they need it in every workspace of it that `GetWorkspaces` names. For one Kentico creates for each channel (`EmailChannelApplication.IDENTIFIER`, `WebPagesApplication.IDENTIFIER` or `HeadlessChannelApplication.IDENTIFIER`), they need it in every channel of that type; for website channels, with access to all pages. |
 | No argument | Only the workspaces and channels `GetWorkspaces` names count. The class must override `GetWorkspaces`, and when it returns none, nobody can list the records. |
 | `Permission` | The permission's name. `SystemPermissions.VIEW` by default, or any other the application declares. |
 | `Availability` | `ReportAvailability.Always` by default. `WithoutCustomerDataPlatform` or `WithCustomerDataPlatform` makes the attribute count only on such a site. When none of a class's attributes counts, nobody can list the records. |
 
-Repeat the attribute to ask for several permissions; all of them are needed. A derived class doesn't inherit it. Whatever it names, people also need **View** in every workspace and channel that `GetWorkspaces` returns. An application that isn't registered logs a warning at startup, and nobody can list the records ([Troubleshooting](troubleshooting.md#records-problems)). The applications Kentico creates for each channel don't count as registered.
+Repeat the attribute to ask for several permissions; all of them are needed. A derived class doesn't inherit it. Whatever it names, people also need **View** in every workspace and channel that `GetWorkspaces` returns. An application that isn't registered logs a warning at startup, and nobody can list the records ([Troubleshooting](troubleshooting.md#records-problems)). Name the applications Kentico creates for each channel by the identifiers in the table, not by those of one channel.
 
 Records use the columns of `GetRowColumns`, respect the tile's settings, filters, filter limits and date, and aren't cached. The library shows up to 500 of them, newest first by the date the tile follows, or else the source's first date.
 

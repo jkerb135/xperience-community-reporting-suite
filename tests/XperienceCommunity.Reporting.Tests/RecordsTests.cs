@@ -1,3 +1,4 @@
+using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Membership;
 
@@ -223,6 +224,23 @@ public class RecordsTests
         Assert.False(await access.HasPermission(MembersApplication.IDENTIFIER, SystemPermissions.VIEW, []));
     }
 
+    // Bugs: one email channel of two is enough, a site without any lets everyone in, or a website channel counts as one.
+    [Theory]
+    [InlineData(new int[0], new[] { 7, 8, 9 }, false)]
+    [InlineData(new[] { 7, 8 }, new[] { 7, 9 }, false)]
+    [InlineData(new[] { 7, 8 }, new[] { 7, 8 }, true)]
+    public async Task An_application_of_channels_is_checked_in_every_channel_of_its_type(int[] emailChannels, int[] viewable, bool expected)
+    {
+        var channels = new FakeChannels { Channels = { (9, ChannelType.Website) } };
+        channels.Channels.AddRange(emailChannels.Select(id => (id, ChannelType.Email)));
+        var signedIn = new FakeSignedIn();
+        int userId = (await signedIn.Get())!.UserID;
+        channels.Viewable.UnionWith(viewable.Select(id => (userId, id)));
+        var permissions = new FakePermissions();
+
+        Assert.Equal(expected, await new WorkspaceAccess(permissions, channels, signedIn, permissions).HasPermission(EmailChannelApplication.IDENTIFIER, SystemPermissions.VIEW, []));
+    }
+
     // Bug: the selected value becomes part of the SQL text, or records without a value are looked for with "= NULL", which finds none.
     [Fact]
     public void The_selected_value_is_a_parameter()
@@ -238,11 +256,14 @@ public class RecordsTests
         Assert.Contains("(c.ContactCountryID) IS NULL", Build(null).ToString(true), StringComparison.Ordinal);
     }
 
-    // Bug: names and email addresses of members and contacts show on dashboards, whose readers may not open those applications.
+    // Bug: who did, bought or was sent what shows on dashboards, whose readers may not open those applications.
     [Theory]
     [InlineData("XperienceReporting.Members")]
     [InlineData("XperienceReporting.Contacts")]
-    public void People_can_only_be_listed_as_records(string source)
+    [InlineData("XperienceReporting.Activities")]
+    [InlineData("XperienceReporting.ProductsSold")]
+    [InlineData("XperienceReporting.Emails")]
+    public void These_sources_list_single_rows_only_as_records(string source)
     {
         using var harness = new LoaderHarness(options => options.IncludeMembers());
 
@@ -260,7 +281,7 @@ public class RecordsTests
         using var harness = new LoaderHarness();
         var sales = harness.Registry.FindComponent("Tests.Sales")!;
 
-        Assert.Empty(RecordsAccess.FindUnregistered([sales]));
+        Assert.Empty(RecordsAccess.FindUnregistered([sales, sales with { Records = [new(EmailChannelApplication.IDENTIFIER)] }]));
         Assert.Equal([(sales.Identifier, "Tests.Typo")], RecordsAccess.FindUnregistered([sales with { Records = [new("Tests.Typo")] }]).Select(found => (found.Component.Identifier, found.Application)));
     }
 }

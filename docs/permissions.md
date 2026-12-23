@@ -75,7 +75,7 @@ The **Form** filter offers each person only the forms of workspaces where they h
 
 Your developers can also limit which countries, channels or other filter values each person sees ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit narrows only the tiles that apply that filter, and a tile doesn't say that it is limited, so two people can see different numbers in it.
 
-**Contacts** and **Activities** need only **Marketing data** to show their figures, which never hold a person's name or address. The records behind a Contacts figure do, and need more ([Who can show records](#who-can-show-records)).
+**Contacts** and **Activities** need only **Marketing data** to show their figures, which never hold a person's name or address. The records behind those figures do, and need more ([Who can show records](#who-can-show-records)).
 
 ### Detail rows and personal data
 
@@ -100,9 +100,11 @@ A data source or widget that names no permission for records offers them to nobo
 | **Orders** | **View** for **Orders** | Order date, number, customer, status, country, order value |
 | **Form submissions** | **View** for **Forms** in the workspace of each form the tile reads | As its Rows view |
 | **Content items** | **View** in every workspace and channel the tile reads ([Channels](developer-permissions.md#channels)); with none, nobody | As its Rows view |
-| **Activities**, **Products sold**, **Emails** | Offer no records | |
+| **Activities** | The same as for **Contacts** | Logged, activity type, contact, page, form, channel |
+| **Products sold** | **View** for **Orders** | Order date, order number, product, SKU, units, sales, status, country |
+| **Emails** | **View** for every email channel; without email channels, nobody | Date sent, email, purpose, channel, and whether it was opened, clicked, bounced or unsubscribed from. Kentico doesn't record the recipient |
 
-For **Contacts** and **Members**, names and email addresses show only in the records; there is no Rows view. Records can't be exported, and showing them writes no log entry.
+For **Contacts**, **Activities** and **Members**, names and email addresses show only in the records; there is no Rows view. Records can't be exported, and showing them writes no log entry.
 
 ### What a person without the permission sees
 

@@ -42,15 +42,14 @@ internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlRepo
     private const string CustomerColumn = "XperienceReportingCustomer";
 
     /// <summary>The orders with their customer's name and email address, or whichever of them is known.</summary>
-    private const string OrdersWithCustomer = Orders
+    private static readonly string ordersWithCustomer = Orders
         + " LEFT JOIN Commerce_Customer c ON c.CustomerID = o.OrderCustomerID"
-        + " CROSS APPLY (SELECT NULLIF(LTRIM(RTRIM(CONCAT(c.CustomerFirstName, ' ', c.CustomerLastName))), '') AS Name, NULLIF(c.CustomerEmail, '') AS Email) person"
-        + $" CROSS APPLY (SELECT COALESCE(person.Name + ' (' + person.Email + ')', person.Email, person.Name) AS {CustomerColumn}) customer";
+        + $" CROSS APPLY (SELECT {PersonSql.Label("c.CustomerFirstName", "c.CustomerLastName", "c.CustomerEmail")} AS {CustomerColumn}) customer";
 
     /// <summary>Declares the order date, what orders can be grouped by, their counts and amounts, and detail rows.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From(OrdersWithCustomer)
+        .From(ordersWithCustomer)
         .Reads<OrderInfo>("o")
         .Reads<OrderStatusInfo>("s")
         .Reads<CountryInfo>("co")

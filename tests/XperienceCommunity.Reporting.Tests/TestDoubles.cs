@@ -1,5 +1,6 @@
 
 using CMS.Core;
+using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.EmailEngine;
 using CMS.Membership;
@@ -273,8 +274,17 @@ internal sealed class FakeChannels : IChannelAccess
     /// <summary>Gets the pairs of user and channel.</summary>
     public HashSet<(int UserId, int ChannelId)> Viewable { get; } = [];
 
+    /// <summary>Gets the site's channels.</summary>
+    public List<(int Id, ChannelType Type)> Channels { get; } = [];
+
     /// <inheritdoc />
     public Task<bool> CanViewAll(UserInfo user, int channelId) => Task.FromResult(Viewable.Contains((user.UserID, channelId)));
+
+    /// <inheritdoc />
+    public Task<bool> HasPermission(UserInfo user, int channelId, string permission) => Task.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<int>> GetChannels(ChannelType type) => Task.FromResult<IReadOnlyList<int>>([.. Channels.Where(channel => channel.Type == type).Select(channel => channel.Id)]);
 }
 
 /// <summary>The signed-in user's access: every permission of the Dashboards application the test doesn't take away, and the workspaces the test gives.</summary>

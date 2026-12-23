@@ -19,7 +19,8 @@ public sealed class RecordsPermissionAttribute : Attribute
     /// <summary>Asks for a permission in the application that holds the records.</summary>
     /// <param name="application">
     /// The identifier of an application of Kentico or of your own, such as <c>OrdersApplication.IDENTIFIER</c>. For one whose permissions are given per
-    /// workspace, such as Forms, the permission is needed in every workspace of it that <c>GetWorkspaces</c> returns. While no application is registered
+    /// workspace, such as Forms, the permission is needed in every workspace of it that <c>GetWorkspaces</c> returns. For one Kentico creates for each
+    /// channel, such as <c>EmailChannelApplication.IDENTIFIER</c>, it is needed in every channel of that type. While no application is registered
     /// under the identifier, a warning is logged at startup and nobody can list the records.
     /// </param>
     public RecordsPermissionAttribute(string application) => Application = application ?? string.Empty;

@@ -375,6 +375,9 @@
   <data name="xperiencecommunity.reporting.sources.activities.channel" xml:space="preserve">
     <value>Channel</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.activities.contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.activities.description" xml:space="preserve">
     <value>What people do on your site: page visits, form submissions, clicks and other logged activities.</value>
   </data>
@@ -567,6 +570,9 @@
   <data name="xperiencecommunity.reporting.sources.emails.email" xml:space="preserve">
     <value>Email</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.emails.no" xml:space="preserve">
+    <value>No</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.emails.opened" xml:space="preserve">
     <value>Opened</value>
   </data>
@@ -605,6 +611,9 @@
   </data>
   <data name="xperiencecommunity.reporting.sources.emails.unsubscriberate" xml:space="preserve">
     <value>Unsubscribe rate</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.emails.yes" xml:space="preserve">
+    <value>Yes</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.formsubmissions.description" xml:space="preserve">
     <value>Submissions of one form, several or all of them, as totals or row by row.</value>
