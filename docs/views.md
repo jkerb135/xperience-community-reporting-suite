@@ -14,8 +14,9 @@ A view is how a data source tile shows its data: one number, a line over time, b
 
 1. Open the tile's properties ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)).
 2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers Number, Line, Bar, Donut, Map and Table."
-3. Fill in the fields that appear for the view, described below.
-4. Select **Apply**.
+3. If the panel has a **Date** field, choose the [date the range filters on](#pick-the-date).
+4. Fill in the fields that appear for the view, described below.
+5. Select **Apply**.
 
 A data source offers its fields in three kinds, and the fields of each view only list fields of the kind they need:
 
@@ -23,7 +24,7 @@ A data source offers its fields in three kinds, and the fields of each view only
 |---|---|---|
 | Measure | A number that can be added up or counted | New contacts, Submissions, Revenue |
 | Dimension | Something to group by | Country, Activity type, Form |
-| Date | The date the range filters on; at most one per data source | Created, Submitted, Logged |
+| Date | The date the range filters on; a tile follows one, or none | Created, Submitted, Logged |
 
 ### Which views a data source offers
 
@@ -34,6 +35,20 @@ A data source offers its fields in three kinds, and the fields of each view only
 | Bar, Donut | A dimension or a date |
 | Map | A dimension that holds countries |
 | Rows | Detail rows, if the data source offers them |
+
+## Pick the date
+
+A data source can offer more than one date, such as the day a contact was created and the day it was last changed. The **Date** field then appears in the tile's properties, above the view's own fields. It holds:
+
+- the data source's usual date, which a tile follows unless you choose otherwise;
+- each other date the data source offers;
+- **None (all dates)**, where the data source can ignore the range: an SQL data source, or a source that has no usual date.
+
+The field shows only when there is something to choose. The date you pick is the tile's only date: the dashboard's range filters on it, and **Line** and grouping by date use it. When a data source has several dates, **Group by** and **Sort** list them as one field named **Date**, which stands for the date you picked.
+
+With **None (all dates)** the tile ignores the range. It can't use the **Line** view, group by date or compare with the previous period: the comparison check box is hidden, and **Apply** refuses a **Line** view or a grouping by date. On the dashboard it says [Not filtered by date range](reading-a-dashboard.md#not-filtered-by).
+
+If a developer removes the date a tile follows, the tile asks to be [configured](tile-messages.md#configure-this-tile). It doesn't switch to another date.
 
 ## Number
 

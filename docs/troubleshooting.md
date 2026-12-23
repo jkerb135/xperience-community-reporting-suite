@@ -58,7 +58,7 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
-| `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date as a `Dimension`. |
+| `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date with `AdditionalDate`. |
 | `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. |
 
 A filter the extender names and nothing applies is reported under the data source: `{source}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` Add `FilterBy` or `Where` to the extender, or remove the filter from its `Filters`. A `FilterBy` or `LinksTo` in an extender for a filter that neither the data source nor the extender names is also reported under the data source ([Description problems](#description-problems)).
@@ -83,7 +83,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 
 | Message | Fix |
 |---|---|
-| `{identifier}: it declares more than one time dimension.` | Keep one `TimeDimension`; declare other dates as dimensions. |
+| `{identifier}: it declares more than one time dimension.` | Keep one `TimeDimension`; declare other dates with `AdditionalDate`. |
 | `{identifier}: it declares no measure.` | Add at least one `Measure`. |
 | `{identifier}: the field identifier '{field}' is declared more than once.` | Field identifiers are unique within the data source, ignoring case. |
 | `{identifier}: a field has an empty identifier or display name.` | Fill in both. |
@@ -146,7 +146,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `The data source loaded more than 50000 rows, so its totals would be incomplete. Load fewer rows, or total them where they are stored.` | A row source's `Load` returned more than `MaxRows` rows; the number is its `MaxRows`. Narrow the request in `Load` or shorten the range, total the rows where they are stored, such as with an [SQL data source](sql-data-sources.md), or [raise `MaxRows`](writing-a-data-source.md#allow-more-rows). |
 | `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
-| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension, also from a row source's `date` function. |
+| `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension and additional dates, also from a row source's `date` function. |
 | `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
 | `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
 | `The description of the rows isn't valid: ...` | A widget's `ReportData.From` got a description without a measure or with another problem; the message lists them, worded as in [Description problems](#description-problems). Fix the declarations ([Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata)). |

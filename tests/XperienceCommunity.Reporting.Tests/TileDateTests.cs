@@ -89,6 +89,18 @@ public class TileDateTests
         Assert.Equal(1, points[^1].Value);
     }
 
+    // Bug: a tile of all dates, as an assistant writes it, fails on rows that have no date to filter by.
+    [Fact]
+    public async Task A_tile_of_all_dates_loads_from_rows_without_a_date()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Articles"],"date":""}""", "Tests.Articles");
+
+        var outcome = await harness.Load();
+
+        Assert.IsType<KpiResult>(outcome.Result);
+    }
+
     // Bug: a source that answers queries itself isn't told which date to use, or only for one of the two periods of a comparison.
     [Fact]
     public async Task A_source_that_answers_itself_is_told_the_date_for_both_periods()
@@ -187,6 +199,19 @@ public class TileDateTests
         Assert.Equal([null, "Changed", "all"], read!.Tiles!.Select(tile => tile.View!.Date));
         Assert.Contains("ReportView.Number(\"Count\").ByDate(\"Changed\")", code!.Code, StringComparison.Ordinal);
         Assert.Contains("ReportView.Number(\"Contacts\").ForAllDates()", code.Code, StringComparison.Ordinal);
+    }
+
+    // Bug: the hidden checkbox for comparing stays ticked, so the editor can't save the tile and sees nothing to correct.
+    [Fact]
+    public void Picking_all_dates_in_the_form_ends_the_comparison()
+    {
+        var schema = Schema();
+        Assert.True(ReportViews.TryRead("""{"kind":"Number","measures":["Count"],"compare":true}""", out var view));
+        var form = TilePropertiesModel.From("Contacts", null, view, new Dictionary<string, TileFilterRule>(), schema);
+
+        form.TileDate = TilePropertiesModel.AllDates;
+
+        Assert.Null(ReportViews.FindProblem(form.ToView(schema)!, schema));
     }
 
     // Bug: a second time dimension is let through as if it were an additional date, or a source can't have more than one additional date.

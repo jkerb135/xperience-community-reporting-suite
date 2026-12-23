@@ -33,6 +33,7 @@ internal sealed class TilePropertiesModel
 
     /// <summary>Gets or sets the identifier of the date the range filters on, or <see cref="AllDates"/>.</summary>
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.date.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.date.explanation$}", Order = 3)]
+    [RequiredValidationRule]
     public string? TileDate { get; set; }
 
     /// <summary>Gets or sets the one measure of a Number, Bar, Donut or Map view.</summary>
@@ -228,12 +229,13 @@ internal sealed class TilePropertiesModel
 
         string? date = TileDate == AllDates ? null : TileDate;
         string Followed(string field) => date is not null && string.Equals(field, schema?.Dates.FirstOrDefault()?.Identifier, StringComparison.OrdinalIgnoreCase) ? date : field;
+
+        // The data source's own date is stored as none, so its tiles follow it even when a developer renames it.
+        string? followed = string.IsNullOrEmpty(TileDate) || string.Equals(date, schema?.TimeDimension?.Identifier, StringComparison.OrdinalIgnoreCase) ? null : date ?? ReportContext.AllDates;
         return new TileView
         {
             Kind = kind,
-
-            // The data source's own date is stored as none, so its tiles follow it even when a developer renames it.
-            Date = string.IsNullOrEmpty(TileDate) || string.Equals(date, schema?.TimeDimension?.Identifier, StringComparison.OrdinalIgnoreCase) ? null : date ?? ReportContext.AllDates,
+            Date = followed,
             Measures = [.. Picked(kind, ReportSlotPart.Measures)],
             GroupBy = [.. Picked(kind, ReportSlotPart.GroupBy).Select(Followed)],
             SplitBy = Picked(kind, ReportSlotPart.SplitBy).FirstOrDefault(),
@@ -253,7 +255,9 @@ internal sealed class TilePropertiesModel
                 ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
             },
             SortDescending = TileSortDescending,
-            Compare = kind == ReportViewKind.Number && TileCompare,
+
+            // The checkbox is hidden for all dates but keeps its value.
+            Compare = kind == ReportViewKind.Number && TileCompare && followed != ReportContext.AllDates,
         };
     }
 

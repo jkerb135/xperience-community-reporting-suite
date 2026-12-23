@@ -8,7 +8,7 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** to **Contacts** and leaves your own company's people out of its tiles.
+Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles.
 
 ## Extend or write your own
 
@@ -125,7 +125,7 @@ In code, set them with `ExtenderProperties`, both for [dashboards created in cod
 
 ## Add a column and a condition to Contacts
 
-This extender adds a column of the contact to **Contacts** and narrows every Contacts tile.
+This extender adds a column of the contact and another date to **Contacts**, and narrows every Contacts tile. A Contacts tile can then follow **Last change** instead of **Created**, picked in its [**Date**](views.md#pick-the-date) field. Tiles that don't pick it stay as they are.
 
 <!-- sample: DataSourceExtenders.cs#contact-details-registration -->
 ```csharp
@@ -134,13 +134,14 @@ This extender adds a column of the contact to **Contacts** and narrows every Con
 
 <!-- sample: DataSourceExtenders.cs#contact-details-extender -->
 ```csharp
-/// <summary>Adds the job title to Contacts tiles, and leaves the company's own people out of all of them.</summary>
+/// <summary>Adds the job title and the date of the last change to Contacts tiles, and leaves the company's own people out of all of them.</summary>
 public sealed class ContactDetailsExtender : SqlReportDataSourceExtender
 {
-    /// <summary>Adds the job title, by the name of its column.</summary>
+    /// <summary>Adds the job title, by the name of its column, and a date a tile can follow instead of the day the contact was created.</summary>
     /// <param name="source">The Contacts data source.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle");
+        .Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle")
+        .AdditionalDate<ContactInfo>("Changed", "Last change", contact => contact.ContactLastModified);
 
     /// <summary>Keeps contacts without an email address, and those whose address isn't the company's.</summary>
     /// <param name="where">Collects the conditions.</param>
@@ -159,7 +160,7 @@ public sealed class ContactDetailsExtender : SqlReportDataSourceExtender
 `Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle")` names the column as text. That is how you reach a field added to a class in the administration, which has no property. `ContactJobTitle` is a standard column used here as an example; put your field's column name in its place.
 
 - The name is letters, digits and underscores, and doesn't start with a digit. SQL text is refused.
-- For a measure, a time dimension or a condition, write the column with `source.Columns.Of<ContactInfo>("...")` or `columns.Of<ContactInfo>("...")`.
+- For a measure, a date or a condition, write the column with `source.Columns.Of<ContactInfo>("...")` or `columns.Of<ContactInfo>("...")`.
 - Startup doesn't check that the column exists. A wrong name, or a field that an environment doesn't have yet, fails when a tile queries it.
 
 ### Narrow every tile
@@ -222,7 +223,7 @@ A data source can have several extenders, from your site and from packages. They
 | Rows views select columns by plain name. | A joined table with a column named like one of the data source's row columns makes its Rows view fail. In a derived table or `APPLY`, select only the columns you need, under names of your own. |
 | An extender adds no columns to Rows views. | Its joins and conditions still apply to them. |
 | The data source's permission and `AllowAssistant` cover what you add. | Everyone who can see its tiles can see your fields, and where the data source allows it, [AIRA](aira-agent.md) can read them. Never add data that needs a stricter permission; write a separate data source for it. |
-| A time dimension can be added to a data source that has none, such as **Content items**. | Its existing tiles then follow the date range. |
+| A time dimension can be added to a data source that has none, such as **Content items**. | Its existing tiles then follow the date range. To add a date without changing them, declare it with `AdditionalDate`, which tiles follow only when they pick it. Prefer it over `TimeDimension` in an extender. |
 
 Startup checks the registration and what `Describe` declares, not the SQL itself. A wrong column name or join fails when a tile loads ([Troubleshooting](troubleshooting.md#when-a-tile-fails)).
 

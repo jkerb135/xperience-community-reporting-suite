@@ -54,7 +54,7 @@ internal sealed class RowPlan<TRow>
     /// <summary>Gives the date a tile follows.</summary>
     /// <param name="context">What the tile asks for.</param>
     /// <returns>The identifier; null when the tile ignores the range.</returns>
-    private string? DateOf(ReportContext context) => context.Date ?? Time;
+    private string? DateOf(ReportContext context) => context.Date == ReportContext.AllDates ? null : context.Date ?? Time;
 
     /// <summary>Answers a query from rows already narrowed.</summary>
     /// <param name="query">What to read.</param>

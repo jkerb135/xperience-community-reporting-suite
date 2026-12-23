@@ -76,7 +76,7 @@ Open the tile's **Properties** and narrow **Kind** or **Content types** to what 
 
 The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
 
-A tile that doesn't follow the date range, such as one about **Content items**, says "No data" instead: nothing matches its settings.
+A tile that doesn't follow the date range, such as one about **Content items** or one set to **None (all dates)**, says "No data" instead: nothing matches its settings.
 
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 
@@ -91,7 +91,8 @@ Your site limits which data each person sees, for example to the countries of th
 Only people who can edit the dashboard see this message. The tile's properties don't fit its data source any more, for example:
 
 - a required setting was never filled in;
-- a developer removed a field the tile's view used, or added a rule its settings don't meet.
+- a developer removed a field the tile's view used, or added a rule its settings don't meet;
+- a developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 
 1. Open the tile's **Properties** ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)). **Configure** on the tile does the same. **Apply** is unavailable until every required field, marked with *, has a valid value.
 2. Fill in the fields and select **Apply**.

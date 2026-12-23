@@ -69,13 +69,14 @@ public sealed class ReturningCustomersSettings : IReportSettings
 // docs:end returning-customers-settings
 
 // docs:start contact-details-extender
-/// <summary>Adds the job title to Contacts tiles, and leaves the company's own people out of all of them.</summary>
+/// <summary>Adds the job title and the date of the last change to Contacts tiles, and leaves the company's own people out of all of them.</summary>
 public sealed class ContactDetailsExtender : SqlReportDataSourceExtender
 {
-    /// <summary>Adds the job title, by the name of its column.</summary>
+    /// <summary>Adds the job title, by the name of its column, and a date a tile can follow instead of the day the contact was created.</summary>
     /// <param name="source">The Contacts data source.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle");
+        .Dimension<ContactInfo>("JobTitle", "Job title", "ContactJobTitle")
+        .AdditionalDate<ContactInfo>("Changed", "Last change", contact => contact.ContactLastModified);
 
     /// <summary>Keeps contacts without an email address, and those whose address isn't the company's.</summary>
     /// <param name="where">Collects the conditions.</param>
