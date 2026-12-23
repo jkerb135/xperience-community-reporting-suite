@@ -33,7 +33,10 @@ public sealed class ReportDataSourceBuilder
     /// <summary>Gets the filters the library applies itself, in declaration order, each with the SQL expression of an SQL source; a filter named twice is a problem.</summary>
     internal List<(string Filter, string? Sql)> FilterColumns { get; } = [];
 
-    /// <summary>Keeps the fields declared so far from being linked or mapped by what follows.</summary>
+    /// <summary>Gets or sets what a tile without data suggests instead of a longer range, as declared; null for that suggestion.</summary>
+    internal string? EmptyHint { get; set; }
+
+    /// <summary>Keeps the fields declared so far from being changed by what follows.</summary>
     internal void KeepFields() => kept = fields.Count;
 
     /// <summary>Makes the last declared dimension stand for a dashboard filter.</summary>
@@ -44,7 +47,7 @@ public sealed class ReportDataSourceBuilder
     internal ReportField LinkLastDimension(string filter, string? sql)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filter);
-        return ChangeLastDimension(field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
+        return ChangeLast(ReportFieldKind.Dimension, field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
     }
 
     /// <summary>Makes the last declared dimension one a Map view can show.</summary>
@@ -52,17 +55,23 @@ public sealed class ReportDataSourceBuilder
     /// <returns>The hidden grouping that queries name to get the country code.</returns>
     /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
     internal ReportField MapLastDimension(string? sql) =>
-        ChangeLastDimension(field => field with { HasCountries = true, CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql)).Country()!;
+        ChangeLast(ReportFieldKind.Dimension, field => field with { HasCountries = true, CountrySql = sql }, "OnMap must follow the Dimension it maps.", nameof(sql)).Country()!;
 
-    /// <summary>Changes the last declared field, which must be a dimension.</summary>
+    /// <summary>Makes a decrease of the last declared measure good.</summary>
+    /// <exception cref="ArgumentException">When the last field declared isn't a measure.</exception>
+    internal void PreferLowerLastMeasure() =>
+        ChangeLast(ReportFieldKind.Measure, field => field with { LowerIsBetter = true }, "LowerIsBetter must follow the measure it is about.", null);
+
+    /// <summary>Changes the last declared field.</summary>
+    /// <param name="kind">The kind the field must have.</param>
     /// <param name="change">Gives the changed field.</param>
-    /// <param name="misplaced">The message when the last field isn't a dimension.</param>
-    /// <param name="parameter">The name of the caller's parameter, for the exception.</param>
+    /// <param name="misplaced">The message when the last field is of another kind.</param>
+    /// <param name="parameter">The name of the caller's parameter, for the exception; null when it has none.</param>
     /// <returns>The changed field.</returns>
-    /// <exception cref="ArgumentException">When the last field declared isn't a dimension.</exception>
-    private ReportField ChangeLastDimension(Func<ReportField, ReportField> change, string misplaced, string parameter)
+    /// <exception cref="ArgumentException">When the last field declared is of another kind.</exception>
+    private ReportField ChangeLast(ReportFieldKind kind, Func<ReportField, ReportField> change, string misplaced, string? parameter)
     {
-        if (fields.Count == kept || fields[^1].Kind != ReportFieldKind.Dimension)
+        if (fields.Count == kept || fields[^1].Kind != kind)
         {
             throw new ArgumentException(misplaced, parameter);
         }
@@ -212,6 +221,7 @@ public sealed class ReportDataSourceBuilder
             HasRecords = rows || recordsOnly,
             AppliesSelection = appliesSelection,
             Places = Places,
+            DeclaredEmptyHint = EmptyHint,
         };
     }
 }

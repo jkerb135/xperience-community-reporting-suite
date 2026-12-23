@@ -35,7 +35,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
 
             // Also for a reader who could see the rows on the dashboard, because nobody gets them by email.
             _ when view?.Kind == ReportViewKind.Rows => new(tile.Title, ReportingText.Get("email.openforthis")),
-            EmptyReportResult empty => new(tile.Title, empty.Message),
+            EmptyReportResult empty => new(tile.Title, empty.Message) { Notes = empty.Hint is { } hint ? [hint] : [] },
             KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
             SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: outcome.Result is SeriesResult),
 

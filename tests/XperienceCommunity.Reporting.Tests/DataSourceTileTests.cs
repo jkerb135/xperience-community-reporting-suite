@@ -326,6 +326,33 @@ public class DataSourceTileTests
         Assert.Equal(ReportViews.NoDataMessage, Assert.IsType<EmptyReportResult>(outcome.Result).Message);
     }
 
+    // Bug: a rising bounce rate shows in green, or a rising number of contacts in red.
+    [Theory]
+    [InlineData("Unique", true)]
+    [InlineData("Count", false)]
+    public async Task A_number_says_whether_lower_is_better(string measure, bool lowerIsBetter)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Number","measures":["{{measure}}"],"compare":true}""");
+        harness.Source.AnswerWith([5]);
+
+        Assert.Equal(lowerIsBetter, Assert.IsType<KpiResult>((await harness.Load()).Result).LowerIsBetter);
+    }
+
+    // Bug: a rising bounce rate shows in green for people who may not list the records behind it.
+    [Fact]
+    public async Task A_number_says_that_lower_is_better_without_its_records_too()
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Add(1);
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(5, 4, ReportFormat.Number) { LowerIsBetter = true, RecordsKey = "all" });
+
+        var number = Assert.IsType<KpiResult>((await harness.Load()).Result);
+
+        Assert.Null(number.RecordsKey);
+        Assert.True(number.LowerIsBetter);
+    }
+
     // Bug: a month without orders shows an average order value of $0.00, and as the previous period it makes this month look like growth.
     [Fact]
     public async Task An_average_of_nothing_is_no_data_not_zero()

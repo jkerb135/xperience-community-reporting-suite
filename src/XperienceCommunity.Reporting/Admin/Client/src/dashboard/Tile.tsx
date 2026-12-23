@@ -118,8 +118,8 @@ export const Tile = (props: TileProps) => {
     }
     if (result.shape === "empty") {
       return result.dependsOnRange
-        ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{text("tile.empty", { range: rangeText(props.from, props.to) })}</State>
-        : <State icon="xp-graph" title={result.message} />;
+        ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{result.hint ? `${rangeText(props.from, props.to)}. ${result.hint}` : text("tile.empty", { range: rangeText(props.from, props.to) })}</State>
+        : <State icon="xp-graph" title={result.message}>{result.hint}</State>;
     }
     return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} onSelect={props.onSelect} />;
   };

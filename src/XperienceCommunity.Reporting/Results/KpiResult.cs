@@ -22,6 +22,9 @@ public sealed class KpiResult(decimal value, decimal? previousValue, ReportForma
     /// </summary>
     public string? RecordsKey { get; init; }
 
+    /// <summary>Gets whether a decrease is good, so the tile shows it in green and an increase in red; false by default.</summary>
+    public bool LowerIsBetter { get; init; }
+
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => FindValueFormatProblem(Format);
 }

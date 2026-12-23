@@ -426,7 +426,7 @@ internal sealed partial class TileLoader(
     /// <returns>A copy without keys.</returns>
     private static ReportResult WithoutRecords(ReportResult result) => result switch
     {
-        KpiResult number => new KpiResult(number.Value, number.PreviousValue, number.Format),
+        KpiResult number => new KpiResult(number.Value, number.PreviousValue, number.Format) { LowerIsBetter = number.LowerIsBetter },
         BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { RecordsKey = null })], breakdown.Format, breakdown.Display)
         {
             Total = breakdown.Total,

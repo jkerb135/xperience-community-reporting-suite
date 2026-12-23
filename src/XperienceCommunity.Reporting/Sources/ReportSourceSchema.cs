@@ -44,6 +44,12 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with; null for other sources.</summary>
     public IReadOnlyList<(string Filter, string? Sql)> FilterColumns { get; }
 
+    /// <summary>Gets the empty hint as declared, which may be the key of a localized text; null when the source has none.</summary>
+    internal string? DeclaredEmptyHint { get; init; }
+
+    /// <summary>Gets what a tile without data suggests instead of a longer range, in the user's language; null for that suggestion.</summary>
+    public string? EmptyHint => DeclaredEmptyHint is null ? null : ReportingText.Resolve(DeclaredEmptyHint);
+
     /// <summary>Writes the <c>FROM</c> clause of an SQL source. Reads table names from Kentico's classes, so call it only to query.</summary>
     /// <param name="replacement">What to read instead of the declared tables; null for those. What extenders joined follows either.</param>
     /// <returns>The clause, without the keyword.</returns>
@@ -98,7 +104,7 @@ internal sealed class ReportSourceSchema
     /// <param name="fields">The fields, with every date.</param>
     /// <returns>The description.</returns>
     private ReportSourceSchema With(IEnumerable<ReportField> fields) =>
-        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection, Places = Places };
+        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection, Places = Places, DeclaredEmptyHint = DeclaredEmptyHint };
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

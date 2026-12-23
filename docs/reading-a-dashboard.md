@@ -52,7 +52,7 @@ Under the range the bar says which period the dashboard compares with, for examp
 - "↑ 12.4% vs previous period (1,142)": the figure grew by 12.4 % from 1,142 in the previous period.
 - "↓ 3.1% vs previous period (10,192)": the figure fell.
 
-Up is green and down is red. The comparison is always against the same filters as the figure itself.
+Up is green and down is red. For a figure where less is better, such as a share of searches without results, it is the other way around. The comparison is always against the same filters as the figure itself.
 
 ### Incomplete periods
 

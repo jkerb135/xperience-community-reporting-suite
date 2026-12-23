@@ -80,6 +80,8 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
 | `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
+| `LowerIsBetter()` | Says that less is better for the measure declared just before, such as a bounce rate. A [Number](views.md#number) tile then shows a decrease in green and an increase in red. |
+| `EmptyHint(hint)` | What a tile without data suggests instead of a longer range ([Say what helps when there is no data](#say-what-helps-when-there-is-no-data)). |
 | `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns`. The class then needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
 | `RecordsOnly()` | Offers the same columns only as the records behind a number, not as a Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). An extender can't call it. |
 | `InWorkspace(applicationType, sql)` | Says which workspace a row belongs to, so people get the single records of the workspaces they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). An extender can't call it. |
@@ -245,6 +247,14 @@ public override void Where(WhereCondition where, ReportQuery query, OrdersSettin
 - Settings come typed in `settings` ([Data source settings](data-source-settings.md)).
 - Don't repeat a filter here that [`FilterBy`](#narrow-by-a-filter) applies. For a filter it can't express, read the list of values in `query.Context.Filters` ([Filters › Read the selected values](filters.md#read-the-selected-values)).
 - The conditions are joined to the range and the `FilterBy` conditions with `AND`.
+
+## Say what helps when there is no data
+
+A tile without data suggests a longer range. When your data source leaves data out by a rule of its own, a longer range may not help, so say what does with `EmptyHint`:
+
+- `.EmptyHint("A search term appears once enough visitors searched for it.")`
+
+The tile then shows its range and this sentence under "No data for this range", and an email report shows the sentence too. The hint applies to every tile of the data source, and can be the `{$key$}` of a localized text.
 
 ## Pick the table from the settings
 

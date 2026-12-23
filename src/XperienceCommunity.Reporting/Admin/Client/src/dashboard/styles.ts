@@ -58,7 +58,7 @@ export const STYLES = `
 .rp-ib:focus-visible,.rp-scroll:focus-visible,.rp-card:focus-visible{outline:none;box-shadow:0 0 0 1px #fff,0 0 0 3px var(--color-focus)}
 .rp-kpi{font-size:32px;line-height:40px;font-weight:700}
 .rp-delta{margin-top:auto;font-size:13px;font-weight:500;display:flex;flex-wrap:wrap;gap:0 4px;align-items:center}
-.rp-up{color:var(--color-success-text)}.rp-down{color:var(--color-alert-text)}.rp-mut{color:var(--color-text-low-emphasis);font-weight:400}
+.rp-better{color:var(--color-success-text)}.rp-worse{color:var(--color-alert-text)}.rp-mut{color:var(--color-text-low-emphasis);font-weight:400}
 .rp-chart{flex:1 1 auto;min-height:60px;position:relative}
 .rp-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--color-text-low-emphasis)}
 .rp-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}

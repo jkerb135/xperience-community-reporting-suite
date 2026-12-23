@@ -178,7 +178,7 @@ internal static class ReportViews
                 }
 
                 decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
-                return new KpiResult(value, previous, measures[0].Format!) { RecordsKey = RecordsKeys.Everything };
+                return new KpiResult(value, previous, measures[0].Format!) { LowerIsBetter = measures[0].LowerIsBetter, RecordsKey = RecordsKeys.Everything };
 
             case ReportViewKind.Line when view.SplitBy is not null:
                 // A linked dimension also returns its filter value, right after it.
@@ -347,7 +347,9 @@ internal static class ReportViews
     /// <param name="schema">The source's description.</param>
     /// <returns>An empty result; its message names the range only when the source follows it.</returns>
     private static ReportResult NoData(ReportSourceSchema schema) =>
-        schema.TimeDimension is null ? ReportResult.Empty(ReportingText.Get("results.nodata.always")) : new EmptyReportResult(NoDataMessage, dependsOnRange: true);
+        schema.TimeDimension is null
+            ? new EmptyReportResult(ReportingText.Get("results.nodata.always"), hint: schema.EmptyHint)
+            : new EmptyReportResult(NoDataMessage, dependsOnRange: true, schema.EmptyHint);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>

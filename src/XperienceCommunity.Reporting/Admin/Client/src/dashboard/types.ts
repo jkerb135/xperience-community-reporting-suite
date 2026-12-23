@@ -141,7 +141,7 @@ export interface SaveDraftResult {
 
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
-  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat; readonly recordsKey?: string | null }
+  | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly format: ReportFormat; readonly lowerIsBetter?: boolean; readonly recordsKey?: string | null }
   | { readonly shape: "series"; readonly series: readonly { readonly name: string; readonly points: readonly { readonly day: string; readonly value: number }[]; readonly filterValue?: string | null; readonly recordsKey?: string | null; readonly isOther?: boolean }[]; readonly format: ReportFormat; readonly grain: Grain; readonly filter?: string | null }
   | {
     readonly shape: "breakdown";
@@ -153,7 +153,7 @@ export type ReportResult =
     readonly filter?: string | null;
   }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
-  | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean };
+  | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean; readonly hint?: string | null };
 
 /** The state the server gives a tile load. */
 export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "InvalidRequest" | "NeedsConfiguration" | "Error";
