@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import "./testTexts.ts";
 import { closeRows, fitAround, keyAction, movedText, place, pushDown, readingOrder, resizedText, step, type Place } from "./layout.ts";
 
 const tile = (id: number, x: number, y: number, w: number, h: number, minW = 1, minH = 1): Place => ({ id, x, y, w, h, minW, minH });

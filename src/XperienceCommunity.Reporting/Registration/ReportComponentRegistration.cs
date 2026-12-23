@@ -43,6 +43,15 @@ internal sealed record ReportComponentRegistration(
     ReportSourceSchema? Schema,
     IReadOnlyList<ReportDataSourceExtenderRegistration> Extenders)
 {
+    /// <summary>Gets the name shown in the picker, in the user's language.</summary>
+    public string DisplayName { get => ReportingText.Resolve(field); init; } = DisplayName;
+
+    /// <summary>Gets the name shown while Customer Data Platform is on, in the user's language, or null.</summary>
+    public string? CustomerDataPlatformDisplayName { get => ReportingText.Resolve(field); init; } = CustomerDataPlatformDisplayName;
+
+    /// <summary>Gets the description shown in the picker, in the user's language, or null.</summary>
+    public string? Description { get => ReportingText.Resolve(field); init; } = Description;
+
     /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
     public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];
 

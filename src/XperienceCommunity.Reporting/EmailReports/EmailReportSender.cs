@@ -58,7 +58,7 @@ internal sealed partial class EmailReportSender(
 
         if (!emails.ProcessingConfigured)
         {
-            return "This site isn't set up to send email.";
+            return ReportingText.Get("email.notsetup");
         }
 
         var now = timeProvider.GetLocalNow().DateTime;
@@ -87,7 +87,7 @@ internal sealed partial class EmailReportSender(
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                string reason = EmailReportBody.Reason(subscription.AddedBy is { } addedBy ? users.GetValueOrDefault(addedBy)?.Name ?? "A colleague" : null);
+                string reason = EmailReportBody.Reason(subscription.AddedBy is { } addedBy ? users.GetValueOrDefault(addedBy)?.Name ?? ReportingText.Get("email.colleague") : null);
                 if (users.TryGetValue(subscription.UserId, out var user) && await Send(subscription, dueAt, user, reason, link, failedTiles, cancellationToken))
                 {
                     sent++;
@@ -120,7 +120,7 @@ internal sealed partial class EmailReportSender(
         var period = schedule.Period(schedule.LastDue(timeProvider.GetLocalNow().DateTime));
         return await Deliver(dashboard, user, period, filters, await Prepare(dashboard, user, filters, cancellationToken), EmailReportBody.Reason(null), LinkBase(), [], cancellationToken)
             ? null
-            : "There is no tile to show you, so nothing was sent.";
+            : ReportingText.Get("email.nothing");
     }
 
     /// <summary>Sends the due report of a subscription, once.</summary>
@@ -190,7 +190,7 @@ internal sealed partial class EmailReportSender(
 
             // Of the view's own values only those the reader may see are named, as only those are in the figures.
             var named = isChosen || filter is null ? values.Select(value => options.FirstOrDefault(option => option.Value == value)?.Label ?? FilterChoices.GoneLabel) : options.Select(option => option.Label);
-            applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier, string.Join(", ", named.DefaultIfEmpty("None available to you"))));
+            applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier, string.Join(", ", named.DefaultIfEmpty(ReportingText.Get("filters.noneavailable")))));
         }
 
         return new ReportContent(tiles, view, applied);
@@ -243,7 +243,7 @@ internal sealed partial class EmailReportSender(
                 var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, viewer.FilterContext, cancellationToken);
                 var ignored = content.Applied.Where(filter => !own.ContainsKey(filter.Identifier)
                     && !tileFilters.Reaching(tile, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
-                block = block with { Notes = [.. block.Notes, .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => $"Not filtered by {filter.Name}.")] };
+                block = block with { Notes = [.. block.Notes, .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => ReportingText.Get("email.notfiltered", filter.Name))] };
             }
 
             blocks.Add(block);

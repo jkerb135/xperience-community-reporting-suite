@@ -9,9 +9,9 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<ContactsSource>(
     ContactsSource.Identifier,
-    "Contacts",
-    CustomerDataPlatformDisplayName = "Profiles",
-    Description = "People your site got to know, by the day they were first seen and their country.",
+    "{$xperiencecommunity.reporting.sources.contacts.displayname$}",
+    CustomerDataPlatformDisplayName = "{$xperiencecommunity.reporting.sources.contacts.profilesdisplayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.contacts.description$}",
     IconName = Icons.Users,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Country],
@@ -31,12 +31,12 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From<ContactInfo>("c")
         .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
-        .TimeDimension<ContactInfo>("Created", "Created", c => c.ContactCreated)
-        .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
+        .TimeDimension<ContactInfo>("Created", "{$xperiencecommunity.reporting.sources.contacts.created$}", c => c.ContactCreated)
+        .Dimension<CountryInfo>("Country", "{$xperiencecommunity.reporting.sources.contacts.country$}", co => co.CountryDisplayName)
         .LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
-        .CountDistinct<ContactInfo>("NewContacts", "New contacts", c => c.ContactID);
+        .CountDistinct<ContactInfo>("NewContacts", "{$xperiencecommunity.reporting.sources.contacts.newcontacts$}", c => c.ContactID);
 
     /// <summary>
     /// While Customer Data Platform is on, keeps only contacts with a profile. A profile has no creation date of its own, so its contact's

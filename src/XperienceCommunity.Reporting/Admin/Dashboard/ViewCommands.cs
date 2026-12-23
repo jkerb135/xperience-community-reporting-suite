@@ -19,10 +19,10 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, IDashboardAudience audience, ReportRegistry registry, FilterChoices choices)
 {
     /// <summary>Refuses a change to a view that is gone.</summary>
-    internal const string MissingMessage = "This view no longer exists. Reload the page to see the current views.";
+    internal static string MissingMessage => ReportingText.Get("views.missing");
 
     /// <summary>Refuses choosing who can see something without the Manage access permission.</summary>
-    internal const string NotAllowedMessage = "You don't have permission to choose who can see this dashboard or its views.";
+    internal static string NotAllowedMessage => ReportingText.Get("views.notallowed");
 
     /// <summary>
     /// Adds a view or changes one. The tiles of a new view are packed without gaps in the dashboard's reading order. A tile added to a
@@ -58,12 +58,12 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
         string name = (request.Name ?? existing?.Name ?? string.Empty).Trim();
         if (name.Length is 0 or > ViewInfo.NameMaxLength)
         {
-            return (0, $"Enter a name of at most {ViewInfo.NameMaxLength} characters.");
+            return (0, ReportingText.Get("views.namelength", ViewInfo.NameMaxLength));
         }
 
         if (views.Any(view => view != existing && string.Equals(view.Name, name, StringComparison.CurrentCultureIgnoreCase)))
         {
-            return (0, $"There is already a view named “{name}”.");
+            return (0, ReportingText.Get("views.nametaken", name));
         }
 
         var (tiles, _) = await drafts.Read(dashboardId, cancellationToken);
@@ -87,7 +87,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
 
         if (places.Count == 0)
         {
-            return (0, "Choose at least one tile.");
+            return (0, ReportingText.Get("views.notile"));
         }
 
         var (filters, filterProblem) = await ReadFilters(request.Filters, existing, person, cancellationToken);
@@ -139,13 +139,13 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
                     continue;
                 }
 
-                return (rules, "One of the filters no longer exists. Close this panel and try again.");
+                return (rules, ReportingText.Get("views.filtergone"));
             }
 
             var values = FilterChoices.InOrder(rule.Values ?? []);
             if (values.Count == 0)
             {
-                return (rules, $"Choose at least one value for the filter “{filter.DisplayName}”, or leave it open.");
+                return (rules, ReportingText.Get("views.valuemissing", filter.DisplayName));
             }
 
             if (await choices.FindProblem(filter, values, existing?.FindFilter(identifier)?.Values, person, cancellationToken) is { } problem)

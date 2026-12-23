@@ -12,8 +12,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<ContentItemsSource>(
     ContentItemsSource.Identifier,
-    "Content items",
-    Description = "Pages, reusable items and emails as they are now, by status and workflow step. The date range doesn't apply.",
+    "{$xperiencecommunity.reporting.sources.contentitems.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.contentitems.description$}",
     IconName = Icons.Doc,
     Permission = ReportingPermissions.MarketingData)]
 
@@ -46,7 +46,7 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
         + " LEFT JOIN CMS_ContentLanguage l ON l.ContentLanguageID = m.ContentItemLanguageMetadataContentLanguageID"
         + " LEFT JOIN CMS_ContentWorkflowStep w ON w.ContentWorkflowStepID = m.ContentItemLanguageMetadataContentWorkflowStepID"
         + " LEFT JOIN CMS_User u ON u.UserID = m.ContentItemLanguageMetadataModifiedByUserID"
-        + $" CROSS APPLY (SELECT CASE {Status} {string.Join(' ', ContentStatusOptions.All.Select(status => $"WHEN {status.Status:D} THEN '{status.Text}'"))} END AS {StatusColumn},"
+        + $" CROSS APPLY (SELECT {Status} AS {StatusColumn},"
         + $" ISNULL(NULLIF(LTRIM(RTRIM(CONCAT(u.FirstName, ' ', u.LastName))), '') + ' (' + u.UserName + ')', u.UserName) AS {ModifiedByColumn}) x";
 
     /// <summary>Declares what items can be grouped by, their counts and detail rows.</summary>
@@ -60,16 +60,16 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
         .Reads<ContentLanguageInfo>("l")
         .Reads<ContentWorkflowStepInfo>("w")
         .Reads<UserInfo>("u")
-        .Dimension("Status", "Status", $"x.{StatusColumn}")
-        .Dimension("WorkflowStep", "Workflow step", $"w.{nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName)}")
-        .Dimension("ContentType", "Content type", $"t.{nameof(DataClassInfo.ClassDisplayName)}")
-        .Dimension("Channel", "Channel", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
-        .Dimension("Language", "Language", $"l.{nameof(ContentLanguageInfo.ContentLanguageDisplayName)}")
-        .Dimension("ModifiedBy", "Last modified by", $"x.{ModifiedByColumn}")
-        .Measure("Items", "Items", "COUNT(*)", ReportFormat.Number)
-        .Measure("ScheduledToPublish", "Scheduled to publish",
+        .Dimension("Status", "{$xperiencecommunity.reporting.sources.contentitems.status$}", $"x.{StatusColumn}", labels: ContentStatusOptions.NameOf)
+        .Dimension("WorkflowStep", "{$xperiencecommunity.reporting.sources.contentitems.workflowstep$}", $"w.{nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName)}")
+        .Dimension("ContentType", "{$xperiencecommunity.reporting.sources.contentitems.contenttype$}", $"t.{nameof(DataClassInfo.ClassDisplayName)}")
+        .Dimension("Channel", "{$xperiencecommunity.reporting.sources.contentitems.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .Dimension("Language", "{$xperiencecommunity.reporting.sources.contentitems.language$}", $"l.{nameof(ContentLanguageInfo.ContentLanguageDisplayName)}")
+        .Dimension("ModifiedBy", "{$xperiencecommunity.reporting.sources.contentitems.lastmodifiedby$}", $"x.{ModifiedByColumn}")
+        .Measure("Items", "{$xperiencecommunity.reporting.sources.contentitems.items$}", "COUNT(*)", ReportFormat.Number)
+        .Measure("ScheduledToPublish", "{$xperiencecommunity.reporting.sources.contentitems.scheduledtopublish$}",
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledPublishWhen)})", ReportFormat.Number)
-        .Measure("ScheduledToUnpublish", "Scheduled to unpublish",
+        .Measure("ScheduledToUnpublish", "{$xperiencecommunity.reporting.sources.contentitems.scheduledtounpublish$}",
             $"COUNT(m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledUnpublishWhen)})", ReportFormat.Number)
         .Rows();
 
@@ -80,14 +80,14 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
     public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(ContentItemsSettings settings, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
-            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataModifiedWhen), "Modified", ReportFormat.Text),
-            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataDisplayName), "Name", ReportFormat.Text),
-            new(nameof(DataClassInfo.ClassDisplayName), "Content type", ReportFormat.Text),
-            new(nameof(ChannelInfo.ChannelDisplayName), "Channel", ReportFormat.Text),
-            new(nameof(ContentLanguageInfo.ContentLanguageDisplayName), "Language", ReportFormat.Text),
-            new(StatusColumn, "Status", ReportFormat.Text),
-            new(nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName), "Workflow step", ReportFormat.Text),
-            new(ModifiedByColumn, "Modified by", ReportFormat.Text),
+            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataModifiedWhen), "{$xperiencecommunity.reporting.sources.contentitems.modified$}", ReportFormat.Text),
+            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.name$}", ReportFormat.Text),
+            new(nameof(DataClassInfo.ClassDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.contenttype$}", ReportFormat.Text),
+            new(nameof(ChannelInfo.ChannelDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.channel$}", ReportFormat.Text),
+            new(nameof(ContentLanguageInfo.ContentLanguageDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.language$}", ReportFormat.Text),
+            new(StatusColumn, "{$xperiencecommunity.reporting.sources.contentitems.status$}", ReportFormat.Text) { Labels = ContentStatusOptions.NameOf },
+            new(nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.workflowstep$}", ReportFormat.Text),
+            new(ModifiedByColumn, "{$xperiencecommunity.reporting.sources.contentitems.modifiedby$}", ReportFormat.Text),
         ]);
 
     /// <summary>Keeps the items of the chosen kind, content types, statuses and workflow steps.</summary>

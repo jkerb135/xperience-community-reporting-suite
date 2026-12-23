@@ -20,13 +20,13 @@ internal static class ResultTables
         switch (result)
         {
             case KpiResult { PreviousValue: { } previous } number:
-                return new([new(tile.Title, number.Format), new("Previous period", number.Format)], [[number.Value, previous]]);
+                return new([new(tile.Title, number.Format), new(ReportingText.Get("results.previousperiod"), number.Format)], [[number.Value, previous]]);
 
             case KpiResult number:
                 return new([new(tile.Title, number.Format)], [[number.Value]]);
 
             case SeriesResult lines:
-                string header = lines.Grain switch { ReportGrain.Week => "Week of", ReportGrain.Month => "Month of", ReportGrain.Day or _ => "Day" };
+                string header = lines.Grain switch { ReportGrain.Week => ReportingText.Get("results.weekof"), ReportGrain.Month => ReportingText.Get("results.monthof"), ReportGrain.Day or _ => ReportingText.Get("results.day") };
                 var values = lines.Series.Select(line => line.Points.GroupBy(point => point.Day).ToDictionary(points => points.Key, points => points.Last().Value)).ToList();
                 return new(
                     [new(header, ReportFormat.Text), .. lines.Series.Select(line => new ReportTableColumn(line.Name, lines.Format))],
@@ -35,13 +35,13 @@ internal static class ResultTables
 
             case BreakdownResult { Display: BreakdownDisplay.Funnel } funnel:
                 return new(
-                    [new("Step", ReportFormat.Text), new("Value", funnel.Format), new("Of the first step", ReportFormat.Percent), new("From the step before", ReportFormat.Percent)],
+                    [new(ReportingText.Get("results.step"), ReportFormat.Text), new(ReportingText.Get("results.value"), funnel.Format), new(ReportingText.Get("results.offirst"), ReportFormat.Percent), new(ReportingText.Get("results.ofprevious"), ReportFormat.Percent)],
                     [.. funnel.Rows.Select((row, index) => (IReadOnlyList<object?>)
                         [row.Label, row.Value, Share(row.Value, funnel.Rows[0].Value), index == 0 ? null : Share(row.Value, funnel.Rows[index - 1].Value)])]);
 
             case BreakdownResult groups:
                 return new(
-                    [new(component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? "Group", ReportFormat.Text), new("Value", groups.Format)],
+                    [new(component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? ReportingText.Get("results.group"), ReportFormat.Text), new(ReportingText.Get("results.value"), groups.Format)],
                     [.. groups.Rows.Select(row => (IReadOnlyList<object?>)[row.Label, row.Value])]);
 
             default:

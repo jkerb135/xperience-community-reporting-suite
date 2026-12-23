@@ -52,8 +52,8 @@ internal sealed class AssistantSettings(IServiceProvider services, TileSettingsR
                 : await ListChoices(field, component, cancellationToken);
             settings.Add(new AssistantSetting(
                 field.Name,
-                component?.Properties.Label,
-                component?.Properties.ExplanationText,
+                ReportingText.Resolve(component?.Properties.Label),
+                ReportingText.Resolve(component?.Properties.ExplanationText),
                 field.PropertyType.ToString(),
                 TileSettingsJson.Schema(field.PropertyType),
                 TileSettingsJson.ToElement(field.Get!(defaults), field.PropertyType),

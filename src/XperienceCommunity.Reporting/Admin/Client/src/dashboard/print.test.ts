@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import "./testTexts.ts";
 import type { Place } from "./layout.ts";
 import { notLoaded, PRINT_WAIT_MS, printHeader, printOrder, printReady } from "./print.ts";
 import { rangeText } from "./range.ts";

@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import "./testTexts.ts";
 import { chosenAfter, optionsOf } from "./choices.ts";
 import type { DashboardFilter } from "./types.ts";
 

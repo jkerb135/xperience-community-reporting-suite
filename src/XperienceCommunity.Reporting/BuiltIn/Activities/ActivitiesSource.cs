@@ -13,8 +13,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<ActivitiesSource>(
     ActivitiesSource.Identifier,
-    "Activities",
-    Description = "What people do on your site: page visits, form submissions, clicks and other logged activities.",
+    "{$xperiencecommunity.reporting.sources.activities.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.activities.description$}",
     IconName = Icons.LogActivity,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Country, ReportingFilters.Channel, ReportingFilters.Form])]
@@ -79,23 +79,23 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Reads<ActivityTypeInfo>("t")
         .Reads<ChannelInfo>("ch")
         .Reads<BizFormInfo>("f")
-        .TimeDimension("Logged", "Logged", $"a.{nameof(ActivityInfo.ActivityCreated)}")
-        .Dimension("Type", "Activity type", $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})")
+        .TimeDimension("Logged", "{$xperiencecommunity.reporting.sources.activities.logged$}", $"a.{nameof(ActivityInfo.ActivityCreated)}")
+        .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", $"ISNULL(t.{nameof(ActivityTypeInfo.ActivityTypeDisplayName)}, a.{nameof(ActivityInfo.ActivityType)})")
 
         // By the page itself, so that its domains, languages and former addresses count together. An activity without a page, or whose page
         // was deleted, has only its address: without the query string, or every campaign link would count as a page of its own.
-        .Dimension("Page", "Page", $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))")
-        .Dimension("Form", "Form", $"f.{nameof(BizFormInfo.FormDisplayName)}")
+        .Dimension("Page", "{$xperiencecommunity.reporting.sources.activities.page$}", $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))")
+        .Dimension("Form", "{$xperiencecommunity.reporting.sources.activities.form$}", $"f.{nameof(BizFormInfo.FormDisplayName)}")
         .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
-        .Dimension("Channel", "Channel", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
-        .Dimension("ReferringSite", "Referring site", "referrer.Site")
+        .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", "referrer.Site")
 
         // Read only by a tile of form submissions; a form outside the tile's own forms leaves no rows.
         .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .FilterBy(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
-        .Measure("Activities", "Activities", "COUNT(*)", ReportFormat.Number)
-        .Measure("Contacts", "Unique contacts", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
+        .Measure("Activities", "{$xperiencecommunity.reporting.sources.activities.activities$}", "COUNT(*)", ReportFormat.Number)
+        .Measure("Contacts", "{$xperiencecommunity.reporting.sources.activities.uniquecontacts$}", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Counts profiles instead of contacts while Customer Data Platform is on; a contact without a profile is nobody then.</summary>
     /// <param name="settings">Not used: the people don't depend on them.</param>

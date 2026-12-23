@@ -52,7 +52,7 @@ internal sealed class TileFilterValueOptions<TComponent>(ReportRegistry registry
             {
                 string value = selected[TilePropertiesModel.FixedValue(filter.Identifier, string.Empty).Length..];
                 string? label = (await choices.Name(filter, [value], person, cancellationToken)).FirstOrDefault()?.Label;
-                text = $"{filter.DisplayName}: {(label is null or FilterChoices.GoneLabel ? $"{value} {FilterChoices.GoneLabel}" : label)}";
+                text = $"{filter.DisplayName}: {(label is null || label == FilterChoices.GoneLabel ? $"{value} {FilterChoices.GoneLabel}" : label)}";
             }
 
             // Never marked as invalid: the selector hides such an item, and applying the panel would drop it unseen.

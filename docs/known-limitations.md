@@ -71,10 +71,16 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Subscriptions are listed per dashboard.** There's no list of all subscriptions of a site or of one person.
 - **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line becomes its last 14 points, and the other views at most 10 rows.
 - **The period follows the schedule.** There's no date range of your own for an email.
-- **Times, numbers and dates are the server's.** They use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
+- **Times, numbers and dates are the server's.** Scheduled emails use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
 - **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters, also one with other [limits](filters.md#limit-what-a-person-may-see).
 - **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
-- **The wording and layout can't be changed**, and the link always uses `/admin`.
+- **The layout can't be changed** (the [wording can](translating.md)), and the link always uses `/admin`.
+
+## Languages
+
+- **Stored names don't change with the reader.** A tile's title and description, and dashboard names, stay in the language they were saved in.
+- **Developer and AI texts are English.** Exceptions, startup checks, log entries, the scheduled task's name and what the MCP server and AIRA tell an AI model aren't translated.
+- **One chart label stays English.** The charts' "Zoom Out" screen reader label comes from amCharts.
 
 ## Exporting
 

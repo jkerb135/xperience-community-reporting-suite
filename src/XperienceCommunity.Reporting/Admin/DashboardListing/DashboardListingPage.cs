@@ -14,7 +14,7 @@ using XperienceCommunity.Reporting.Data;
     parentType: typeof(DashboardsWorkspacePage),
     slug: "list",
     uiPageType: typeof(DashboardListingPage),
-    name: "Dashboards",
+    name: "{$xperiencecommunity.reporting.application.name$}",
     templateName: TemplateNames.LISTING,
     order: UIPageOrder.First)]
 
@@ -48,44 +48,44 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         PageConfiguration.QueryModifiers.AddModifier(query => query.WhereIn(nameof(DashboardInfo.DashboardID), tileCounts.Keys));
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardID), visible: false)
-            .AddColumn(nameof(DashboardInfo.DashboardDisplayName), "Name", searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30);
+            .AddColumn(nameof(DashboardInfo.DashboardDisplayName), ReportingText.Get("listing.name"), searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30);
 
         // The number includes tiles that are hidden from the user, so only editors, who see those in edit mode, get it.
         if ((await permissions.Evaluate(SystemPermissions.UPDATE)).Succeeded)
         {
-            PageConfiguration.ColumnConfigurations.AddColumn(nameof(DashboardInfo.DashboardGUID), "Tiles", sortable: false,
+            PageConfiguration.ColumnConfigurations.AddColumn(nameof(DashboardInfo.DashboardGUID), ReportingText.Get("listing.tiles"), sortable: false,
                 formatter: (_, row) => tileCounts.GetValueOrDefault((int)row[nameof(DashboardInfo.DashboardID)]).ToString(CultureInfo.CurrentCulture));
         }
 
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(DashboardInfo.DashboardDefaultRangeDays), "Default range", formatter: (value, _) => $"{value} days")
-            .AddColumn(nameof(DashboardInfo.DashboardLastModified), "Last modified");
+            .AddColumn(nameof(DashboardInfo.DashboardDefaultRangeDays), ReportingText.Get("listing.defaultrange"), formatter: (value, _) => ReportingText.Get("listing.days", value))
+            .AddColumn(nameof(DashboardInfo.DashboardLastModified), ReportingText.Get("listing.lastmodified"));
 
-        PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>("New dashboard", Icons.Plus, parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
+        PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>(ReportingText.Get("listing.newdashboard"), Icons.Plus, parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         PageConfiguration.AddEditRowAction<DashboardSectionPage>(parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
-        PageConfiguration.TableActions.AddCommand("Edit", nameof(Edit), Icons.Edit);
-        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Move), "Move")
+        PageConfiguration.TableActions.AddCommand(ReportingText.Get("listing.edit"), nameof(Edit), Icons.Edit);
+        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Move), ReportingText.Get("listing.move"))
         {
             Icon = Icons.DocMove,
-            Title = "Move to another workspace",
+            Title = ReportingText.Get("listing.move.tooltip"),
             ActionStateEvaluator = (action, _, _) =>
             {
-                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = "Move dashboard", FormModel = typeof(MoveDashboardModel), Button = "Move" };
+                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = ReportingText.Get("listing.move.title"), FormModel = typeof(MoveDashboardModel), Button = ReportingText.Get("listing.move") };
                 return Task.CompletedTask;
             },
         });
-        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Clone), "Clone")
+        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Clone), ReportingText.Get("listing.clone"))
         {
             Icon = Icons.Doc,
-            Title = "Clone",
+            Title = ReportingText.Get("listing.clone"),
             ActionStateEvaluator = (action, _, _) =>
             {
-                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = "Clone dashboard", FormModel = typeof(CloneDashboardModel), Button = "Clone" };
+                action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = ReportingText.Get("listing.clone.title"), FormModel = typeof(CloneDashboardModel), Button = ReportingText.Get("listing.clone") };
                 return Task.CompletedTask;
             },
         });
-        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), "Delete", title: "Delete");
+        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), ReportingText.Get("listing.delete"), title: ReportingText.Get("listing.delete"));
         await base.ConfigurePage();
     }
 
@@ -130,7 +130,7 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
 
         dashboard.DashboardWorkspaceID = workspaceId ?? 0;
         dashboards.Set(dashboard);
-        return ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage("Dashboard moved.");
+        return ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage(ReportingText.Get("listing.moved"));
     }
 
     /// <summary>Copies a dashboard the user can see the whole of, with its tiles, audience and views, into a workspace they pick. Writes to the database.</summary>
@@ -145,6 +145,6 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         // A missing dashboard reloads the list; a wrong workspace leaves it as it is.
         return copyId is null
             ? ResponseFrom(new RowActionResult(reload: problem == DashboardAccess.MissingMessage)).AddErrorMessage(problem!)
-            : ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage("Dashboard cloned.");
+            : ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage(ReportingText.Get("listing.cloned"));
     }
 }

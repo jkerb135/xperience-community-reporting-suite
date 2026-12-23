@@ -6,7 +6,7 @@ using CMS.Globalization;
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
 
-[assembly: RegisterReportFilter<CountryFilter>(ReportingFilters.Country, "Country")]
+[assembly: RegisterReportFilter<CountryFilter>(ReportingFilters.Country, "{$xperiencecommunity.reporting.filters.country.displayname$}")]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 

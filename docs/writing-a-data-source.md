@@ -52,6 +52,8 @@ The attribute goes on an assembly marked `AssemblyDiscoverable` ([Getting starte
 | `AllowAssistant` | `false` | Whether an AI assistant may read its numbers and groups ([Asking AIRA about dashboards](aira-agent.md#choose-which-data-it-may-read)). No effect without the AIRA package. |
 | `CustomerDataPlatformDisplayName` | none | The name to show instead of `displayName` while Customer Data Platform is on. |
 
+The names and the description can be [translated](translating.md#translate-the-names-you-register).
+
 ## Write a row source
 
 Derive from `RowReportDataSource<TRow, TSettings>`, or `RowReportDataSource<TRow>` for a source without settings, and override two methods: `Describe` names the fields and how to read each from a row, and `Load` returns the rows.

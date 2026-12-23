@@ -9,8 +9,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<ProductsSoldSource>(
     ProductsSoldSource.Identifier,
-    "Products sold",
-    Description = "What people ordered: units and sales of each product.",
+    "{$xperiencecommunity.reporting.sources.productssold.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.productssold.description$}",
     IconName = Icons.Box,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Country],
@@ -42,17 +42,17 @@ internal sealed class ProductsSoldSource : SqlReportDataSource<OrdersSettings>
         .Reads<OrderStatusInfo>("s")
         .Reads<CountryInfo>("co")
         .Reads<OrderItemInfo>("i")
-        .TimeDimension("Created", "Order date", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
-        .Dimension("Product", "Product", $"ISNULL(product.ProductLabel, i.{nameof(OrderItemInfo.OrderItemName)})")
-        .Dimension("Sku", "SKU", $"i.{nameof(OrderItemInfo.OrderItemSKU)}")
-        .Dimension("Status", "Status", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
-        .Dimension("Country", "Country", $"co.{nameof(CountryInfo.CountryDisplayName)}")
+        .TimeDimension("Created", "{$xperiencecommunity.reporting.sources.productssold.orderdate$}", $"o.{nameof(OrderInfo.OrderCreatedWhen)}")
+        .Dimension("Product", "{$xperiencecommunity.reporting.sources.productssold.product$}", $"ISNULL(product.ProductLabel, i.{nameof(OrderItemInfo.OrderItemName)})")
+        .Dimension("Sku", "{$xperiencecommunity.reporting.sources.productssold.sku$}", $"i.{nameof(OrderItemInfo.OrderItemSKU)}")
+        .Dimension("Status", "{$xperiencecommunity.reporting.sources.productssold.status$}", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
+        .Dimension("Country", "{$xperiencecommunity.reporting.sources.productssold.country$}", $"co.{nameof(CountryInfo.CountryDisplayName)}")
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")
         .FilterBy(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
-        .Measure("Units", "Units", $"SUM(i.{nameof(OrderItemInfo.OrderItemQuantity)})", ReportFormat.Number)
-        .Measure("Sales", "Sales", $"SUM(i.{nameof(OrderItemInfo.OrderItemTotalPrice)})", ReportFormat.SiteCurrency)
-        .Measure("Orders", "Orders", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
+        .Measure("Units", "{$xperiencecommunity.reporting.sources.productssold.units$}", $"SUM(i.{nameof(OrderItemInfo.OrderItemQuantity)})", ReportFormat.Number)
+        .Measure("Sales", "{$xperiencecommunity.reporting.sources.productssold.sales$}", $"SUM(i.{nameof(OrderItemInfo.OrderItemTotalPrice)})", ReportFormat.SiteCurrency)
+        .Measure("Orders", "{$xperiencecommunity.reporting.sources.productssold.orders$}", $"COUNT(DISTINCT o.{nameof(OrderInfo.OrderID)})", ReportFormat.Number, additive: false, zeroWhenEmpty: true);
 
     /// <summary>Keeps the items of orders with the chosen statuses.</summary>
     /// <param name="where">Collects the conditions.</param>

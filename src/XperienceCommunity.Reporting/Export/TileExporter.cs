@@ -50,7 +50,7 @@ internal sealed partial class TileExporter(
 
         if (!await viewer.HasPermission(ReportingPermissions.Export))
         {
-            return Refuse("You don't have permission to export.");
+            return Refuse(ReportingText.Get("export.denied"));
         }
 
         int maxRows = options.Value.MaxExportRows;
@@ -71,12 +71,12 @@ internal sealed partial class TileExporter(
 
         if (ResultTables.From(tile, outcome.Result, component) is not { } table)
         {
-            return Refuse("There is nothing to export for this range.");
+            return Refuse(ReportingText.Get("export.empty"));
         }
 
         if (table.Rows.Count > maxRows)
         {
-            return Refuse($"This tile has more than {maxRows.ToString("N0", CultureInfo.CurrentCulture)} rows for this range, the most one export can hold. Choose a shorter range or a filter and try again.");
+            return Refuse(ReportingText.Get("export.toomany", maxRows.ToString("N0", CultureInfo.CurrentCulture)));
         }
 
         Exported(logger, viewer.UserId, dashboardId, tileId, tile.ComponentIdentifier, from, to, table.Rows.Count);

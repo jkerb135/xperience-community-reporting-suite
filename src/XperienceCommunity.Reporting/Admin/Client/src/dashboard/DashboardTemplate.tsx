@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { Trans } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, MenuItem, NotificationBarAlert, NotificationBarWarning, Select } from "@kentico/xperience-admin-components";
@@ -14,6 +15,7 @@ import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileLink } from "./TileBody.tsx";
 import { ViewPanel } from "./ViewPanel.tsx";
+import { culture, keyOf, text } from "./texts.ts";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
@@ -62,7 +64,7 @@ const download = (name: string, content: string) => {
 };
 
 /** The month and day of an ISO date. */
-const dayOf = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+const dayOf = (date: string) => new Date(date).toLocaleDateString(culture(), { month: "long", day: "numeric" });
 
 /** The places of a layout as the SaveLayout command reads them. */
 const placesOf = (layout: readonly Place[]) => layout.map((tile) => ({ tileId: tile.id, x: tile.x, y: tile.y, width: tile.w, height: tile.h }));
@@ -289,7 +291,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       void reloadTiles([]).then((read) => {
         setReady(true);
         if (!read) {
-          setProblem("The dashboard couldn't be loaded. Reload the page.");
+          setProblem(text("dashboard.loadfailed"));
         }
       });
     }
@@ -353,7 +355,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       setProblem(null);
     } else {
       dashboardViewRef.current = previous;
-      setProblem("The view couldn't be loaded. Try again.");
+      setProblem(text("views.openfailed"));
     }
   };
 
@@ -379,7 +381,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setEditing(true);
     if (draftSince && !await reloadTiles()) {
       setEditing(false);
-      setProblem("Your unsaved changes couldn't be loaded. Try again.");
+      setProblem(text("draft.loadfailed"));
     }
   };
 
@@ -393,7 +395,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setAnnouncement(said);
     focusInPlace(() => editButton.current?.querySelector("button") ?? null);
     if (!await reloadTiles()) {
-      setProblem("The dashboard couldn't be loaded. Reload the page.");
+      setProblem(text("dashboard.loadfailed"));
     }
   };
 
@@ -404,7 +406,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (draftRef.current) {
       setLeaving({ ask: "discard", busy: false, error: null });
     } else {
-      await stopEditing("Editing ended");
+      await stopEditing(text("draft.ended"));
     }
   };
 
@@ -415,10 +417,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     await saving.current;
     const answer = await executeCommand<ChangeResult>("DiscardDraft").catch(() => undefined);
     if (!answer?.saved) {
-      setLeaving({ ask: "discard", busy: false, error: "Your changes couldn't be discarded. Try again." });
+      setLeaving({ ask: "discard", busy: false, error: text("draft.discardfailed") });
       return;
     }
-    await stopEditing("Changes discarded");
+    await stopEditing(text("draft.discarded"));
   };
 
   /**
@@ -436,12 +438,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
     const answer = await executeCommand<SaveDraftResult, object>("SaveDraft", { replaceOthers }).catch(() => undefined);
     if (answer?.saved) {
-      await stopEditing("Dashboard saved");
+      await stopEditing(text("draft.saved"));
     } else if (answer?.isConflict) {
       setLeaving({ ask: "replace", busy: false, error: null });
     } else {
       setLeaving(null);
-      setProblem(answer?.message ?? "The dashboard couldn't be saved. Your changes are kept; try again.");
+      setProblem(answer?.message ?? text("draft.savefailed"));
     }
   };
 
@@ -492,7 +494,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Lays the dashboard out for paper and prints it once its tiles have loaded. */
   const startPrinting = () => {
-    setAnnouncement("Preparing to print…");
+    setAnnouncement(text("print.preparing"));
     setPrinting(new Date());
   };
 
@@ -518,7 +520,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       setLayout(saved.current);
       setGridVersion((version) => version + 1);
     }
-    setProblem(answer?.message ?? "The layout couldn't be saved.");
+    setProblem(answer?.message ?? text("layout.savefailed"));
   };
 
   /** Shows a settled layout and saves it after any save still running, so quick changes don't look like another editor's. */
@@ -590,7 +592,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setFree(at);
     setPicker({ items: null, error: null, busy: false });
     const answer = await executeCommand<{ items: PickerItem[] }>("ListComponents").catch(() => undefined);
-    setPicker((current) => current && (answer ? { ...current, items: answer.items } : { ...current, error: "The list couldn't be loaded." }));
+    setPicker((current) => current && (answer ? { ...current, items: answer.items } : { ...current, error: text("picker.loadfailed") }));
   };
 
   const addTile = async (item: PickerItem) => {
@@ -602,7 +604,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const answer = await executeCommand<{ tile: DashboardTile | null; message: string | null }, object>("AddTile",
       { identifier: item.identifier, readyMade: item.group !== null, place: area && { x: area.x, y: area.y, width: area.w, height: area.h } }).catch(() => undefined);
     if (!answer?.tile) {
-      setPicker((current) => current && { ...current, busy: false, error: answer?.message ?? "The tile couldn't be added." });
+      setPicker((current) => current && { ...current, busy: false, error: answer?.message ?? text("picker.failed") });
       return;
     }
     const tile = answer.tile;
@@ -613,7 +615,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setLayout((current) => [...current, placeOf(tile)]);
     saved.current = [...saved.current, placeOf(tile)];
     void loadTile(tile, viewRef.current);
-    setAnnouncement(`Added ${tile.title} at column ${tile.x + 1}, row ${tile.y + 1}`);
+    setAnnouncement(text("layout.added", { title: tile.title, column: tile.x + 1, row: tile.y + 1 }));
     focusInPlace(() => tileBox(tile.id));
   };
 
@@ -630,7 +632,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       : await executeCommand<SaveViewResult, object>("SaveView", { viewId: dashboardView, tileIds: tiles.filter((item) => item.id !== tile.id).map((item) => item.id) })
         .then((result) => result && { saved: result.viewId !== 0, message: result.message }).catch(() => undefined);
     if (!answer?.saved) {
-      setRemoving({ tile, busy: false, error: answer?.message ?? "The tile couldn't be removed." });
+      setRemoving({ tile, busy: false, error: answer?.message ?? text("remove.failed") });
       return;
     }
     setRemoving(null);
@@ -643,7 +645,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       setLayout((current) => current.filter((item) => item.id !== tile.id));
       saved.current = saved.current.filter((item) => item.id !== tile.id);
     }
-    setAnnouncement(`Removed ${tile.title}`);
+    setAnnouncement(text("remove.done", { title: tile.title }));
     // The opener is gone with the tile, so focus moves to the tile after it, or before the last one; without tiles to Add tile.
     const order = readingOrder(layout);
     const at = order.findIndex((item) => item.id === tile.id);
@@ -655,7 +657,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const exportTile = async (tile: DashboardTile) => {
     const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current }).catch(() => undefined);
     if (!answer) {
-      setProblem("The tile couldn't be exported. Try again.");
+      setProblem(text("tile.exportfailed"));
     } else if (answer.fileName !== null && answer.content !== null) {
       setProblem(null);
       download(answer.fileName, answer.content);
@@ -714,13 +716,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       canUpdate={props.canUpdate}
       canExport={props.canExport}
       hints={tile.isHidden ? [] : [
-        ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? ["In no view"] : []),
-        ...(tile.filteredByDate ? [] : ["Not filtered by date range"]),
+        ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? [text("tile.hint.noview")] : []),
+        ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
         // Named only for filters in use, so the tile says which chosen filter it ignores.
         ...tile.fixedFilters.map((filter) => filter.text),
         ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier)
           && !tile.fixedFilters.some((fixed) => fixed.identifier === filter.identifier))
-          .map((filter) => `Not filtered by ${filter.displayName}`),
+          .map((filter) => text("tile.hint.nofilter", { filter: filter.displayName })),
       ]}
       from={view.from}
       to={view.to}
@@ -764,11 +766,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     <div className="rp-actions">
       {editing ? (
         <>
-          <Button label="Cancel" color={ButtonColor.Secondary} disabled={leaving?.busy} onClick={() => void cancel()} />
-          <Button label="Save" color={ButtonColor.Primary} inProgress={leaving?.busy} onClick={() => void saveDraft(false)} />
+          <Button label={text("common.cancel")} color={ButtonColor.Secondary} disabled={leaving?.busy} onClick={() => void cancel()} />
+          <Button label={text("common.save")} color={ButtonColor.Primary} inProgress={leaving?.busy} onClick={() => void saveDraft(false)} />
         </>
       ) : (
-        <Button label="Edit dashboard" icon="xp-edit" color={ButtonColor.Secondary} onClick={() => void startEditing()} ref={editButton} />
+        <Button label={text("dashboard.edit")} icon="xp-edit" color={ButtonColor.Secondary} onClick={() => void startEditing()} ref={editButton} />
       )}
     </div>
   );
@@ -789,30 +791,30 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         <NotificationBarWarning
           actions={
             <span className="rp-draft">
-              <Button label="Discard" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setLeaving({ ask: "discard", busy: false, error: null })} />
-              <Button label="Continue editing" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => void startEditing()} />
+              <Button label={text("common.discard")} size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setLeaving({ ask: "discard", busy: false, error: null })} />
+              <Button label={text("draft.continue")} size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => void startEditing()} />
             </span>
           }
         >
-          You have changes from {dayOf(draftSince)} that aren't saved. Only you can see them.
+          {text("draft.warning", { day: dayOf(draftSince) })}
         </NotificationBarWarning>
       )}
       {props.canUpdate && <MissingAccess tiles={tiles} views={views} whole={whole} draft={editing} />}
       {(sheets.length > 1 || editing) && (
-        <div className="rp-views" role="group" aria-label="Views">
+        <div className="rp-views" role="group" aria-label={text("views.group")}>
           {sheets.length > 1 && (
             <div className="rp-views-pick">
-              <Select label="View" value={String(dashboardView)} onChange={(value) => value && Number(value) !== dashboardView && void openView(Number(value))}>
+              <Select label={text("views.pick")} value={String(dashboardView)} onChange={(value) => value && Number(value) !== dashboardView && void openView(Number(value))}>
                 {sheets.map((item) => (
-                  <MenuItem key={item.id} primaryLabel={props.canUpdate && !item.hasPeople ? `${item.name} (administrators only)` : item.name}
+                  <MenuItem key={item.id} primaryLabel={props.canUpdate && !item.hasPeople ? text("views.adminsonly", { name: item.name }) : item.name}
                     value={String(item.id)} selected={item.id === dashboardView} />
                 ))}
               </Select>
             </div>
           )}
-          {editing && shownView && <Button label="View settings" icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(shownView)} />}
-          {editing && !shownView && props.canManageAccess && <Button label="Who can see this" icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(whole)} />}
-          {editing && <Button label="New view" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openViewPanel(null)} />}
+          {editing && shownView && <Button label={text("views.settings")} icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(shownView)} />}
+          {editing && !shownView && props.canManageAccess && <Button label={text("views.audience")} icon="xp-cogwheel" color={ButtonColor.Secondary} onClick={() => void openViewPanel(whole)} />}
+          {editing && <Button label={text("views.new")} icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openViewPanel(null)} />}
         </div>
       )}
       <FilterBar
@@ -827,14 +829,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       />
       {movable && (
         <div id={HINT_ID} className="rp-hint">
-          <Icon name="xp-i-circle" /> To move a tile with the keyboard, focus the tile and press the
-          <span className="rp-kbd">←</span> <span className="rp-kbd">↑</span> <span className="rp-kbd">→</span> <span className="rp-kbd">↓</span> keys.
-          Press <span className="rp-kbd">Shift</span> + arrow keys to resize it. Press <span className="rp-kbd">Esc</span> to undo the keyboard change.
+          <Icon name="xp-i-circle" /> <Trans i18nKey={keyOf("layout.keyboardhint")} components={{ kbd: <span className="rp-kbd" /> }} />
         </div>
       )}
       {narrow && props.canUpdate && (
         <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
-          Tiles are shown in one column. To move or resize tiles, use a wider window.
+          {text("layout.narrow")}
         </Callout>
       )}
       {problem && <NotificationBarAlert onDismiss={() => setProblem(null)}>{problem}</NotificationBarAlert>}
@@ -843,11 +843,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         {!ready ? null : shown.length === 0 ? (
           <div className="rp-empty">
             {/* Someone who can't edit gets the same text for an empty dashboard and for one whose tiles are all hidden. */}
-            <strong>{props.canUpdate && tiles.length === 0 && !shownView ? "This dashboard has no tiles yet" : "There are no tiles for you on this dashboard"}</strong>
+            <strong>{props.canUpdate && tiles.length === 0 && !shownView ? text("dashboard.empty") : text("dashboard.nothing")}</strong>
             {props.canUpdate && tiles.length === 0 && !shownView && (
               <>
-                <span className="rp-mut" style={{ maxWidth: 480 }}>Add tiles to show data from the data sources you can use.</span>
-                <Button label="Add tile" icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openPicker()} />
+                <span className="rp-mut" style={{ maxWidth: 480 }}>{text("dashboard.empty.explanation")}</span>
+                <Button label={text("picker.add")} icon="xp-plus" color={ButtonColor.Secondary} onClick={() => void openPicker()} />
               </>
             )}
           </div>
@@ -892,12 +892,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
             </GridLayout>
             {/* For the pointer only, so it isn't a tab stop; the keyboard has the Add tile button below the tiles. */}
             {movable && !shownView && free && (
-              <button type="button" tabIndex={-1} className="rp-free" aria-label="Add tile here" onClick={() => void openPicker(free)}
+              <button type="button" tabIndex={-1} className="rp-free" aria-label={text("picker.addhere")} onClick={() => void openPicker(free)}
                 style={{
                   left: (free.x * (width + GAP)) / COLUMNS, width: (free.w * (width + GAP)) / COLUMNS - GAP,
                   top: free.y * (ROW_HEIGHT + GAP), height: free.h * (ROW_HEIGHT + GAP) - GAP,
                 }}>
-                <Icon name="xp-plus" />{free.w > 1 && <span>Add tile</span>}
+                <Icon name="xp-plus" />{free.w > 1 && <span>{text("picker.add")}</span>}
               </button>
             )}
           </div>
@@ -905,7 +905,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       </div>
       {editing && shown.length > 0 && (
         <button type="button" className="rp-add" disabled={leaving?.busy} onClick={() => void (shownView ? openViewPanel(shownView) : openPicker())}>
-          <Icon name="xp-plus" /> {shownView ? "Choose tiles for this view" : "Add tile"}
+          <Icon name="xp-plus" /> {shownView ? text("views.choosetiles") : text("picker.add")}
         </button>
       )}
       {printing && createPortal(
@@ -913,7 +913,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         <div className="rp-print" aria-busy={!canPrint} style={{ fontFamily: getComputedStyle(document.querySelector(".rp-page")!).fontFamily }}>
           <div style={{ width: PRINT_WIDTH }}>
             <style>{PRINT_STYLES}</style>
-            <p className="rp-print-note" aria-hidden="true">Preparing to print…</p>
+            <p className="rp-print-note" aria-hidden="true">{text("print.preparing")}</p>
             <h1>{props.name}</h1>
             <ul className="rp-print-head">
               {printHeader(view, filters, sheets.length > 1 ? (shownView ?? whole)?.name ?? null : null, printing, notLoaded(printed, loads)).map((line) => <li key={line}>{line}</li>)}
@@ -948,46 +948,46 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       <ViewPanel edited={viewPanel} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id, said) => void viewChanged(id, said)} />
       <Dialog
         isOpen={removing !== null}
-        headline="Remove tile"
-        headerCloseButton={{ tooltipText: "Close" }}
+        headline={text("remove.headline")}
+        headerCloseButton={{ tooltipText: text("common.close") }}
         isDismissable={!removing?.busy}
         actionInProgress={removing?.busy}
         onClose={() => setRemoving(null)}
         notificationBar={removing?.error ? <NotificationBarAlert>{removing.error}</NotificationBarAlert> : undefined}
-        cancelAction={{ label: "Cancel", onClick: () => setRemoving(null), disabled: removing?.busy }}
-        confirmAction={{ label: "Remove", destructive: true, inProgress: removing?.busy, onClick: () => void removeTile() }}
+        cancelAction={{ label: text("common.cancel"), onClick: () => setRemoving(null), disabled: removing?.busy }}
+        confirmAction={{ label: text("remove.confirm"), destructive: true, inProgress: removing?.busy, onClick: () => void removeTile() }}
       >
         <p style={{ margin: 0 }}>
-          {shownView
-            ? <>Remove “{removing?.tile.title}” from the view “{shownView.name}”? It stays on the dashboard.</>
-            : <>Remove “{removing?.tile.title}” from this dashboard{views.length > 0 && " and its views"}? Its settings are deleted when you save.</>}
+          {shownView ? text("remove.fromview", { title: removing?.tile.title, view: shownView.name })
+            : views.length > 0 ? text("remove.fromviews", { title: removing?.tile.title })
+            : text("remove.fromdashboard", { title: removing?.tile.title })}
         </p>
       </Dialog>
       <Dialog
         isOpen={leaving?.ask === "discard"}
-        headline="Discard your changes?"
-        headerCloseButton={{ tooltipText: "Close" }}
+        headline={text("draft.discard.headline")}
+        headerCloseButton={{ tooltipText: text("common.close") }}
         isDismissable={!leaving?.busy}
         actionInProgress={leaving?.busy}
         onClose={() => setLeaving(null)}
         notificationBar={leaving?.error ? <NotificationBarAlert>{leaving.error}</NotificationBarAlert> : undefined}
-        cancelAction={{ label: "Keep them", onClick: () => setLeaving(null), disabled: leaving?.busy }}
-        confirmAction={{ label: "Discard", destructive: true, inProgress: leaving?.busy, onClick: () => void discard() }}
+        cancelAction={{ label: text("draft.keep"), onClick: () => setLeaving(null), disabled: leaving?.busy }}
+        confirmAction={{ label: text("common.discard"), destructive: true, inProgress: leaving?.busy, onClick: () => void discard() }}
       >
-        <p style={{ margin: 0 }}>The dashboard goes back to how it was last saved. This can't be undone.</p>
+        <p style={{ margin: 0 }}>{text("draft.discard.explanation")}</p>
       </Dialog>
       <Dialog
         isOpen={leaving?.ask === "replace"}
-        headline="Someone else saved this dashboard"
-        headerCloseButton={{ tooltipText: "Close" }}
+        headline={text("draft.conflict.headline")}
+        headerCloseButton={{ tooltipText: text("common.close") }}
         isDismissable={!leaving?.busy}
         actionInProgress={leaving?.busy}
         onClose={() => setLeaving(null)}
-        cancelAction={{ label: "Go back", onClick: () => setLeaving(null), disabled: leaving?.busy }}
-        confirmAction={{ label: "Replace theirs", destructive: true, inProgress: leaving?.busy, onClick: () => void saveDraft(true) }}
+        cancelAction={{ label: text("draft.conflict.back"), onClick: () => setLeaving(null), disabled: leaving?.busy }}
+        confirmAction={{ label: text("draft.conflict.replace"), destructive: true, inProgress: leaving?.busy, onClick: () => void saveDraft(true) }}
       >
         <p style={{ margin: 0 }}>
-          It was saved after you started your changes. If you replace it, their changes are lost. To keep theirs, go back and select Cancel, which discards yours.
+          {text("draft.conflict.explanation")}
         </p>
       </Dialog>
     </div>

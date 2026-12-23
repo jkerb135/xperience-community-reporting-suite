@@ -29,6 +29,12 @@ internal sealed record ReportField(
     bool HasCountries = false,
     string? CountrySql = null)
 {
+    /// <summary>Gets the name as declared. Whatever runs while sources are described reads this one, because that is before Kentico can give texts.</summary>
+    internal string DeclaredName { get; private init; } = DisplayName;
+
+    /// <summary>Gets the name shown to marketers and in headers, in the user's language.</summary>
+    public string DisplayName { get => ReportingText.Resolve(DeclaredName); init => DeclaredName = value; }
+
     /// <summary>Ends the identifier of the hidden grouping that returns a linked dimension's filter values; no declared identifier contains it.</summary>
     private const string LinkSuffix = "|FilterValue";
 
@@ -56,5 +62,5 @@ internal sealed record ReportField(
     /// <param name="suffix">What ends its identifier.</param>
     /// <param name="sql">Its SQL expression; null when the source isn't an SQL source.</param>
     /// <returns>The grouping.</returns>
-    private ReportField Hidden(string suffix, string? sql) => new(Identifier + suffix, DisplayName, ReportFieldKind.Dimension, Sql: sql);
+    private ReportField Hidden(string suffix, string? sql) => new(Identifier + suffix, DeclaredName, ReportFieldKind.Dimension, Sql: sql);
 }

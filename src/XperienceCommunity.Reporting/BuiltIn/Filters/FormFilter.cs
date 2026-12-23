@@ -6,7 +6,7 @@ using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
 
-[assembly: RegisterReportFilter<FormFilter>(ReportingFilters.Form, "Form")]
+[assembly: RegisterReportFilter<FormFilter>(ReportingFilters.Form, "{$xperiencecommunity.reporting.filters.form.displayname$}")]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 

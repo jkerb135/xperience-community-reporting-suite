@@ -1,0 +1,723 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="xperiencecommunity.reporting.access.explanation" xml:space="preserve">
+    <value>These users can see the dashboard or a view of it, but the tiles below need a permission they don't have, so the tiles are hidden from them. An administrator can grant the missing permissions in Role management.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.headline" xml:space="preserve">
+    <value>Users who don't see every tile</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.missing" xml:space="preserve">
+    <value>Missing: {{permission}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.viewusers" xml:space="preserve">
+    <value>View users</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.warning_one" xml:space="preserve">
+    <value>Some tiles are hidden from {{count}} user who can open this dashboard, because these tiles need a permission they don't have.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.warning_other" xml:space="preserve">
+    <value>Some tiles are hidden from {{count}} users who can open this dashboard, because these tiles need a permission they don't have.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.access.whocansee" xml:space="preserve">
+    <value>Someone who can open the Users application can see who.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.bar.summary" xml:space="preserve">
+    <value>Bar chart of {{title}}: {{values}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.donut.summary" xml:space="preserve">
+    <value>Donut chart of {{title}}: {{values}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.funnel.rates" xml:space="preserve">
+    <value>{{first}} of the first · {{previous}} from the previous</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.funnel.summary" xml:space="preserve">
+    <value>Funnel of {{title}}: {{values}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.grain.month" xml:space="preserve">
+    <value>Grain: month.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.grain.week" xml:space="preserve">
+    <value>Grain: week (Monday start).</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.line.summary" xml:space="preserve">
+    <value>Line chart of {{title}}, {{range}}: {{lines}}. Use Show as table for the values.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.link" xml:space="preserve">
+    <value>Select to filter by {{filter}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.map.summary_one" xml:space="preserve">
+    <value>Map of {{title}}: {{count}} country. Use Show as table for the values.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.map.summary_other" xml:space="preserve">
+    <value>Map of {{title}}: {{count}} countries. Use Show as table for the values.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.map.unplaced" xml:space="preserve">
+    <value>Not on the map: {{values}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.partial" xml:space="preserve">
+    <value>Period not complete</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.partial.month" xml:space="preserve">
+    <value>First month partial: starts {{day}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.partial.week" xml:space="preserve">
+    <value>First week partial: starts {{day}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.top.group" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.top.other" xml:space="preserve">
+    <value>Top {{number}} by {{group}}, the rest in Other.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.top.total" xml:space="preserve">
+    <value>Top {{number}} by {{group}}. The total and shares count every group.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.failed" xml:space="preserve">
+    <value>That didn't work. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.common.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="xperiencecommunity.reporting.dashboard.edit" xml:space="preserve">
+    <value>Edit dashboard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.dashboard.empty" xml:space="preserve">
+    <value>This dashboard has no tiles yet</value>
+  </data>
+  <data name="xperiencecommunity.reporting.dashboard.empty.explanation" xml:space="preserve">
+    <value>Add tiles to show data from the data sources you can use.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.dashboard.loadfailed" xml:space="preserve">
+    <value>The dashboard couldn't be loaded. Reload the page.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.dashboard.nothing" xml:space="preserve">
+    <value>There are no tiles for you on this dashboard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.conflict.back" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.conflict.explanation" xml:space="preserve">
+    <value>It was saved after you started your changes. If you replace it, their changes are lost. To keep theirs, go back and select Cancel, which discards yours.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.conflict.headline" xml:space="preserve">
+    <value>Someone else saved this dashboard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.conflict.replace" xml:space="preserve">
+    <value>Replace theirs</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.continue" xml:space="preserve">
+    <value>Continue editing</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.discard.explanation" xml:space="preserve">
+    <value>The dashboard goes back to how it was last saved. This can't be undone.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.discard.headline" xml:space="preserve">
+    <value>Discard your changes?</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.discarded" xml:space="preserve">
+    <value>Changes discarded</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.discardfailed" xml:space="preserve">
+    <value>Your changes couldn't be discarded. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.ended" xml:space="preserve">
+    <value>Editing ended</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.keep" xml:space="preserve">
+    <value>Keep them</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.loadfailed" xml:space="preserve">
+    <value>Your unsaved changes couldn't be loaded. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.saved" xml:space="preserve">
+    <value>Dashboard saved</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.savefailed" xml:space="preserve">
+    <value>The dashboard couldn't be saved. Your changes are kept; try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.draft.warning" xml:space="preserve">
+    <value>You have changes from {{day}} that aren't saved. Only you can see them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.duration.hours" xml:space="preserve">
+    <value>h</value>
+  </data>
+  <data name="xperiencecommunity.reporting.duration.minutes" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="xperiencecommunity.reporting.duration.seconds" xml:space="preserve">
+    <value>s</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.all" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.button" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.button.chosen" xml:space="preserve">
+    <value>Filter ({{number}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.clear" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.gone" xml:space="preserve">
+    <value>{{value}} (no longer available)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.headline" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.noneavailable" xml:space="preserve">
+    <value>None available to you</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.setbyview" xml:space="preserve">
+    <value>Set by this view.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.added" xml:space="preserve">
+    <value>Added {{title}} at column {{column}}, row {{row}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.canceled" xml:space="preserve">
+    <value>Canceled the change to {{title}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.columns_one" xml:space="preserve">
+    <value>{{count}} column</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.columns_other" xml:space="preserve">
+    <value>{{count}} columns</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.keyboardhint" xml:space="preserve">
+    <value>To move a tile with the keyboard, focus the tile and press the &lt;kbd&gt;←&lt;/kbd&gt; &lt;kbd&gt;↑&lt;/kbd&gt; &lt;kbd&gt;→&lt;/kbd&gt; &lt;kbd&gt;↓&lt;/kbd&gt; keys. Press &lt;kbd&gt;Shift&lt;/kbd&gt; + arrow keys to resize it. Press &lt;kbd&gt;Esc&lt;/kbd&gt; to undo the keyboard change.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.moved" xml:space="preserve">
+    <value>Moved {{title}} to column {{column}}, row {{row}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.narrow" xml:space="preserve">
+    <value>Tiles are shown in one column. To move or resize tiles, use a wider window.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.resized" xml:space="preserve">
+    <value>Resized {{title}} to {{columns}}, {{rows}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.rows_one" xml:space="preserve">
+    <value>{{count}} row</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.rows_other" xml:space="preserve">
+    <value>{{count}} rows</value>
+  </data>
+  <data name="xperiencecommunity.reporting.layout.savefailed" xml:space="preserve">
+    <value>The layout couldn't be saved.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.number.down" xml:space="preserve">
+    <value>down</value>
+  </data>
+  <data name="xperiencecommunity.reporting.number.nochange" xml:space="preserve">
+    <value>no change</value>
+  </data>
+  <data name="xperiencecommunity.reporting.number.previous" xml:space="preserve">
+    <value>vs previous period ({{value}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.number.up" xml:space="preserve">
+    <value>up</value>
+  </data>
+  <data name="xperiencecommunity.reporting.page.failed" xml:space="preserve">
+    <value>This page couldn't be shown. Retry, or reload the page.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.page.retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.add" xml:space="preserve">
+    <value>Add tile</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.addhere" xml:space="preserve">
+    <value>Add tile here</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.empty" xml:space="preserve">
+    <value>There is nothing you can add.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.failed" xml:space="preserve">
+    <value>The tile couldn't be added.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.loadfailed" xml:space="preserve">
+    <value>The list couldn't be loaded.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.search.label" xml:space="preserve">
+    <value>Search tiles and data sources</value>
+  </data>
+  <data name="xperiencecommunity.reporting.picker.sources" xml:space="preserve">
+    <value>Build your own</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.button" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.missing_one" xml:space="preserve">
+    <value>{{count}} tile couldn't load</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.missing_other" xml:space="preserve">
+    <value>{{count}} tiles couldn't load</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.preparing" xml:space="preserve">
+    <value>Preparing to print…</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.range" xml:space="preserve">
+    <value>{{range}}, compared with {{previous}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.time" xml:space="preserve">
+    <value>Printed {{time}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.print.view" xml:space="preserve">
+    <value>View: {{name}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.bar" xml:space="preserve">
+    <value>Dashboard filters</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.compared" xml:space="preserve">
+    <value>compared with previous period ({{range}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.days_one" xml:space="preserve">
+    <value>{{count}} day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.days_other" xml:space="preserve">
+    <value>{{count}} days</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.next_one" xml:space="preserve">
+    <value>Next {{count}} day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.next_other" xml:space="preserve">
+    <value>Next {{count}} days</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.nofuture" xml:space="preserve">
+    <value>The range can't go past today</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.previous_one" xml:space="preserve">
+    <value>Previous {{count}} day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.previous_other" xml:space="preserve">
+    <value>Previous {{count}} days</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.confirm" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.done" xml:space="preserve">
+    <value>Removed {{title}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.failed" xml:space="preserve">
+    <value>The tile couldn't be removed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.fromdashboard" xml:space="preserve">
+    <value>Remove “{{title}}” from this dashboard? Its settings are deleted when you save.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.fromview" xml:space="preserve">
+    <value>Remove “{{title}}” from the view “{{view}}”? It stays on the dashboard.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.fromviews" xml:space="preserve">
+    <value>Remove “{{title}}” from this dashboard and its views? Its settings are deleted when you save.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.remove.headline" xml:space="preserve">
+    <value>Remove tile</value>
+  </data>
+  <data name="xperiencecommunity.reporting.select.empty" xml:space="preserve">
+    <value>There is nothing to choose.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.select.nomatch" xml:space="preserve">
+    <value>Nothing matches your search.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.add" xml:space="preserve">
+    <value>Add subscription</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.addedby" xml:space="preserve">
+    <value>Added by</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.caption" xml:space="preserve">
+    <value>Who gets this dashboard by email</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.change.label" xml:space="preserve">
+    <value>Change the subscription of {{name}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.daily" xml:space="preserve">
+    <value>Every day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.daily.covers" xml:space="preserve">
+    <value>Each email covers the day before.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.end" xml:space="preserve">
+    <value>End subscription</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.everyone" xml:space="preserve">
+    <value>Everyone who can open this dashboard and has an email address already gets it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.explanation" xml:space="preserve">
+    <value>Everyone gets what they are allowed to see. Lists of single records stay out of the email.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.filters.none" xml:space="preserve">
+    <value>All, or what the reader's view opens with</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.goesto" xml:space="preserve">
+    <value>Goes to {{address}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.headline" xml:space="preserve">
+    <value>Subscriptions</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.howoften" xml:space="preserve">
+    <value>How often</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.me" xml:space="preserve">
+    <value>Me</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.monthly" xml:space="preserve">
+    <value>Every month, on the 1st</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.monthly.covers" xml:space="preserve">
+    <value>Each email covers the month before.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.nameyou" xml:space="preserve">
+    <value>{{name}} (you)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.noaddress" xml:space="preserve">
+    <value>Your user has no email address. Ask an administrator to add one.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.nobody" xml:space="preserve">
+    <value>Nobody gets this dashboard by email.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.nofilters" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.notyou" xml:space="preserve">
+    <value>You don't get this dashboard by email.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.of" xml:space="preserve">
+    <value>Subscription of {{name}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.off" xml:space="preserve">
+    <value>This site doesn't send dashboards by email at the moment.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.people" xml:space="preserve">
+    <value>Who gets it</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.people.none" xml:space="preserve">
+    <value>Choose at least one person</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.problem" xml:space="preserve">
+    <value>Gets no email: {{reason}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.recipient" xml:space="preserve">
+    <value>Recipient</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.sendnow" xml:space="preserve">
+    <value>Send me one now</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.servertime" xml:space="preserve">
+    <value>Server time, where it is now {{time}}.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.stale" xml:space="preserve">
+    <value>The list couldn't be read again. Reload the page to see the current subscriptions.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.weekly" xml:space="preserve">
+    <value>Every week</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.weekly.covers" xml:space="preserve">
+    <value>Each email covers the 7 days before.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.you" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="xperiencecommunity.reporting.subscriptions.yours" xml:space="preserve">
+    <value>Your subscription</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.label" xml:space="preserve">
+    <value>{{title}}, scrollable</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.monthof" xml:space="preserve">
+    <value>Month of</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.offirst" xml:space="preserve">
+    <value>Of the first step</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.ofprevious" xml:space="preserve">
+    <value>From the step before</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.rows_one" xml:space="preserve">
+    <value>Showing {{count}} row.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.rows_other" xml:space="preserve">
+    <value>Showing {{count}} rows.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.share" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.step" xml:space="preserve">
+    <value>Step</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="xperiencecommunity.reporting.table.weekof" xml:space="preserve">
+    <value>Week of</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.astable" xml:space="preserve">
+    <value>Show as table</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.astable.label" xml:space="preserve">
+    <value>Show {{title}} as table</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.configure" xml:space="preserve">
+    <value>Configure this tile</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.configure.button" xml:space="preserve">
+    <value>Configure</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.configure.explanation" xml:space="preserve">
+    <value>Some of its settings are missing or no longer valid.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.empty" xml:space="preserve">
+    <value>{{range}}. Try a longer range.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.export" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.export.label" xml:space="preserve">
+    <value>Export {{title}} as CSV</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.exportfailed" xml:space="preserve">
+    <value>The tile couldn't be exported. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.failed" xml:space="preserve">
+    <value>This tile couldn't load</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.failed.explanation" xml:space="preserve">
+    <value>Try again. If it keeps failing, ask your administrator to check the event log.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hidden" xml:space="preserve">
+    <value>Hidden from you</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hidden.explanation" xml:space="preserve">
+    <value>You don't have permission to see this data. The tile shows only to people who have it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hint.nofilter" xml:space="preserve">
+    <value>Not filtered by {{filter}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hint.norange" xml:space="preserve">
+    <value>Not filtered by date range</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hint.noview" xml:space="preserve">
+    <value>In no view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.identifier" xml:space="preserve">
+    <value>Identifier:</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.missing" xml:space="preserve">
+    <value>You can't see this tile's data</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.missing.editor" xml:space="preserve">
+    <value>You don't have access to everything it reads, or it was removed. Limit what it reads in its properties, or take it out.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.missing.reader" xml:space="preserve">
+    <value>You don't have access to it, or it was removed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.notavailable" xml:space="preserve">
+    <value>Not available with this site's marketing setup</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.properties" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.properties.label" xml:space="preserve">
+    <value>Properties of {{title}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.remove" xml:space="preserve">
+    <value>Remove tile</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.remove.button" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.remove.label" xml:space="preserve">
+    <value>Remove {{title}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.unregistered" xml:space="preserve">
+    <value>This data source is no longer available</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.adminsonly" xml:space="preserve">
+    <value>{{name}} (administrators only)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.applied" xml:space="preserve">
+    <value>Applied</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience" xml:space="preserve">
+    <value>Who can see this</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.data" xml:space="preserve">
+    <value>Whoever can see this sees the data of its tiles, also without permission for marketing data or forms.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.denied" xml:space="preserve">
+    <value>You don't have permission to choose who can see this view. Someone with the Manage access permission can.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.denied.new" xml:space="preserve">
+    <value>Until then only administrators can.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.everyone" xml:space="preserve">
+    <value>Everyone with View</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.everyone.explanation" xml:space="preserve">
+    <value>Everyone with the View permission for Dashboards. If the dashboard belongs to a workspace, they need access to that workspace too.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.nobody" xml:space="preserve">
+    <value>Without roles or users, only administrators can see this.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.restricted" xml:space="preserve">
+    <value>Only these roles and users</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audience.restricted.explanation" xml:space="preserve">
+    <value>Administrators always can, so they aren't listed under Users.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.audiencefailed" xml:space="preserve">
+    <value>Who can see this couldn't be changed. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.choosetiles" xml:space="preserve">
+    <value>Choose tiles for this view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.delete" xml:space="preserve">
+    <value>Delete view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.deleted" xml:space="preserve">
+    <value>View deleted</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.deletefailed" xml:space="preserve">
+    <value>The view couldn't be deleted. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.explanation" xml:space="preserve">
+    <value>A view shows the tiles you choose, in an arrangement of its own.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.hidden" xml:space="preserve">
+    <value>This dashboard hides the filter. Only a lock has an effect.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.label" xml:space="preserve">
+    <value>Filter: {{name}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.locked" xml:space="preserve">
+    <value>Locked to chosen values</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.locked.explanation" xml:space="preserve">
+    <value>People can't choose other values in this view.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.none" xml:space="preserve">
+    <value>Choose at least one value</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.preset" xml:space="preserve">
+    <value>Opens with chosen values</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.preset.explanation" xml:space="preserve">
+    <value>People can choose other values.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.group" xml:space="preserve">
+    <value>Views</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.headline" xml:space="preserve">
+    <value>View “{{name}}”</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.loadfailed" xml:space="preserve">
+    <value>The tiles, filters and people couldn't be loaded. Close this panel and try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.new" xml:space="preserve">
+    <value>New view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.nonechosen" xml:space="preserve">
+    <value>None chosen</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.openfailed" xml:space="preserve">
+    <value>The view couldn't be loaded. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.order" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.order.explanation" xml:space="preserve">
+    <value>Someone listed on more than one view starts on the first of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.pick" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.position" xml:space="preserve">
+    <value>{{position}} of {{total}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.savefailed" xml:space="preserve">
+    <value>The view couldn't be changed. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.settings" xml:space="preserve">
+    <value>View settings</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.tiles" xml:space="preserve">
+    <value>Tiles</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.viewapplied" xml:space="preserve">
+    <value>View applied</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.whole.headline" xml:space="preserve">
+    <value>Who can see the whole dashboard</value>
+  </data>
+</root>

@@ -32,34 +32,31 @@ internal sealed class DashboardCommands(
     FilterChoices choices)
 {
     /// <summary>Refuses a change from a user without the Update permission.</summary>
-    internal const string NoUpdateMessage = "You don't have permission to edit this dashboard.";
+    internal static string NoUpdateMessage => ReportingText.Get("edit.noupdate");
 
     /// <summary>Refuses a change to a tile that isn't on the dashboard of the page's URL, without saying whether it exists.</summary>
-    internal const string NotOnDashboardMessage = "This tile isn't on this dashboard.";
+    internal static string NotOnDashboardMessage => ReportingText.Get("edit.notondashboard");
 
     /// <summary>Refuses adding a data source or widget the user may not use.</summary>
-    internal const string NotUsableMessage = "This data source or widget can't be added.";
+    internal static string NotUsableMessage => ReportingText.Get("edit.notusable");
 
     /// <summary>Refuses adding a tile at a place outside the grid, too small for it, or taken by another tile.</summary>
-    internal const string PlaceNotFreeMessage = "The tile can't go there: that space isn't free anymore. Reload the page to see the current layout, or use the Add tile button.";
+    internal static string PlaceNotFreeMessage => ReportingText.Get("edit.placenotfree");
 
     /// <summary>Refuses editing a tile whose data source or widget is gone, unavailable in this contact model, or not permitted to the user.</summary>
-    internal const string NotEditableMessage = "You can't edit this tile's data source or widget.";
+    internal static string NotEditableMessage => ReportingText.Get("edit.noteditable");
 
     /// <summary>Refuses a layout based on places or tiles the user has changed since in another tab.</summary>
-    internal const string StaleLayoutMessage =
-        "You changed this dashboard in another tab, so your last move was dropped. The current layout is shown now.";
+    internal static string StaleLayoutMessage => ReportingText.Get("edit.stalelayout");
 
     /// <summary>Refuses to save over a dashboard somebody else saved since the user began to change it.</summary>
-    internal const string ConflictMessage = "Someone else saved this dashboard after you started changing it.";
+    internal static string ConflictMessage => ReportingText.Get("edit.conflict");
 
     /// <summary>Refuses to save a draft after which the user couldn't edit the dashboard anymore.</summary>
-    internal const string LockedOutMessage =
-        "You aren't among the roles and users who can see the whole dashboard, so you couldn't edit it anymore. Add yourself first.";
+    internal static string LockedOutMessage => ReportingText.Get("edit.lockedout");
 
     /// <summary>Refuses to save a draft that would change who can see the dashboard or a view, from a user who may not choose that.</summary>
-    internal const string PeopleChangedMessage =
-        "Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Cancel to go on from the saved dashboard.";
+    internal static string PeopleChangedMessage => ReportingText.Get("edit.peoplechanged");
 
     /// <summary>
     /// Replaces the layout of a dashboard after checking all of it. A layout with any problem is refused whole, and so is one based on a
@@ -172,7 +169,7 @@ internal sealed class DashboardCommands(
         var refused = await visibility.FindNotPublishable([.. draft.Tiles.Where(tile => !IsPublished(tile))], viewer, cancellationToken);
         return refused.Count == 0
             ? null
-            : $"You can only add or change tiles whose data you can see yourself. Take these out, or undo your changes to them: {string.Join(", ", refused.Select(tile => tile.Title))}.";
+            : ReportingText.Get("edit.refusedtiles", string.Join(", ", refused.Select(tile => tile.Title)));
     }
 
     /// <summary>
@@ -190,8 +187,8 @@ internal sealed class DashboardCommands(
             .. options.Value.ReadyMadeTiles
                 .Select(tile => (Tile: tile, Component: registry.FindComponent(tile.ComponentIdentifier)!))
                 .Where(offer => usable.Contains(offer.Component))
-                .Select(offer => new PickerItem(offer.Tile.Identifier, offer.Tile.TitleFor(withCustomerDataPlatform), offer.Tile.Description,
-                    offer.Tile.IconName ?? offer.Component.IconName, offer.Tile.Group, false, offer.Tile.Width ?? offer.Component.DefaultWidth,
+                .Select(offer => new PickerItem(offer.Tile.Identifier, offer.Tile.TitleFor(withCustomerDataPlatform), ReportingText.Resolve(offer.Tile.Description),
+                    offer.Tile.IconName ?? offer.Component.IconName, ReportingText.Resolve(offer.Tile.Group), false, offer.Tile.Width ?? offer.Component.DefaultWidth,
                     offer.Tile.Height ?? offer.Component.DefaultHeight, offer.Component.MinWidth, offer.Component.MinHeight)),
             .. usable
                 .Select(component => new PickerItem(component.Identifier, component.DisplayNameFor(withCustomerDataPlatform), component.Description,
@@ -258,7 +255,7 @@ internal sealed class DashboardCommands(
         var definition = new TileDefinition(component.Identifier, title.Length > TileInfo.TitleMaxLength ? title[..TileInfo.TitleMaxLength] : title,
             placement.X, placement.Y, placement.Width, placement.Height)
         {
-            Description = template?.Description,
+            Description = ReportingText.Resolve(template?.Description),
             View = template?.View,
             Properties = template?.Properties,
             ExtenderProperties = template?.ExtenderProperties ?? [],
@@ -354,14 +351,14 @@ internal sealed class DashboardCommands(
         {
             if (component.FindFilter(identifier) is not { } filter)
             {
-                return "One of the filters no longer exists. Close this panel and try again.";
+                return ReportingText.Get("views.filtergone");
             }
 
             if (rule.Mode == TileFilterMode.Fixed)
             {
                 if (rule.Values.Count == 0)
                 {
-                    return $"Choose at least one value for the filter “{filter.DisplayName}”, or let the tile follow the dashboard.";
+                    return ReportingText.Get("edit.fixedvaluemissing", filter.DisplayName);
                 }
 
                 if (await choices.FindProblem(filter, rule.Values, edited.FindFilter(identifier)?.Values, viewer.FilterContext, cancellationToken) is { } refused)

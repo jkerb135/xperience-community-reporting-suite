@@ -69,7 +69,7 @@ internal sealed class DashboardAudience(
             .Prepend(typeof(DashboardsApplication));
         string? name = declaring.SelectMany(type => type.GetCustomAttributes<UIPermissionAttribute>())
             .FirstOrDefault(declared => declared.Name == permission)?.DisplayName;
-        return $"“{(string.IsNullOrEmpty(name) ? permission : localization.LocalizeString(name))}” for Dashboards";
+        return ReportingText.Get("access.permission", string.IsNullOrEmpty(name) ? permission : localization.LocalizeString(name));
     }
 
     /// <summary>Finds how an application is registered in the administration.</summary>

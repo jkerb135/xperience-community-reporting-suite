@@ -4,6 +4,7 @@ import { Button, ButtonColor, ButtonSize, NotificationBarAlert, NotificationBarW
 import { filterTexts } from "./range.ts";
 import { STYLES } from "./styles.ts";
 import { scheduleText, SubscriptionPanel } from "./SubscriptionPanel.tsx";
+import { text } from "./texts.ts";
 import type { SubscriptionList, SubscriptionRow } from "./types.ts";
 
 /** What the server passes to the Subscriptions template. */
@@ -48,40 +49,40 @@ export const SubscriptionsTemplate = (props: SubscriptionsProperties) => {
     <div className="rp-page">
       <style>{STYLES}</style>
       <div className="rp-head">
-        <h1 ref={heading} tabIndex={-1}>Subscriptions</h1>
-        {canAdd && <Button label="Add subscription" icon="xp-plus" color={ButtonColor.Primary} onClick={() => show(null)} />}
+        <h1 ref={heading} tabIndex={-1}>{text("subscriptions.headline")}</h1>
+        {canAdd && <Button label={text("subscriptions.add")} icon="xp-plus" color={ButtonColor.Primary} onClick={() => show(null)} />}
       </div>
-      {!isOn && <NotificationBarWarning>This site doesn't send dashboards by email at the moment.</NotificationBarWarning>}
-      {stale && <NotificationBarAlert>The list couldn't be read again. Reload the page to see the current subscriptions.</NotificationBarAlert>}
+      {!isOn && <NotificationBarWarning>{text("subscriptions.off")}</NotificationBarWarning>}
+      {stale && <NotificationBarAlert>{text("subscriptions.stale")}</NotificationBarAlert>}
       {rows.length === 0 ? (
         <div className="rp-empty">
-          <strong>{canManage ? "Nobody gets this dashboard by email." : "You don't get this dashboard by email."}</strong>
+          <strong>{canManage ? text("subscriptions.nobody") : text("subscriptions.notyou")}</strong>
         </div>
       ) : (
         <div className="rp-subs">
           <table className="rp-dt">
-            <caption className="rp-sr">Who gets this dashboard by email</caption>
+            <caption className="rp-sr">{text("subscriptions.caption")}</caption>
             <thead>
               <tr>
-                <th scope="col">Recipient</th>
-                <th scope="col">How often</th>
-                <th scope="col">Filters</th>
-                <th scope="col">Added by</th>
-                <th scope="col"><span className="rp-sr">Actions</span></th>
+                <th scope="col">{text("subscriptions.recipient")}</th>
+                <th scope="col">{text("subscriptions.howoften")}</th>
+                <th scope="col">{text("subscriptions.filters")}</th>
+                <th scope="col">{text("subscriptions.addedby")}</th>
+                <th scope="col"><span className="rp-sr">{text("subscriptions.actions")}</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.userId}>
                   <td>
-                    {row.name}{row.isMe && " (you)"}
-                    {row.problem && <span className="rp-subs-problem">Gets no email: {row.problem}</span>}
+                    {row.isMe ? text("subscriptions.nameyou", { name: row.name }) : row.name}
+                    {row.problem && <span className="rp-subs-problem">{text("subscriptions.problem", { reason: row.problem })}</span>}
                   </td>
                   <td>{scheduleText(row)}</td>
-                  <td>{filterTexts(row.filters, list.filters).join("; ") || "None"}</td>
-                  <td>{row.addedBy ?? (row.isMe ? "You" : row.name)}</td>
+                  <td>{filterTexts(row.filters, list.filters).join("; ") || text("subscriptions.nofilters")}</td>
+                  <td>{row.addedBy ?? (row.isMe ? text("subscriptions.you") : row.name)}</td>
                   <td className="rp-n">
-                    <Button label="Change" size={ButtonSize.S} color={ButtonColor.Secondary} aria-label={`Change the subscription of ${row.name}`} onClick={() => show(row)} />
+                    <Button label={text("subscriptions.change")} size={ButtonSize.S} color={ButtonColor.Secondary} aria-label={text("subscriptions.change.label", { name: row.name })} onClick={() => show(row)} />
                   </td>
                 </tr>
               ))}

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 
@@ -117,7 +118,7 @@ internal sealed partial class TileLoader(
             openView = draft is null ? openView : draftView;
             if (await SelectFilters(tile, read, filterValues, dashboard, openView, viewer, timeout.Token) is not { } selected)
             {
-                return TileOutcome.InvalidRequest("A filter value is not one of the filter's options.");
+                return TileOutcome.InvalidRequest(ReportingText.Get("range.filtervalue"));
             }
 
             TileView? view = null;
@@ -151,7 +152,7 @@ internal sealed partial class TileLoader(
             // Answered here instead of asking the source: one that takes an empty list for "All" would show everything.
             if (selected.Values.Any(values => values.Count == 0))
             {
-                return TileOutcome.Loaded(ReportResult.Empty("None of this data is available to you."));
+                return TileOutcome.Loaded(ReportResult.Empty(ReportingText.Get("results.noaccess")));
             }
 
             // Not keyed by user: the visibility check above already ran for this user, and the values they are limited to are in the key.
@@ -162,7 +163,8 @@ internal sealed partial class TileLoader(
                 from,
                 to,
                 JsonSerializer.Serialize(read.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
-                withCustomerDataPlatform);
+                withCustomerDataPlatform,
+                CultureInfo.CurrentUICulture.Name);
             bool cacheable = component.CacheMinutes > 0 && exportRows is null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
@@ -221,22 +223,22 @@ internal sealed partial class TileLoader(
     {
         if (from > to)
         {
-            return "The range starts after it ends.";
+            return ReportingText.Get("range.reversed");
         }
 
         if (to > DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
         {
-            return "The range ends after today.";
+            return ReportingText.Get("range.future");
         }
 
         int days = to.DayNumber - from.DayNumber + 1;
         if (days > options.Value.MaxRangeDays)
         {
-            return $"The range is longer than {options.Value.MaxRangeDays} days.";
+            return ReportingText.Get("range.long", options.Value.MaxRangeDays);
         }
 
         // The previous period is as long as the range and ends the day before it, so it must fit after the first calendar day.
-        return from.DayNumber < days ? "The range starts too early to compare it with a previous period." : null;
+        return from.DayNumber < days ? ReportingText.Get("range.early") : null;
     }
 
     /// <summary>
@@ -352,7 +354,7 @@ internal sealed partial class TileLoader(
     [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
     private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values and contact model give the same result for every user.</summary>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model and language give the same result for every user.</summary>
     /// <param name="Component">The data source or widget identifier.</param>
     /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
@@ -360,5 +362,6 @@ internal sealed partial class TileLoader(
     /// <param name="To">Last day of the range.</param>
     /// <param name="Filters">The declared filters' values as a JSON array of arrays in declaration order, null for "All".</param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
-    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform);
+    /// <param name="Language">The language of the names and labels in the result.</param>
+    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language);
 }

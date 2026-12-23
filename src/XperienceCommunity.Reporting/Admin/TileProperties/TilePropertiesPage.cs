@@ -19,7 +19,7 @@ using XperienceCommunity.Reporting.Views;
     parentType: typeof(DashboardPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(TilePropertiesPage),
-    name: "Tile properties",
+    name: "{$xperiencecommunity.reporting.tileproperties.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -57,17 +57,11 @@ internal sealed class TilePropertiesPage(
     IServiceProvider services) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {
     /// <summary>Shown when the tile isn't on the dashboard, or its data source or widget is gone, unavailable or not permitted.</summary>
-    private const string MissingMessage = "This tile isn't on this dashboard, or you can't edit its data source or widget.";
+    private static string MissingMessage => ReportingText.Get("tileproperties.missing");
 
-    /// <summary>Which views show each view field; the Grain field has its own rule.</summary>
+    /// <summary>Which views show each view field that isn't a slot of the view; the Grain field has its own rule.</summary>
     private static readonly Dictionary<string, ReportViewKind[]> shownFor = new()
     {
-        [nameof(TilePropertiesModel.TileMeasure)] = [ReportViewKind.Number, ReportViewKind.Bar, ReportViewKind.Donut, ReportViewKind.Map],
-        [nameof(TilePropertiesModel.TileMapBy)] = [ReportViewKind.Map],
-        [nameof(TilePropertiesModel.TileMeasures)] = [ReportViewKind.Line, ReportViewKind.Table],
-        [nameof(TilePropertiesModel.TileGroupBy)] = [ReportViewKind.Bar, ReportViewKind.Donut],
-        [nameof(TilePropertiesModel.TileGroupings)] = [ReportViewKind.Table],
-        [nameof(TilePropertiesModel.TileSplitBy)] = [ReportViewKind.Line],
         [nameof(TilePropertiesModel.TileSortBy)] = [ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileRowsSortBy)] = [ReportViewKind.Rows],
         [nameof(TilePropertiesModel.TileSortDescending)] = [ReportViewKind.Table, ReportViewKind.Rows],
@@ -110,8 +104,8 @@ internal sealed class TilePropertiesPage(
     /// <inheritdoc />
     public override async Task ConfigurePage()
     {
-        PageConfiguration.Headline = $"{(await Load())?.Tile.Title} properties";
-        PageConfiguration.SubmitConfiguration.Label = "Apply";
+        PageConfiguration.Headline = ReportingText.Get("tileproperties.headline", (await Load())?.Tile.Title);
+        PageConfiguration.SubmitConfiguration.Label = ReportingText.Get("tileproperties.apply");
         await base.ConfigurePage();
     }
 
@@ -160,7 +154,7 @@ internal sealed class TilePropertiesPage(
             settingsFields.Add((settings.GetType(), [.. settingsItems.OfType<IFormComponent>()]));
             if (component.Kind == ReportComponentKind.DataSource && settingsFields.Count == 1)
             {
-                items.Add(new FormCategory { Title = $"{component.DisplayNameFor(customerDataPlatform.IsEnabled)} settings", Collapsible = false });
+                items.Add(new FormCategory { Title = ReportingText.Get("tileproperties.settings", component.DisplayNameFor(customerDataPlatform.IsEnabled)), Collapsible = false });
             }
 
             foreach (var item in settingsItems)
@@ -202,7 +196,7 @@ internal sealed class TilePropertiesPage(
             var view = Model.ToView();
             if (view is null || !ReportViews.Offered(current.Component.Schema!).Contains(view.Kind!.Value))
             {
-                return await Refuse(items, "Pick a view this data source offers.");
+                return await Refuse(items, ReportingText.Get("tileproperties.viewmissing"));
             }
 
             if (ReportViews.FindProblem(view, current.Component.Schema!) is { } problem)
@@ -231,7 +225,7 @@ internal sealed class TilePropertiesPage(
 
         // Back to the dashboard without reloading it; the dashboard reloads the tiles whose last-modified time changed.
         string dashboardPath = links.GetPath<DashboardPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), DashboardId } });
-        return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage("Applied. Others see the change once you save the dashboard.");
+        return NavigateTo(dashboardPath, refetchAllTemplates: false).AddSuccessMessage(ReportingText.Get("tileproperties.applied"));
     }
 
     /// <summary>Gives a drop-down's options in Kentico's "value;text" lines.</summary>
@@ -257,28 +251,33 @@ internal sealed class TilePropertiesPage(
     {
         var schema = component.Schema!;
         var views = ReportViews.Offered(schema);
-        var measures = schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
-        var groupings = schema.Fields.Where(field => field.Kind != ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
         var time = schema.TimeDimension;
 
         var view = (DropDownComponent)fields[nameof(TilePropertiesModel.TileView)];
-        view.Properties.Options = Options(views.Select(kind => (kind.ToString(), kind.ToString())));
-        var names = views.Select(kind => kind.ToString()).ToList();
-        view.Properties.ExplanationText = $"This data source offers {(names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}")}.";
+        view.Properties.Options = Options(views.Select(kind => (kind.ToString(), ReportViews.NameOf(kind))));
+        view.Properties.ExplanationText = ReportingText.Get("tileproperties.offeredviews", string.Join(", ", views.Select(ReportViews.NameOf)));
 
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMeasure)]).Properties.Options = Options(measures);
-        var groupBy = (DropDownComponent)fields[nameof(TilePropertiesModel.TileGroupBy)];
-        groupBy.Properties.Options = Options(groupings);
-        if (time is not null)
+        // Each slot has one field in the form; views with the same slot share it.
+        string[] byView = [nameof(TilePropertiesModel.TileView)];
+        foreach (var slot in Enum.GetValues<ReportViewKind>().SelectMany(ReportViewSlot.Of).Distinct())
         {
-            groupBy.Properties.ExplanationText = $"Grain appears when you group by {time.DisplayName}.";
+            var field = fields[TilePropertiesModel.FieldFor(slot)];
+            if (field is DropDownComponent choice)
+            {
+                choice.Properties.Options = Options(schema.Fields.Where(slot.Accepts).Select(fitting => (fitting.Identifier, fitting.DisplayName)));
+            }
+
+            field.AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && ReportViewSlot.Of(kind).Contains(slot)));
         }
 
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMapBy)]).Properties.Options =
-            Options(schema.Fields.Where(field => field.HasCountries).Select(field => (field.Identifier, field.DisplayName)));
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSplitBy)]).Properties.Options =
-            Options(schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).Select(field => (field.Identifier, field.DisplayName)));
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options = Options(groupings.Concat(measures));
+        if (time is not null)
+        {
+            ((DropDownComponent)fields[nameof(TilePropertiesModel.TileGroupBy)]).Properties.ExplanationText = ReportingText.Get("tileproperties.grainhint", time.DisplayName);
+        }
+
+        // The table's columns: what it groups by, then its measures.
+        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options =
+            Options(schema.Fields.OrderBy(field => field.Kind == ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)));
         if (schema.HasRows)
         {
             ((DropDownComponent)fields[nameof(TilePropertiesModel.TileRowsSortBy)]).Properties.Options =
@@ -291,7 +290,6 @@ internal sealed class TilePropertiesPage(
         ((GeneralSelectorComponent)fields[nameof(TilePropertiesModel.TileGroupings)]).Properties.DataProviderType =
             typeof(GroupingOptions<>).MakeGenericType(component.ComponentType);
 
-        string[] byView = [nameof(TilePropertiesModel.TileView)];
         foreach (var (name, kinds) in shownFor)
         {
             fields[name].AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && kinds.Contains(kind)));

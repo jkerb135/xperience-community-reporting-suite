@@ -12,6 +12,9 @@ internal static class ReportViews
     /// <summary>Most measures one view shows.</summary>
     internal const int MaxMeasures = 6;
 
+    /// <summary>Most fields a Table view groups by.</summary>
+    internal const int MaxGroupings = 2;
+
     /// <summary>Groups a split Line view keeps as their own series; the rest become "Other".</summary>
     internal const int SplitSeries = 5;
 
@@ -19,16 +22,16 @@ internal static class ReportViews
     internal const int FoldRowLimit = 50_000;
 
     /// <summary>The label of the folded groups.</summary>
-    internal const string OtherLabel = "Other";
+    internal static string OtherLabel => ReportingText.Get("results.other");
 
     /// <summary>The message of a view whose source found nothing to show.</summary>
-    internal const string NoDataMessage = "No data for this range.";
+    internal static string NoDataMessage => ReportingText.Get("results.nodata");
 
     /// <summary>The label of a group whose value is null.</summary>
-    internal const string NoneLabel = "(none)";
+    internal static string NoneLabel => ReportingText.Get("results.none");
 
     /// <summary>The label of a map's groups without a country, added up when the measure allows.</summary>
-    internal const string NoCountryLabel = "No country";
+    internal static string NoCountryLabel => ReportingText.Get("results.nocountry");
 
     /// <summary>Reads and writes views: field names in any case, enums as names, unknown fields ignored, missing fields at their defaults.</summary>
     private static readonly JsonSerializerOptions serializerOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -62,19 +65,29 @@ internal static class ReportViews
     public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
     /// <summary>
-    /// Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Map with a dimension that holds
-    /// countries; Rows when it has detail rows.
+    /// Gives the views a data source offers: those it has the fields for. Line also needs a time dimension, and Rows needs detail rows.
     /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <returns>The views in the order they are declared.</returns>
     public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
-        [.. Enum.GetValues<ReportViewKind>().Where(kind => kind switch
-        {
-            ReportViewKind.Line => schema.TimeDimension is not null,
-            ReportViewKind.Rows => schema.HasRows,
-            ReportViewKind.Map => schema.Fields.Any(field => field.HasCountries),
-            ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
-        })];
+        [.. Enum.GetValues<ReportViewKind>().Where(kind => ReportViewSlot.Of(kind).All(slot => slot.CanBeFilled(schema))
+            && (kind != ReportViewKind.Line || schema.TimeDimension is not null)
+            && (kind != ReportViewKind.Rows || schema.HasRows))];
+
+    /// <summary>Gives the name of a view, in the user's language.</summary>
+    /// <param name="kind">The view.</param>
+    /// <returns>For example "Donut".</returns>
+    public static string NameOf(ReportViewKind kind) => ReportingText.Get(kind switch
+    {
+        ReportViewKind.Number => "views.number",
+        ReportViewKind.Line => "views.line",
+        ReportViewKind.Bar => "views.bar",
+        ReportViewKind.Donut => "views.donut",
+        ReportViewKind.Map => "views.map",
+        ReportViewKind.Table => "views.table",
+        ReportViewKind.Rows => "views.rows",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    });
 
     /// <summary>Checks a view against the description of its source.</summary>
     /// <param name="view">The view.</param>
@@ -86,43 +99,41 @@ internal static class ReportViews
         var groupBy = view.GroupBy ?? [];
         if (measures.Any(measure => schema.Find(measure) is not { Kind: ReportFieldKind.Measure }))
         {
-            return "A measure of the view is not one of the data source's measures.";
+            return ReportingText.Get("viewproblems.measure");
         }
 
         if (groupBy.Any(group => schema.Find(group) is null or { Kind: ReportFieldKind.Measure })
             || groupBy.Distinct(StringComparer.OrdinalIgnoreCase).Count() != groupBy.Count)
         {
-            return "A grouping of the view is not one of the data source's dimensions, or repeats.";
+            return ReportingText.Get("viewproblems.grouping");
         }
 
         if (!Enum.IsDefined(view.Grain))
         {
-            return "The view's time grain is not day, week or month.";
+            return ReportingText.Get("viewproblems.grain");
         }
 
+        bool filled = view.Kind is not { } kind || ReportViewSlot.Of(kind).All(slot => slot.IsFilled(view, schema));
         return view.Kind switch
         {
-            ReportViewKind.Number when measures.Count != 1 => "A Number view shows exactly one measure.",
-            ReportViewKind.Line when schema.TimeDimension is null => "A Line view needs a data source with a time dimension.",
-            ReportViewKind.Line when view.SplitBy is not null
-                && (measures.Count != 1 || schema.Find(view.SplitBy) is not { Kind: ReportFieldKind.Dimension }) =>
-                "A split Line view shows one measure split by one of the data source's dimensions.",
-            ReportViewKind.Line when measures.Count is < 1 or > MaxMeasures => $"A Line view shows 1 to {MaxMeasures} measures.",
-            ReportViewKind.Bar or ReportViewKind.Donut when groupBy.Count != 1 || measures.Count != 1 =>
-                "A Bar or Donut view shows one measure by one field.",
+            ReportViewKind.Number when !filled => ReportingText.Get("viewproblems.number"),
+            ReportViewKind.Line when schema.TimeDimension is null => ReportingText.Get("viewproblems.linetime"),
+
+            // A split line has one measure; without a split, each measure is a line.
+            ReportViewKind.Line when view.SplitBy is not null && (measures.Count != 1 || !filled) => ReportingText.Get("viewproblems.split"),
+            ReportViewKind.Line when !filled => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
+            ReportViewKind.Bar or ReportViewKind.Donut when !filled => ReportingText.Get("viewproblems.bar"),
 
             // "Other" takes a row of its own, and a breakdown holds at most 50.
             ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
-                $"A Bar or Donut view keeps 5 to {BreakdownResult.MaxRows} groups, including \"Other\".",
-            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0]) is not { HasCountries: true } =>
-                "A Map view shows one measure by a dimension that holds countries.",
-            ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
-                $"A Table view groups by up to 2 fields and shows 1 to {MaxMeasures} measures.",
+                ReportingText.Get("viewproblems.bargroups", BreakdownResult.MaxRows),
+            ReportViewKind.Map when !filled => ReportingText.Get("viewproblems.map"),
+            ReportViewKind.Table when !filled => ReportingText.Get("viewproblems.table", MaxMeasures),
             ReportViewKind.Table when view.SortBy is not null && !groupBy.Concat(measures).Contains(view.SortBy, StringComparer.OrdinalIgnoreCase) =>
-                "A Table view sorts by one of its own columns.",
-            ReportViewKind.Table or ReportViewKind.Rows when view.TopN is < 1 or > TableResult.MaxRows => $"A Table or Rows view shows 1 to {TableResult.MaxRows} rows.",
-            ReportViewKind.Rows when !schema.HasRows => "The data source doesn't offer detail rows.",
-            null => "The view has no kind.",
+                ReportingText.Get("viewproblems.tablesort"),
+            ReportViewKind.Table or ReportViewKind.Rows when view.TopN is < 1 or > TableResult.MaxRows => ReportingText.Get("viewproblems.tablerows", TableResult.MaxRows),
+            ReportViewKind.Rows when !schema.HasRows => ReportingText.Get("viewproblems.rows"),
+            null => ReportingText.Get("viewproblems.kind"),
             _ => null,
         };
     }
@@ -260,16 +271,16 @@ internal static class ReportViews
         var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
             sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), maxRows));
         return rows.Rows.Count == 0 ? NoData(schema) : new TableResult(
-            [.. columns.Select(column => new ReportTableColumn(column.DisplayName, column.Format))],
+            [.. columns.Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))],
             [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
-                row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? Text(row[index]) : (object?)Number(row[index]))])]);
+                row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? column.Labels?.Invoke(row[index]!) ?? Text(row[index]) : (object?)Number(row[index]))])]);
     }
 
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <param name="schema">The source's description.</param>
     /// <returns>An empty result; its message names the range only when the source follows it.</returns>
     private static ReportResult NoData(ReportSourceSchema schema) =>
-        schema.TimeDimension is null ? ReportResult.Empty("No data.") : new EmptyReportResult(NoDataMessage, dependsOnRange: true);
+        schema.TimeDimension is null ? ReportResult.Empty(ReportingText.Get("results.nodata.always")) : new EmptyReportResult(NoDataMessage, dependsOnRange: true);
 
     /// <summary>Runs a query and refuses an answer other than the one asked for.</summary>
     /// <param name="source">The data source.</param>
@@ -484,7 +495,7 @@ internal static class ReportViews
     {
         null => null,
         string text => text,
-        bool flag => flag ? "Yes" : "No",
+        bool flag => ReportingText.Get(flag ? "results.yes" : "results.no"),
         DateOnly day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         DateTime time => time.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
         IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, NotificationBarWarning, SidePanel, SidePanelSize } from "@kentico/xperience-admin-components";
 import { focusOnMount } from "./focus.ts";
+import { text } from "./texts.ts";
 import type { DashboardTile, DashboardView, MissingAccessResult } from "./types.ts";
 
 interface MissingAccessProps {
@@ -41,22 +42,22 @@ export const MissingAccess = ({ tiles, views, whole, draft }: MissingAccessProps
   return (
     <>
       <NotificationBarWarning
-        actions={users && <span className="rp-access-open"><Button label="View users" size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setOpen(true)} /></span>}
+        actions={users && <span className="rp-access-open"><Button label={text("access.viewusers")} size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setOpen(true)} /></span>}
       >
-        Some tiles are hidden from {userCount === 1 ? "1 user" : `${userCount} users`} who can open this dashboard, because these tiles need a permission they don't have.
-        {!users && " Someone who can open the Users application can see who."}
+        {text("access.warning", { count: userCount })}
+        {!users && ` ${text("access.whocansee")}`}
       </NotificationBarWarning>
       {users && (
-        <SidePanel headline="Users who don't see every tile" size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: "Close" }} onClose={() => setOpen(false)}>
+        <SidePanel headline={text("access.headline")} size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: text("common.close") }} onClose={() => setOpen(false)}>
           {open && (
             <div ref={focusOnMount} tabIndex={-1} className="rp-access">
-              <p>These users can see the dashboard or a view of it, but the tiles below need a permission they don't have, so the tiles are hidden from them. An administrator can grant the missing permissions in Role management.</p>
+              <p>{text("access.explanation")}</p>
               {users.map((user, index) => (
                 <section key={index} aria-labelledby={`rp-access-${index}`}>
                   <h3 id={`rp-access-${index}`}>{user.name}</h3>
                   <ul>
                     {user.tiles.map((tile, position) => (
-                      <li key={position}><b>{tile.title}</b><span>Missing: {tile.missing}</span></li>
+                      <li key={position}><b>{tile.title}</b><span>{text("access.missing", { permission: tile.missing })}</span></li>
                     ))}
                   </ul>
                 </section>

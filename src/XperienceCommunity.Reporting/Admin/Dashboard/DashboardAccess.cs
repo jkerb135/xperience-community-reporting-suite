@@ -21,10 +21,10 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissions, IAuthenticatedUserAccessor users)
 {
     /// <summary>Answers for a dashboard that is gone and, so that nobody can find out which dashboards exist, for one the user can't open.</summary>
-    internal const string MissingMessage = "This dashboard no longer exists.";
+    internal static string MissingMessage => ReportingText.Get("dashboards.missing");
 
     /// <summary>Answers for a workspace value the user can't pick.</summary>
-    internal const string PickWorkspaceMessage = "Pick a workspace from the list.";
+    internal static string PickWorkspaceMessage => ReportingText.Get("dashboards.pickworkspace");
 
     /// <summary>Gives the access that opens the unrestricted dashboards and views of a workspace. Having one of these is enough.</summary>
     /// <param name="workspaceId">The workspace.</param>
@@ -169,7 +169,7 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
         }
 
         // The copy gets a code name of its own; the tiles keep their IDs only to link them to the copied views.
-        string displayName = string.IsNullOrWhiteSpace(name) ? $"{original.DisplayName} (copy)" : name.Trim();
+        string displayName = string.IsNullOrWhiteSpace(name) ? ReportingText.Get("dashboards.copyname", original.DisplayName) : name.Trim();
         var copy = original with { CodeName = string.Empty, DisplayName = displayName[..Math.Min(displayName.Length, DashboardInfo.DisplayNameMaxLength)], WorkspaceId = workspaceId };
         int id = await store.AddDashboard(copy, await store.List(dashboardId, cancellationToken), await store.ListViews(dashboardId, cancellationToken), cancellationToken);
         return (id, null);

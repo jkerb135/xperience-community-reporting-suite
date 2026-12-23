@@ -8,16 +8,16 @@ namespace XperienceCommunity.Reporting.Loading;
 internal sealed record TileOutcome(TileState State, ReportResult? Result, string? Message, string? ComponentIdentifier = null)
 {
     /// <summary>Gets the outcome of a tile that isn't on the dashboard, or that the user may not see.</summary>
-    public static TileOutcome NotFound { get; } = new(TileState.NotFound, null, "This tile doesn't exist.");
+    public static TileOutcome NotFound => new(TileState.NotFound, null, ReportingText.Get("tile.missing"));
 
     /// <summary>Gets the outcome of a data source or widget that doesn't work with the site's contact model.</summary>
-    public static TileOutcome NotAvailable { get; } = new(TileState.NotAvailable, null, "Not available with this site's marketing setup.");
+    public static TileOutcome NotAvailable => new(TileState.NotAvailable, null, ReportingText.Get("tile.notavailable"));
 
     /// <summary>Gets the outcome of a tile whose settings or view can't be used, for users who can edit the dashboard.</summary>
-    public static TileOutcome NeedsConfiguration { get; } = new(TileState.NeedsConfiguration, null, "Configure this tile.");
+    public static TileOutcome NeedsConfiguration => new(TileState.NeedsConfiguration, null, ReportingText.Get("tile.configure"));
 
     /// <summary>Gets the outcome of a failed load.</summary>
-    public static TileOutcome Error { get; } = new(TileState.Error, null, "This report couldn't be loaded.");
+    public static TileOutcome Error => new(TileState.Error, null, ReportingText.Get("tile.failed"));
 
     /// <summary>Gives the outcome of a successful load.</summary>
     /// <param name="result">The widget's result.</param>
@@ -27,7 +27,7 @@ internal sealed record TileOutcome(TileState State, ReportResult? Result, string
     /// <summary>Gives the outcome of a tile whose data source or widget is no longer registered.</summary>
     /// <param name="identifier">The stored identifier, or null to hide it from users who can't remove the tile.</param>
     /// <returns>The outcome.</returns>
-    public static TileOutcome Unregistered(string? identifier) => new(TileState.Unregistered, null, "This data source or widget is no longer available.", identifier);
+    public static TileOutcome Unregistered(string? identifier) => new(TileState.Unregistered, null, ReportingText.Get("tile.unregistered"), identifier);
 
     /// <summary>Gives the outcome of a refused range or filter value.</summary>
     /// <param name="message">Why the request was refused; names no stored data.</param>

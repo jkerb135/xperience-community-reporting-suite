@@ -35,10 +35,10 @@ internal sealed class EmailSubscriptions(
     TimeProvider timeProvider)
 {
     /// <summary>Refuses changing the subscription of someone else without the permission for it.</summary>
-    internal const string NotAllowedMessage = "You don't have permission to manage the subscriptions of other people.";
+    internal static string NotAllowedMessage => ReportingText.Get("subscriptions.notallowed");
 
     /// <summary>Refuses changing a subscription that somebody ended in the meantime.</summary>
-    internal const string GoneMessage = "This subscription was ended in the meantime. Close this panel to see the current list.";
+    internal static string GoneMessage => ReportingText.Get("subscriptions.gone");
 
     /// <summary>Tells whether dashboards can be sent by email from this site.</summary>
     /// <param name="options">The reporting options.</param>
@@ -56,7 +56,7 @@ internal sealed class EmailSubscriptions(
     {
         var users = (await audience.ListUsers(cancellationToken)).ToDictionary(user => user.Id);
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
-        string Name(int id) => users.TryGetValue(id, out var user) ? user.Name : $"User {id}, who can't sign in";
+        string Name(int id) => users.TryGetValue(id, out var user) ? user.Name : ReportingText.Get("subscriptions.goneuser", id);
         var problems = new Dictionary<int, string?>();
 
         // Whoever can't manage the subscriptions of others is shown nobody else, so nobody else's access is read.
@@ -69,7 +69,7 @@ internal sealed class EmailSubscriptions(
             .Where(item => item.DashboardId == dashboardId && (canManage || item.UserId == userId))
             .Select(item => new SubscriptionRow(item.UserId, Name(item.UserId), item.UserId == userId,
                 item.Schedule.Frequency.ToString(), (int)item.Schedule.Weekday, item.Schedule.Hour, item.Filters,
-                item.AddedBy is { } addedBy ? Name(addedBy) : null, problems.GetValueOrDefault(item.UserId, "Can't sign in")))
+                item.AddedBy is { } addedBy ? Name(addedBy) : null, problems.GetValueOrDefault(item.UserId, ReportingText.Get("subscriptions.cantsignin"))))
             .OrderByDescending(row => row.IsMe)
             .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase);
         var people = users.Values
@@ -102,7 +102,7 @@ internal sealed class EmailSubscriptions(
         int[] recipients = [.. (request.Recipients ?? []).Distinct()];
         if (recipients.Length == 0)
         {
-            return "Choose who gets the dashboard.";
+            return ReportingText.Get("subscriptions.nobody");
         }
 
         if (!canManage && recipients.Any(id => id != userId))
@@ -124,7 +124,7 @@ internal sealed class EmailSubscriptions(
         {
             if (!users.TryGetValue(id, out var user))
             {
-                return "One of the people no longer exists or can't sign in. Reload the page and try again.";
+                return ReportingText.Get("subscriptions.persongone");
             }
 
             if (await FindProblem(user, dashboard, cancellationToken) is { } reason)
@@ -151,7 +151,7 @@ internal sealed class EmailSubscriptions(
 
         if (subscribed.Count > 0)
         {
-            return $"Nothing was saved, because this dashboard already goes to: {string.Join(", ", subscribed)}. Leave them out, or change their subscription in the list.";
+            return ReportingText.Get("subscriptions.alreadysubscribed", string.Join(", ", subscribed));
         }
 
         foreach (var subscription in changed)
@@ -195,7 +195,7 @@ internal sealed class EmailSubscriptions(
         }
 
         return string.IsNullOrWhiteSpace((await audience.ListUsers(cancellationToken)).FirstOrDefault(user => user.Id == userId)?.Email)
-            ? "Your user has no email address. Ask an administrator to add one."
+            ? ReportingText.Get("subscriptions.ownaddressmissing")
             : await sender.SendNow(dashboardId, userId, schedule!, values, cancellationToken);
     }
 
@@ -208,10 +208,10 @@ internal sealed class EmailSubscriptions(
     {
         if (dashboard is null || !await DashboardAccess.CanOpen(audience, dashboards, user.Id, dashboard, cancellationToken))
         {
-            return "Can't open this dashboard";
+            return ReportingText.Get("subscriptions.cantopen");
         }
 
-        return string.IsNullOrWhiteSpace(user.Email) ? "No email address" : null;
+        return string.IsNullOrWhiteSpace(user.Email) ? ReportingText.Get("subscriptions.noaddress") : null;
     }
 
     /// <summary>Reads the filters of the tiles the signed-in user sees.</summary>
@@ -240,14 +240,14 @@ internal sealed class EmailSubscriptions(
         var values = new Dictionary<string, IReadOnlyList<string>>();
         if (!IsOn(options.Value, emails))
         {
-            return (null, values, "This site doesn't send dashboards by email.");
+            return (null, values, ReportingText.Get("subscriptions.off"));
         }
 
         // TryParse also takes numbers, defined or not.
         if (!Enum.TryParse<ReportFrequency>(request.Frequency, out var frequency) || !Enum.IsDefined(frequency)
             || !Enum.IsDefined((DayOfWeek)request.Weekday) || request.Hour is < 0 or > 23)
         {
-            return (null, values, "Choose how often, on which day and at what hour to send the email.");
+            return (null, values, ReportingText.Get("subscriptions.schedulemissing"));
         }
 
         var offered = await OfferedFilters(dashboardId, userId, cancellationToken);
@@ -265,7 +265,7 @@ internal sealed class EmailSubscriptions(
                     continue;
                 }
 
-                return (null, values, "This dashboard no longer has one of the chosen filters. Reload the page and try again.");
+                return (null, values, ReportingText.Get("subscriptions.filtergone"));
             }
 
             if (!chosen.All(value => filter.Options.Any(option => option.Value == value)))

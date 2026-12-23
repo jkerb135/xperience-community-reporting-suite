@@ -9,8 +9,8 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 [assembly: RegisterReportDataSource<EmailsSource>(
     EmailsSource.Identifier,
-    "Emails",
-    Description = "Emails sent from your email channels, and how many were opened, clicked, bounced or led to an unsubscription.",
+    "{$xperiencecommunity.reporting.sources.emails.displayname$}",
+    Description = "{$xperiencecommunity.reporting.sources.emails.description$}",
     IconName = Icons.Message,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Channel],
@@ -90,21 +90,21 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From($"{Mailouts} s INNER JOIN {Emails} e ON e.EmailConfigurationID = s.ConfigurationID")
         .Reads<EmailConfigurationInfo>("e")
-        .TimeDimension("Sent", "Date sent", "s.Sent")
-        .Dimension("Email", "Email", "e.EmailLabel")
-        .Dimension("Purpose", "Purpose", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
-        .Dimension("Channel", "Channel", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
+        .TimeDimension("Sent", "{$xperiencecommunity.reporting.sources.emails.datesent$}", "s.Sent")
+        .Dimension("Email", "{$xperiencecommunity.reporting.sources.emails.email$}", "e.EmailLabel")
+        .Dimension("Purpose", "{$xperiencecommunity.reporting.sources.emails.purpose$}", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
+        .Dimension("Channel", "{$xperiencecommunity.reporting.sources.emails.channel$}", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
         .FilterBy(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
-        .Measure("EmailsSent", "Sent", "COUNT(*)", ReportFormat.Number)
-        .Measure("Delivered", "Delivered", Delivered, ReportFormat.Number)
-        .Measure("Opened", "Opened", "SUM(s.Opened)", ReportFormat.Number)
-        .Measure("Clicked", "Clicked", "SUM(s.Clicked)", ReportFormat.Number)
-        .Measure("Bounced", "Bounced", "SUM(s.Bounced)", ReportFormat.Number)
-        .Measure("Unsubscribed", "Unsubscribed", "SUM(s.Unsubscribed)", ReportFormat.Number)
-        .Measure("OpenRate", "Open rate", $"1.0 * SUM(s.Opened) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
-        .Measure("ClickRate", "Click rate", $"1.0 * SUM(s.Clicked) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
-        .Measure("UnsubscribeRate", "Unsubscribe rate", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false);
+        .Measure("EmailsSent", "{$xperiencecommunity.reporting.sources.emails.sent$}", "COUNT(*)", ReportFormat.Number)
+        .Measure("Delivered", "{$xperiencecommunity.reporting.sources.emails.delivered$}", Delivered, ReportFormat.Number)
+        .Measure("Opened", "{$xperiencecommunity.reporting.sources.emails.opened$}", "SUM(s.Opened)", ReportFormat.Number)
+        .Measure("Clicked", "{$xperiencecommunity.reporting.sources.emails.clicked$}", "SUM(s.Clicked)", ReportFormat.Number)
+        .Measure("Bounced", "{$xperiencecommunity.reporting.sources.emails.bounced$}", "SUM(s.Bounced)", ReportFormat.Number)
+        .Measure("Unsubscribed", "{$xperiencecommunity.reporting.sources.emails.unsubscribed$}", "SUM(s.Unsubscribed)", ReportFormat.Number)
+        .Measure("OpenRate", "{$xperiencecommunity.reporting.sources.emails.openrate$}", $"1.0 * SUM(s.Opened) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
+        .Measure("ClickRate", "{$xperiencecommunity.reporting.sources.emails.clickrate$}", $"1.0 * SUM(s.Clicked) / NULLIF({Delivered}, 0)", ReportFormat.Percent, additive: false)
+        .Measure("UnsubscribeRate", "{$xperiencecommunity.reporting.sources.emails.unsubscriberate$}", "1.0 * SUM(s.Unsubscribed) / NULLIF(COUNT(*), 0)", ReportFormat.Percent, additive: false);
 
     /// <summary>Keeps the emails with the chosen purpose.</summary>
     /// <param name="where">Collects the conditions.</param>

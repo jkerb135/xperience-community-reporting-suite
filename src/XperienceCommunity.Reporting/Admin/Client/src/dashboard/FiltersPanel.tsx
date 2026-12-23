@@ -2,6 +2,7 @@ import { Button, ButtonColor, Inline, SidePanel, SidePanelSize, Spacing, Stack }
 import { optionsOf } from "./choices.ts";
 import { MultiSelect } from "./MultiSelect.tsx";
 import type { FilterValues } from "./range.ts";
+import { text } from "./texts.ts";
 import type { DashboardFilter } from "./types.ts";
 
 interface FiltersPanelProps {
@@ -26,13 +27,13 @@ interface FilterChoicesProps {
 }
 
 /** One filter's choices in a multi-select; none chosen is "All". One the view locks shows only its values. */
-export const FilterChoices = ({ filter, values, onChange, none = "All" }: FilterChoicesProps) => {
+export const FilterChoices = ({ filter, values, onChange, none = text("filters.all") }: FilterChoicesProps) => {
   if (filter.rule?.isLocked) {
     return (
       <div><fieldset className="rp-people">
         <legend>{filter.displayName}</legend>
-        <p>{filter.rule.values.map((option) => option.label).join(", ") || "None available to you"}</p>
-        <p>Set by this view.</p>
+        <p>{filter.rule.values.map((option) => option.label).join(", ") || text("filters.noneavailable")}</p>
+        <p>{text("filters.setbyview")}</p>
       </fieldset></div>
     );
   }
@@ -47,17 +48,17 @@ export const FilterChoices = ({ filter, values, onChange, none = "All" }: Filter
 /** The dashboard's Filters side panel: the choices of each registered filter, edited as a draft and applied together. */
 export const FiltersPanel = ({ filters, draft, onChange, onClose }: FiltersPanelProps) => (
   <SidePanel
-    headline="Filters"
+    headline={text("filters.headline")}
     size={SidePanelSize.Stackable}
     isVisible={draft !== undefined}
-    tooltips={{ close: "Close" }}
+    tooltips={{ close: text("common.close") }}
     onClose={() => onClose(false)}
     footer={
       <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-        <Button label="Clear all" icon="xp-times-circle" color={ButtonColor.Secondary} onClick={() => onChange({})} />
+        <Button label={text("filters.clear")} icon="xp-times-circle" color={ButtonColor.Secondary} onClick={() => onChange({})} />
         <Inline spacingX={Spacing.S}>
-          <Button label="Cancel" color={ButtonColor.Secondary} onClick={() => onClose(false)} />
-          <Button label="Apply" color={ButtonColor.Primary} onClick={() => onClose(true)} />
+          <Button label={text("common.cancel")} color={ButtonColor.Secondary} onClick={() => onClose(false)} />
+          <Button label={text("common.apply")} color={ButtonColor.Primary} onClick={() => onClose(true)} />
         </Inline>
       </div>
     }
