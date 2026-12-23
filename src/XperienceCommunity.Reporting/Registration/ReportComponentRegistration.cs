@@ -55,6 +55,9 @@ internal sealed record ReportComponentRegistration(
     /// <summary>Gets what people need to list the records behind its numbers; empty when nobody can.</summary>
     public IReadOnlyList<RecordsPermissionAttribute> Records { get; init; } = [];
 
+    /// <summary>Gets whether its tiles show the same whatever the range and filters are, so they don't name the filters they ignore.</summary>
+    public bool IsStatic { get; init; }
+
     /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
     public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];
 

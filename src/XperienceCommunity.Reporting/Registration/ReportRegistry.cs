@@ -229,6 +229,10 @@ internal sealed class ReportRegistry
         CheckSettings(FindSettingsType(attribute.ComponentType), added, errors);
 
         var records = CheckRecords(attribute, schema, errors);
+        if (attribute.ShowsFixedContent && attribute.Filters.Length > 0)
+        {
+            errors.Add($"{attribute.Identifier}: it is registered as static, so it can't read filters; remove IsStatic or Filters.");
+        }
 
         // Its tiles would look filtered and show everything.
         foreach (var filter in unapplied)
@@ -243,6 +247,7 @@ internal sealed class ReportRegistry
                 attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema, added)
             {
                 Records = records,
+                IsStatic = attribute.ShowsFixedContent,
             };
     }
 

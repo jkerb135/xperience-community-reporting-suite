@@ -37,6 +37,7 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: CacheMinutes is negative; use 0 to turn caching off.` | Use 0 or more. |
 | `{identifier}: Availability is not a defined value.` | Use a `ReportAvailability` member. |
 | `{identifier}: the filter '{filter}' is not registered.` | Register the filter with `RegisterReportFilter`, in a discoverable assembly, or fix the identifier in `Filters`. |
+| `{identifier}: it is registered as static, so it can't read filters; remove IsStatic or Filters.` | A widget with [`IsStatic`](custom-widgets.md#show-text) shows the same whatever the filters are. Remove `IsStatic`, or remove `Filters`. |
 | `{identifier}: MinWidth and MinHeight must be at least 1.` | Use 1 or more. |
 | `{identifier}: DefaultWidth and DefaultHeight must not be below MinWidth and MinHeight.` | Raise the default size or lower the minimum. |
 | `{identifier}: a tile is at most 12 columns wide and 24 rows high.` | Keep sizes within the grid. |
@@ -179,6 +180,8 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | Problem | Fix |
 |---|---|
 | `No result was returned.` | Return a result, or `ReportResult.Empty(...)`. |
+| `The text is blank.` | Return a text with more than white space, or `ReportResult.Empty(...)`. |
+| `The text has {count} characters; the most is 10000.` | Shorten the text to `TextResult.MaxLength` characters or fewer. |
 | `The result has no format.` / `Text format is for table columns only.` | Give a number, percent, duration or currency format. |
 | `A series result needs 1 to 6 series.` | Return 1 to 6 series. |
 | `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |

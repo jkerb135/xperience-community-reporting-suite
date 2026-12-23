@@ -173,7 +173,7 @@ The printout shows the dashboard as you see it: the same view, tiles, date range
 On paper:
 
 - Tiles print in reading order, row by row and left to right, and keep their share of the width.
-- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated. Wide tables wrap their cells, and their tile can print wider than on screen when the words need more room.
+- No tile is split across pages, except tables and [texts](building-a-dashboard.md#add-a-text). A text tile grows to show all of its text. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated. Wide tables wrap their cells, and their tile can print wider than on screen when the words need more room.
 - A chart switched to [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) prints as its table, and can continue over pages like other tables.
 - Pages are landscape. Chrome and Edge don't offer portrait, because the page asks for landscape.
 

@@ -129,7 +129,7 @@ export const Tile = (props: TileProps) => {
       {editing ? <SolidIcon name="table" /> : <Icon name="xp-table" />}
     </button>
   );
-  const exportButton = props.canExport && result && result.shape !== "empty" && (
+  const exportButton = props.canExport && result && result.shape !== "empty" && result.shape !== "text" && (
     // aria-disabled instead of disabled keeps the focus on the button while the file is made.
     <button className="rp-ib" type="button" aria-label={text("tile.export.label", { title: tile.title })} title={text("tile.export")} aria-disabled={exporting}
       onClick={() => {

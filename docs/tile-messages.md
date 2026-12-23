@@ -94,7 +94,7 @@ Your site limits which data each person sees, for example to the countries of th
 
 Only people who can edit the dashboard see this message. The tile's properties don't fit its data source any more, for example:
 
-- a required setting was never filled in;
+- a required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text);
 - a developer removed a field the tile's view used, or added a rule its settings don't meet;
 - a developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 

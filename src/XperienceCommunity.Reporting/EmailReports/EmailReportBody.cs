@@ -38,7 +38,9 @@ internal static class EmailReportBody
             html.Append("<h2 style=\"margin:28px 0 4px;font-size:16px;\">").Append(Encode(block.Title)).Append("</h2>");
             if (block.Text is not null)
             {
-                html.Append("<p style=\"margin:0;font-size:18px;\">").Append(Encode(block.Text)).Append("</p>");
+                // Breaks as tags, because many email programs ignore the CSS that would keep them.
+                html.Append("<p style=\"margin:0;font-size:").Append(block.IsProse ? 14 : 18).Append("px;\">")
+                    .Append(Encode(block.Text).ReplaceLineEndings("<br>")).Append("</p>");
             }
 
             if (block.Table is { } table)

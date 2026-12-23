@@ -127,10 +127,10 @@ internal sealed partial class DashboardAnalystFunctions(
             return new(outcome.Message);
         }
 
-        // A widget's own table can hold anything, so only its figures, lines and groups are read.
-        if (outcome.Result is TableResult && component.Kind == ReportComponentKind.Widget)
+        // A widget's own table or text can hold anything, so only its figures, lines and groups are read.
+        if (outcome.Result is TableResult or TextResult && component.Kind == ReportComponentKind.Widget)
         {
-            return new("This tile shows a table of its own, which isn't available to the assistant.");
+            return new("This tile shows a table or text of its own, which isn't available to the assistant.");
         }
 
         // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.

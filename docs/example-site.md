@@ -82,7 +82,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `FilterLimits.cs` | Filter **Country** (`ReportingFilters.Country`), replacing the library's with one that limits the `GermanTeam` role to Germany. It limits nobody until a role with that code name exists and has members | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |
-| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`), with the orders as records | [Custom widgets](custom-widgets.md) |
+| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`), with the orders as records; widget **How revenue is counted** (`DancingGoat.RevenueNote`), a fixed text | [Custom widgets](custom-widgets.md) |
 | `OrdersAndCustomers.cs` | Widget **Orders and new customers** (`DancingGoat.OrdersAndCustomers`) | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | `ReadyMadeTiles.cs` | Ready-made tile **Monthly revenue** (`DancingGoat.MonthlyRevenue`) | [Ready-made tiles](ready-made-tiles.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`), with the contacts as records; data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |

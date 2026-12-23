@@ -51,6 +51,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 | Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
 | Table columns | 10 (`TableResult.MaxColumns`) | | The result is refused. |
 | Table and Rows rows | 1 to 500 (`TableResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
+| Characters of a text | 1 to 10,000 (`TextResult.MaxLength`), not only white space | | A **Text** tile can't be applied with more; a widget's result is refused. |
 | Export rows | 50,000 | `ReportingOptions.MaxExportRows`, 1 to 500,000 | The export is refused; nothing is downloaded. |
 | Tile size | 12 columns wide, 24 rows high | | The layout is refused. |
 

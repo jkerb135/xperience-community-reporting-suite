@@ -375,6 +375,7 @@ internal sealed class ReportingAssistantFunctions(
         SeriesResult series => ("series", series.Series.Sum(line => line.Points.Count)),
         BreakdownResult breakdown => ("breakdown", breakdown.Rows.Count),
         TableResult table => ("table", table.Rows.Count),
+        TextResult => ("text", 1),
         EmptyReportResult => ("empty", 0),
         _ => (null, null),
     };

@@ -16,6 +16,7 @@ Outdated, to take again with the state in their rows:
 
 - `dashboard-views/view-chosen.png` and `dashboard-views/in-no-view.png`: **Cancel**, **New view** and, in the second, **Who can see this** buttons.
 - `building-a-dashboard/edit-mode-header.png`, `edit-mode.png`, `add-tile-dialog.png`, `data-source-settings.png`, `resize-with-mouse.png` and `move-with-mouse.png`: **Cancel** and a plain **Save** in the header.
+- `building-a-dashboard/add-tile-dialog.png` and `customer-data-platform/add-tile-profiles.png`: the heading **Custom** is now **Widgets**, with a **Text** card under it.
 - `dashboard-views/new-view.png`: the sentence about whose data people see has changed.
 - `dashboards/create-dashboard.png`: the form lacks **Access to the whole dashboard**, which starts as **Only these roles and users**.
 - `dashboards/hidden-filters.png`: **General** now has the access sections too. Cut the capture to the fields it shows now.

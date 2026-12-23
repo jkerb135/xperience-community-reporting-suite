@@ -31,7 +31,7 @@ In edit mode a tile at rest looks as it does when reading the dashboard. Point a
 |---|---|
 | Drag grip (⋮) and title | Drag to move the tile |
 | **Properties** (cogwheel) | Opens the tile's properties panel |
-| **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)) |
+| **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)). A [text tile](#add-a-text) has none |
 | **Remove** (bin) | Removes the tile |
 
 ![Edit mode with the bar of the Submissions by form tile, white icons on purple](assets/images/building-a-dashboard/edit-mode.png)
@@ -53,7 +53,7 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 1. In edit mode, select **Add tile**, the dashed strip below the last tile. On an empty dashboard the button is in the middle of the page. The **Add tile** dialog opens.
 2. Find what you want to show. Finished tiles come first:
    - **Audience**, **Website**, **Forms**, **Store**, **Email**, **Members**, **Content** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
-   - **Custom**: tiles your developers programmed for something special, such as a funnel. They have no view to choose.
+   - **Widgets**: [**Text**](#add-a-text), for words of your own, and tiles your developers programmed for something special, such as a funnel. They have no view to choose.
    - **Build your own**: data you can show in any view that fits it. Choose one when no finished tile shows what you need.
 
    Type in **Search** to narrow the cards by name, description and heading.
@@ -61,7 +61,7 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 
 ![The Add tile dialog with ready-made tiles under Audience, Website, Forms and Store](assets/images/building-a-dashboard/add-tile-dialog.png)
 
-The tile goes to your unsaved copy; it is on the live dashboard once you save. It is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties.
+The tile goes to your unsaved copy; it is on the live dashboard once you save. It is added at the first free spot of the grid that fits it, scanning from the top row down and each row from left to right, gaps between tiles included. It gets the size chosen for it (4 columns by 3 rows unless a developer chose otherwise), and its title is the card's name. A tile from **Build your own** shows **Configure this tile** until you set its properties, and so does a new **Text** tile until it has a text.
 
 To choose the place yourself, point at free space on the grid in edit mode. A dashed **Add tile** box marks the space, as the **Add tile** strip does below the tiles; click it and pick a card as above. The tile goes there, in its usual size or as large as the space allows. If the space is smaller than the tile's minimum size, the tile goes to the first free spot instead. Tiles already on the dashboard don't move.
 
@@ -69,6 +69,27 @@ The dialog lists only what you may use: a tile whose permission your role doesn'
 
 To get a card that isn't there, ask a developer ([Ready-made tiles](ready-made-tiles.md), [Writing a data source](writing-a-data-source.md)).
 {: .developer }
+
+## Add a text
+
+Say what a dashboard is for, or how to read a figure, on the dashboard itself.
+
+1. In edit mode, [add a tile](#add-a-tile): choose **Text** under **Widgets**. The new tile says **Configure this tile**.
+2. Open its **Properties**, fill in the fields and select **Apply**.
+3. Select **Save**.
+
+| Field | What it is |
+|---|---|
+| **Title** | The tile's heading. Required; it starts as "Text". |
+| **Description** | Optional text under the title, up to 200 characters. |
+| **Text** | What the tile shows. Required, up to 10,000 characters. |
+
+- **Plain text.** Line breaks are kept. There are no links or formatting, and HTML shows as typed.
+- **Long texts.** A text longer than its tile scrolls. In [print and PDF](dashboards.md#print-a-dashboard) the tile grows to show all of it, and an [email](email-reports.md#what-the-email-shows) holds the whole text.
+- **Range and filters.** The text is the same whatever you choose, so the tile says nothing about filters that aren't applied.
+- **No data actions.** There's no **Show as table**, **Export CSV** or **Show records**.
+- **Who reads it.** Everyone who can see the dashboard, or the view the tile is on, can read it, and so can a subscriber's email. Don't write anything that some of those readers may not see.
+- **AIRA.** The [AIRA analyst](aira-agent.md) doesn't read the text.
 
 ## Set a tile's properties
 
@@ -86,7 +107,7 @@ For a data source tile the panel asks, in this order:
 6. **Ignored filters** and **Fixed filter values**, if the data source has [dashboard filters](#keep-a-tile-out-of-a-filter-or-fix-its-values).
 7. The data source's own settings, under a heading with the data source's name, if it has any.
 
-For a custom widget the panel asks for the **Title** and **Description**, the two filter fields if the widget has filters, and then the widget's own properties; there's no **View**.
+For a custom widget the panel asks for the **Title** and **Description**, the two filter fields if the widget has filters, and then the widget's own properties; there's no **View**. A [text tile](#add-a-text) is a widget with one property, **Text**.
 
 Select **Apply**. If everything is valid, the panel closes, a message says "Applied. Others see the change once you save the dashboard.", the tile reloads with its new properties, and the keyboard focus returns to the tile's **Properties** button. The close cross and Escape close the panel without changing the tile. If you changed a field first, the panel asks "You have unsaved changes"; choose **Discard** to close it anyway, or **Cancel** to go back to the panel.
 

@@ -27,6 +27,16 @@ using XperienceCommunity.Reporting;
     DefaultHeight = 4)]
 // docs:end carts-and-orders-registration
 
+// docs:start revenue-note-registration
+[assembly: RegisterReportWidget<RevenueNoteWidget>(
+    "DancingGoat.RevenueNote",
+    "How revenue is counted",
+    Description = "What the revenue figures include.",
+    IconName = Icons.Paragraph,
+    CacheMinutes = 0,
+    IsStatic = true)]
+// docs:end revenue-note-registration
+
 namespace DancingGoat.Reporting.Docs;
 
 // docs:start carts-and-orders-widget
@@ -166,3 +176,17 @@ public sealed class SignUpTargetWidget(INewsletterClient newsletter) : ReportWid
     }
 }
 // docs:end monthly-target-widget
+
+// docs:start revenue-note-widget
+/// <summary>Says how the revenue figures on a dashboard are counted.</summary>
+public sealed class RevenueNoteWidget : ReportWidget
+{
+    /// <summary>Gives the note.</summary>
+    /// <param name="context">Not used: the note is the same for every range and filter.</param>
+    /// <param name="cancellationToken">Not used.</param>
+    /// <returns>The note, on two lines.</returns>
+    public override Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken) =>
+        Task.FromResult<ReportResult>(new TextResult(
+            "Revenue is what orders add up to, with tax and shipping.\nOrders of every status count."));
+}
+// docs:end revenue-note-widget

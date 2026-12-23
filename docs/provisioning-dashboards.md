@@ -51,6 +51,8 @@ public sealed class StoreDashboard(DashboardProvisioner provisioner)
 }
 ```
 
+A text tile is placed like a custom widget tile: use the component identifier `XperienceReporting.Text`, and set `Properties` to a `TextTileProperties` (namespace `XperienceCommunity.Reporting.BuiltIn`) with its `Text`.
+
 The library creates its tables when the application starts, so call `Ensure` after that, for example from a command of your own admin page. It checks no user's permissions; protect the code that calls it.
 
 `DashboardDefinition`:

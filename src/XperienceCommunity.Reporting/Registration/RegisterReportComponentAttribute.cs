@@ -75,6 +75,9 @@ public abstract class RegisterReportComponentAttribute : Attribute
     /// </summary>
     public bool AllowAssistant { get; set; }
 
+    /// <summary>Gets whether its tiles show the same whatever the range and filters are; false for a data source.</summary>
+    internal virtual bool ShowsFixedContent => false;
+
     /// <summary>Gets whether this registers a data source or a widget.</summary>
     internal abstract ReportComponentKind Kind { get; }
 

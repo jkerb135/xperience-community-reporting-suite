@@ -83,12 +83,13 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
 /// <param name="Filters">The identifiers of the filters that reach it: those it reads, less those it ignores or has fixed values for.</param>
 /// <param name="FixedFilters">What it says about each filter it has fixed values for; empty for a hidden tile.</param>
 /// <param name="FilteredByDate">False for a data source without a time dimension, which ignores the range.</param>
+/// <param name="IsStatic">Whether it shows the same whatever the range and filters are.</param>
 /// <param name="ComponentName">The display name of its data source or widget; null when that is no longer registered.</param>
 /// <param name="View">What its footnotes say about its view; null for a widget or a tile not configured.</param>
 /// <param name="Version">Changes with the tile's settings, and with the view's rules for the filters it reads: then its data has to load again.</param>
 /// <param name="IsHidden">True for a tile only the user's edit mode shows, because they may not see its data.</param>
 internal sealed record DashboardTile(int Id, string Title, string? Description, int X, int Y, int Width, int Height, int MinWidth, int MinHeight,
-    IReadOnlyList<string> Filters, IReadOnlyList<DashboardFixedFilter> FixedFilters, bool FilteredByDate, string? ComponentName, DashboardTileView? View, string Version, bool IsHidden);
+    IReadOnlyList<string> Filters, IReadOnlyList<DashboardFixedFilter> FixedFilters, bool FilteredByDate, bool IsStatic, string? ComponentName, DashboardTileView? View, string Version, bool IsHidden);
 
 /// <summary>A filter a tile always uses the same values of.</summary>
 /// <param name="Identifier">The filter's identifier.</param>

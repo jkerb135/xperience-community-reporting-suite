@@ -4,7 +4,7 @@ namespace XperienceCommunity.Reporting;
 
 /// <summary>
 /// What a widget's load returns: a <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>,
-/// <see cref="TableResult"/>, or <see cref="Empty"/>. The dashboard has one renderer per shape; widgets can't add shapes. Labels and cell
+/// <see cref="TableResult"/>, <see cref="TextResult"/>, or <see cref="Empty"/>. The dashboard has one renderer per shape; widgets can't add shapes. Labels and cell
 /// text are plain text, never markup.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "shape")]
@@ -12,6 +12,7 @@ namespace XperienceCommunity.Reporting;
 [JsonDerivedType(typeof(SeriesResult), "series")]
 [JsonDerivedType(typeof(BreakdownResult), "breakdown")]
 [JsonDerivedType(typeof(TableResult), "table")]
+[JsonDerivedType(typeof(TextResult), "text")]
 [JsonDerivedType(typeof(EmptyReportResult), "empty")]
 public abstract class ReportResult
 {

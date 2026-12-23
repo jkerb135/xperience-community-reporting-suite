@@ -72,6 +72,7 @@ The email starts with the dashboard's name, the days it covers and the filters i
 | **Bar**, **Donut**, **Map**, **Table** | A table of the first 10 rows |
 | Funnels of custom widgets | A table of the steps with their rates |
 | **Rows**, and tables of custom widgets | "Open the dashboard to see this." |
+| [**Text**](building-a-dashboard.md#add-a-text), and texts of custom widgets | The whole text, with its line breaks |
 
 - You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."
 - "Not filtered by Country." under a tile means its data can't be filtered that way, so its figures cover everything ([Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by)).
