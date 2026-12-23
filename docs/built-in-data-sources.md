@@ -290,7 +290,7 @@ The **Form** filter lists, by name, the forms of the workspaces where you have *
 
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
-- A tile that can't follow a filter says so under its title, for example **Not filtered by Channel**.
+- A tile that can't follow a filter says **1 filter not applied** in its corner, and lists for example **Not filtered by Channel** there.
 - A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
 - Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
 

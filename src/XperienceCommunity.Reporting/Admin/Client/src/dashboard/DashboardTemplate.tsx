@@ -12,7 +12,7 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, presetState, rangeText, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
 import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
@@ -748,13 +748,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       movable={movable}
       canUpdate={props.canUpdate}
       canExport={props.canExport}
+      inNoView={!tile.isHidden && editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id))}
+      ignored={tile.isHidden ? 0 : ignoredFilters(tile, filters, inUse).length}
       hints={tile.isHidden ? [] : [
-        ...(editing && dashboardView === 0 && views.length > 0 && !views.some((item) => item.tileIds?.includes(tile.id)) ? [text("tile.hint.noview")] : []),
         ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
-        // Named only for filters in use, so the tile says which chosen filter it ignores.
         ...tile.fixedFilters.map((filter) => filter.text),
-        ...filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier)
-          && !tile.fixedFilters.some((fixed) => fixed.identifier === filter.identifier))
+        // Named only for filters in use, so the tile says which chosen filter it ignores. A fixed filter has its own line.
+        ...ignoredFilters(tile, filters, inUse).filter((filter) => !tile.fixedFilters.some((fixed) => fixed.identifier === filter.identifier))
           .map((filter) => text("tile.hint.nofilter", { filter: filter.displayName })),
       ]}
       from={view.from}

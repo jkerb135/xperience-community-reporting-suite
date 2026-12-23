@@ -564,6 +564,9 @@
   <data name="xperiencecommunity.reporting.tile.failed.explanation" xml:space="preserve">
     <value>Try again. If it keeps failing, ask your administrator to check the event log.</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.filterinfo" xml:space="preserve">
+    <value>About the filters</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.hidden" xml:space="preserve">
     <value>Hidden from you</value>
   </data>
@@ -581,6 +584,12 @@
   </data>
   <data name="xperiencecommunity.reporting.tile.identifier" xml:space="preserve">
     <value>Identifier:</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.ignored_one" xml:space="preserve">
+    <value>{{count}} filter not applied</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.ignored_other" xml:space="preserve">
+    <value>{{count}} filters not applied</value>
   </data>
   <data name="xperiencecommunity.reporting.tile.loading" xml:space="preserve">
     <value>Loading…</value>

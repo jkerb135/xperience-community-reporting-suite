@@ -221,3 +221,13 @@ export const filterTexts = (values: FilterValues, filters: readonly DashboardFil
  * @returns The key.
  */
 export const stateKey = (dashboardId: number) => `xperience-community-reporting:dashboard:${dashboardId}`;
+
+/**
+ * Finds the filters in use that a tile doesn't apply, because its data can't be filtered that way, an editor chose so, or it always uses values of its own.
+ * @param tile The tile, with the filters it reads.
+ * @param filters The dashboard's filters.
+ * @param inUse The values in use per filter; a filter on All is absent.
+ * @returns The filters, in the dashboard's order.
+ */
+export const ignoredFilters = <T extends Pick<DashboardFilter, "identifier">>(tile: { readonly filters: readonly string[] }, filters: readonly T[], inUse: FilterValues): T[] =>
+  filters.filter((filter) => inUse[filter.identifier] && !tile.filters.includes(filter.identifier));

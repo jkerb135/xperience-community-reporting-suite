@@ -116,11 +116,11 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 
 ### Not filtered by
 
-A tile whose data source doesn't read a filter ignores it. While that filter is in use, such a tile says so under its title, for example **Not filtered by Country**, so a number that doesn't change when you filter isn't mistaken for a filtered one.
+A tile whose data source doesn't read a filter ignores it. While that filter is in use, the top right corner of such a tile, or the line under its title when it is narrow, says **1 filter not applied**, or how many, so a number that doesn't change when you filter isn't mistaken for a filtered one. Point at it, tap it or move to it with Tab to see which, for example **Not filtered by Country**. **Escape** closes the list. On paper and in a PDF, the lines are written out under the title.
 
-An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter says **Not filtered by** in the same way, unless your view locks that filter. A tile with fixed values always says so, for example **Always filtered by Country: Germany**.
+An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter lists it in the same way, unless your view locks that filter. A tile with fixed values always has the icon, and its list says for example **Always filtered by Country: Germany**. When you choose something else in that filter, it counts as not applied.
 
-**Not filtered by date range** means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
+An icon without a label means that every filter in use is applied, but there is something to know about the tile. **Not filtered by date range** in its list means the tile shows the same data whatever range you choose. Either its data source has no date to filter on, or its [**Date**](views.md#pick-the-date) is **None (all dates)**, which is the default for [Content items](built-in-data-sources.md#content-items).
 
 ## Show the records behind a number
 

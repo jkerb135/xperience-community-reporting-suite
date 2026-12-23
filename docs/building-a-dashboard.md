@@ -116,7 +116,7 @@ A tile that was valid can become invalid later, for example when a developer add
 
 A tile normally follows the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard). Two optional fields in its properties change that. They appear when the tile's data source or widget has filters.
 
-| Field | What the tile does | Under its title |
+| Field | What the tile does | In the list behind its [information icon](reading-a-dashboard.md#not-filtered-by) |
 |---|---|---|
 | **Ignored filters** | Shows all data, whatever people choose in these filters. | **Not filtered by Country**, while the filter is in use |
 | **Fixed filter values** | Always uses the values you choose, such as "Country: Germany", whatever people choose. | **Always filtered by Country: Germany**, always |

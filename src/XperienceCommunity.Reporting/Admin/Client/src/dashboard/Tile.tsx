@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Icon, Spinner } from "@kentico/xperience-admin-components";
+import { FilterNote, FilterNoteLabel } from "./FilterNote.tsx";
 import { rangeText } from "./range.ts";
 import { SolidIcon } from "./SolidIcon.tsx";
 import { TileBody, type TileBodyProps } from "./TileBody.tsx";
@@ -22,8 +23,12 @@ interface TileProps {
   readonly movable: boolean;
   readonly canUpdate: boolean;
   readonly canExport: boolean;
-  /** Lines such as "Not filtered by X" for the dashboard filters the tile doesn't follow. */
+  /** Lines such as "Not filtered by X" for the dashboard filters the tile doesn't follow, or always uses the same values of. */
   readonly hints: readonly string[];
+  /** How many dashboard filters in use the tile doesn't apply. */
+  readonly ignored: number;
+  /** Whether no view shows the tile, which only its editors need to know. */
+  readonly inNoView: boolean;
   readonly from: string;
   readonly to: string;
   readonly today: string;
@@ -137,6 +142,8 @@ export const Tile = (props: TileProps) => {
     </button>
   );
 
+  const hasNote = props.hints.length > 0 && !props.printing;
+
   return (
     <section
       id={`rp-tile-box-${tile.id}`}
@@ -156,6 +163,7 @@ export const Tile = (props: TileProps) => {
           )}
           {/* A visual copy of the title; the tile's name comes from its h2. */}
           <span className="rp-t" title={tile.title} aria-hidden="true">{tile.title}</span>
+          {hasNote && <FilterNote lines={props.hints} ignored={props.ignored} />}
           {tableToggle}
           {!tile.isHidden && (
             <button className="rp-ib" type="button" aria-label={text("tile.properties.label", { title: tile.title })} title={text("tile.properties")} data-properties={tile.id} onClick={props.onProperties}>
@@ -171,9 +179,12 @@ export const Tile = (props: TileProps) => {
       <div className="rp-thead">
         <h2 id={headingId}>{tile.title}</h2>
         {!editing && <div className="rp-tact">{tableToggle}{exportButton}</div>}
+        {/* While editing, the bar that covers this row has the button. */}
+        {hasNote && (editing ? <span className="rp-note-button" aria-hidden="true"><FilterNoteLabel ignored={props.ignored} /></span> : <FilterNote lines={props.hints} ignored={props.ignored} />)}
       </div>
       {tile.description && <TileDescription id={descriptionId} text={tile.description} />}
-      {props.hints.map((hint) => (
+      {/* Paper has nothing to point at, so it gets every line. */}
+      {[...(props.inNoView ? [text("tile.hint.noview")] : []), ...(props.printing ? props.hints : [])].map((hint) => (
         <div key={hint} className="rp-thint"><Icon name="xp-i-circle" />{hint}</div>
       ))}
       <div className="rp-tbody">{body()}</div>
