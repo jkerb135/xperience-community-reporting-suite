@@ -32,6 +32,12 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets whether the source offers the Rows view.</summary>
     public bool HasRows { get; }
 
+    /// <summary>Gets whether the source has detail rows to list behind a number, also when it doesn't offer them as the Rows view.</summary>
+    public bool HasRecords { get; init; }
+
+    /// <summary>Gets whether detail rows are narrowed to the group a user selected, by the library or by the source itself.</summary>
+    public bool AppliesSelection { get; init; }
+
     /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with; null for other sources.</summary>
     public IReadOnlyList<(string Filter, string? Sql)> FilterColumns { get; }
 
@@ -65,7 +71,7 @@ internal sealed class ReportSourceSchema
 
         bool isOffered = date.Length == 0 ? OffersAllDates : Dates.Any(field => Is(field, date));
         return !isOffered ? null
-            : new([.. all.Select(field => field.Kind == ReportFieldKind.Time ? field with { IsAdditional = !Is(field, date) } : field)], HasRows, sqlFrom, FilterColumns);
+            : With(all.Select(field => field.Kind == ReportFieldKind.Time ? field with { IsAdditional = !Is(field, date) } : field));
 
         static bool Is(ReportField field, string identifier) => string.Equals(field.Identifier, identifier, StringComparison.OrdinalIgnoreCase);
     }
@@ -77,14 +83,19 @@ internal sealed class ReportSourceSchema
     /// <returns>The description; its time dimension is the first date.</returns>
     public ReportSourceSchema ForForm() => Dates.Count == 0 ? this
         : Dates.Count == 1 ? ForDate(Dates[0].Identifier)!
-        : new([.. ForDate(Dates[0].Identifier)!.Fields.Select(field => field.Kind == ReportFieldKind.Time ? field with { DisplayName = ReportingText.Get("tileproperties.date.group") } : field)],
-            HasRows, sqlFrom, FilterColumns);
+        : With(ForDate(Dates[0].Identifier)!.Fields.Select(field => field.Kind == ReportFieldKind.Time ? field with { DisplayName = ReportingText.Get("tileproperties.date.group") } : field));
 
     /// <summary>Fills in the site's currency in measures that show amounts of it.</summary>
     /// <param name="currencyCode">The site's ISO 4217 code.</param>
     /// <returns>The description with formats ready to show.</returns>
     public ReportSourceSchema InCurrency(string? currencyCode) =>
-        new([.. all.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) })], HasRows, sqlFrom, FilterColumns);
+        With(all.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) }));
+
+    /// <summary>Gives the same description with other fields.</summary>
+    /// <param name="fields">The fields, with every date.</param>
+    /// <returns>The description.</returns>
+    private ReportSourceSchema With(IEnumerable<ReportField> fields) =>
+        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection };
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

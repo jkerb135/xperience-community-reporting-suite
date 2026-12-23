@@ -54,7 +54,7 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
 | `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
 | `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
-| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`, `RecordsOnly`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
 | `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
@@ -101,6 +101,21 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
 | `{identifier}: Describe threw {Exception}: {message}` | Any other exception from `Describe`. |
+
+### Records problems
+
+A data source or widget with [`[RecordsPermission]`](detail-rows.md#offer-the-records-behind-a-number) that can't offer records stops the site.
+
+| Message | Fix |
+|---|---|
+| `{identifier}: RecordsPermission names an empty application.` | Pass an application's identifier, or no argument. |
+| `{identifier}: RecordsPermission has an empty Permission, or an Availability that is not a defined value.` | Set a permission name, or leave `Permission` out; use a `ReportAvailability` member. |
+| `{identifier}: RecordsPermission names no application, so the class must name what people need to view in GetWorkspaces.` | Override `GetWorkspaces`, or name an application. |
+| `{identifier}: it has RecordsPermission, but doesn't override LoadRecords.` | Override `LoadRecords` in the widget ([Custom widgets › Show records](custom-widgets.md#show-records)), or remove the attribute. |
+| `{identifier}: it has RecordsPermission, but describes no records; add Rows, or RecordsOnly to leave out the Rows view.` | Add one of them in `Describe`, or remove the attribute. |
+| `{identifier}: it has RecordsPermission and answers queries itself, so it must apply their Selection and say so with AppliesSelection.` | Narrow rows to `query.Selection` in `Query`, and call `AppliesSelection()` ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). |
+
+An application that isn't registered doesn't stop the site. It logs the warning `RECORDS_APPLICATION`: `RecordsPermission of report component {Identifier} ({Type}) names the application {Application}, which isn't registered, so nobody can list its records.` Use the identifier of an application the site has, such as `OrdersApplication.IDENTIFIER`.
 
 ### Other startup errors
 
@@ -180,6 +195,7 @@ Every event the library and its optional packages log, with its category. Event 
 | Event | Level | Category | When |
 |---|---|---|---|
 | `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
+| `RECORDS_APPLICATION` (2) | Warning | `XperienceCommunity.Reporting.Data.ReportingModule` | `RecordsPermission` names an application that isn't registered ([above](#records-problems)). |
 | `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
 | `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who can't see tiles of a dashboard failed, so the warning about them isn't shown. |
 | `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |

@@ -28,6 +28,31 @@ public abstract class ReportWidget<TProperties> : ReportWidget
     /// </returns>
     public abstract Task<ReportResult> Load(ReportContext context, TProperties properties, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Gives the records behind a number, bar, slice or point that has a <c>RecordsKey</c>, with the tile's settings. Called only for people with the
+    /// permissions of the <see cref="RecordsPermissionAttribute"/>, which a widget that overrides this needs. The result isn't cached.
+    /// </summary>
+    /// <param name="context">The filters the tile was loaded with, and its range; for a point of a line, only the point's period.</param>
+    /// <param name="recordsKey">The <c>RecordsKey</c> of what the user selected. It comes from the browser, so check it, and pass it on only as a parameter.</param>
+    /// <param name="properties">The tile's settings.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>At most <see cref="TableResult.MaxRows"/> rows, or one more to say that there are others.</returns>
+    /// <exception cref="NotSupportedException">When the widget doesn't override it.</exception>
+    public virtual Task<TableResult> LoadRecords(ReportContext context, string recordsKey, TProperties properties, CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"{GetType()} doesn't list records.");
+
+    /// <summary>Gives the records with default settings.</summary>
+    /// <param name="context">The filters and range.</param>
+    /// <param name="recordsKey">The key of what the user selected.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>The records.</returns>
+    public sealed override Task<TableResult> LoadRecords(ReportContext context, string recordsKey, CancellationToken cancellationToken) =>
+        LoadRecords(context, recordsKey, new TProperties(), cancellationToken);
+
+    /// <inheritdoc />
+    internal override Task<TableResult> LoadRecordsWithProperties(ReportContext context, string recordsKey, object? properties, CancellationToken cancellationToken) =>
+        LoadRecords(context, recordsKey, properties as TProperties ?? new TProperties(), cancellationToken);
+
     /// <summary>Names the workspaces for default settings.</summary>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>The workspaces.</returns>

@@ -75,13 +75,34 @@ The **Form** filter offers each person only the forms of workspaces where they h
 
 Your developers can also limit which countries, channels or other filter values each person sees ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit narrows only the tiles that apply that filter, and a tile doesn't say that it is limited, so two people can see different numbers in it.
 
-**Contacts** and **Activities** check only **Marketing data**, not access to the **Contact management** application: they show counts, never a person's name or address.
+**Contacts** and **Activities** need only **Marketing data** to show their figures, which never hold a person's name or address. The records behind a Contacts figure do, and need more ([Who can show records](#who-can-show-records)).
 
 ### Detail rows and personal data
 
-A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. There is no separate permission for that: as in Kentico's own applications, a role that may see the data source sees all of its data. Decide who sees personal data by granting the data source's permission, and who can take it out of Xperience with **Export**.
+A [Rows](views.md#rows) tile can show personal data, such as the names and email addresses in a form's submissions. There is no separate permission for a Rows view: whoever can see the tile sees its rows. Decide who sees them by granting the data source's permission and by restricting the dashboard or view, and who can take them out of Xperience with **Export**. Listing the records behind a number takes more, as follows.
 
 A permission a developer adds for their own data source appears in **Role management** under the **Dashboards** application, next to the permissions above, with the name the developer gave it. Grant it like any other. In the example site, **Coffee sampler data** is one.
+
+### Who can show records
+
+People can [list the records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number) only when all of this is true:
+
+- they can see the tile;
+- they have the permission, **View** unless the developer chose another, in every application the data source or widget names for its records;
+- they have **View** in every workspace and channel the tile reads.
+
+A data source or widget that names no permission for records offers them to nobody, not even to administrators. These are the data sources that come with the library:
+
+| Data source | To show records, a role needs | The panel lists |
+|---|---|---|
+| **Contacts** | **View** for **Contact management**; with Customer Data Platform, for **Profiles** instead | Created, first name, last name, email, country |
+| **Members** | **View** for **Members** | Registered, user name, email, status, sign-in |
+| **Orders** | **View** for **Orders** | Order date, number, customer, status, country, order value |
+| **Form submissions** | **View** for **Forms** in the workspace of each form the tile reads | As its Rows view |
+| **Content items** | **View** in every workspace and channel the tile reads ([Channels](developer-permissions.md#channels)); with none, nobody | As its Rows view |
+| **Activities**, **Products sold**, **Emails** | Offer no records | |
+
+For **Contacts** and **Members**, names and email addresses show only in the records; there is no Rows view. Records can't be exported, and showing them writes no log entry.
 
 ### What a person without the permission sees
 

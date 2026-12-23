@@ -72,7 +72,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | File | Registers | Page |
 |---|---|---|
 | `GettingStarted.cs` | | [Getting started](getting-started.md) |
-| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`) | [Writing a data source](writing-a-data-source.md) |
+| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`), with names and email addresses only as the records behind a number | [Writing a data source](writing-a-data-source.md), [Detail rows](detail-rows.md#personal-data-only-as-records) |
 | `ContentItems.cs` | Data source **Articles** (`DancingGoat.Articles`) | [Writing a data source › Read content items](writing-a-data-source.md#read-content-items) |
 | `Analytics/WebsiteSessionsSource.cs` | Data source **Website sessions** (`DancingGoat.WebsiteSessions`) | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
 | `Analytics/WebsiteVisitorsSource.cs` | Data source **Website visitors** (`DancingGoat.WebsiteVisitors`) | [Writing a data source › Count unique visitors](writing-a-data-source.md#count-unique-visitors) |

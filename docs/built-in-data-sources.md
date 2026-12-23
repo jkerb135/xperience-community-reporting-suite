@@ -12,18 +12,20 @@ Eight data sources come with the library. Four are always there: **Contacts**, *
 
 All of them need the **Marketing data** permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)).
 
-| Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | Settings |
-|---|---|---|---|---|---|
-| [Contacts](#contacts) | Created | Country | New contacts | No | None |
-| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Activity type, then Pages and Leave out my own sites, or Forms |
-| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Forms |
-| [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Order statuses |
-| [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Order statuses |
-| [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | Purpose |
-| [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | None |
-| [Content items](#content-items) | None: how things are now. A tile can pick Created or Modified | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Kind, Content types, Statuses, Workflow steps |
+| Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | [Records](reading-a-dashboard.md#show-the-records-behind-a-number) | Settings |
+|---|---|---|---|---|---|---|
+| [Contacts](#contacts) | Created | Country | New contacts | No | Yes | None |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | No | Activity type, then Pages and Leave out my own sites, or Forms |
+| [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Yes | Forms |
+| [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Yes | Order statuses |
+| [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | No | Order statuses |
+| [Emails](#emails) (optional) | Email sent | Email, Purpose, Channel | Sent, Delivered, Opened, Clicked, Bounced, Unsubscribed, Open rate, Click rate, Unsubscribe rate | No | No | Purpose |
+| [Members](#members) (optional) | Registered | Status, Sign-in | New members | No | Yes | None |
+| [Content items](#content-items) | None: how things are now. A tile can pick Created or Modified | Status, Workflow step, Content type, Channel, Language, Last modified by | Items, Scheduled to publish, Scheduled to unpublish | Yes | Yes | Kind, Content types, Statuses, Workflow steps |
 
 A record without a value, for example a contact whose country isn't known, is counted under **(none)**.
+
+**Records** are what **Show records** lists behind a number, only for people with the right permission ([Permissions › Who can show records](permissions.md#who-can-show-records)).
 
 ## Ready-made tiles
 
@@ -74,6 +76,8 @@ Developers can add tiles and remove these ([Ready-made tiles](ready-made-tiles.m
 Counts the contacts Xperience created in the range: people seen for the first time, whether or not they gave their name. A contact that was deleted, by hand or by Xperience's clean-up of inactive contacts, no longer counts, so figures for the past can go down.
 
 On a site with Customer Data Platform this data source is called **Profiles** and counts only contacts that belong to a profile ([Customer Data Platform](customer-data-platform.md)).
+
+It has no **Rows** view. The records behind its figures show names and email addresses to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
 ## Activities
 
@@ -176,7 +180,7 @@ Counts emails sent from your email channels: regular emails, form autoresponders
 
 ## Members
 
-Counts the people who registered on your website, by the day they registered. It has no settings and no **Rows** view, so it shows nobody's name or email address. The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
+Counts the people who registered on your website, by the day they registered. It has no settings and no **Rows** view. Names and email addresses show only in the records behind a figure, to people who can view the **Members** application. The assistant in the AIRA chat can read it ([Asking AIRA about dashboards](aira-agent.md)).
 
 - The measure is **New members**.
 - Group or split by **Status**: **Enabled** or **Not enabled**. Or by **Sign-in**: **Own account** or **Outside account**, an account of another service the member signs in with.

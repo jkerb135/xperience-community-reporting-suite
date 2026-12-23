@@ -15,6 +15,7 @@ using DancingGoat.Reporting.Docs;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
+using Kentico.Xperience.Admin.DigitalCommerce.UIPages;
 
 using XperienceCommunity.Reporting;
 
@@ -34,6 +35,7 @@ namespace DancingGoat.Reporting.Docs;
 
 // docs:start orders-source
 /// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>Declares the tables and every field with its SQL expression.</summary>

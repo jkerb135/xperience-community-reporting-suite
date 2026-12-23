@@ -222,6 +222,20 @@ A Series or Breakdown result can link its lines, bars, slices, countries or funn
 
 Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
 
+## Show records
+
+A widget can list the records behind its figures, as data source tiles do. It takes three things:
+
+1. `[RecordsPermission]` on the class ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
+2. `RecordsKey` on what people can select: `KpiResult`, `ReportBreakdownRow` or `ReportSeries`. Set it in an object initializer. It's a string of your choice, null by default for no records.
+3. An override of `LoadRecords(context, recordsKey, cancellationToken)`, or `LoadRecords(context, recordsKey, properties, cancellationToken)` on a `ReportWidget<TProperties>`, returning a `TableResult`.
+
+The browser of everyone who may list the records gets the key, so put nothing secret in it. It comes back from the browser, so check it in `LoadRecords`, and pass it on only as a parameter. For a point of a line, `context` covers only the point's period.
+
+Return at most 500 rows (`TableResult.MaxRows`), newest first, or one more to say that there are others. The panel keeps your order. Records aren't cached. The library removes the keys for people who may not list the records.
+
+A widget that shapes its result with [`ReportData`](#shape-rows-with-reportdata) gets the keys from `Show`. Declare the columns with `Column` in `From`, and return `Records(view, context, recordsKey)` from `LoadRecords`, with the same rows, fields and view as in `Load`.
+
 ## Widgets and the result cache
 
 The result is cached for `CacheMinutes` (5 by default) per range, filter values, properties and Customer Data Platform mode, and shared by every user allowed to see it. Don't return anything that depends on who is looking. Set `CacheMinutes = 0` for a widget whose result must always be fresh ([Caching and limits](caching-and-limits.md)).

@@ -44,10 +44,17 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **A row source can hide an unapplied filter.** Startup can't tell whether a row source whose registration names a filter applies it, unlike an SQL data source without a `Where` override. A filter with neither a `FilterBy` nor handling in `Load` leaves the tiles unfiltered without a warning.
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets.
-- **A join can break a Rows view.** A row column is selected by its name alone, so when an [extender](extending-data-sources.md) joins a table that has a column of the same name, the data source's Rows view fails. In the join, select only the columns you need, under names of your own.
+- **A join can break a Rows view and records.** A row column is selected by its name alone, so when an [extender](extending-data-sources.md) joins a table that has a column of the same name, the data source's Rows view and its records fail. In the join, select only the columns you need, under names of your own.
 - **Extenders work only with SQL data sources.** A row source or a data source that answers queries itself can't be extended. Write your own data source instead.
 - **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, and that of a row source at startup and again for each load, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
+
+## Show records
+
+- **Table tiles offer no records.** Neither do Rows tiles, which already list them, or **Other** items.
+- **The number of records can differ from the figure.** The panel lists every record in the selection, also ones a measure leaves out, such as rows without a value for an average, or repeats for a count of distinct values.
+- **A map's combined row can offer none.** On a [data source tile](views.md#map), the entry under **Not on the map:** that adds up several groups has no records when one of them has a country code that isn't two letters.
+- **The panel doesn't page or export.** It lists at most 500 records. Choose a shorter range or filter the dashboard to see others.
 
 ## Permissions
 

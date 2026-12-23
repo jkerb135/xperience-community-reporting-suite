@@ -1,13 +1,14 @@
 import { Icon } from "@kentico/xperience-admin-components";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
-import type { ChartLink } from "./charts.ts";
+import { DataTable } from "./DataTable.tsx";
 import { change, dayText, formatValue } from "./format.ts";
 import { colorOf } from "./palette.ts";
-import { addDays, rangeText } from "./range.ts";
+import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
+import { periodEnd, periodOf, rangeText } from "./range.ts";
 import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
 import { text } from "./texts.ts";
-import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
+import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
   readonly tile: DashboardTile;
@@ -19,59 +20,69 @@ export interface TileBodyProps {
   readonly asTable: boolean;
   /** Whether the tile is drawn for paper: charts without animation. */
   readonly printing: boolean;
-  /** Gives what selecting a chart item does for the filter its items stand for; null when the page doesn't offer that filter or charts don't link. */
-  readonly linkTo: ((filter: string) => TileLink | null) | null;
+  /** Gives the filter a chart's items stand for; null when the page doesn't offer that filter. */
+  readonly linkTo: (filter: string) => TileLink | null;
+  /** Does what a selected number or chart item offers; null when nothing can be selected, as in edit mode and on paper. */
+  readonly onSelect: ((choice: TileChoice, at: Spot) => void) | null;
 }
 
-/** What selecting a chart item does, with the filter's value when only one is chosen, which selecting it again takes out. */
-export type TileLink = ChartLink & { readonly current: string | undefined };
+/** The filter a chart's items stand for. */
+export interface TileLink {
+  /** Its name, as the Filters panel shows it. */
+  readonly name: string;
+  /** Its value when only one is chosen, which selecting it again takes out. */
+  readonly current: string | undefined;
+  /**
+   * Sets the filter to an item's value, or back to All when it already has it.
+   * @param value The item's value.
+   */
+  readonly select: (value: string) => void;
+}
+
+/** What was selected: a chart item or a number, and what it offers. */
+export interface TileChoice {
+  /** The item's name; null for a number. */
+  readonly label: string | null;
+  /** The filter and the value to set; null when the item doesn't filter. */
+  readonly filter: { readonly link: TileLink; readonly value: string } | null;
+  /** What the server finds the records by; null when there are none to show. */
+  readonly recordsKey: string | null;
+  /** The days the item covers: the tile's range, or a point's period in it. */
+  readonly from: string;
+  readonly to: string;
+}
+
+/** What selecting an item does, and the filter value that is in use. */
+type BodyLink = ChartLink & { readonly current: string | undefined };
 
 /**
- * A legend entry: a button that selects the item when it links to a filter, otherwise plain text.
- * @param props The entry's value of the link filter, the link, the class and the content.
+ * A legend entry, or a value of a tile shown as a table: a button when its item can be selected, otherwise plain text.
+ * @param props The entry's item, what selecting does, the class and the content.
  * @returns The entry.
  */
-const LegendEntry = ({ filterValue, link, className, children }: {
-  readonly filterValue: string | null | undefined;
-  readonly link: TileLink | null;
+const LegendEntry = ({ item, link, className, children }: {
+  readonly item: ChartItem;
+  readonly link: BodyLink | null;
   readonly className?: string;
   readonly children: ReactNode;
-}) => link && filterValue
+}) => link && canSelect(item)
   ? (
-    <button type="button" className={`rp-lgb${className ? ` ${className}` : ""}`} aria-pressed={link.current === filterValue}
-      title={text("chart.link", { filter: link.name })} onClick={() => link.select(filterValue)}>
+    <button type="button" className={`rp-lgb${className ? ` ${className}` : ""}`} aria-pressed={item.filterValue ? link.current === item.filterValue : undefined}
+      aria-haspopup={item.filterValue && item.recordsKey ? "menu" : undefined}
+      title={selectHint(item, link.filter)} onClick={(event) => link.select(item, spotBelow(event.currentTarget))}>
       {children}
     </button>
   )
   : <span className={className}>{children}</span>;
 
-/** A table of a tile's values in a focusable, labeled area that scrolls sideways and down; cells never wrap. */
-const DataTable = ({ title, headers, rows }: { readonly title: string; readonly headers: readonly { readonly text: string; readonly numeric: boolean }[]; readonly rows: readonly (readonly string[])[] }) => (
-  // The area is focusable so keyboard users can scroll it.
-  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-  <div className="rp-scroll" tabIndex={0} role="region" aria-label={text("table.label", { title })}>
-    <table className="rp-dt">
-      <caption className="rp-sr">{title}</caption>
-      <thead>
-        <tr>{headers.map((header, index) => <th key={index} scope="col" className={header.numeric ? "rp-n" : undefined}>{header.text}</th>)}</tr>
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr key={index}>{row.map((cell, column) => <td key={column} className={headers[column]?.numeric ? "rp-n" : undefined}>{cell}</td>)}</tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
-
-/** The legend of a Line chart: a swatch and name per series, wrapping as whole items; a linked series is a button that selects it. */
+/** The legend of a Line chart: a swatch and name per series, wrapping as whole items; a series that can be selected is a button. */
 const Legend = ({ items, partial, link }: {
-  readonly items: readonly { readonly name: string; readonly color: string; readonly filterValue?: string | null }[];
+  readonly items: readonly { readonly name: string; readonly color: string; readonly filterValue?: string | null; readonly recordsKey?: string | null }[];
   readonly partial: boolean;
-  readonly link: TileLink | null;
+  readonly link: BodyLink | null;
 }) => (
   <div className="rp-legend">
-    {items.map((item) => <LegendEntry key={item.name} filterValue={item.filterValue} link={link}><i className="rp-sw" style={{ background: item.color }} />{item.name}</LegendEntry>)}
+    {items.map((item) => <LegendEntry key={item.name} item={{ ...item, label: item.name }} link={link}><i className="rp-sw" style={{ background: item.color }} />{item.name}</LegendEntry>)}
     {partial && (
       <span>
         <svg width="18" height="4" aria-hidden="true"><line x1="0" y1="2" x2="18" y2="2" stroke="var(--color-text-low-emphasis)" strokeWidth="2" strokeDasharray="4 3" /></svg>
@@ -82,23 +93,6 @@ const Legend = ({ items, partial, link }: {
 );
 
 /**
- * The last day of the period a point starts: the day itself, the Sunday of its week or the last day of its month.
- * @param day The point's day, the start of its period.
- * @param grain The period.
- * @returns The last day.
- */
-const periodEnd = (day: string, grain: Grain) => {
-  if (grain === "Day") {
-    return day;
-  }
-  if (grain === "Week") {
-    return addDays(day, 6);
-  }
-  const date = new Date(`${day}T00:00:00Z`);
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
-};
-
-/**
  * A world map of a breakdown's countries, with the rows it can't shade listed under it. Waits for the map's outlines, which say which
  * countries it has.
  * @param props The tile's title, the rows in the order to list them, the value formatter, the link and whether it is drawn for paper.
@@ -106,9 +100,9 @@ const periodEnd = (day: string, grain: Grain) => {
  */
 const MapBody = ({ title, rows, valueText, link, printing }: {
   readonly title: string;
-  readonly rows: readonly { readonly label: string; readonly value: number; readonly countryCode?: string | null; readonly filterValue?: string | null }[];
+  readonly rows: readonly (ChartItem & { readonly value: number; readonly countryCode?: string | null })[];
   readonly valueText: (value: number) => string;
-  readonly link: TileLink | null;
+  readonly link: BodyLink | null;
   readonly printing: boolean;
 }) => {
   const [known, setKnown] = useState<ReadonlySet<string> | null>(null);
@@ -127,20 +121,37 @@ const MapBody = ({ title, rows, valueText, link, printing }: {
     return null;
   }
   const { placed, unplaced } = splitMap(rows, known);
-  const parts = placed.map((row) => ({ label: row.label, value: row.value, countryCode: row.countryCode!, filterValue: link ? row.filterValue : null }));
+  const parts = placed.map((row) => ({ label: row.label, value: row.value, countryCode: row.countryCode!, filterValue: row.filterValue, recordsKey: row.recordsKey }));
+  const [before, after] = text("chart.map.unplaced", { values: "\n" }).split("\n");
   return (
     <>
       <Chart still={printing} data={{ kind: "map", parts }} format={valueText} link={link}
         summary={text("chart.map.summary", { title, count: parts.length })} />
-      {unplaced.length > 0 && <div className="rp-tfoot">{text("chart.map.unplaced", { values: unplaced.map((row) => `${row.label} ${valueText(row.value)}`).join(" · ") })}</div>}
+      {unplaced.length > 0 && (
+        <div className="rp-tfoot">
+          {before}
+          {unplaced.map((row, index) => <Fragment key={index}>{index > 0 && " · "}<LegendEntry item={row} link={link}>{row.label} {valueText(row.value)}</LegendEntry></Fragment>)}
+          {after}
+        </div>
+      )}
     </>
   );
 };
 
 /** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut, a funnel, a map or a table. */
-export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo }: TileBodyProps) => {
+export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo, onSelect }: TileBodyProps) => {
   const filter = result.shape === "breakdown" || result.shape === "series" ? result.filter : null;
-  const link = filter && linkTo ? linkTo(filter) : null;
+  const filterLink = filter && onSelect ? linkTo(filter) : null;
+  const grain = result.shape === "series" ? result.grain : "Day";
+  const select = ({ label, filterValue, recordsKey, day }: Omit<ChartItem, "label"> & { readonly label: string | null }, at: Spot) => onSelect?.({
+    label,
+    filter: filterLink && filterValue ? { link: filterLink, value: filterValue } : null,
+    recordsKey: recordsKey ?? null,
+    ...(day === undefined ? { from, to } : periodOf(day, grain, from, to)),
+  }, at);
+  const link: BodyLink | null = onSelect ? { filter: filterLink?.name ?? null, current: filterLink?.current, select } : null;
+  /** Gives what an item offers here: its filter only while the page offers that filter, and nothing where nothing can be selected. */
+  const offered = (item: Pick<ChartItem, "filterValue" | "recordsKey">) => ({ filterValue: filterLink ? item.filterValue : null, recordsKey: onSelect ? item.recordsKey : null });
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
 
   if (result.shape === "kpi") {
@@ -148,7 +159,16 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     const direction = delta === null || delta === 0 ? "none" : delta > 0 ? "up" : "down";
     return (
       <>
-        <div className="rp-kpi">{formatValue(result.value, result.format)}</div>
+        <div className="rp-kpi">
+          {link && result.recordsKey
+            ? (
+              <button type="button" className="rp-lgb" title={text("chart.records")}
+                onClick={(event) => select({ label: null, recordsKey: result.recordsKey }, spotBelow(event.currentTarget))}>
+                {formatValue(result.value, result.format)}
+              </button>
+            )
+            : formatValue(result.value, result.format)}
+        </div>
         {result.previousValue !== null && (
           <div className={`rp-delta rp-${direction === "none" ? "mut" : direction}`}>
             {direction !== "none" && <Icon name={direction === "up" ? "xp-arrow-up" : "xp-arrow-down"} />}
@@ -175,17 +195,17 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   }
 
   if (result.shape === "series") {
-    const { grain } = result;
-    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line, index), points: line.points, filterValue: link ? line.filterValue : null }));
+    const lines = result.series.map((line, index) => ({ name: line.name, color: colorOf(line, index), points: line.points, ...offered(line) }));
     const days = [...new Set(result.series.flatMap((line) => line.points.map((point) => point.day)))].sort();
     if (asTable) {
       return (
         <DataTable
           title={tile.title}
           headers={[{ text: grain === "Day" ? text("table.day") : grain === "Week" ? text("table.weekof") : text("table.monthof"), numeric: false }, ...lines.map((line) => ({ text: line.name, numeric: true }))]}
-          rows={days.map((day) => [dayText(day, true), ...result.series.map((line) => {
+          rows={days.map((day) => [dayText(day, true), ...lines.map((line) => {
             const point = line.points.find((item) => item.day === day);
-            return point ? formatValue(point.value, result.format) : "–";
+            // The keyboard's path to one point of a line.
+            return point ? <LegendEntry item={{ ...line, label: line.name, day }} link={link}>{formatValue(point.value, result.format)}</LegendEntry> : "–";
           })])}
         />
       );
@@ -209,7 +229,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
 
-  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row, index), filterValue: link ? row.filterValue : null }));
+  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row, index), ...offered(row) }));
   const valueText = format(result.format);
   const total = result.total ?? null;
   const share = (value: number) => (total ? `${Math.round((value / total) * 100)}%` : "");
@@ -222,7 +242,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
         <DataTable
           title={tile.title}
           headers={[{ text: text("table.step"), numeric: false }, { text: text("table.value"), numeric: true }, { text: text("table.offirst"), numeric: true }, { text: text("table.ofprevious"), numeric: true }]}
-          rows={steps.map((step) => [step.label, valueText(step.value), percent(step.ofFirst), percent(step.fromPrevious)])}
+          rows={steps.map((step, index) => [<LegendEntry key="label" item={parts[index]} link={link}>{step.label}</LegendEntry>, valueText(step.value), percent(step.ofFirst), percent(step.fromPrevious)])}
         />
       );
     }
@@ -231,7 +251,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
         <Chart still={printing} data={{ kind: "funnel", parts }} format={valueText} link={link} summary={text("chart.funnel.summary", { title: tile.title, values: listed })} />
         <div className="rp-lg">
           {steps.map((step, index) => (
-            <LegendEntry key={index} filterValue={parts[index].filterValue} link={link} className="rp-lg-row">
+            <LegendEntry key={index} item={parts[index]} link={link} className="rp-lg-row">
               <i className="rp-sw" style={{ background: parts[index].color }} />
               <span className="rp-lg-name">
                 {step.label}
@@ -245,14 +265,14 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
   if (result.display === "Map" && !asTable) {
-    return <MapBody title={tile.title} rows={result.rows} valueText={valueText} link={link} printing={printing} />;
+    return <MapBody title={tile.title} rows={result.rows.map((row) => ({ ...row, ...offered(row) }))} valueText={valueText} link={link} printing={printing} />;
   }
   if (asTable) {
     return (
       <DataTable
         title={tile.title}
         headers={[{ text: tile.view?.groupBy ?? text("table.group"), numeric: false }, { text: text("table.value"), numeric: true }, ...(total === null ? [] : [{ text: text("table.share"), numeric: true }])]}
-        rows={parts.map((part) => [part.label, valueText(part.value), ...(total === null ? [] : [share(part.value)])])}
+        rows={parts.map((part) => [<LegendEntry key="label" item={part} link={link}>{part.label}</LegendEntry>, valueText(part.value), ...(total === null ? [] : [share(part.value)])])}
       />
     );
   }
@@ -263,7 +283,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
           <Chart still={printing} data={{ kind: "donut", parts, center: total === null ? "" : valueText(total) }} format={valueText} link={link} summary={text("chart.donut.summary", { title: tile.title, values: listed })} />
           <div className="rp-lg">
             {parts.map((part) => (
-              <LegendEntry key={part.label} filterValue={part.filterValue} link={link} className="rp-lg-row">
+              <LegendEntry key={part.label} item={part} link={link} className="rp-lg-row">
                 <i className="rp-sw" style={{ background: part.color }} />
                 <span className="rp-lg-name">{part.label}</span>
                 <span className="rp-lg-val">{[valueText(part.value), share(part.value)].filter(Boolean).join(" · ")}</span>

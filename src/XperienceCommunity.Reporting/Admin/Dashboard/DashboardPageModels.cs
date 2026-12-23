@@ -231,7 +231,7 @@ internal sealed class SaveDraftArguments
 internal sealed record SaveDraftResult(bool Saved, bool IsConflict, string? Message);
 
 /// <summary>Asks for one tile's data.</summary>
-internal sealed class LoadTileArguments : DraftArguments
+internal class LoadTileArguments : DraftArguments
 {
     /// <summary>Gets or sets the tile's ID.</summary>
     public int TileId { get; set; }
@@ -252,6 +252,19 @@ internal sealed class LoadTileArguments : DraftArguments
 /// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
 /// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
 internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result);
+
+/// <summary>Asks for the records behind something a tile shows.</summary>
+internal sealed class ListRecordsArguments : LoadTileArguments
+{
+    /// <summary>Gets or sets the key the tile's result has for the number, bar, slice, country or line. For a point of a line, the range is the point's period.</summary>
+    public string RecordsKey { get; set; } = string.Empty;
+}
+
+/// <summary>The records behind something a tile shows.</summary>
+/// <param name="Message">Why there are none to show; null when there are.</param>
+/// <param name="Result">The records as a table's JSON; null when there are none to show.</param>
+/// <param name="HasMore">Whether there are more than the table holds.</param>
+internal sealed record ListRecordsResult(string? Message, string? Result, bool HasMore);
 
 /// <summary>A tile's exported file.</summary>
 /// <param name="FileName">The file's name; null when the export was refused.</param>

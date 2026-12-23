@@ -119,6 +119,14 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             }
         }
 
+        // Records come newest first, by the date the tile follows or else the first one the source has. An extra column, because a text to order by is split at its commas.
+        const string newest = "newest";
+        var order = query.IsForRecords && query.Sort is null ? schema.TimeDimension ?? schema.Dates.FirstOrDefault() : null;
+        if (order is not null)
+        {
+            columns.Add(QueryColumn.FromExpression($"({order.Sql})").As(newest));
+        }
+
         var data = new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }
             .From(schema.SqlFrom(From(settings)))
             .Columns(columns.ToArray())
@@ -134,6 +142,12 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
 
         data = data.Where(Conditions(schema, query, settings));
+        foreach (var (identifier, value) in query.Selection)
+        {
+            // The value stays a query parameter. SQL Server converts the text for a column of another type.
+            string column = $"({Require(schema, identifier, ReportFieldKind.Dimension).Sql})";
+            data = value is null ? data.WhereNull(column) : data.WhereEquals(column, value);
+        }
 
         // Each on its own, so that an OR in one can't let in rows the other conditions leave out.
         foreach (var (extender, extenderSettings) in query.Context.Extenders)
@@ -158,7 +172,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
             data = data.OrderBy(sort.Descending ? OrderDirection.Descending : OrderDirection.Ascending, $"[{alias}]");
         }
 
-        return data;
+        return order is null ? data : data.OrderBy(OrderDirection.Descending, $"[{newest}]");
     }
 
     /// <summary>Gives the conditions besides the range: the filters described with <c>FilterBy</c>, then the source's own.</summary>

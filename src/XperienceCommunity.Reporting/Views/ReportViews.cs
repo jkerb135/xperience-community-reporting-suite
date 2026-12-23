@@ -178,7 +178,7 @@ internal static class ReportViews
                 }
 
                 decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
-                return new KpiResult(value, previous, measures[0].Format!);
+                return new KpiResult(value, previous, measures[0].Format!) { RecordsKey = RecordsKeys.Everything };
 
             case ReportViewKind.Line when view.SplitBy is not null:
                 // A linked dimension also returns its filter value, right after it.
@@ -199,7 +199,7 @@ internal static class ReportViews
                 int days = context.To.DayNumber - context.From.DayNumber + 1;
                 var lines = await Ask(Aggregate(context, [time], measures, new ReportSort(time.Identifier, false), days));
                 var perMeasure = measures.Select((measure, index) =>
-                    new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)));
+                    new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)) { RecordsKey = RecordsKeys.Everything });
                 return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult([.. perMeasure], measures[0].Format!) { Grain = view.Grain };
 
             case ReportViewKind.Bar or ReportViewKind.Donut:
@@ -225,7 +225,7 @@ internal static class ReportViews
 
             case ReportViewKind.Map:
                 // Every country, so no top N; the country code comes after the group and its filter value.
-                var countries = await Ask(Aggregate(context, [.. WithLink(groups[0]), groups[0].Country()!], measures,
+                var countries = await Ask(Aggregate(context, MapFields(groups[0]), measures,
                     new ReportSort(measures[0].Identifier, true), BreakdownResult.MaxMapRows + 1));
                 if (countries.Rows.Count > BreakdownResult.MaxMapRows)
                 {
@@ -246,8 +246,75 @@ internal static class ReportViews
 
             case ReportViewKind.Rows:
             default:
-                return await Rows(source, schema, view, maxRows ?? view.TopN, settings, context, Ask, cancellationToken);
+                var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+
+                // Row columns can change with the settings (a form's fields); a sort column that no longer exists leaves the rows unsorted.
+                var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
+                return RowsTable(schema, columns, await Ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
+                    sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), maxRows ?? view.TopN)));
         }
+    }
+
+    /// <summary>Reads the records behind a number, bar, slice, country or line of a checked view, newest first.</summary>
+    /// <param name="source">The data source, which has detail rows.</param>
+    /// <param name="schema">Its description.</param>
+    /// <param name="view">A view <see cref="FindProblem"/> accepted.</param>
+    /// <param name="recordsKey">The key of what the user selected, from the client.</param>
+    /// <param name="settings">The tile's settings, or null for the defaults.</param>
+    /// <param name="context">The filters, contact model and range; for a point of a line, only the point's period.</param>
+    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
+    /// <returns>Up to one row more than a table shows, to tell that there are others; null when the view has nothing with this key.</returns>
+    /// <exception cref="InvalidOperationException">When the source answers other than asked.</exception>
+    public static async Task<ReportResult?> Records(ReportDataSource source, ReportSourceSchema schema, TileView view, string recordsKey, object? settings,
+        ReportContext context, CancellationToken cancellationToken)
+    {
+        schema = schema.ForDate(view.Date)!;
+        context = context.For(view.Date);
+        var fields = view.Kind switch
+        {
+            ReportViewKind.Number => [],
+            ReportViewKind.Line => view.SplitBy is null ? [] : WithLink(schema.Find(view.SplitBy)!),
+            ReportViewKind.Bar or ReportViewKind.Donut => WithLink(schema.Find(view.GroupBy[0])!),
+            ReportViewKind.Map => MapFields(schema.Find(view.GroupBy[0])!),
+            ReportViewKind.Table or ReportViewKind.Rows or null or _ => null,
+        };
+        if (fields is null || RecordsKeys.Read(recordsKey) is not { } selected)
+        {
+            return null;
+        }
+
+        var known = fields.ToDictionary(field => field.Identifier, StringComparer.Ordinal);
+        var selection = new List<ReportSelectedValue>();
+        foreach (var (identifier, value) in selected)
+        {
+            if (!known.TryGetValue(identifier, out var field))
+            {
+                return null;
+            }
+
+            if (field.Kind != ReportFieldKind.Time)
+            {
+                selection.Add(new(identifier, value));
+                continue;
+            }
+
+            // A bar can stand for a day, week or month, which can start before the range.
+            if (!DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+                || start > context.To || ReportGrains.BucketEnd(start, view.Grain) < context.From)
+            {
+                return null;
+            }
+
+            context = context.ForPart(start, ReportGrains.BucketEnd(start, view.Grain));
+        }
+
+        var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+        var query = new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)], null, TableResult.MaxRows + 1)
+        {
+            Selection = selection,
+            IsForRecords = true,
+        };
+        return RowsTable(schema, columns, await AskChecked(source, settings, query, cancellationToken));
     }
 
     /// <summary>Gives a grouping and, for a dimension linked to a filter, the hidden grouping of its filter values right after it.</summary>
@@ -255,35 +322,26 @@ internal static class ReportViews
     /// <returns>One or two fields.</returns>
     private static IEnumerable<ReportField> WithLink(ReportField field) => field.Link() is { } link ? [field, link] : [field];
 
+    /// <summary>Gives what a map groups by: the dimension, its filter value when it is linked to a filter, and the country code.</summary>
+    /// <param name="field">The dimension that holds countries.</param>
+    /// <returns>The fields, the country code last.</returns>
+    private static IEnumerable<ReportField> MapFields(ReportField field) => [.. WithLink(field), field.Country()!];
+
     /// <summary>Reads a group's filter value as the filter takes it.</summary>
     /// <param name="value">The raw value; null for none.</param>
     /// <returns>The value as invariant text, or null.</returns>
     internal static string? FilterValue(object? value) => value is null ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
 
-    /// <summary>Runs a Rows view: reads the row columns for the settings, then the rows.</summary>
-    /// <param name="source">The data source.</param>
+    /// <summary>Shows detail rows as a table.</summary>
     /// <param name="schema">The source's description.</param>
-    /// <param name="view">The view.</param>
-    /// <param name="maxRows">The most rows.</param>
-    /// <param name="settings">The tile's settings.</param>
-    /// <param name="context">The range, filters and contact model.</param>
-    /// <param name="ask">Runs and checks a query.</param>
-    /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
-    /// <returns>The rows as a table.</returns>
-    private static async Task<ReportResult> Rows(ReportDataSource source, ReportSourceSchema schema, TileView view, int maxRows, object? settings, ReportContext context,
-        Func<ReportQuery, Task<ReportRows>> ask, CancellationToken cancellationToken)
-    {
-        var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
-
-        // Row columns can change with the settings (a form's fields); a sort column that no longer exists leaves the rows unsorted.
-        var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
-        var rows = await ask(new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)],
-            sortColumn is null ? null : new ReportSort(sortColumn.Identifier, view.SortDescending), maxRows));
-        return rows.Rows.Count == 0 ? NoData(schema) : new TableResult(
+    /// <param name="columns">The columns.</param>
+    /// <param name="rows">The answer, in the same columns.</param>
+    /// <returns>The table; an empty result when there are no rows.</returns>
+    private static ReportResult RowsTable(ReportSourceSchema schema, IReadOnlyList<ReportColumn> columns, ReportRows rows) =>
+        rows.Rows.Count == 0 ? NoData(schema) : new TableResult(
             [.. columns.Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))],
             [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) =>
                 row[index] is null ? null : column.Format.Kind == ReportFormatKind.Text ? column.Labels?.Invoke(row[index]!) ?? Text(row[index]) : (object?)Number(row[index]))])]);
-    }
 
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>
     /// <param name="schema">The source's description.</param>
@@ -333,7 +391,9 @@ internal static class ReportViews
         // A linked split has its filter value after the group, so the measure moves one column right.
         bool linked = split.Link() is not null;
         var labels = LinkedLabels(answer, split, grain, labelColumn: 1, linked);
-        var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Value: row[linked ? 3 : 2])).ToList();
+        var fields = WithLink(split).ToList();
+        var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Records: RecordsKeys.Of(fields, row.Skip(1)),
+            Value: row[linked ? 3 : 2])).ToList();
 
         // Ranked by the value over the whole range, not by any single day; a group missing from the ranking comes last.
         (string Label, string? Link) Key(IReadOnlyList<object?> row, int column) => (Label(split, row[column], grain), linked ? FilterValue(row[column + 1]) : null);
@@ -342,8 +402,14 @@ internal static class ReportViews
                 Total: ranked is null ? group.Sum(row => Number(row[^1])) : ranked.GetValueOrDefault(Key(group.First(), 1))))
             .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
             .Take(SplitSeries).Select(group => group.Group).ToList();
-        var series = top.Select(group => new ReportSeries(group, Points(rows.Where(row => row.Group == group).Select(row => (row.Day, row.Value)), measure, grain, context),
-            SingleLink(rows.Where(row => row.Group == group).Select(row => row.Link)))).ToList();
+        var series = top.Select(group =>
+        {
+            var own = rows.Where(row => row.Group == group).ToList();
+            return new ReportSeries(group, Points(own.Select(row => (row.Day, row.Value)), measure, grain, context), Shared(own.Select(row => row.Link)))
+            {
+                RecordsKey = Shared(own.Select(row => row.Records)),
+            };
+        }).ToList();
 
         var rest = rows.Where(row => !top.Contains(row.Group)).ToList();
         if (measure.Additive && rest.Count > 0)
@@ -381,12 +447,12 @@ internal static class ReportViews
         };
     }
 
-    /// <summary>Gives the filter value of a series, which links only when all its rows share one value.</summary>
-    /// <param name="links">The filter values of the series' rows.</param>
+    /// <summary>Gives the filter value or records key of a series or row, which has one only when everything it adds up shares it.</summary>
+    /// <param name="values">The values of what it adds up.</param>
     /// <returns>The one value, or null when there is none or more than one.</returns>
-    private static string? SingleLink(IEnumerable<string?> links)
+    private static string? Shared(IEnumerable<string?> values)
     {
-        var distinct = links.Distinct(StringComparer.Ordinal).Take(2).ToList();
+        var distinct = values.Distinct(StringComparer.Ordinal).Take(2).ToList();
         return distinct is [{ } only] ? only : null;
     }
 
@@ -409,8 +475,10 @@ internal static class ReportViews
         bool linked = group.Link() is not null;
         int value = linked ? 2 : 1;
         var labels = LinkedLabels(answer, group, view.Grain, labelColumn: 0, linked);
+        var fields = WithLink(group).ToList();
+        string Key(IReadOnlyList<object?> row) => RecordsKeys.Of(fields, group.Kind == ReportFieldKind.Time ? [ReportGrains.BucketStart(Day(row[0]), view.Grain)] : row);
         var ranked = answer.Rows.Where(row => Measured(row[value], measure) is not null)
-            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null))
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[value]), linked ? FilterValue(row[1]) : null) { RecordsKey = Key(row) })
             .OrderByDescending(row => row.Value).ToList();
         var kept = ranked.Take(view.TopN).ToList();
         if (fold && ranked.Count > view.TopN)
@@ -435,13 +503,18 @@ internal static class ReportViews
         bool linked = group.Link() is not null;
         int code = linked ? 2 : 1;
         var labels = LinkedLabels(answer, group, grain, labelColumn: 0, linked);
-        var rows = answer.Rows.Where(row => Measured(row[^1], measure) is not null)
-            .Select(row => new ReportBreakdownRow(labels(row), Number(row[^1]), linked ? FilterValue(row[1]) : null, CountryCode(row[code])))
+        var fields = MapFields(group).ToList();
+        var counted = answer.Rows.Where(row => Measured(row[^1], measure) is not null).ToList();
+        var rows = counted
+            .Select(row => new ReportBreakdownRow(labels(row), Number(row[^1]), linked ? FilterValue(row[1]) : null, CountryCode(row[code])) { RecordsKey = RecordsKeys.Of(fields, row) })
             .OrderByDescending(row => row.Value).ToList();
         var unplaced = rows.Where(row => row.CountryCode is null).ToList();
         if (measure.Additive && unplaced.Count > 0)
         {
-            unplaced = [new ReportBreakdownRow(NoCountryLabel, unplaced.Sum(row => row.Value))];
+            // Groups without any code are found together by the missing code. A code that isn't one can't be told apart in a query from the codes that are.
+            string? records = counted.Where(row => CountryCode(row[code]) is null).All(row => row[code] is null) ? RecordsKeys.Of([group.Country()!], [null])
+                : Shared(unplaced.Select(row => row.RecordsKey));
+            unplaced = [new ReportBreakdownRow(NoCountryLabel, unplaced.Sum(row => row.Value)) { RecordsKey = records }];
         }
 
         return [.. rows.Where(row => row.CountryCode is not null), .. unplaced];

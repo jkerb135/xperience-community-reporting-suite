@@ -3,6 +3,7 @@ using CMS.DataEngine;
 using CMS.Globalization;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.DigitalCommerce.UIPages;
 
 using Microsoft.Extensions.Options;
 
@@ -21,6 +22,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 
 /// <summary>Orders by the day they were placed. Xperience doesn't store which statuses mean "paid", so the tile's settings choose which ones count.</summary>
 /// <param name="options">Gives the currency of the amounts.</param>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 internal sealed class OrdersSource(IOptions<ReportingOptions> options) : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>The identifier of the data source.</summary>

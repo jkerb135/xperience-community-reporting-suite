@@ -63,6 +63,11 @@ internal sealed class RowPlan<TRow>
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     public ReportRows Answer(ReportQuery query, IReadOnlyList<TRow> rows)
     {
+        if (query.IsForRecords)
+        {
+            rows = Records(query, rows);
+        }
+
         var answer = query.Kind == ReportQueryKind.Rows ? Details(query, rows) : Aggregates(query, rows);
         if (query.Sort is { } sort)
         {
@@ -76,6 +81,25 @@ internal sealed class RowPlan<TRow>
         }
 
         return new ReportRows(query.ResultColumns, [.. answer.Take(query.Limit)]);
+    }
+
+    /// <summary>Keeps the rows of the group a user selected, newest first by the date the tile follows, or else the first one the source has.</summary>
+    /// <param name="query">The query, for its selection.</param>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The records.</returns>
+    /// <exception cref="InvalidOperationException">When the selection names a field that isn't described.</exception>
+    private List<TRow> Records(ReportQuery query, IReadOnlyList<TRow> rows)
+    {
+        IEnumerable<TRow> found = rows;
+        foreach (var (identifier, value) in query.Selection)
+        {
+            var read = Groups.GetValueOrDefault(identifier) ?? throw Unknown("a dimension");
+            found = found.Where(row => string.Equals(RecordsKeys.Text(read(row)), value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return (DateOf(query.Context) is { } date ? Dates.GetValueOrDefault(date) : Dates.Values.FirstOrDefault()) is { } day
+            ? [.. found.OrderByDescending(day, ValueOrder.Instance)]
+            : [.. found];
     }
 
     /// <summary>Reads the detail columns of each row.</summary>

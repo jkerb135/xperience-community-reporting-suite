@@ -205,7 +205,7 @@ public class RowReportDataSourceTests
         ];
         Dictionary<string, IReadOnlyList<string>> filters = new() { ["Tests.Channel"] = ["web", "shop"] };
 
-        var tile = await harness.Load(filters: filters);
+        var tile = await harness.Load(filters: filters, applications: RecordsTests.Allowed);
         Assert.True(ReportViews.TryRead(view, out var read));
         var widget = ReportData.From(harness.Sales.Sales, new SalesSource(harness.Sales).Describe)
             .Show(new ReportView(read!), new ReportContext(LoaderHarness.Today.AddDays(-6), LoaderHarness.Today, filters, customerDataPlatform: false));

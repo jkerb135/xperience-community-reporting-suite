@@ -44,6 +44,10 @@ The permissions the application declares, as constants of `ReportingPermissions`
 
 An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles are hidden from everyone but administrators. Use the constants.
 
+## Records behind a number
+
+`Permission` and seeing the dashboard aren't enough to list the records behind a figure. Put `[RecordsPermission]` on the data source or widget class to say who may, such as `[RecordsPermission(MembersApplication.IDENTIFIER)]`. Without it nobody can, not even administrators ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
+
 ## Limit which values a person sees
 
 A permission shows a tile or hides it. To show the same tile to two people with different data, such as one team's country, override a filter's `GetAllowedValues` ([Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see)). A limit reaches only tiles that apply that filter, so keep sensitive data behind a permission unless its data source applies it.
@@ -59,6 +63,7 @@ A permission you declare always applies when someone views a tile, except **Mark
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
 | Saving a dashboard | The author can view every workspace a new or changed tile reads from ([Workspaces](#workspaces)), and has **Marketing data** for the library's data sources. |
 | Export | The **Export** permission, then everything a tile load checks. The query always runs again; the cache is neither read nor written. |
+| Show records | Everything a tile load checks, then every `[RecordsPermission]` of the class and **View** in every workspace named. Checked on every request; the cache is neither read nor written. |
 
 Users with the **Administrator** privilege level have every permission.
 
@@ -76,7 +81,7 @@ public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(FormEntriesSe
     Task.FromResult(FindForm(settings).GetWorkspaces());
 ```
 
-Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile doesn't need it: whoever can see the dashboard or view sees the tile. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
+Each `ReportWorkspace` holds the application that owns the data and the workspace's ID. A user needs that application's **View** permission in every workspace named to add the tile, to change its settings and to offer the choices, such as the forms in the drop-down. Viewing a saved tile doesn't need it: whoever can see the dashboard or view sees the tile. [Showing its records](#records-behind-a-number) does. If someone lacks the access when saving, the save is refused: "You can only add or change tiles whose data you can see yourself." If `GetWorkspaces` fails, the tile shows an error.
 
 ### Channels
 

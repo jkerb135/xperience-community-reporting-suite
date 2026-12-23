@@ -79,6 +79,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<IDraftStore, DraftStore>();
         services.AddScoped<TileSettingsRules>();
         services.AddScoped<TileVisibility>();
+        services.AddScoped<RecordsAccess>();
         services.AddScoped<TileLoader>();
         services.AddScoped<TileFilters>();
         services.AddScoped<FilterChoices>();

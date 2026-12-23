@@ -6,14 +6,17 @@ import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xper
 import { Button, ButtonColor, ButtonSize, Callout, CalloutPlacementType, CalloutType, Dialog, Icon, MenuItem, NotificationBarAlert, NotificationBarWarning, Select } from "@kentico/xperience-admin-components";
 import { GridLayout, noCompactor, useContainerWidth, type Layout, type LayoutItem } from "react-grid-layout";
 import { FilterBar } from "./FilterBar.tsx";
+import { ItemMenu } from "./ItemMenu.tsx";
+import type { Spot } from "./links.ts";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, presetState, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, presetState, rangeText, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
-import type { TileLink } from "./TileBody.tsx";
+import type { TileChoice, TileLink } from "./TileBody.tsx";
 import { ViewPanel } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
 import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
@@ -222,6 +225,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setDashboardViewState(id);
   };
   const editButton = useRef<HTMLDivElement>(null);
+  /** The menu of a chart item that both filters and has records; null while closed. */
+  const [menu, setMenu] = useState<{ tile: DashboardTile; choice: TileChoice; at: Spot } | null>(null);
+  const [records, setRecords] = useState<RecordsRequest | null>(null);
+  /** What the focus returns to when the menu or the records panel closes. */
+  const selected = useRef<HTMLElement | null>(null);
   const { width, containerRef, mounted } = useContainerWidth();
   const narrow = mounted && width < NARROW;
   const movable = editing && !narrow;
@@ -696,11 +704,36 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       : null;
   };
 
+  /** Opens the panel with the records of something a tile shows. */
+  const showRecords = (tile: DashboardTile, { label, recordsKey, from, to }: TileChoice) => {
+    const item = label === null || label === tile.title ? tile.title : text("records.title", { title: tile.title, item: label });
+    setMenu(null);
+    setRecords({
+      title: tile.filteredByDate ? `${item}, ${rangeText(from, to)}` : item,
+      values: { ...requestOf(tile, dashboardViewRef.current, viewRef.current), from, to, recordsKey },
+    });
+  };
+
+  /** Does what a selected number or chart item offers; one that filters and has records asks which. */
+  const selectItem = (tile: DashboardTile, choice: TileChoice, at: Spot) => {
+    const active = document.activeElement;
+    // A click on a drawn item focuses nothing, so the focus comes back to its tile.
+    selected.current = active instanceof HTMLElement && tileBox(tile.id)?.contains(active) ? active : tileBox(tile.id);
+    if (choice.filter && choice.recordsKey) {
+      setMenu({ tile, choice, at });
+    } else if (choice.filter) {
+      choice.filter.link.select(choice.filter.value);
+    } else {
+      showRecords(tile, choice);
+    }
+  };
+
   const renderTile = (tile: DashboardTile, forPaper = false) => (
     <Tile
       printing={forPaper}
       // Clicks in edit mode belong to the layout, and paper has nothing to click.
-      linkTo={editing || forPaper ? null : linkTo}
+      onSelect={editing || forPaper ? null : (choice, at) => selectItem(tile, choice, at)}
+      linkTo={linkTo}
       asTable={asTables.has(tile.id)}
       onAsTable={() => setAsTables((current) => {
         const next = new Set(current);
@@ -945,6 +978,32 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         // The box in the free space stays until the pointer moves, so the dialog can return focus to it.
         onClose={() => setPicker(null)}
       />
+      {menu && (
+        <ItemMenu at={menu.at} label={menu.choice.label ?? menu.tile.title}
+          onClose={(refocus) => {
+            setMenu(null);
+            if (refocus) {
+              selected.current?.focus({ preventScroll: true });
+            }
+          }}
+          actions={[
+            {
+              label: menu.choice.filter!.link.current === menu.choice.filter!.value
+                ? text("records.unfilter", { filter: menu.choice.filter!.link.name })
+                : text("records.filter", { filter: menu.choice.filter!.link.name }),
+              run: () => {
+                setMenu(null);
+                menu.choice.filter!.link.select(menu.choice.filter!.value);
+                selected.current?.focus({ preventScroll: true });
+              },
+            },
+            { label: text("records.show"), run: () => showRecords(menu.tile, menu.choice) },
+          ]} />
+      )}
+      <RecordsPanel request={records} onClose={() => {
+        setRecords(null);
+        focusInPlace(() => selected.current);
+      }} />
       <ViewPanel edited={viewPanel} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id, said) => void viewChanged(id, said)} />
       <Dialog
         isOpen={removing !== null}

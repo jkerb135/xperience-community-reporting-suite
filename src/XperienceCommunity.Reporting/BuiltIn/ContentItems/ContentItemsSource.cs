@@ -24,6 +24,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// applies only to a tile that follows the day an item was created or last modified. Adding a tile takes access to every workspace and channel it reads, because names of unpublished items can give things away.
 /// </summary>
 /// <param name="items">Reads where the items are.</param>
+[RecordsPermission]
 internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) : SqlReportDataSource<ContentItemsSettings>
 {
     /// <summary>The identifier of the data source.</summary>

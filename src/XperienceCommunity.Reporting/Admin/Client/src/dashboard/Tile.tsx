@@ -44,8 +44,8 @@ interface TileProps {
   readonly onAsTable: () => void;
   /** Whether the tile is drawn for paper: no buttons, charts without animation. */
   readonly printing?: boolean;
-  /** Gives what selecting a chart item does for a filter; null when charts don't link, as in edit mode and on paper. */
   readonly linkTo: TileBodyProps["linkTo"];
+  readonly onSelect: TileBodyProps["onSelect"];
 }
 
 /** The pane of a tile that isn't showing data: an icon, a bold line, an explanation and at most one action. */
@@ -116,7 +116,7 @@ export const Tile = (props: TileProps) => {
         ? <State icon="xp-graph" title={result.message.replace(/\.$/, "")}>{text("tile.empty", { range: rangeText(props.from, props.to) })}</State>
         : <State icon="xp-graph" title={result.message} />;
     }
-    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} />;
+    return <TileBody tile={tile} result={result} from={props.from} to={props.to} today={props.today} asTable={asTable} printing={props.printing === true} linkTo={props.linkTo} onSelect={props.onSelect} />;
   };
 
   const tableToggle = isChart && (

@@ -19,6 +19,8 @@ Find the extension point for what you want to do, and see what the library keeps
 | Answer each query myself | `ReportDataSource` or `ReportDataSource<TSettings>` and its `Query` | [Writing a data source](writing-a-data-source.md#answer-the-query) |
 | Add fields, measures, joins, filters or conditions to an SQL data source someone else wrote | `SqlReportDataSourceExtender` or `SqlReportDataSourceExtender<TSettings>`, registered with `RegisterReportDataSourceExtender` | [Extending a data source](extending-data-sources.md) |
 | Let tiles list single records | `Rows` and `GetRowColumns` | [Detail rows](detail-rows.md) |
+| List the records behind a number | `[RecordsPermission]` with `Rows` or `RecordsOnly` | [Detail rows](detail-rows.md#offer-the-records-behind-a-number) |
+| List the records behind a widget's figures | `RecordsKey` and `LoadRecords` | [Custom widgets](custom-widgets.md#show-records) |
 | Load more than 50,000 rows in a row source | Override `MaxRows` | [Writing a data source](writing-a-data-source.md#allow-more-rows) |
 | Change how long results are cached | `CacheMinutes` on the registration | [Caching and limits](caching-and-limits.md#the-result-cache) |
 | Choose how values show | `ReportFormat.Number`, `Percent`, `Duration`, `Currency(code)` or `Text` | [Custom widgets](custom-widgets.md#result-shapes-and-their-limits) |

@@ -132,6 +132,34 @@ internal sealed partial class DashboardPage(
             outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson)));
     }
 
+    /// <summary>Lists the records behind a number, bar, slice, country or point. The loader checks the person's access to them on every request.</summary>
+    /// <param name="arguments">The tile, range and filter values, and what was selected.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>Up to <see cref="TableResult.MaxRows"/> records, or why there are none.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<ListRecordsResult>> ListRecords(ListRecordsArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
+        {
+            return ResponseFrom(new ListRecordsResult(ReportingText.Get("range.invalid"), null, false));
+        }
+
+        if (await FindDraft(arguments, cancellationToken) is not (true, var draft, var draftView))
+        {
+            return ResponseFrom(new ListRecordsResult(TileOutcome.NotFound.Message, null, false));
+        }
+
+        var outcome = await loader.Load(DashboardId, arguments.TileId, await Viewer(), from, to, arguments.Filters ?? [],
+            await CanUpdate(cancellationToken), cancellationToken, draft: draft, viewId: arguments.ViewId, draftView: draftView, recordsKey: arguments.RecordsKey ?? string.Empty);
+        return ResponseFrom(outcome.Result switch
+        {
+            TableResult { Rows.Count: > 0 } records => new ListRecordsResult(null,
+                JsonSerializer.Serialize<ReportResult>(new TableResult(records.Columns, [.. records.Rows.Take(TableResult.MaxRows)]), resultJson), records.Rows.Count > TableResult.MaxRows),
+            EmptyReportResult empty => new ListRecordsResult(empty.Message, null, false),
+            _ => new ListRecordsResult(outcome.Message ?? ReportingText.Get("results.nodata.always"), null, false),
+        });
+    }
+
     /// <summary>Exports one tile as a CSV file for the range and filter values, and logs who did.</summary>
     /// <param name="arguments">The tile, range and filter values.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>

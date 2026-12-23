@@ -61,6 +61,10 @@ export const STYLES = `
 .rp-lgb:hover{text-decoration:underline}
 .rp-lgb:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px}
 .rp-lgb[aria-pressed="true"]{font-weight:700}
+.rp-menu{position:fixed;z-index:1000;display:flex;flex-direction:column;min-width:160px;max-width:320px;padding:4px;border-radius:8px;background:var(--color-paper-background);box-shadow:0 2px 12px rgba(0,0,0,.25);outline:none}
+.rp-menu button{font:inherit;font-size:14px;line-height:20px;color:var(--color-text-default-on-light);background:none;border:0;border-radius:6px;padding:8px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.rp-menu button:hover{background:var(--color-divider-default)}
+.rp-menu button:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
 .rp-lg-name{flex:1 1 auto;white-space:nowrap}
 .rp-lg-val{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--color-text-low-emphasis)}
 .rp-fn-rate{display:block;white-space:normal;line-height:16px;color:var(--color-text-low-emphasis)}
@@ -101,6 +105,8 @@ export const STYLES = `
 .rp-draft{display:flex;gap:8px}
 .rp-access-open{flex:none;white-space:nowrap}
 .rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
+.rp-records{min-width:0}
+.rp-records .rp-scroll{flex:none}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}
 .rp-access h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:700;overflow-wrap:anywhere}
 .rp-access ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}

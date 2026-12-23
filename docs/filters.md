@@ -226,6 +226,7 @@ The **Orders** data source applies the payment method filter with one line of `D
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
 /// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>Declares the tables and every field with its SQL expression.</summary>

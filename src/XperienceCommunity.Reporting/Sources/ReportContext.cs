@@ -70,6 +70,13 @@ public sealed class ReportContext
     /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
     internal ReportContext ForPreviousPeriod() => new(PreviousFrom, PreviousTo, Filters, CustomerDataPlatform) { Date = Date, Extenders = Extenders };
 
+    /// <summary>Gives this context for a part of its range.</summary>
+    /// <param name="from">The first day; one before the range counts as the range's first.</param>
+    /// <param name="to">The last day; one after the range counts as the range's last.</param>
+    /// <returns>The same filters, contact model and date over the days both have.</returns>
+    internal ReportContext ForPart(DateOnly from, DateOnly to) =>
+        new(from > From ? from : From, to < To ? to : To, Filters, CustomerDataPlatform) { Date = Date, Extenders = Extenders };
+
     /// <summary>Gives this context for a tile that follows a date.</summary>
     /// <param name="date">What <see cref="Date"/> holds.</param>
     /// <returns>The same range, filters and contact model.</returns>

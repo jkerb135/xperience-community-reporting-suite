@@ -35,11 +35,12 @@ The registration works as for any data source ([Writing a data source › Regist
 
 ## Declare the expressions
 
-Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes, as here:
+Derive from `SqlReportDataSource<TSettings>` and override `Describe(SqlReportDataSourceBuilder)`. A data source whose tiles have no settings derives from `SqlReportDataSource` instead, which is `SqlReportDataSource<NoReportSettings>`; the methods that take settings, such as `Where`, then receive a `NoReportSettings`. Name tables and columns through Kentico's Info classes. In this example, `[RecordsPermission]` lets people who can view **Orders** list the orders behind a figure ([Detail rows](detail-rows.md#offer-the-records-behind-a-number)):
 
 <!-- sample: SqlDataSources.cs#orders-source -->
 ```csharp
 /// <summary>Orders of the store, read with SQL the library writes from the expressions declared here.</summary>
+[RecordsPermission(OrdersApplication.IDENTIFIER)]
 public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 {
     /// <summary>Declares the tables and every field with its SQL expression.</summary>
@@ -80,6 +81,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
 | `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
 | `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | Offers the same columns only as the records behind a number, not as a Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). An extender can't call it. |
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
 

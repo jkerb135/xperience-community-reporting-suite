@@ -569,9 +569,12 @@ internal sealed class LoaderHarness : IDisposable
     /// <param name="viewable">The IDs of the workspaces the user can view; none when null.</param>
     /// <param name="unsaved">Whether to load the tile as one the user just added and nobody saved yet.</param>
     /// <param name="viewId">The view the user opened; null when none is named.</param>
+    /// <param name="applications">The permissions of other applications the user has, as "application permission"; null for someone who can't list records at all.</param>
+    /// <param name="recordsKey">The key of the records to load; null for the tile.</param>
     /// <returns>The outcome.</returns>
     public async Task<TileOutcome> Load(int tileId = 1, int dashboardId = 1, DateOnly? from = null, DateOnly? to = null,
-        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null)
+        Dictionary<string, IReadOnlyList<string>>? filters = null, bool permitted = true, bool canUpdate = true, int[]? viewable = null, bool unsaved = false, int? viewId = null,
+        string[]? applications = null, string? recordsKey = null)
     {
         var draft = unsaved && await Tiles.Find(tileId, CancellationToken.None) is { } tile ? tile with { Placement = tile.Placement with { TileId = -tileId } } : null;
         using var scope = provider.CreateScope();
@@ -581,14 +584,16 @@ internal sealed class LoaderHarness : IDisposable
             new ReportViewer(
                 SignedIn.UserId,
                 permission => Task.FromResult(permitted && permission == "Tests.Secret"),
-                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true)),
+                workspace => Task.FromResult(viewable?.Contains(workspace.WorkspaceId) == true),
+                applications is null ? null : (application, permission, _) => Task.FromResult(applications.Contains($"{application} {permission}"))),
             from ?? Today.AddDays(-6),
             to ?? Today,
             filters ?? [],
             canUpdate,
             CancellationToken.None,
             draft: draft,
-            viewId: viewId);
+            viewId: viewId,
+            recordsKey: recordsKey);
     }
 
     /// <summary>Exports tile 1 of dashboard 1 for the last 7 days in a new scope, as one page command of user 42 would.</summary>
