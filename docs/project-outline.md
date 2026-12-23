@@ -83,7 +83,7 @@ A dashboard's own access settings decide who sees its data ([Permissions](permis
    - the records behind a number;
    - comparisons with last year or a target (done);
    - text tiles (done);
-   - examples for expiring content and overdue orders.
+   - examples for expiring content and overdue orders (done).
 2. **First preview:** a final check of installation, deployment and emails, then the packages go to nuget.org.
 3. **Feedback:** changes to the API and the administration screens based on what people report about the preview.
 4. **Custom charts:** developers add their own React charts, such as a heatmap or a Sankey diagram, and marketers choose which fields fill them.
