@@ -342,6 +342,12 @@
   <data name="xperiencecommunity.reporting.range.days_other" xml:space="preserve">
     <value>{{count}} days</value>
   </data>
+  <data name="xperiencecommunity.reporting.range.long_one" xml:space="preserve">
+    <value>The range can't be longer than {{count}} day</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.long_other" xml:space="preserve">
+    <value>The range can't be longer than {{count}} days</value>
+  </data>
   <data name="xperiencecommunity.reporting.range.next_one" xml:space="preserve">
     <value>Next {{count}} day</value>
   </data>
@@ -356,6 +362,9 @@
   </data>
   <data name="xperiencecommunity.reporting.range.previous_other" xml:space="preserve">
     <value>Previous {{count}} days</value>
+  </data>
+  <data name="xperiencecommunity.reporting.range.reversed" xml:space="preserve">
+    <value>The range starts after it ends</value>
   </data>
   <data name="xperiencecommunity.reporting.records.count_one" xml:space="preserve">
     <value>{{count}} record in this selection.</value>
@@ -395,6 +404,15 @@
   </data>
   <data name="xperiencecommunity.reporting.records.narrow" xml:space="preserve">
     <value>Choose a shorter range or filter the dashboard to see the others you can view.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.none_one" xml:space="preserve">
+    <value>You don't have permission to view the one record. The total on the dashboard counts it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.none_other" xml:space="preserve">
+    <value>You don't have permission to view any of the {{hidden}} records. The total on the dashboard counts all of them.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.records.none.title" xml:space="preserve">
+    <value>You can't view these records</value>
   </data>
   <data name="xperiencecommunity.reporting.records.show" xml:space="preserve">
     <value>Show records</value>
@@ -685,7 +703,7 @@
     <value>This data source is no longer available</value>
   </data>
   <data name="xperiencecommunity.reporting.views.adminsonly" xml:space="preserve">
-    <value>{{name}} (administrators only)</value>
+    <value>{{name}} (editors only)</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience" xml:space="preserve">
     <value>Who can see this</value>
@@ -694,7 +712,7 @@
     <value>Whoever can see this sees the figures of its tiles, also without permission for marketing data or forms. Single records still need their own permission.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.denied" xml:space="preserve">
-    <value>You don't have permission to choose who can see this view. Until someone with the Manage access permission does, only administrators can see it.</value>
+    <value>You don't have permission to choose who can see this view. Until someone with the Manage access permission does, only administrators and people who can edit this dashboard can see it.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.everyone" xml:space="preserve">
     <value>Everyone with View</value>
@@ -703,7 +721,7 @@
     <value>Everyone with the View permission for Dashboards. If the dashboard belongs to a workspace, they need access to that workspace too.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.nobody" xml:space="preserve">
-    <value>Without roles or users, only administrators can see this.</value>
+    <value>Without roles or users, only administrators and people who can edit this dashboard can see this.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.restricted" xml:space="preserve">
     <value>Only these roles and users</value>

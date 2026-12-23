@@ -1,6 +1,28 @@
+using System.Globalization;
+
 using Kentico.Xperience.Admin.Base;
 
+using XperienceCommunity.Reporting.Results;
+
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
+
+/// <summary>The current day in the server's time zone.</summary>
+/// <param name="Today">The day as yyyy-MM-dd.</param>
+/// <param name="SecondsLeft">How many seconds it still lasts, rounded up.</param>
+internal sealed record ServerDay(string Today, int SecondsLeft)
+{
+    /// <summary>Reads the clock.</summary>
+    /// <param name="timeProvider">Gives the time and the server's time zone.</param>
+    /// <returns>The day.</returns>
+    public static ServerDay Now(TimeProvider timeProvider)
+    {
+        var now = timeProvider.GetLocalNow();
+
+        // The UTC offset of the next midnight, because a day on which the clocks change isn't 24 hours long.
+        var midnight = now.Date.AddDays(1).WithOffset(timeProvider.LocalTimeZone)!.Value;
+        return new ServerDay(DateOnly.FromDateTime(now.Date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), (int)Math.Ceiling((midnight - now).TotalSeconds));
+    }
+}
 
 /// <summary>What the dashboard template needs to draw the page.</summary>
 internal sealed class DashboardClientProperties : TemplateClientProperties
@@ -17,8 +39,8 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the longest range a user may pick, in days.</summary>
     public int MaxRangeDays { get; set; }
 
-    /// <summary>Gets or sets today's date in the server's time zone as yyyy-MM-dd; no range may end later.</summary>
-    public string Today { get; set; } = string.Empty;
+    /// <summary>Gets or sets the current day on the server; no range may end later.</summary>
+    public ServerDay Day { get; set; } = new(string.Empty, 0);
 
     /// <summary>Gets or sets whether the user may edit the dashboard.</summary>
     public bool CanUpdate { get; set; }

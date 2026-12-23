@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,27 @@ public class ResultDateTests
         page.DashboardId = 1;
         var answer = await page.LoadTile(new LoadTileArguments { TileId = 1, From = "2026-06-09", To = "2026-06-15" }, CancellationToken.None);
         return string.Join("|", JsonDocument.Parse(answer.Result.Result!).RootElement.GetProperty("rows").EnumerateArray().Select(row => row[0].GetRawText()));
+    }
+
+    // Bug: on a day the clocks change, an open page asks for the new day an hour early or late, or it takes the day from UTC.
+    [Theory]
+    [InlineData("2026-12-20T22:30:00Z", "2026-12-20", 1800)]
+    [InlineData("2026-12-20T23:30:00Z", "2026-12-21", 84600)]
+    [InlineData("2026-03-28T23:00:00Z", "2026-03-29", 82800)]
+    [InlineData("2026-10-24T22:00:00Z", "2026-10-25", 90000)]
+    public void The_server_day_ends_at_its_own_midnight(string now, string today, int secondsLeft) =>
+        Assert.Equal(new ServerDay(today, secondsLeft), ServerDay.Now(new ZonedClock(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture), TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague"))));
+
+    /// <summary>A clock stopped at one instant on a server in a time zone.</summary>
+    /// <param name="now">The instant.</param>
+    /// <param name="zone">The server's time zone.</param>
+    private sealed class ZonedClock(DateTimeOffset now, TimeZoneInfo zone) : TimeProvider
+    {
+        /// <inheritdoc />
+        public override TimeZoneInfo LocalTimeZone => zone;
+
+        /// <inheritdoc />
+        public override DateTimeOffset GetUtcNow() => now.ToUniversalTime();
     }
 
     // Bugs: a user sees the server's time as if it were their own, a day moves to the one before it, or a date that was never set shows as the year 1.

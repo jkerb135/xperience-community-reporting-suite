@@ -42,7 +42,7 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
 4. Select **Apply**. **Apply** stays unavailable until the view has a name, a tile, and a value for every filter that isn't **Open**.
 5. Select **Save** in the header when you are done.
 
-The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Only someone with **Manage access** can choose who can see the view. A new view by someone with it starts as **Everyone with View**. A view added without it is for administrators only until someone with **Manage access** chooses, and the drop-down says "(administrators only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is for administrators only too.
+The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Only someone with **Manage access** can choose who can see the view. A new view by someone with it starts as **Everyone with View**. Until someone with **Manage access** chooses, a view added without it can be seen only by administrators and people who can edit the dashboard, and the drop-down says "(editors only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is the same.
 
 The view goes to your own unsaved copy, like any change in edit mode. It exists for others only after **Save**, and **Revert to published** discards it ([Building a dashboard › Save or cancel your changes](building-a-dashboard.md#save-or-cancel-your-changes)). Who can see a saved view isn't part of the unsaved copy.
 
@@ -168,7 +168,7 @@ Someone who can see nothing of a dashboard can't open it and doesn't see it in t
 
 ### Edit rights
 
-Editing a dashboard, including its **General** page, moving it and deleting it, needs the matching permission (**Update**, **Delete**) and seeing the whole dashboard. Someone with **Update** who can only see a view is a viewer there. People who can edit see every view and start on the whole dashboard.
+Editing a dashboard, including its **General** page, moving it and deleting it, needs the matching permission (**Update**, **Delete**) and seeing the whole dashboard. Someone with **Update** who can only see a view is a viewer there: **General** isn't in the menu, and the [list's row actions](dashboards.md#find-a-dashboard) are disabled. People who can edit see every view and start on the whole dashboard.
 
 ### What seeing a dashboard opens
 

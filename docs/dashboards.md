@@ -42,7 +42,9 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it). Without the application's **Update** permission there is only the dashboard, and no menu.
+An open dashboard can have a menu on the right: **Dashboard** shows the tiles. **General** has its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it), and shows only if you have **Update** and see the whole dashboard. **Subscriptions** shows to everyone who can open the dashboard when [email reports](email-reports.md) are on. Without **General** and **Subscriptions** there is no menu.
+
+If you have **Update**, **Create** or **Delete** but see only a view of a dashboard, its **Edit**, **Move**, **Clone** and **Delete** actions in the list are disabled, with the tooltip "You can see only a view of this dashboard, so you can't change it." ([Views of a dashboard › Edit rights](dashboard-views.md#edit-rights)).
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
@@ -126,7 +128,7 @@ Moving a dashboard set to **Everyone with View** into a workspace hides it from 
 
 ## Clone a dashboard
 
-You need the application's **Create** permission, and must see the whole dashboard: one with tiles hidden from you answers "This dashboard no longer exists."
+You need the application's **Create** permission, and must see the whole dashboard ([Edit rights](dashboard-views.md#edit-rights)).
 
 1. In the list, select the **Clone** action (page) on the dashboard's row.
 2. Enter a **Name**, or leave it empty to use the dashboard's name followed by "(copy)", cut to 200 characters.
@@ -171,7 +173,7 @@ The printout shows the dashboard as you see it: the same view, tiles, date range
 On paper:
 
 - Tiles print in reading order, row by row and left to right, and keep their share of the width.
-- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated.
+- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated. Wide tables wrap their cells, and their tile can print wider than on screen when the words need more room.
 - A chart switched to [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) prints as its table, and can continue over pages like other tables.
 - Pages are landscape. Chrome and Edge don't offer portrait, because the page asks for landscape.
 

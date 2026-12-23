@@ -28,6 +28,9 @@ export const describeRecords = (answer: ListRecordsResult, listed: number): Reco
   }
   const number = (value: number) => formatValue(value, { kind: "Number" });
   const hidden = { count: hiddenCount, hidden: number(hiddenCount) };
+  if (visibleCount === 0) {
+    return { notice: { title: text("records.none.title"), body: text("records.none", hidden) }, status: null };
+  }
   return hasMore
     ? {
         notice: { title: text("records.hidden.more.title", { shown: number(listed), visible: number(visibleCount) }), body: text("records.hidden.more", hidden) },

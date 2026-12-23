@@ -79,7 +79,7 @@ internal sealed partial class DashboardAnalystFunctions(
         var visible = await access.List(cancellationToken);
         var viewer = await Viewer();
         var dashboards = new List<AnalystDashboard>();
-        foreach (var (dashboard, _) in visible.Take(MaxDashboards))
+        foreach (var (dashboard, _, _) in visible.Take(MaxDashboards))
         {
             var tiles = new List<AnalystTile>();
             var shown = (await visibility.Arrange(dashboard.Id, viewer, cancellationToken)).Tiles;

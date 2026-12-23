@@ -66,9 +66,10 @@ public class RecordsTests
         Assert.Equal(["ann"], Buyers(await harness.Load(applications: Allowed)));
         foreach (string[]? some in (string[]?[])[null, [], [Allowed[0]]])
         {
-            Assert.IsType<EmptyReportResult>((await harness.Load(applications: some)).Result);
+            var denied = Assert.IsType<EmptyReportResult>((await harness.Load(applications: some)).Result);
             harness.Applications = some;
-            Assert.Null((await harness.Export("Tests.Secret", ReportingPermissions.Export)).Content);
+            var export = await harness.Export("Tests.Secret", ReportingPermissions.Export);
+            Assert.Equal((null, denied.Message), (export.Content, export.Problem));
         }
 
         harness.Applications = Allowed;
@@ -124,6 +125,20 @@ public class RecordsTests
         Assert.Equal(new RecordsCount(visible, hidden), records.Count);
         Assert.Equal(hidden > 0, records.IsFiltered);
         Assert.DoesNotContain("theirs", Buyers(records));
+    }
+
+    // Bug: a tile whose rows are all hidden from someone claims that there is no data and asks them to try a longer range.
+    [Fact]
+    public async Task A_tile_whose_rows_a_person_cannot_view_says_so()
+    {
+        using var harness = new LoaderHarness { CanView = place => place.WorkspaceId == 5, Applications = [] };
+        harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Placed");
+        harness.Placed.Workspaces = [new(typeof(FormsApplication), 5), new(typeof(FormsApplication), 6)];
+        harness.Placed.Rows = [new("theirs", 6)];
+
+        var tile = Assert.IsType<EmptyReportResult>((await harness.Load(1)).Result);
+
+        Assert.Equal((ReportingText.Get("results.noneviewable"), false), (tile.Message, tile.DependsOnRange));
     }
 
     // Bug: a site without forms tells its readers that they lack a permission.

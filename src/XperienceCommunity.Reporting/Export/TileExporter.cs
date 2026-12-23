@@ -74,7 +74,8 @@ internal sealed partial class TileExporter(
 
         if (ResultTables.From(tile, outcome.Result, component) is not { } table)
         {
-            return Refuse(ReportingText.Get("export.empty"));
+            // A tile that shows only a message, such as a missing permission, gives that as the reason.
+            return Refuse(outcome.Result is EmptyReportResult { DependsOnRange: false } empty ? empty.Message : ReportingText.Get("export.empty"));
         }
 
         if (table.Rows.Count > maxRows)

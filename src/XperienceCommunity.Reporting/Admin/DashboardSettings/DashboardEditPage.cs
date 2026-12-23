@@ -13,7 +13,7 @@ using XperienceCommunity.Reporting.Registration;
 
 [assembly: UIPage(
     parentType: typeof(DashboardSectionPage),
-    slug: "general",
+    slug: DashboardEditPage.Slug,
     uiPageType: typeof(DashboardEditPage),
     name: "{$xperiencecommunity.reporting.settings.name$}",
     templateName: TemplateNames.EDIT,
@@ -48,6 +48,9 @@ internal sealed class DashboardEditPage(
     AccessFields accessFields,
     IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions)
 {
+    /// <summary>The page's part of the URL.</summary>
+    internal const string Slug = "general";
+
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
     public int EditedDashboardId { get; set; }

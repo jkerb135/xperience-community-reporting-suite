@@ -234,8 +234,11 @@
   <data name="xperiencecommunity.reporting.listing.tiles" xml:space="preserve">
     <value>Tiles</value>
   </data>
+  <data name="xperiencecommunity.reporting.listing.viewonly" xml:space="preserve">
+    <value>You can see only a view of this dashboard, so you can't change it.</value>
+  </data>
   <data name="xperiencecommunity.reporting.listing.workspace.explanation" xml:space="preserve">
-    <value>Shared: everyone who can open Dashboards sees it. A workspace: only people who can view that workspace in Content hub or Forms.</value>
+    <value>Decides who sees a dashboard, or a view of it, that isn't limited to roles and users. Shared: everyone who can open Dashboards. A workspace: only people who can view that workspace in Content hub or Forms.</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.workspace.label" xml:space="preserve">
     <value>Workspace</value>
@@ -294,6 +297,9 @@
   <data name="xperiencecommunity.reporting.results.nocountry" xml:space="preserve">
     <value>No country</value>
   </data>
+  <data name="xperiencecommunity.reporting.results.noneviewable" xml:space="preserve">
+    <value>There are no records here that you have permission to view.</value>
+  </data>
   <data name="xperiencecommunity.reporting.results.nodata" xml:space="preserve">
     <value>No data for this range.</value>
   </data>
@@ -349,7 +355,7 @@
     <value>Users</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.access.users.explanation" xml:space="preserve">
-    <value>Administrators can always see it, so they aren't listed. Without roles or users, only administrators can.</value>
+    <value>Administrators can always see it, so they aren't listed, and people who can edit the dashboard see all its views. Without roles or users, nobody else can.</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.access.view" xml:space="preserve">
     <value>Access to the view “{0}”</value>

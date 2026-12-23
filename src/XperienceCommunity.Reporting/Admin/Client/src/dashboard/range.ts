@@ -1,4 +1,4 @@
-import { culture } from "./texts.ts";
+import { culture, text } from "./texts.ts";
 import type { DashboardFilter, Grain } from "./types.ts";
 
 /** The chosen values per filter identifier; an empty list is "All", and a filter left as the view sets it is absent. */
@@ -28,6 +28,42 @@ export const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
  * @returns The day.
  */
 export const toDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * Gives a day as Kentico's date fields take it: its midnight in the browser's time zone. They turn a clicked day into a date in that zone.
+ * @param day The day.
+ * @returns The date.
+ */
+export const toLocalDate = (day: string) => new Date(`${day}T00:00:00`);
+
+/**
+ * Reads the day of a date a Kentico date field gives.
+ * @param date The date.
+ * @returns Its day in the browser's time zone, as "yyyy-MM-dd".
+ */
+export const toLocalDay = (date: Date) =>
+  [String(date.getFullYear()).padStart(4, "0"), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+
+/**
+ * Checks a range someone picked, as the server does.
+ * @param from The first day.
+ * @param to The last day.
+ * @param today Today.
+ * @param maxDays The longest range allowed.
+ * @returns Why it is refused, or null for a range that can be shown.
+ */
+export const rangeProblem = (from: string, to: string, today: string, maxDays: number) =>
+  from > to ? text("range.reversed") : to > today ? text("range.nofuture") : lengthOf(from, to) > maxDays ? text("range.long", { count: maxDays }) : null;
+
+/**
+ * Moves a preset that ended today along when a new day has begun. A custom range, or a preset the user stepped back, keeps its days.
+ * @param state The current state.
+ * @param before The day that was today when the state was set.
+ * @param today Today.
+ * @returns The state for today; the same object when nothing moves.
+ */
+export const rollOver = (state: ViewState, before: string, today: string): ViewState =>
+  state.preset !== "custom" && state.to === before && before !== today ? presetState(state.preset, today, state.filters) : state;
 
 /**
  * Moves a day by whole days.
@@ -118,8 +154,8 @@ export const rangeText = (from: string, to: string) =>
 
 /**
  * Reads the state saved for a dashboard in this tab, refusing one that no longer fits: a range past today, longer than the
- * maximum, or filter values no longer offered.
- * @param saved The saved JSON, or null.
+ * maximum, or filter values no longer offered. A preset that ended on the day it was saved ends today.
+ * @param saved The saved JSON, or null. Its "today" is the day it was saved.
  * @param today Today.
  * @param maxDays The longest range allowed.
  * @param offered The values each dashboard filter offers now.
@@ -127,7 +163,7 @@ export const rangeText = (from: string, to: string) =>
  */
 export const readState = (saved: string | null, today: string, maxDays: number, offered: Readonly<Record<string, readonly string[]>>): ViewState | null => {
   try {
-    const state = JSON.parse(saved ?? "null") as ViewState | null;
+    const state = JSON.parse(saved ?? "null") as (ViewState & { readonly today?: string }) | null;
     const isDay = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
     if (!state || !isDay(state.from) || !isDay(state.to) || state.to > today || state.from > state.to || lengthOf(state.from, state.to) > maxDays) {
       return null;
@@ -138,7 +174,8 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
       // Without any of its values left, the filter goes back to how the view sets it; one chosen as "All" stays "All".
       .filter(([, values, before]) => values.length > 0 || before === 0)
       .map(([id, values]) => [id, values]));
-    return { preset: state.preset === "custom" || [7, 30, 90].includes(state.preset) ? state.preset : "custom", from: state.from, to: state.to, filters };
+    const preset = [7, 30, 90].includes(state.preset as number) ? state.preset : "custom";
+    return rollOver({ preset, from: state.from, to: state.to, filters }, state.today ?? today, today);
   } catch {
     return null;
   }

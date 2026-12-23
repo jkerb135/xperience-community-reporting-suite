@@ -106,16 +106,16 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
 
     /// <summary>Reads every dashboard the user can open.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <returns>The dashboards by display name, each with the number of its tiles that are on what the user can see.</returns>
-    public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> List(CancellationToken cancellationToken)
+    /// <returns>The dashboards by display name, each with the number of its tiles that are on what the user can see, and whether that is the whole dashboard.</returns>
+    public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount, bool IsWhole)>> List(CancellationToken cancellationToken)
     {
-        var visible = new List<(StoredDashboard Dashboard, int TileCount)>();
-        foreach (var item in await store.ListDashboards(cancellationToken))
+        var visible = new List<(StoredDashboard Dashboard, int TileCount, bool IsWhole)>();
+        foreach (var (dashboard, tileCount) in await store.ListDashboards(cancellationToken))
         {
-            var sheets = await SheetsOf(item.Dashboard, cancellationToken);
+            var sheets = await SheetsOf(dashboard, cancellationToken);
             if (sheets.CanOpen)
             {
-                visible.Add(sheets.Whole ? item : item with { TileCount = sheets.Views.SelectMany(view => view.Places).DistinctBy(place => place.TileId).Count() });
+                visible.Add((dashboard, sheets.Whole ? tileCount : sheets.Views.SelectMany(view => view.Places).DistinctBy(place => place.TileId).Count(), sheets.Whole));
             }
         }
 

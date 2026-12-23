@@ -21,10 +21,10 @@ test("a list that is cut off tells the two reasons apart", () => {
   assert.ok(status!.startsWith("Choose a shorter range"));
 });
 
-// Bug: with every record hidden, the panel says there is no data although the dashboard shows a total.
-test("a list with every record hidden doesn't say that there is no data", () => {
+// Bugs: with every record hidden, the panel says there is no data although the dashboard shows a total, or speaks of "the other 98" with none shown.
+test("a list with every record hidden says so", () => {
   const { notice, status } = describeRecords(answer({ result: null, message: "No data in this range.", visibleCount: 0, hiddenCount: 98 }), 0);
-  assert.equal(notice!.title, "Showing 0 of 98 records");
+  assert.deepEqual(notice, { title: "You can't view these records", body: "You don't have permission to view any of the 98 records. The total on the dashboard counts all of them." });
   assert.equal(status, null);
 });
 

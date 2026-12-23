@@ -16,18 +16,18 @@ The bar at the top of the dashboard holds the date range. Every tile shows the s
 
 ### Presets
 
-Select **7 days**, **30 days** or **90 days**. Each preset ends today and counts today as one of its days: on December 20, **30 days** shows November 21 to December 20. The text next to the presets shows the exact dates.
+Select **7 days**, **30 days** or **90 days**. Each preset ends today and counts today as one of its days: on December 20, **30 days** shows November 21 to December 20. The text next to the presets shows the exact dates. The presets follow the calendar: if you leave a dashboard open past midnight (server time), a preset that ended today moves to the new day and the tiles reload. A custom range, or a preset you stepped back with the arrows, keeps its days.
 
 The dashboard opens with its default range, set by whoever created it ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)).
 
 ### Custom range
 
 1. Select **Custom**.
-2. Pick the first and the last day. Both days are included.
+2. Pick the first and the last day. Both days are included. The range applies shortly after you stop changing it.
 
 ![The calendar of the custom range with a first and a last day](assets/images/reading-a-dashboard/custom-range.png)
 
-A custom range:
+A range that starts after it ends, goes past today or is longer than the maximum isn't applied, and a message under the field says why. A custom range:
 
 - can't end after today;
 - can be at most 366 days long, unless a developer set another limit;
@@ -144,6 +144,7 @@ Some data sources list only the records of the workspaces or channels you can vi
 |---|---|
 | Holds all the records you can view | **Showing 2 of 100 records**: "You don't have permission to view the other 98. The total on the dashboard counts all of them." |
 | Is cut off at 500 | **Showing the first 500 of the 800 records you can view**: "You don't have permission to view another 200. The total on the dashboard counts all of them." Below it: "Choose a shorter range or filter the dashboard to see the others you can view." |
+| Is empty, because you can view none of the selected records | **You can't view these records**: "You don't have permission to view any of the 33 records. The total on the dashboard counts all of them." |
 
 The records are counted when the panel opens. So the numbers can differ from the tile's figure, which may be cached, or count something other than records, such as unique people. If counting fails or takes too long, the panel shows the list under the heading **Filtered by your permissions**: "This list shows only the records your permissions let you see. It may not match the total, which counts every record."
 

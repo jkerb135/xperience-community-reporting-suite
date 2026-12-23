@@ -62,14 +62,22 @@ export interface FilterOption {
 /** A view's rules by filter identifier: it opens with the values or, locked, shows only them. A filter without one is open. */
 export type ViewFilters = Readonly<Record<string, { readonly isLocked: boolean; readonly values: readonly string[] }>>;
 
+/** The current day on the server. */
+export interface ServerDay {
+  /** The day, "yyyy-MM-dd". */
+  readonly today: string;
+  /** How many seconds it lasts from when the server answered. */
+  readonly secondsLeft: number;
+}
+
 /** What the server passes to the Dashboard template. */
 export interface DashboardProperties {
   readonly dashboardId: number;
   readonly name: string;
   readonly defaultRangeDays: number;
   readonly maxRangeDays: number;
-  /** Today on the server, "yyyy-MM-dd". */
-  readonly today: string;
+  /** Today on the server, and how long it lasts. */
+  readonly day: ServerDay;
   readonly canUpdate: boolean;
   /** Whether the user can export the tiles they see. */
   readonly canExport: boolean;

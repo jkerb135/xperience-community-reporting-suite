@@ -239,6 +239,12 @@ internal sealed partial class TileLoader(
                 return TileOutcome.Error;
             }
 
+            // "No data, try a longer range" would be wrong when the rows there are belong to places this person can't view.
+            if (isRows && isFiltered && result is EmptyReportResult)
+            {
+                result = ReportResult.Empty(ReportingText.Get("results.noneviewable"));
+            }
+
             if (cacheable)
             {
                 // The cache is the site's own. When the site limits its size, an entry without a size throws.

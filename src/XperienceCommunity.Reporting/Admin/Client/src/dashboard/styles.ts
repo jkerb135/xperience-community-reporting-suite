@@ -15,6 +15,7 @@ export const STYLES = `
 .rp-cmp{font-size:13px;color:var(--color-text-low-emphasis)}
 .rp-ftoggle{display:flex;flex-wrap:wrap;gap:16px;margin-left:auto}
 .rp-custom{max-width:360px}
+.rp-custom-problem{font-size:12px;line-height:16px;color:var(--color-alert-text)}
 .rp-applied{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;outline:none}
 .rp-applied:focus-visible{outline:2px solid var(--color-focus);outline-offset:4px;border-radius:4px}
 .rp-hint{font-size:13px;color:var(--color-text-low-emphasis);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0}
@@ -167,6 +168,10 @@ export const STYLES = `
 .rp-print .rp-tact,.rp-print .rp-state button{display:none}
 .rp-print-tiles>.rp-long{break-inside:auto}
 .rp-print .rp-long .rp-tile,.rp-print .rp-long .rp-tbody,.rp-print .rp-long .rp-scroll{height:auto;overflow:visible}
+/* Paper has no scroll bar, so a wide table wraps its cells between words, and its tile grows when the words need more room. */
+.rp-print .rp-dt th,.rp-print .rp-dt td{white-space:normal;overflow-wrap:break-word}
+.rp-print-tiles>.rp-long{min-width:min-content;max-width:100%}.rp-print .rp-long .rp-tile{container-type:normal}
+.rp-print .rp-dt td{padding:6px 8px;height:auto}
 .rp-print .rp-dt thead{display:table-header-group}
 .rp-print .rp-dt tr{break-inside:avoid}
 .rp-card .rp-desc{display:block;font-size:12px;line-height:16px;color:var(--color-text-low-emphasis);margin-top:2px}

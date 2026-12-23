@@ -97,7 +97,7 @@ internal sealed partial class DashboardPage(
         properties.Name = dashboard.DisplayName;
         properties.DefaultRangeDays = dashboard.DefaultRangeDays;
         properties.MaxRangeDays = options.Value.MaxRangeDays;
-        properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        properties.Day = ServerDay.Now(timeProvider);
         properties.CanUpdate = await CanUpdate(CancellationToken.None);
         properties.CanExport = await Has(ReportingPermissions.Export);
         properties.Tiles = saved.Tiles;
@@ -109,6 +109,11 @@ internal sealed partial class DashboardPage(
         properties.Draft = saved.DraftSince is null ? null : await Read(draft: true, null, CancellationToken.None);
         return properties;
     }
+
+    /// <summary>Gives the current day to a page that was left open past midnight.</summary>
+    /// <returns>The day in the server's time zone.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<ServerDay>> GetDay() => Task.FromResult(ResponseFrom(ServerDay.Now(timeProvider)));
 
     /// <summary>Loads one tile for the range and filter values; the client gets the outcome's state and data, nothing more.</summary>
     /// <param name="arguments">The tile, range and filter values.</param>

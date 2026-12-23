@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using CMS.Base;
 using CMS.DataEngine;
 using CMS.Membership;
 
@@ -32,6 +33,9 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     /// <summary>The number of tiles of each dashboard the user can open, by the dashboard's ID.</summary>
     private Dictionary<int, int> tileCounts = [];
 
+    /// <summary>The IDs of the dashboards the user can see the whole of; only those can be changed or copied.</summary>
+    private HashSet<int> whole = [];
+
     /// <summary>Gets or sets the switcher's workspace ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
     public int WorkspaceId { get; set; }
@@ -42,9 +46,11 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     /// <inheritdoc />
     public override async Task ConfigurePage()
     {
-        tileCounts = (await access.List(CancellationToken.None))
+        var listed = (await access.List(CancellationToken.None))
             .Where(item => WorkspaceId == DashboardsWorkspacePage.All || item.Dashboard.WorkspaceId == WorkspaceId)
-            .ToDictionary(item => item.Dashboard.Id, item => item.TileCount);
+            .ToList();
+        tileCounts = listed.ToDictionary(item => item.Dashboard.Id, item => item.TileCount);
+        whole = [.. listed.Where(item => item.IsWhole).Select(item => item.Dashboard.Id)];
         PageConfiguration.QueryModifiers.AddModifier(query => query.WhereIn(nameof(DashboardInfo.DashboardID), tileCounts.Keys));
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardID), visible: false)
@@ -64,13 +70,14 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>(ReportingText.Get("listing.newdashboard"), Icons.Plus, parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         PageConfiguration.AddEditRowAction<DashboardSectionPage>(parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
-        PageConfiguration.TableActions.AddCommand(ReportingText.Get("listing.edit"), nameof(Edit), Icons.Edit);
+        PageConfiguration.TableActions.AddCommand(ReportingText.Get("listing.edit"), nameof(Edit), Icons.Edit, actionStateEvaluator: DisableForViewers);
         PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Move), ReportingText.Get("listing.move"))
         {
             Icon = Icons.DocMove,
             Title = ReportingText.Get("listing.move.tooltip"),
-            ActionStateEvaluator = (action, _, _) =>
+            ActionStateEvaluator = (action, row, _) =>
             {
+                DisableForViewers(action, row);
                 action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = ReportingText.Get("listing.move.title"), FormModel = typeof(MoveDashboardModel), Button = ReportingText.Get("listing.move") };
                 return Task.CompletedTask;
             },
@@ -79,14 +86,27 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         {
             Icon = Icons.Doc,
             Title = ReportingText.Get("listing.clone"),
-            ActionStateEvaluator = (action, _, _) =>
+            ActionStateEvaluator = (action, row, _) =>
             {
+                DisableForViewers(action, row);
                 action.ConfirmationConfiguration = new ConfirmationConfiguration { Title = ReportingText.Get("listing.clone.title"), FormModel = typeof(CloneDashboardModel), Button = ReportingText.Get("listing.clone") };
                 return Task.CompletedTask;
             },
         });
-        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), ReportingText.Get("listing.delete"), title: ReportingText.Get("listing.delete"));
+        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), ReportingText.Get("listing.delete"), DisableForViewers, ReportingText.Get("listing.delete"));
         await base.ConfigurePage();
+    }
+
+    /// <summary>Turns off a row's action when the user can see only a view of the dashboard, and says why in its tooltip. The commands check it again.</summary>
+    /// <param name="action">The action in this row.</param>
+    /// <param name="row">The dashboard's values.</param>
+    private void DisableForViewers(ActionConfiguration action, IDataContainer row)
+    {
+        if (!whole.Contains((int)row[nameof(DashboardInfo.DashboardID)]))
+        {
+            action.Disabled = true;
+            action.Title = ReportingText.Get("listing.viewonly");
+        }
     }
 
     /// <summary>Opens a dashboard's settings page.</summary>
