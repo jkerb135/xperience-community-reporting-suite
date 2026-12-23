@@ -483,7 +483,7 @@ internal sealed class ReportingAssistantFunctions(
 
     /// <summary>Reads a view an assistant gives; whether it fits its data source isn't checked.</summary>
     /// <param name="view">The view.</param>
-    /// <param name="problems">Receives an unknown view or time bucket.</param>
+    /// <param name="problems">Receives an unknown view, time bucket or comparison.</param>
     /// <returns>The view, or null when it had a problem.</returns>
     private static TileView? ReadView(AssistantView view, List<string> problems)
     {
@@ -499,7 +499,13 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add($"There is no grain '{view.Grain}'. The grains are: {string.Join(", ", Enum.GetValues<ReportGrain>().Select(Name))}.");
         }
 
-        return kind is null || grain is null ? null : new TileView
+        var compare = view.Compare is null ? ReportComparison.None : Parse<ReportComparison>(view.Compare);
+        if (compare is null)
+        {
+            problems.Add($"There is no comparison '{view.Compare}'. The comparisons are: {string.Join(", ", Enum.GetValues<ReportComparison>().Select(Name))}.");
+        }
+
+        return kind is null || grain is null || compare is null ? null : new TileView
         {
             Kind = kind,
             Date = string.Equals(view.Date, AssistantView.AllDates, StringComparison.OrdinalIgnoreCase) ? ReportContext.AllDates : string.IsNullOrEmpty(view.Date) ? null : view.Date,
@@ -511,7 +517,8 @@ internal sealed class ReportingAssistantFunctions(
             Other = view.Other ?? false,
             SortBy = view.SortBy,
             SortDescending = view.SortDescending ?? true,
-            Compare = view.Compare ?? false,
+            Compare = compare.Value,
+            Target = compare == ReportComparison.Target ? view.Target : null,
         };
     }
 
@@ -550,7 +557,8 @@ internal sealed class ReportingAssistantFunctions(
                     Other = view.Other,
                     SortBy = view.SortBy,
                     SortDescending = view.SortDescending,
-                    Compare = view.Compare,
+                    Compare = Name(view.Compare),
+                    Target = view.Target,
                 }
                 : null,
             Settings = json,

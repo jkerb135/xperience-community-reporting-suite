@@ -19,12 +19,13 @@ Outdated, to take again with the state in their rows:
 - `dashboard-views/new-view.png`: the sentence about whose data people see has changed.
 - `dashboards/create-dashboard.png`: the form lacks **Access to the whole dashboard**, which starts as **Only these roles and users**.
 - `dashboards/hidden-filters.png`: **General** now has the access sections too. Cut the capture to the fields it shows now.
+- `building-a-dashboard/validation-messages.png`, `built-in-data-sources/store-settings.png` and `data-source-settings/orders-settings.png`: a **Compare with previous period** check box instead of the **Compare with** drop-down.
 - `views/rows.png` and `walkthrough-form-submissions/export.png`: **Submitted** shows the time without the date format and offset the table has.
 
 Common setup, unless a row says otherwise:
 
 - Example site, launch profile `DancingGoat` (`xbyk_reporting`, Customer Data Platform off), signed in as `administrator`.
-- Dashboard **Marketing overview** as described in [Dashboards › The first dashboard](dashboards.md#the-first-dashboard): **New contacts** (Number, compare on), **Activities by type** (Line split by activity type), **Submissions by form** (Bar), **Top pages** (Table), plus one added tile **New contacts by week** (**Contacts**, Line, grain Week).
+- Dashboard **Marketing overview** as described in [Dashboards › The first dashboard](dashboards.md#the-first-dashboard): **New contacts** (Number, compared with the previous period), **Activities by type** (Line split by activity type), **Submissions by form** (Bar), **Top pages** (Table), plus one added tile **New contacts by week** (**Contacts**, Line, grain Week).
 - Range **30 days**, filters at **All**.
 - Browser window 1,440 pixels wide, 100 % zoom, light theme. A tile is cut out of the page; a page is shown whole.
 - Saved as PNG under `docs/assets/images/<page>/`.
@@ -56,7 +57,7 @@ Common setup, unless a row says otherwise:
 | `assets/images/building-a-dashboard/validation-messages.png` | Building a dashboard › Validation messages | **Properties** of **Revenue** (**Orders**); **Only large orders** checked, a number typed in **Minimum grand total** and deleted again. The side panel only, cut out at its edges; browser window 1,430 pixels high so the panel fits |
 | `assets/images/building-a-dashboard/resize-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging the corner of **Submissions by form**, mouse held down; bar with white icons |
 | `assets/images/building-a-dashboard/move-with-mouse.png` | Building a dashboard › Move and resize tiles with the mouse | Edit mode; dragging **Top pages**, mouse held down |
-| `assets/images/views/number.png` | Views › Number | **New contacts** tile, compare on, properties closed |
+| `assets/images/views/number.png` | Views › Number | **New contacts** tile, compared with the previous period, properties closed |
 | `assets/images/views/line.png` | Views › Line | **New contacts by week**, range 90 days |
 | `assets/images/views/line-split.png` | Views › Line split by a dimension | **Activities by type**, range **90 days** |
 | `assets/images/views/bar.png` | Views › Bar | **Submissions by form** |

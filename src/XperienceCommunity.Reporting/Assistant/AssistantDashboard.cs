@@ -119,7 +119,13 @@ internal sealed record AssistantView
     [Description("For table and rows: whether the largest comes first. Default true.")]
     public bool? SortDescending { get; init; }
 
-    /// <summary>Gets whether the previous period is also shown.</summary>
-    [Description("For number: whether to also show the change from the previous period. Default false.")]
-    public bool? Compare { get; init; }
+    /// <summary>Gets the name of what the number is compared with.</summary>
+    [Description("For number: what to compare it with. none (default). previousPeriod: the period of the same length just before. "
+        + "lastYear: the same dates one year earlier. target: the number in target.")]
+    public string? Compare { get; init; }
+
+    /// <summary>Gets the number to reach.</summary>
+    [Description("For number with compare target: the number to reach, greater than 0, in the measure's unit: 0.25 for 25 %, seconds for a duration. "
+        + "For an additive measure it is per month, and the dashboard's range takes its share by days; otherwise it holds for any range.")]
+    public decimal? Target { get; init; }
 }

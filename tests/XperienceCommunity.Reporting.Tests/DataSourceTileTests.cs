@@ -76,6 +76,7 @@ public class DataSourceTileTests
     // Bug: applying a tile's settings without changing anything alters its view.
     [Theory]
     [InlineData("""{"kind":"Number","measures":["Count"],"compare":true}""")]
+    [InlineData("""{"kind":"Number","measures":["Count"],"compare":"LastYear"}""")]
     [InlineData("""{"kind":"Line","measures":["Count","Unique"],"grain":"Week"}""")]
     [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Country"}""")]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
@@ -340,18 +341,19 @@ public class DataSourceTileTests
         Assert.Equal(lowerIsBetter, Assert.IsType<KpiResult>((await harness.Load()).Result).LowerIsBetter);
     }
 
-    // Bug: a rising bounce rate shows in green for people who may not list the records behind it.
+    // Bugs: for people who may not list the records behind it, a rising bounce rate shows in green, or a target as the previous period.
     [Fact]
-    public async Task A_number_says_that_lower_is_better_without_its_records_too()
+    public async Task A_number_without_its_records_says_the_same()
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
-        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(5, 4, ReportFormat.Number) { LowerIsBetter = true, RecordsKey = "all" });
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(5, 4, ReportFormat.Number) { LowerIsBetter = true, Comparison = ReportComparison.Target, RecordsKey = "all" });
 
         var number = Assert.IsType<KpiResult>((await harness.Load()).Result);
 
         Assert.Null(number.RecordsKey);
         Assert.True(number.LowerIsBetter);
+        Assert.Equal(ReportComparison.Target, number.Comparison);
     }
 
     // Bug: a month without orders shows an average order value of $0.00, and as the previous period it makes this month look like growth.

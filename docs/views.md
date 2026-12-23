@@ -46,7 +46,7 @@ A data source can offer more than one date, such as the day a contact was create
 
 The field shows only when there is something to choose. The date you pick is the tile's only date: the dashboard's range filters on it, and **Line** and grouping by date use it. When a data source has several dates, **Group by** and **Sort** list them as one field named **Date**, which stands for the date you picked.
 
-With **None (all dates)** the tile ignores the range. It can't use the **Line** view, group by date or compare with the previous period: the comparison check box is hidden, and **Apply** refuses a **Line** view or a grouping by date. On the dashboard it says [Not filtered by date range](reading-a-dashboard.md#not-filtered-by).
+With **None (all dates)** the tile ignores the range. It can't use the **Line** view, group by date or compare its number: **Compare with** and its target are hidden, and **Apply** refuses a **Line** view or a grouping by date. On the dashboard it says [Not filtered by date range](reading-a-dashboard.md#not-filtered-by).
 
 If a developer removes the date a tile follows, the tile asks to be [configured](tile-messages.md#configure-this-tile). It doesn't switch to another date.
 
@@ -57,11 +57,27 @@ One measure as a big figure for the whole range.
 | Field | Meaning |
 |---|---|
 | **Measure** | The measure to show. Required. |
-| **Compare with previous period** | Also shows the change against the previous period, for example "↑ 12.4% vs previous period (1,142)" ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
+| **Compare with** | What the tile shows under the figure: **None** (the default), **Previous period**, **Same period last year** or **Target** ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
+| **Target per month** or **Target** | The number to reach, greater than 0. It shows when **Compare with** is **Target** and a measure is chosen. |
 
-A range with no data shows 0. An average of nothing, such as the average order value of a range without orders, shows "No data for this range" instead, and has no comparison when the previous period has nothing to average.
+A range with no data shows 0. An average of nothing, such as the average order value of a range without orders, shows "No data for this range" instead. A tile has no comparison when the other period has nothing to average.
+
+**Same period last year** is the same dates one year earlier, with February 28 for February 29. Where your data doesn't go back a year, a count or a sum compares with 0, and an average has no comparison.
 
 ![A Number tile with the change on the previous period](assets/images/views/number.png)
+
+### Set a target
+
+The measure decides which field you get:
+
+| Measure | Field | What the figure is measured against |
+|---|---|---|
+| Values that add up over time, such as counts and sums | **Target per month** | The range's share of the target, by days, month by month |
+| Averages, rates and unique counts | **Target** | The number you type, whatever the range |
+
+With 3,000 per month, 7 days of a month with 30 days are measured against 700, and April 16 to May 31 against 4,500 (1,500 for April and 3,000 for May). A range that includes today counts today and is measured against its whole share.
+
+Type 25 for 25%, and seconds for a duration.
 
 ## Line
 

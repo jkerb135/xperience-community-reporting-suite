@@ -124,7 +124,8 @@ internal static class ReportViews
         return view.Kind switch
         {
             ReportViewKind.Number when !filled => ReportingText.Get("viewproblems.number"),
-            ReportViewKind.Number when view.Compare && view.Date == ReportContext.AllDates => ReportingText.Get("viewproblems.comparedate"),
+            ReportViewKind.Number when view.Compare != ReportComparison.None && view.Date == ReportContext.AllDates => ReportingText.Get("viewproblems.comparedate"),
+            ReportViewKind.Number when view.Compare == ReportComparison.Target && view.Target is not > 0 => ReportingText.Get("viewproblems.target"),
             ReportViewKind.Line when schema.TimeDimension is null => ReportingText.Get("viewproblems.linetime"),
 
             // A split line has one measure; without a split, each measure is a line.
@@ -146,7 +147,7 @@ internal static class ReportViews
         };
     }
 
-    /// <summary>Runs a checked view: queries the source (twice for a compared Number), checks each answer, and maps it to the view's result shape.</summary>
+    /// <summary>Runs a checked view: queries the source (twice for a Number compared with another period), checks each answer, and maps it to the view's result shape.</summary>
     /// <param name="source">The data source.</param>
     /// <param name="schema">Its description.</param>
     /// <param name="view">A view <see cref="FindProblem"/> accepted.</param>
@@ -178,8 +179,22 @@ internal static class ReportViews
                     return NoData(schema);
                 }
 
-                decimal? previous = view.Compare ? Single(await Ask(Aggregate(context.ForPreviousPeriod(), [], measures, null, 1)), measures[0]) : null;
-                return new KpiResult(value, previous, measures[0].Format!) { LowerIsBetter = measures[0].LowerIsBetter, RecordsKey = RecordsKeys.Everything };
+                async Task<decimal?> Over(ReportContext period) => Single(await Ask(Aggregate(period, [], measures, null, 1)), measures[0]);
+                decimal? comparedWith = view.Compare switch
+                {
+                    ReportComparison.PreviousPeriod => await Over(context.ForPreviousPeriod()),
+                    ReportComparison.LastYear => await Over(context.ForLastYear()),
+
+                    // A target is per month only for what adds up over time: half a month has half the orders, not half the average order.
+                    ReportComparison.Target => measures[0].Additive ? context.ShareOfMonthly(view.Target!.Value) : view.Target,
+                    ReportComparison.None or _ => null,
+                };
+                return new KpiResult(value, comparedWith, measures[0].Format!)
+                {
+                    Comparison = view.Compare,
+                    LowerIsBetter = measures[0].LowerIsBetter,
+                    RecordsKey = RecordsKeys.Everything,
+                };
 
             case ReportViewKind.Line when view.SplitBy is not null:
                 // A linked dimension also returns its filter value, right after it.

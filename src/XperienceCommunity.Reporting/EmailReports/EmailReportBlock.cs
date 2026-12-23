@@ -63,16 +63,22 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
         };
     }
 
-    /// <summary>Compares a figure with the previous period's, as the dashboard does.</summary>
+    /// <summary>Compares a figure with the previous period's, last year's or a target, as the dashboard does.</summary>
     /// <param name="number">The figure.</param>
-    /// <param name="previous">The previous period's figure.</param>
-    /// <returns>The text; without a percentage when the previous figure is 0.</returns>
+    /// <param name="previous">The figure it is compared with.</param>
+    /// <returns>The text; without a percentage when the other period's figure is 0.</returns>
     private static string Change(KpiResult number, decimal previous)
     {
-        string before = Format(previous, number.Format);
+        string other = Format(previous, number.Format);
+        if (number.Comparison == ReportComparison.Target)
+        {
+            return ReportingText.Get("email.change.target", Format((double)number.Value / (double)previous, ReportFormat.Percent), other);
+        }
+
+        string before = ReportingText.Get(number.Comparison == ReportComparison.LastYear ? "email.change.lastyear" : "email.change.previous", other);
         if (previous == 0)
         {
-            return ReportingText.Get("email.change.previous", before);
+            return before;
         }
 
         // As double, because a tiny previous value can take the quotient past what a decimal holds.

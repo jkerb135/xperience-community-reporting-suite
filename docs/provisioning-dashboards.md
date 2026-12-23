@@ -92,7 +92,8 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 
 | Method | Defaults |
 |---|---|
-| `Number(measure, compare)` | `compare`: false |
+| `Number(measure, compare)` | `compare`: false. True compares with the previous period. |
+| `Number(measure, compareWith, target)` | `target`: null |
 | `Line(measures, grain)` | `grain`: `ReportGrain.Day` |
 | `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
 | `Bar(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
@@ -100,6 +101,8 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Map(groupBy, measure)` | None. `groupBy` is a dimension the data source shows on a map. |
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
+
+`compareWith` is a `ReportComparison`: `None`, `PreviousPeriod`, `LastYear` or `Target`, as in the tile's [**Compare with**](views.md#number) field. `ReportView.Number("Revenue", ReportComparison.LastYear)` compares with last year, and `ReportView.Number("Revenue", ReportComparison.Target, target: 3000)` with a target, per month for a measure that adds up. The target has the measure's own unit, so 0.25M is 25%, and a duration is in seconds. `Number` throws `ArgumentOutOfRangeException` for `Target` without a target greater than 0, and for a value that isn't a comparison.
 
 In a Bar, Donut or Table, `grain` applies only when it is grouped by the date the view follows.
 

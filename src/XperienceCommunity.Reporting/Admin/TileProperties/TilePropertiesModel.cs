@@ -102,9 +102,20 @@ internal sealed class TilePropertiesModel
     [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.other.label$}", Order = 12)]
     public bool TileOther { get; set; }
 
-    /// <summary>Gets or sets whether a Number view compares with the previous period.</summary>
-    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.compare.label$}", Order = 12)]
-    public bool TileCompare { get; set; }
+    /// <summary>Gets or sets what a Number view compares with, by name.</summary>
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.compare.label$}", Options = "None;{$xperiencecommunity.reporting.comparisons.none$}\r\nPreviousPeriod;{$xperiencecommunity.reporting.comparisons.previousperiod$}\r\nLastYear;{$xperiencecommunity.reporting.comparisons.lastyear$}\r\nTarget;{$xperiencecommunity.reporting.comparisons.target$}", Order = 12)]
+    [RequiredValidationRule]
+    public string? TileCompare { get; set; } = nameof(ReportComparison.None);
+
+    /// <summary>Gets or sets the target per month of a measure whose values add up, as the editor types it: 25 for 25%.</summary>
+    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.explanation$}", Order = 12)]
+    [RequiredValidationRule]
+    public decimal? TileMonthlyTarget { get; set; }
+
+    /// <summary>Gets or sets the target of any other measure, as the editor types it: 25 for 25%.</summary>
+    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.target.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.target.explanation$}", Order = 12)]
+    [RequiredValidationRule]
+    public decimal? TileTarget { get; set; }
 
     /// <summary>Gets or sets the identifiers of the dashboard filters the tile ignores.</summary>
     [GeneralSelectorComponent(typeof(TileFilterOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.label$}",
@@ -130,7 +141,7 @@ internal sealed class TilePropertiesModel
     /// <param name="description">The tile's description, or null for none.</param>
     /// <param name="view">The stored view, or null for a tile never configured.</param>
     /// <param name="filters">The tile's rules by the identifier of a filter its data source or widget declares.</param>
-    /// <param name="schema">The data source's description, for the dates a view can follow; null for a widget.</param>
+    /// <param name="schema">The data source's description, for the dates a view can follow and the unit of a target; null for a widget.</param>
     /// <returns>The model.</returns>
     public static TilePropertiesModel From(string title, string? description, TileView? view, IReadOnlyDictionary<string, TileFilterRule> filters,
         ReportSourceSchema? schema = null)
@@ -170,7 +181,9 @@ internal sealed class TilePropertiesModel
         model.TileRowsSortBy = view.SortBy;
         model.TileSortDescending = view.SortDescending;
         model.TileOther = view.Other;
-        model.TileCompare = view.Compare;
+        model.TileCompare = view.Compare.ToString();
+        decimal? target = view.Target * TargetScale(schema, model.TileMeasure);
+        (model.TileMonthlyTarget, model.TileTarget) = IsMonthly(schema, model.TileMeasure) ? (target, (decimal?)null) : (null, target);
         switch (kind)
         {
             case ReportViewKind.Bar or ReportViewKind.Donut:
@@ -218,7 +231,7 @@ internal sealed class TilePropertiesModel
     }
 
     /// <summary>Builds the view from the fields its kind uses.</summary>
-    /// <param name="schema">The data source's description, for the dates a view can follow.</param>
+    /// <param name="schema">The data source's description, for the dates a view can follow and the unit of a target.</param>
     /// <returns>The view, or null when the kind isn't a view's name.</returns>
     public TileView? ToView(ReportSourceSchema? schema = null)
     {
@@ -232,6 +245,10 @@ internal sealed class TilePropertiesModel
 
         // The data source's own date is stored as none, so its tiles follow it even when a developer renames it.
         string? followed = string.IsNullOrEmpty(TileDate) || string.Equals(date, schema?.TimeDimension?.Identifier, StringComparison.OrdinalIgnoreCase) ? null : date ?? ReportContext.AllDates;
+
+        // The field is hidden for all dates but keeps its value.
+        var compare = kind == ReportViewKind.Number && followed != ReportContext.AllDates && Enum.TryParse<ReportComparison>(TileCompare, out var comparison)
+            ? comparison : ReportComparison.None;
         return new TileView
         {
             Kind = kind,
@@ -255,11 +272,22 @@ internal sealed class TilePropertiesModel
                 ReportViewKind.Table or ReportViewKind.Rows or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or _ => null,
             },
             SortDescending = TileSortDescending,
-
-            // The checkbox is hidden for all dates but keeps its value.
-            Compare = kind == ReportViewKind.Number && TileCompare && followed != ReportContext.AllDates,
+            Compare = compare,
+            Target = compare == ReportComparison.Target ? (IsMonthly(schema, TileMeasure) ? TileMonthlyTarget : TileTarget) / TargetScale(schema, TileMeasure) : null,
         };
     }
+
+    /// <summary>Tells whether a measure's target is per month: only values that add up over time have a share for a part of a month.</summary>
+    /// <param name="schema">The data source's description.</param>
+    /// <param name="measure">The measure's identifier.</param>
+    /// <returns>True for a measure that adds up; false also for an unknown one.</returns>
+    public static bool IsMonthly(ReportSourceSchema? schema, string? measure) => schema?.Find(measure) is { Additive: true };
+
+    /// <summary>Gives what a stored target is multiplied by in the form: a percentage is stored as a fraction and typed as people say it.</summary>
+    /// <param name="schema">The data source's description.</param>
+    /// <param name="measure">The measure's identifier.</param>
+    /// <returns>100 for a percentage, otherwise 1.</returns>
+    private static decimal TargetScale(ReportSourceSchema? schema, string? measure) => schema?.Find(measure)?.Format?.Kind == ReportFormatKind.Percent ? 100 : 1;
 
     /// <summary>Gives the form field a marketer fills a slot with.</summary>
     /// <param name="slot">A slot of a view.</param>

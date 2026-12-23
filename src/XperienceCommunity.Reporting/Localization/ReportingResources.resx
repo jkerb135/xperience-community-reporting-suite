@@ -18,6 +18,18 @@
   <data name="xperiencecommunity.reporting.application.name" xml:space="preserve">
     <value>Dashboards</value>
   </data>
+  <data name="xperiencecommunity.reporting.comparisons.lastyear" xml:space="preserve">
+    <value>Same period last year</value>
+  </data>
+  <data name="xperiencecommunity.reporting.comparisons.none" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="xperiencecommunity.reporting.comparisons.previousperiod" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="xperiencecommunity.reporting.comparisons.target" xml:space="preserve">
+    <value>Target</value>
+  </data>
   <data name="xperiencecommunity.reporting.dashboard.name" xml:space="preserve">
     <value>Dashboard</value>
   </data>
@@ -76,16 +88,22 @@
     <value>Not filtered by date.</value>
   </data>
   <data name="xperiencecommunity.reporting.email.change.down" xml:space="preserve">
-    <value>Down {0} vs previous period ({1})</value>
+    <value>Down {0} {1}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.email.change.lastyear" xml:space="preserve">
+    <value>vs last year ({0})</value>
   </data>
   <data name="xperiencecommunity.reporting.email.change.none" xml:space="preserve">
-    <value>No change vs previous period ({0})</value>
+    <value>No change {0}</value>
   </data>
   <data name="xperiencecommunity.reporting.email.change.previous" xml:space="preserve">
     <value>vs previous period ({0})</value>
   </data>
+  <data name="xperiencecommunity.reporting.email.change.target" xml:space="preserve">
+    <value>{0} of target ({1})</value>
+  </data>
   <data name="xperiencecommunity.reporting.email.change.up" xml:space="preserve">
-    <value>Up {0} vs previous period ({1})</value>
+    <value>Up {0} {1}</value>
   </data>
   <data name="xperiencecommunity.reporting.email.colleague" xml:space="preserve">
     <value>A colleague</value>
@@ -285,6 +303,9 @@
   <data name="xperiencecommunity.reporting.results.group" xml:space="preserve">
     <value>Group</value>
   </data>
+  <data name="xperiencecommunity.reporting.results.lastyear" xml:space="preserve">
+    <value>Same period last year</value>
+  </data>
   <data name="xperiencecommunity.reporting.results.monthof" xml:space="preserve">
     <value>Month of</value>
   </data>
@@ -323,6 +344,9 @@
   </data>
   <data name="xperiencecommunity.reporting.results.step" xml:space="preserve">
     <value>Step</value>
+  </data>
+  <data name="xperiencecommunity.reporting.results.target" xml:space="preserve">
+    <value>Target</value>
   </data>
   <data name="xperiencecommunity.reporting.results.value" xml:space="preserve">
     <value>Value</value>
@@ -883,7 +907,7 @@
     <value>Apply</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.compare.label" xml:space="preserve">
-    <value>Compare with previous period</value>
+    <value>Compare with</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.date.all" xml:space="preserve">
     <value>None (all dates)</value>
@@ -948,6 +972,12 @@
   <data name="xperiencecommunity.reporting.tileproperties.missing" xml:space="preserve">
     <value>This tile isn't on this dashboard, or you can't edit its data source or widget.</value>
   </data>
+  <data name="xperiencecommunity.reporting.tileproperties.monthlytarget.explanation" xml:space="preserve">
+    <value>The range takes its share by days: 3,000 per month is 700 for 7 days of a month with 30 days. Type 25 for 25%, and seconds for a duration.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.monthlytarget.label" xml:space="preserve">
+    <value>Target per month</value>
+  </data>
   <data name="xperiencecommunity.reporting.tileproperties.name" xml:space="preserve">
     <value>Tile properties</value>
   </data>
@@ -983,6 +1013,12 @@
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.splitby.placeholder" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.target.explanation" xml:space="preserve">
+    <value>The same for every range, because this measure doesn't add up over time. Type 25 for 25%, and seconds for a duration.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tileproperties.target.label" xml:space="preserve">
+    <value>Target</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.title.label" xml:space="preserve">
     <value>Title</value>
@@ -1195,7 +1231,7 @@
     <value>A Bar or Donut view keeps 5 to {0} groups, including “Other”.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.comparedate" xml:space="preserve">
-    <value>A tile that shows all dates has no other period to compare with.</value>
+    <value>A tile that shows all dates has no period to compare.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.date" xml:space="preserve">
     <value>The data source doesn't offer the date this tile follows.</value>
@@ -1238,6 +1274,9 @@
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.tablesort" xml:space="preserve">
     <value>A Table view sorts by one of its own columns.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.viewproblems.target" xml:space="preserve">
+    <value>Type a target greater than 0.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.accessinsettings" xml:space="preserve">
     <value>Who can see a saved view is chosen under General.</value>

@@ -9,14 +9,14 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 ### XperienceCommunity.Reporting
 
 - **Dashboards** in the Xperience administration: tiles on a grid, views, access per role or user for each dashboard and view (a new dashboard made in the admin is for its creator and administrators; in code, `IsRestricted` starts one for administrators only), the same totals for everyone who can open it, warnings to editors about who misses access, workspaces, cloning, printing and saving as PDF.
-- **Tiles**: numbers with a comparison to the previous period, lines, bars, donuts, world maps, tables and detail rows, plus funnels from custom widgets. Ready-made tiles cover common reports.
+- **Tiles**: numbers compared with the previous period, the same period last year or a target, lines, bars, donuts, world maps, tables and detail rows, plus funnels from custom widgets. Ready-made tiles cover common reports.
 - **Data sources** that come with the library: contacts, activities, form submissions and content items (also by the day they were created or last modified), and, switched on in code, orders, products sold, emails and members. They work with and without Customer Data Platform.
 - **Show records**: list the records behind a number, chart item or point.
 - **Single records** (rows tiles, their CSV export and **Show records**) are only for people with the permission the data source or widget names. **Form submissions**, **Content items** and **Emails** show each person the records of the workspaces or channels they can view, and the records panel says how many they can't; totals count every record.
 - **Filters** with one or more values, date ranges, a tile following another date of its data source or none, and filters preset, locked or hidden by whoever builds the dashboard. The **Form** filter offers every form. A bar names the filters in use and can save them as a view.
 - **Times** in tables, the records panel and CSV files are in each user's time zone; ranges and charts follow the server's days.
 - **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
-- **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets and filters; dashboards declared in code; permissions per data source or widget. A data source with a Rows view must carry `[RecordsPermission]`, and `InWorkspace` and `InChannel` say which workspace or channel a row belongs to.
+- **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets, which can also compare a number with last year or a target, and custom filters; dashboards declared in code; permissions per data source or widget. A data source with a Rows view must carry `[RecordsPermission]`, and `InWorkspace` and `InChannel` say which workspace or channel a row belongs to.
 - **Translatable texts**: the dashboards, tiles and emails use Kentico's localization, so a site can change the English texts or add a language, and translate the names it registers.
 
 ### XperienceCommunity.Reporting.Mcp

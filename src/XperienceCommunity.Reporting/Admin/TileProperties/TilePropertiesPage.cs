@@ -70,6 +70,8 @@ internal sealed class TilePropertiesPage(
         [nameof(TilePropertiesModel.TileTopDetailRows)] = [ReportViewKind.Rows],
         [nameof(TilePropertiesModel.TileOther)] = [ReportViewKind.Bar, ReportViewKind.Donut],
         [nameof(TilePropertiesModel.TileCompare)] = [ReportViewKind.Number],
+        [nameof(TilePropertiesModel.TileMonthlyTarget)] = [ReportViewKind.Number],
+        [nameof(TilePropertiesModel.TileTarget)] = [ReportViewKind.Number],
     };
 
     private Editing? editing;
@@ -314,8 +316,22 @@ internal sealed class TilePropertiesPage(
         }
 
         // A comparison needs a range, which a tile of all dates ignores.
-        fields[nameof(TilePropertiesModel.TileCompare)].AddVisibilityCondition(new TileFieldCondition([nameof(TilePropertiesModel.TileDate)],
-            values => !values.TryGet<string>(nameof(TilePropertiesModel.TileDate), out string? date) || date != TilePropertiesModel.AllDates));
+        string[] comparing = [nameof(TilePropertiesModel.TileCompare), nameof(TilePropertiesModel.TileMonthlyTarget), nameof(TilePropertiesModel.TileTarget)];
+        foreach (string name in comparing)
+        {
+            fields[name].AddVisibilityCondition(new TileFieldCondition([nameof(TilePropertiesModel.TileDate)],
+                values => !values.TryGet<string>(nameof(TilePropertiesModel.TileDate), out string? date) || date != TilePropertiesModel.AllDates));
+        }
+
+        // The measure decides which of the two target fields shows.
+        foreach (bool monthly in new[] { true, false })
+        {
+            fields[monthly ? nameof(TilePropertiesModel.TileMonthlyTarget) : nameof(TilePropertiesModel.TileTarget)].AddVisibilityCondition(new TileFieldCondition(
+                [nameof(TilePropertiesModel.TileCompare), nameof(TilePropertiesModel.TileMeasure)],
+                values => values.TryGet<string>(nameof(TilePropertiesModel.TileCompare), out string? compare) && compare == nameof(ReportComparison.Target)
+                    && values.TryGet<string>(nameof(TilePropertiesModel.TileMeasure), out string? measure) && !string.IsNullOrEmpty(measure)
+                    && TilePropertiesModel.IsMonthly(schema, measure) == monthly));
+        }
 
         fields[nameof(TilePropertiesModel.TileGrain)].AddVisibilityCondition(new TileFieldCondition(
             [nameof(TilePropertiesModel.TileView), nameof(TilePropertiesModel.TileGroupBy), nameof(TilePropertiesModel.TileGroupings)],

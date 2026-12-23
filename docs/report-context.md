@@ -8,7 +8,7 @@ nav_order: 110
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Every load gets a `ReportContext` with the range the dashboard shows, the date the tile follows, the previous period to compare with, the filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
+Every load gets a `ReportContext` with the range the dashboard shows, the date the tile follows, the periods to compare with, the filter values and the marketing setup. A widget receives it in `Load`; a data source reads it from `query.Context`. The library builds and checks it; you only read it.
 
 ## Read the context
 
@@ -85,11 +85,15 @@ public sealed class ActivePeopleWidget(IInfoProvider<ActivityInfo> activities, I
 | `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
 | `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
 | `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
+| `LastYearFrom` | `DateOnly` | `From` one year earlier, with February 28 for February 29. |
+| `LastYearTo` | `DateOnly` | `To` one year earlier, with February 28 for February 29. |
 | `Date` | `string?` | Which [date the tile follows](#the-date-a-tile-follows). Null for the data source's time dimension, and for a widget. |
 | `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The values of each filter the registration reads, keyed by identifier, ignoring case: what the reader chose, what their [view](dashboard-views.md#filters-in-a-view) sets, or the tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
 | `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
 
-For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22 and `PreviousTo` is November 20.
+For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22, `PreviousTo` is November 20, `LastYearFrom` is November 21, 2025 and `LastYearTo` is December 20, 2025.
+
+`ShareOfMonthly(perMonth)` returns how much of a monthly amount, such as a target, falls into the range as a `decimal`. Each month counts by the share of its days in the range: at 3,000 per month, 7 days of a month with 30 days are 700. A widget uses it to [compare with a monthly target](custom-widgets.md#compare-a-number).
 
 ## The date a tile follows
 
@@ -121,7 +125,7 @@ Before your code runs, the library has refused, with a message on the tile and n
 
 ## The comparison query
 
-For a data source, the library runs the comparison itself: a Number view with **Compare** runs your `Query` a second time with a context over the previous period, the same date, filters and mode. A tile set to all dates has no comparison. A widget that compares, like the one above, reads `PreviousFrom` and `PreviousTo` itself.
+For a data source, the library runs the comparison itself. A Number view compared with the previous period or the same period last year runs your `Query` a second time with a context over that period, and the same date, filters and mode. A target needs no second query. A tile set to all dates has no comparison. A widget that compares, like the one above, works out its own figure to compare with ([Custom widgets › Compare a number](custom-widgets.md#compare-a-number)).
 
 The constructor of `ReportContext` is internal. To test code that takes a context, see [Testing](testing.md).
 

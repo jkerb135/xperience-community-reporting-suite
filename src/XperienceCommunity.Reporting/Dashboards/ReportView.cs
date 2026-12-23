@@ -44,7 +44,32 @@ public sealed class ReportView
     /// <param name="compare">Whether to also show the change from the previous period.</param>
     /// <returns>The view.</returns>
     public static ReportView Number(string measure, bool compare = false) =>
-        new(new TileView { Kind = ReportViewKind.Number, Measures = [measure], Compare = compare });
+        new(new TileView { Kind = ReportViewKind.Number, Measures = [measure], Compare = compare ? ReportComparison.PreviousPeriod : ReportComparison.None });
+
+    /// <summary>Shows one measure as a big number, compared with another period or a target.</summary>
+    /// <param name="measure">The measure's identifier.</param>
+    /// <param name="compareWith">What the number is compared with.</param>
+    /// <param name="target">
+    /// The number to reach, greater than 0, for <see cref="ReportComparison.Target"/>; ignored otherwise. It has the measure's own unit, so 0.25 for 25%.
+    /// It is per month, and the range takes its share by days, unless the measure is declared with <c>additive: false</c>, such as an average.
+    /// </param>
+    /// <returns>The view.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">When <paramref name="compareWith"/> isn't a comparison, or there is no target greater than 0 to compare with.</exception>
+    public static ReportView Number(string measure, ReportComparison compareWith, decimal? target = null)
+    {
+        if (!Enum.IsDefined(compareWith))
+        {
+            throw new ArgumentOutOfRangeException(nameof(compareWith), compareWith, null);
+        }
+
+        bool hasTarget = compareWith == ReportComparison.Target;
+        if (hasTarget && target is not > 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(target), target, "A target must be greater than 0.");
+        }
+
+        return new(new TileView { Kind = ReportViewKind.Number, Measures = [measure], Compare = compareWith, Target = hasTarget ? target : null });
+    }
 
     /// <summary>Shows 1 to 6 measures over time, one line each. The data source needs a time dimension.</summary>
     /// <param name="measures">The measures' identifiers.</param>

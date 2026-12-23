@@ -21,7 +21,7 @@ You can export every tile that shows data. The file holds the tile's data for th
 
 | View | The file holds |
 |---|---|
-| Number | The figure, and the previous period's when the tile compares them. |
+| Number | The figure, and what the tile compares it with: the column **Previous period**, **Same period last year** or **Target**. |
 | Line, Bar, Donut, Map, Funnel | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. |
 | Table, Rows | Every row for the range and filters, not only the first ones the tile shows. A tile of a [custom widget](custom-widgets.md) exports the rows it shows. |
 

@@ -155,7 +155,9 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
 
   if (result.shape === "kpi") {
-    const delta = result.previousValue === null ? null : change(result.value, result.previousValue);
+    const isTarget = result.comparison === "Target";
+    const compared = formatValue(result.previousValue, result.format);
+    const delta = result.previousValue === null || isTarget ? null : change(result.value, result.previousValue);
     const direction = delta === null || delta === 0 ? "none" : delta > 0 ? "up" : "down";
     return (
       <>
@@ -169,11 +171,16 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
             )
             : formatValue(result.value, result.format)}
         </div>
-        {result.previousValue !== null && (
+        {result.previousValue !== null && isTarget && (
+          <div className="rp-delta rp-mut">
+            {text("number.target", { share: formatValue(result.value / result.previousValue, { kind: "Percent" }), value: compared })}
+          </div>
+        )}
+        {result.previousValue !== null && !isTarget && (
           <div className={`rp-delta rp-${direction === "none" ? "mut" : (direction === "up") !== (result.lowerIsBetter === true) ? "better" : "worse"}`}>
             {direction !== "none" && <Icon name={direction === "up" ? "xp-arrow-up" : "xp-arrow-down"} />}
             {delta !== null && <span><span className="rp-sr">{direction === "none" ? text("number.nochange") : direction === "up" ? text("number.up") : text("number.down")} </span>{formatValue(Math.abs(delta), { kind: "Percent" })}</span>}
-            <span className="rp-mut">{text("number.previous", { value: formatValue(result.previousValue, result.format) })}</span>
+            <span className="rp-mut">{result.comparison === "LastYear" ? text("number.lastyear", { value: compared }) : text("number.previous", { value: compared })}</span>
           </div>
         )}
       </>
