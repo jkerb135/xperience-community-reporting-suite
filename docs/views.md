@@ -13,7 +13,7 @@ A view is how a data source tile shows its data: one number, a line over time, b
 ## Choose a view
 
 1. Open the tile's properties ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)).
-2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers Number, Line, Bar, Donut, Map and Table."
+2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers: Number, Line, Bar, Donut, Map, Table."
 3. If the panel has a **Date** field, choose the [date the range filters on](#pick-the-date).
 4. Fill in the fields that appear for the view, described below.
 5. Select **Apply**.
