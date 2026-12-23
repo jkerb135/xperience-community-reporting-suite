@@ -79,7 +79,7 @@ A dashboard's own access settings decide who sees its data ([Permissions](permis
 
 1. **Dashboard interaction:**
    - a date choice per tile (done);
-   - reports on created content;
+   - reports on created content (done);
    - the records behind a number;
    - comparisons with last year or a target;
    - text tiles;

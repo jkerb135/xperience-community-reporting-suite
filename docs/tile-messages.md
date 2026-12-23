@@ -76,7 +76,7 @@ Open the tile's **Properties** and narrow **Kind** or **Content types** to what 
 
 The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources and custom widgets show their own message instead, such as "No carts or orders in this range."
 
-A tile that doesn't follow the date range, such as one about **Content items** or one set to **None (all dates)**, says "No data" instead: nothing matches its settings.
+A tile that doesn't follow the date range, such as one set to **None (all dates)** (the default for **Content items**), says "No data" instead: nothing matches its settings.
 
 ![A tile with no data for the range](assets/images/tile-messages/no-data.png)
 

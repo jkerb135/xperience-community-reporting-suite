@@ -438,8 +438,11 @@
   <data name="xperiencecommunity.reporting.sources.contentitems.contenttype" xml:space="preserve">
     <value>Content type</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.contentitems.created" xml:space="preserve">
+    <value>Created</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.description" xml:space="preserve">
-    <value>Pages, reusable items and emails as they are now, by status and workflow step. The date range doesn't apply.</value>
+    <value>Pages, reusable items, emails and headless items as they are now, by status and workflow step, or by the day they were created or last modified.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.displayname" xml:space="preserve">
     <value>Content items</value>
@@ -955,10 +958,16 @@
     <value>Average order value</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.description" xml:space="preserve">
-    <value>Pages, reusable items and emails as they are now, whatever the date range.</value>
+    <value>Pages, reusable items, emails and headless items as they are now, whatever the date range.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.title" xml:space="preserve">
     <value>Content by status</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.createdcontentovertime.description" xml:space="preserve">
+    <value>Items by the week they were created. A new translation counts too.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.createdcontentovertime.title" xml:space="preserve">
+    <value>Created content over time</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.emailresults.description" xml:space="preserve">
     <value>What happened to the emails sent in this period.</value>
@@ -1058,6 +1067,12 @@
   </data>
   <data name="xperiencecommunity.reporting.tiles.pagevisits.title" xml:space="preserve">
     <value>Page visits</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.recentlycreatedcontent.description" xml:space="preserve">
+    <value>The newest items, whatever the date range.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.recentlycreatedcontent.title" xml:space="preserve">
+    <value>Recently created content</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.recentlymodifiedcontent.description" xml:space="preserve">
     <value>The latest changes, whatever the date range.</value>

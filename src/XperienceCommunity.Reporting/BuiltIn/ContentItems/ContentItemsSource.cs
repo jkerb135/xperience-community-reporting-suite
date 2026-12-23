@@ -21,7 +21,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 
 /// <summary>
 /// Content items as they are now, once per language, with the status of their latest version. How they were before isn't stored, so the date range
-/// doesn't apply. Adding a tile takes access to every workspace and channel it reads, because names of unpublished items can give things away.
+/// applies only to a tile that follows the day an item was created or last modified. Adding a tile takes access to every workspace and channel it reads, because names of unpublished items can give things away.
 /// </summary>
 /// <param name="items">Reads where the items are.</param>
 internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) : SqlReportDataSource<ContentItemsSettings>
@@ -60,6 +60,8 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
         .Reads<ContentLanguageInfo>("l")
         .Reads<ContentWorkflowStepInfo>("w")
         .Reads<UserInfo>("u")
+        .AdditionalDate("Created", "{$xperiencecommunity.reporting.sources.contentitems.created$}", $"m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataCreatedWhen)}")
+        .AdditionalDate("Modified", "{$xperiencecommunity.reporting.sources.contentitems.modified$}", $"m.{nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataModifiedWhen)}")
         .Dimension("Status", "{$xperiencecommunity.reporting.sources.contentitems.status$}", $"x.{StatusColumn}", labels: ContentStatusOptions.NameOf)
         .Dimension("WorkflowStep", "{$xperiencecommunity.reporting.sources.contentitems.workflowstep$}", $"w.{nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName)}")
         .Dimension("ContentType", "{$xperiencecommunity.reporting.sources.contentitems.contenttype$}", $"t.{nameof(DataClassInfo.ClassDisplayName)}")
@@ -81,12 +83,14 @@ internal sealed class ContentItemsSource(IInfoProvider<ContentItemInfo> items) :
         Task.FromResult<IReadOnlyList<ReportColumn>>(
         [
             new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataModifiedWhen), "{$xperiencecommunity.reporting.sources.contentitems.modified$}", ReportFormat.Text),
+            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataCreatedWhen), "{$xperiencecommunity.reporting.sources.contentitems.created$}", ReportFormat.Text),
             new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.name$}", ReportFormat.Text),
             new(nameof(DataClassInfo.ClassDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.contenttype$}", ReportFormat.Text),
             new(nameof(ChannelInfo.ChannelDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.channel$}", ReportFormat.Text),
             new(nameof(ContentLanguageInfo.ContentLanguageDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.language$}", ReportFormat.Text),
             new(StatusColumn, "{$xperiencecommunity.reporting.sources.contentitems.status$}", ReportFormat.Text) { Labels = ContentStatusOptions.NameOf },
             new(nameof(ContentWorkflowStepInfo.ContentWorkflowStepDisplayName), "{$xperiencecommunity.reporting.sources.contentitems.workflowstep$}", ReportFormat.Text),
+            new(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataScheduledUnpublishWhen), "{$xperiencecommunity.reporting.sources.contentitems.scheduledtounpublish$}", ReportFormat.Text),
             new(ModifiedByColumn, "{$xperiencecommunity.reporting.sources.contentitems.modifiedby$}", ReportFormat.Text),
         ]);
 
