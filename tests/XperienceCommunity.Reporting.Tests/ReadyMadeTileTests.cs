@@ -200,11 +200,11 @@ public class ReadyMadeTileTests
 
     // Bug: a site without a store offers store tiles, a direct call adds one anyway, or turning one feature on leaves out or adds another's tiles.
     [Theory]
-    [InlineData(null, 13)]
-    [InlineData("store", 21, OrdersSource.Identifier, ProductsSoldSource.Identifier)]
-    [InlineData("emails", 16, EmailsSource.Identifier)]
-    [InlineData("members", 15, MembersSource.Identifier)]
-    [InlineData("excluded members", 13)]
+    [InlineData(null, 15)]
+    [InlineData("store", 23, OrdersSource.Identifier, ProductsSoldSource.Identifier)]
+    [InlineData("emails", 18, EmailsSource.Identifier)]
+    [InlineData("members", 17, MembersSource.Identifier)]
+    [InlineData("excluded members", 15)]
     public async Task Tiles_of_an_optional_feature_can_be_added_only_when_the_site_includes_it(string? feature, int readyMade, params string[] included)
     {
         using var harness = new LoaderHarness(options => _ = feature switch

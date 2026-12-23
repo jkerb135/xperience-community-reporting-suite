@@ -202,6 +202,28 @@ public class BuiltInTests
         Assert.DoesNotContain("Reusable", content.BuildQuery(total, new ContentItemsSettings()).ToString(true), StringComparison.Ordinal);
     }
 
+    // Bugs: an edited old item shows as new, or the tiles of content as it is now start to leave out what is older than the range.
+    [Theory]
+    [InlineData("Created", "ContentItemLanguageMetadataCreatedWhen", "ContentItemLanguageMetadataModifiedWhen")]
+    [InlineData("Modified", "ContentItemLanguageMetadataModifiedWhen", "ContentItemLanguageMetadataCreatedWhen")]
+    [InlineData(null, null, "2026")]
+    public void Content_counts_in_the_range_only_by_the_date_a_tile_follows(string? date, string? read, string notRead)
+    {
+        var context = new ReportContext(new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 14), new Dictionary<string, IReadOnlyList<string>>(), false) { Date = date };
+        ReportQuery query = new(context, ReportQueryKind.Aggregate, date is null ? [] : [new(date, ReportGrain.Week)], ["Items"], [], null, 10);
+
+        string text = new ContentItemsSource(null!).BuildQuery(query, new ContentItemsSettings()).ToString(true);
+
+        Assert.Equal(read is not null, text.Contains("2026", StringComparison.Ordinal));
+        Assert.True(read is null || text.Contains(read, StringComparison.Ordinal));
+        Assert.DoesNotContain(notRead, text, StringComparison.Ordinal);
+    }
+
+    // Bug: every list of content items fails, because a table holds no more columns than its limit.
+    [Fact]
+    public async Task The_rows_of_content_items_fit_a_table() =>
+        Assert.InRange((await new ContentItemsSource(null!).GetRowColumns(new ContentItemsSettings(), CancellationToken.None)).Count, 1, TableResult.MaxColumns);
+
     // Bug: a typing mistake in the currency breaks every store tile instead of stopping the site with a message.
     [Theory]
     [InlineData("EURO")]

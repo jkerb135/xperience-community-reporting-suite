@@ -211,6 +211,20 @@ internal static class BuiltInTiles
             Width = 6,
             Height = 5,
         },
+        new("XperienceReporting.CreatedContentOverTime", Content, "{$xperiencecommunity.reporting.tiles.createdcontentovertime.title$}", ContentItemsSource.Identifier)
+        {
+            Description = "{$xperiencecommunity.reporting.tiles.createdcontentovertime.description$}",
+            View = ReportView.Line(["Items"], ReportGrain.Week).ByDate("Created"),
+            Width = 8,
+            Height = 4,
+        },
+        new("XperienceReporting.RecentlyCreatedContent", Content, "{$xperiencecommunity.reporting.tiles.recentlycreatedcontent.title$}", ContentItemsSource.Identifier)
+        {
+            Description = "{$xperiencecommunity.reporting.tiles.recentlycreatedcontent.description$}",
+            View = ReportView.Rows(nameof(ContentItemLanguageMetadataInfo.ContentItemLanguageMetadataCreatedWhen), sortDescending: true, topN: 50),
+            Width = 12,
+            Height = 5,
+        },
         new("XperienceReporting.RecentlyModifiedContent", Content, "{$xperiencecommunity.reporting.tiles.recentlymodifiedcontent.title$}", ContentItemsSource.Identifier)
         {
             Description = "{$xperiencecommunity.reporting.tiles.recentlymodifiedcontent.description$}",
