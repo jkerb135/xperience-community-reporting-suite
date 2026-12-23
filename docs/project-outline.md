@@ -87,6 +87,7 @@ A dashboard's own access settings decide who sees its data ([Permissions](permis
 2. **First preview:** a final check of installation, deployment and emails, then the packages go to nuget.org.
 3. **Feedback:** changes to the API and the administration screens based on what people report about the preview.
 4. **Custom charts:** developers add their own React charts, such as a heatmap or a Sankey diagram, and marketers choose which fields fill them.
+5. **Content history:** a data source and a ready-made tile for how often content was published, week by week, and by whom. It needs Kentico's content versioning to be on.
 
 ## Known limitations
 
