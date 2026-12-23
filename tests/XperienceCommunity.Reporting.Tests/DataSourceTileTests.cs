@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Sources;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Tests;
@@ -30,6 +31,11 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Line","measures":["Count","Unique"],"splitBy":"Country"}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Day"}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Line","measures":["Count","Unique","Count","Unique","Count","Unique","Count"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"splitBy":"Country"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"splitBy":"Day"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Column","measures":["Count"],"groupBy":["Country"],"splitBy":"Channel","arrangement":"Stacked"}""", true, "Loaded")]
+    [InlineData("""{"kind":"Column","measures":["Unique"],"groupBy":["Country"],"splitBy":"Channel","arrangement":"Stacked"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Column","measures":["Unique"],"groupBy":["Country"],"splitBy":"Channel"}""", true, "Loaded")]
     [InlineData("""{"kind":"Table","measures":[],"groupBy":["Country"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Table","measures":["Count"]}""", true, "Loaded")]
     [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Day","Country"]}""", true, "Loaded")]
@@ -81,6 +87,7 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Country"}""")]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
     [InlineData("""{"kind":"Column","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
+    [InlineData("""{"kind":"Column","measures":["Count"],"groupBy":["Country"],"splitBy":"Channel","arrangement":"Stacked","topN":12}""")]
     [InlineData("""{"kind":"Donut","measures":["Count"],"groupBy":["Channel"],"topN":7}""")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
     [InlineData("""{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Country"],"topN":40,"sortBy":"Country","sortDescending":false}""")]
@@ -89,7 +96,7 @@ public class DataSourceTileTests
     {
         Assert.True(ReportViews.TryRead(stored, out var view));
 
-        var given = TilePropertiesModel.From("Contacts", null, view, new Dictionary<string, TileFilterRule>()).ToView();
+        var given = TilePropertiesModel.From("Contacts", null, view, new Dictionary<string, TileFilterRule>(), ProbeSchema()).ToView(ProbeSchema());
 
         Assert.Equal(ReportViews.Write(view!), ReportViews.Write(given!));
     }
@@ -98,8 +105,8 @@ public class DataSourceTileTests
     [Theory]
     [InlineData("Number", """{"kind":"Number","measures":["Count"]}""")]
     [InlineData("Line", """{"kind":"Line","measures":["Count","Unique"],"splitBy":"Channel"}""")]
-    [InlineData("Bar", """{"kind":"Bar","measures":["Count"],"groupBy":["Day"]}""")]
-    [InlineData("Column", """{"kind":"Column","measures":["Count"],"groupBy":["Day"]}""")]
+    [InlineData("Bar", """{"kind":"Bar","measures":["Count"],"groupBy":["Day"],"splitBy":"Channel","arrangement":"Stacked"}""")]
+    [InlineData("Column", """{"kind":"Column","measures":["Count"],"groupBy":["Day"],"splitBy":"Channel","arrangement":"Stacked"}""")]
     [InlineData("Donut", """{"kind":"Donut","measures":["Count"],"groupBy":["Day"]}""")]
     [InlineData("Map", """{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
     [InlineData("Table", """{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Channel"]}""")]
@@ -115,10 +122,32 @@ public class DataSourceTileTests
             TileMapBy = "Country",
             TileGroupings = ["Day", "Channel"],
             TileSplitBy = "Channel",
+            TileArrangement = "Stacked",
         };
         Assert.True(ReportViews.TryRead(expected, out var view));
 
-        Assert.Equal(ReportViews.Write(view!), ReportViews.Write(filled.ToView()!));
+        Assert.Equal(ReportViews.Write(view!), ReportViews.Write(filled.ToView(ProbeSchema())!));
+    }
+
+    // Bug: a chart is stacked, its measure is changed to a unique count, and the hidden choice makes the tile ask for configuration it doesn't show.
+    [Fact]
+    public void A_measure_that_does_not_add_up_is_saved_side_by_side()
+    {
+        var filled = new TilePropertiesModel { TileView = "Bar", TileMeasure = "Unique", TileGroupBy = "Country", TileSplitBy = "Channel", TileArrangement = "Stacked" };
+
+        var view = filled.ToView(ProbeSchema())!;
+
+        Assert.Equal(("Channel", ReportArrangement.Clustered), (view.SplitBy, view.Arrangement));
+        Assert.Null(ReportViews.FindProblem(view, ProbeSchema()));
+    }
+
+    /// <summary>Describes <see cref="ProbeSource"/>.</summary>
+    /// <returns>Its fields.</returns>
+    private static ReportSourceSchema ProbeSchema()
+    {
+        var description = new ReportDataSourceBuilder();
+        new ProbeSource(new()).Describe(description);
+        return description.Build([]);
     }
 
     [Theory]

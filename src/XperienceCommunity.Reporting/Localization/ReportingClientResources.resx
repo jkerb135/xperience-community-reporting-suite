@@ -45,11 +45,17 @@
   <data name="xperiencecommunity.reporting.access.whocansee" xml:space="preserve">
     <value>Someone who can open the Users application can see who.</value>
   </data>
+  <data name="xperiencecommunity.reporting.chart.bar.split" xml:space="preserve">
+    <value>Bar chart of {{title}}, split into {{parts}}. Use Show as table for the values.</value>
+  </data>
   <data name="xperiencecommunity.reporting.chart.bar.summary" xml:space="preserve">
     <value>Bar chart of {{title}}: {{values}}.</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.choices" xml:space="preserve">
     <value>Select to filter by {{filter}} or show records</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.column.split" xml:space="preserve">
+    <value>Column chart of {{title}}, split into {{parts}}. Use Show as table for the values.</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.column.summary" xml:space="preserve">
     <value>Column chart of {{title}}: {{values}}.</value>
@@ -83,6 +89,9 @@
   </data>
   <data name="xperiencecommunity.reporting.chart.map.unplaced" xml:space="preserve">
     <value>Not on the map: {{values}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.part" xml:space="preserve">
+    <value>{{group}}, {{part}}</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.partial" xml:space="preserve">
     <value>Period not complete</value>

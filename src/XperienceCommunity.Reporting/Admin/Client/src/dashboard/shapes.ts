@@ -1,3 +1,7 @@
+import { axisText, periodText } from "./format.ts";
+import { periodsBetween } from "./range.ts";
+import type { Grain } from "./types.ts";
+
 /** A funnel step with its rates. */
 export interface FunnelStep {
   readonly label: string;
@@ -48,3 +52,27 @@ export const splitMap = <T extends { readonly countryCode?: string | null }>(row
   placed: rows.filter((row) => row.countryCode && known.has(row.countryCode)),
   unplaced: rows.filter((row) => !row.countryCode || !known.has(row.countryCode)),
 });
+
+/** A place on the axis of bars or columns. */
+export interface Place {
+  /** The text on the axis. */
+  readonly label: string;
+  /** The full name, which is longer than the text on the axis for a period. */
+  readonly name: string;
+  /** Which row stands here; -1 for a period without one. */
+  readonly index: number;
+}
+
+/**
+ * Gives the places on the axis of bars or columns: one per row or, for rows that are periods, one per period from the first to the last, so that a
+ * period without a row leaves a gap.
+ * @param rows The rows in display order.
+ * @param grain The period a row with a day stands for.
+ * @returns The places in order.
+ */
+export const placesOf = (rows: readonly { readonly label: string; readonly day?: string | null }[], grain: Grain): Place[] => {
+  const [first, last] = [rows[0]?.day, rows[rows.length - 1]?.day];
+  return first && last
+    ? periodsBetween(first, last, grain).map((day) => ({ label: axisText(Date.parse(day), grain), name: periodText(day, grain), index: rows.findIndex((row) => row.day === day) }))
+    : rows.map((row, index) => ({ label: row.label, name: row.label, index }));
+};

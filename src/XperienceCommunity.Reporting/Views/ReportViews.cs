@@ -16,7 +16,7 @@ internal static class ReportViews
     /// <summary>Most fields a Table view groups by.</summary>
     internal const int MaxGroupings = 2;
 
-    /// <summary>Groups a split Line view keeps as their own series; the rest become "Other".</summary>
+    /// <summary>Groups a split view keeps as their own line or part; the rest become "Other".</summary>
     internal const int SplitSeries = 5;
 
     /// <summary>Most groups an answer may hold when the library folds groups into "Other"; more refuses the tile.</summary>
@@ -132,6 +132,13 @@ internal static class ReportViews
             // A split line has one measure; without a split, each measure is a line.
             ReportViewKind.Line when view.SplitBy is not null && (measures.Count != 1 || !filled) => ReportingText.Get("viewproblems.split"),
             ReportViewKind.Line when !filled => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
+
+            // The parts of a bar are groups of another field than the bars.
+            ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is { } split
+                && (schema.Find(split) is not { Kind: ReportFieldKind.Dimension } || groupBy.Contains(split, StringComparer.OrdinalIgnoreCase)) => ReportingText.Get("viewproblems.barsplit"),
+            ReportViewKind.Bar or ReportViewKind.Column when !Enum.IsDefined(view.Arrangement) => ReportingText.Get("viewproblems.arrangement"),
+            ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is not null && view.Arrangement != ReportArrangement.Clustered
+                && measures.Any(measure => !schema.Find(measure)!.Additive) => ReportingText.Get("viewproblems.stacked"),
             ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut when !filled => ReportingText.Get("viewproblems.bar"),
 
             // "Other" takes a row of its own, and a breakdown holds at most 50. Bars and columns by a date have no top N.
@@ -229,16 +236,24 @@ internal static class ReportViews
                     new ReportSeries(measure.DisplayName, Points(lines.Rows.Select(row => (row[0], row[index + 1])), measure, view.Grain, context)) { RecordsKey = RecordsKeys.Everything });
                 return lines.Rows.Count == 0 ? NoData(schema) : new SeriesResult([.. perMeasure], measures[0].Format!) { Grain = view.Grain };
 
-            case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema):
-                int periods = ReportGrains.Count(context.From, context.To, view.Grain);
-                if (periods > BreakdownResult.MaxRows)
+            case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema) && ReportGrains.Count(context.From, context.To, view.Grain) is > BreakdownResult.MaxRows and var periods:
+                return new EmptyReportResult(ReportingText.Get("results.toolong", periods, BreakdownResult.MaxRows), hint: ReportingText.Get("results.toolong.hint"))
                 {
-                    return new EmptyReportResult(ReportingText.Get("results.toolong", periods, BreakdownResult.MaxRows), hint: ReportingText.Get("results.toolong.hint"))
-                    {
-                        IsTooLong = true,
-                    };
-                }
+                    IsTooLong = true,
+                };
 
+            case ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is not null:
+                var part = schema.Find(view.SplitBy)!;
+                var cells = await Ask(Aggregate(context, [.. WithLink(groups[0]), .. WithLink(part)], measures, null, FoldRowLimit + 1));
+
+                // Averages and unique counts of the cells don't add up, so the source gives the value over the range for each part and each bar.
+                Task<ReportRows> Largest(ReportField field, int most) => Ask(Aggregate(context, WithLink(field), measures, new ReportSort(measures[0].Identifier, true), most));
+                bool ranks = !measures[0].Additive && cells.Rows.Count > 0;
+                var grouped = Grouped(cells, ranks ? await Largest(part, SplitSeries) : null, ranks && !ShowsPeriods(view, schema) ? await Largest(groups[0], view.TopN) : null,
+                    groups[0], part, measures[0], view, context);
+                return grouped.Parts.Count == 0 ? NoData(schema) : grouped;
+
+            case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema):
                 var byPeriod = await AskByPeriod();
                 var bucketed = byPeriod.Rows.Count == 0 ? [] : Points(byPeriod.Rows.Select(row => (row[0], row[1])), measures[0], view.Grain, context);
                 var perPeriod = bucketed.Select(point => new ReportBreakdownRow(Label(groups[0], point.Day, view.Grain), point.Value)
@@ -322,6 +337,7 @@ internal static class ReportViews
         {
             ReportViewKind.Number => [],
             ReportViewKind.Line => view.SplitBy is null ? [] : WithLink(schema.Find(view.SplitBy)!),
+            ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is not null => [.. WithLink(schema.Find(view.GroupBy[0])!), .. WithLink(schema.Find(view.SplitBy)!)],
             ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => WithLink(schema.Find(view.GroupBy[0])!),
             ReportViewKind.Map => MapFields(schema.Find(view.GroupBy[0])!),
             ReportViewKind.Table or ReportViewKind.Rows or null or _ => null,
@@ -476,18 +492,11 @@ internal static class ReportViews
 
         // A linked split has its filter value after the group, so the measure moves one column right.
         bool linked = split.Link() is not null;
-        var labels = LinkedLabels(answer, split, grain, labelColumn: 1, linked);
+        var (labels, top) = Largest(answer, ranking, split, measure, grain, column: 1, SplitSeries);
         var fields = WithLink(split).ToList();
         var rows = answer.Rows.Select(row => (Day: row[0], Group: labels(row), Link: linked ? FilterValue(row[2]) : null, Records: RecordsKeys.Of(fields, row.Skip(1)),
             Value: row[linked ? 3 : 2])).ToList();
 
-        // Ranked by the value over the whole range, not by any single day; a group missing from the ranking comes last.
-        (string Label, string? Link) Key(IReadOnlyList<object?> row, int column) => (Label(split, row[column], grain), linked ? FilterValue(row[column + 1]) : null);
-        var ranked = ranking?.Rows.GroupBy(row => Key(row, 0)).ToDictionary(group => group.Key, group => group.Max(row => Measured(row[^1], measure)));
-        var top = answer.Rows.GroupBy(labels).Select(group => (Group: group.Key,
-                Total: ranked is null ? group.Sum(row => Number(row[^1])) : ranked.GetValueOrDefault(Key(group.First(), 1))))
-            .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
-            .Take(SplitSeries).Select(group => group.Group).ToList();
         var series = top.Select(group =>
         {
             var own = rows.Where(row => row.Group == group).ToList();
@@ -504,6 +513,99 @@ internal static class ReportViews
         }
 
         return new SeriesResult(series, measure.Format!) { Filter = split.Filter, Grain = grain };
+    }
+
+    /// <summary>Finds the largest groups of a field that isn't the only one an answer is grouped by.</summary>
+    /// <param name="answer">The rows, with the measure in the last column.</param>
+    /// <param name="ranking">The largest groups with their value over the whole range; null for an additive measure, whose values are added up.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="measure">The measure.</param>
+    /// <param name="grain">The time grain, for time labels.</param>
+    /// <param name="column">The column of the field's value; the filter value of a linked field is in the next one.</param>
+    /// <param name="most">The most groups to give.</param>
+    /// <returns>What gives a row's label, and the labels of the largest groups, largest first.</returns>
+    private static (Func<IReadOnlyList<object?>, string> Labels, List<string> Top) Largest(ReportRows answer, ReportRows? ranking, ReportField field, ReportField measure,
+        ReportGrain grain, int column, int most)
+    {
+        bool linked = field.Link() is not null;
+        var labels = LinkedLabels(answer, field, grain, column, linked);
+
+        // Ranked by the value over the whole range, not by any single day or bar; a group missing from the ranking comes last.
+        (string Label, string? Link) Key(IReadOnlyList<object?> row, int at) => (Label(field, row[at], grain), linked ? FilterValue(row[at + 1]) : null);
+        var ranked = ranking?.Rows.GroupBy(row => Key(row, 0)).ToDictionary(group => group.Key, group => group.Max(row => Measured(row[^1], measure)));
+        var top = answer.Rows.GroupBy(labels).Select(group => (Group: group.Key,
+                Total: ranked is null ? group.Sum(row => Number(row[^1])) : ranked.GetValueOrDefault(Key(group.First(), column))))
+            .OrderByDescending(group => group.Total).ThenBy(group => group.Group, StringComparer.Ordinal)
+            .Take(most).Select(group => group.Group).ToList();
+        return (labels, top);
+    }
+
+    /// <summary>
+    /// Maps a split Bar or Column view: every period in date order, or the top N groups by their total with an optional "Other"; and in each the 5 largest
+    /// parts over the range with the rest as "Other", for a measure that adds up.
+    /// </summary>
+    /// <param name="answer">Rows of group, its filter value when linked, part, its filter value when linked, and measure value.</param>
+    /// <param name="partRanking">The largest parts over the whole range; null for an additive measure.</param>
+    /// <param name="groupRanking">The largest groups over the whole range; null for an additive measure and for periods.</param>
+    /// <param name="group">The field the bars stand for.</param>
+    /// <param name="split">The dimension split by.</param>
+    /// <param name="measure">The measure.</param>
+    /// <param name="view">The view, for top N, "Other", the grain and the arrangement.</param>
+    /// <param name="context">The range.</param>
+    /// <returns>The result; without categories when no group has a value.</returns>
+    /// <exception cref="InvalidOperationException">When the answer has more rows than can be folded.</exception>
+    private static GroupedResult Grouped(ReportRows answer, ReportRows? partRanking, ReportRows? groupRanking, ReportField group, ReportField split, ReportField measure,
+        TileView view, ReportContext context)
+    {
+        RefuseOverFoldLimit(answer);
+        bool byDate = group.Kind == ReportFieldKind.Time;
+        bool groupLinked = group.Link() is not null;
+        int splitColumn = groupLinked ? 2 : 1;
+        var fields = WithLink(group).Concat(WithLink(split)).ToList();
+        var (partOf, topParts) = Largest(answer, partRanking, split, measure, view.Grain, splitColumn, SplitSeries);
+        var (groupOf, topGroups) = Largest(answer, groupRanking, group, measure, view.Grain, 0, byDate ? int.MaxValue : view.TopN);
+
+        // The key of a cell's group or part is its label; null for those that become "Other".
+        var rows = answer.Rows.Where(row => Measured(row[^1], measure) is not null).Select(row =>
+        {
+            DateOnly? day = byDate ? ReportGrains.BucketStart(Day(row[0]), view.Grain) : null;
+            var (groupLabel, partLabel) = (groupOf(row), partOf(row));
+            return (Day: day, Group: topGroups.Contains(groupLabel) ? groupLabel : null, Part: topParts.Contains(partLabel) ? partLabel : null, Value: Number(row[^1]),
+                GroupLink: groupLinked ? FilterValue(row[1]) : null, PartLink: split.Link() is null ? null : FilterValue(row[splitColumn + 1]),
+                Records: RecordsKeys.Of(fields, day is { } start ? [start, .. row.Skip(1)] : row));
+        }).Where(row => measure.Additive || row.Part is not null).ToList();
+
+        // Every period of the range for what is 0 when empty; otherwise those with a value.
+        var categories = byDate
+            ? Points(rows.Select(row => ((object?)row.Day, (object?)row.Value)), measure, view.Grain, context)
+                .Select(point => (Key: (string?)Label(group, point.Day, view.Grain), Category: new ReportCategory(Label(group, point.Day, view.Grain)) { Day = point.Day })).ToList()
+            : topGroups.Select(label => (Key: (string?)label, Own: rows.Where(row => row.Group == label).ToList())).Where(item => item.Own.Count > 0)
+                .Select(item => (item.Key, Category: new ReportCategory(item.Key!, Shared(item.Own.Select(row => row.GroupLink))))).ToList();
+        if (!byDate && view.Other && measure.Additive && rows.Any(row => row.Group is null))
+        {
+            categories.Add((null, new ReportCategory(OtherLabel) { IsOther = true }));
+        }
+
+        var cells = rows.ToLookup(row => (row.Group, row.Part));
+        ReportPart PartOf(string? key)
+        {
+            var own = categories.Select(category => cells[(category.Key, key)].ToList()).ToList();
+            return new ReportPart(key ?? OtherLabel, [.. own.Select(cell => cell.Count > 0 ? cell.Sum(row => row.Value) : byDate && measure.ZeroWhenEmpty ? 0 : (decimal?)null)],
+                key is null ? null : Shared(rows.Where(row => row.Part == key).Select(row => row.PartLink)))
+            {
+                IsOther = key is null,
+                RecordsKeys = [.. own.Select((cell, index) => key is null || categories[index].Key is null ? null : Shared(cell.Select(row => row.Records)))],
+            };
+        }
+
+        // A part that only stands in groups past top N would be a color in the legend that the chart doesn't have.
+        var parts = topParts.Append(null).Where(key => categories.Any(category => cells[(category.Key, key)].Any())).Select(PartOf);
+        return new GroupedResult([.. categories.Select(category => category.Category)], [.. parts], measure.Format!, view.Arrangement, DisplayOf(view))
+        {
+            Grain = view.Grain,
+            Filter = group.Filter,
+            PartFilter = split.Filter,
+        };
     }
 
     /// <summary>
@@ -623,7 +725,7 @@ internal static class ReportViews
     {
         if (answer.Rows.Count > FoldRowLimit)
         {
-            throw new InvalidOperationException($"The data source has more than {FoldRowLimit} groups to fold into \"Other\"; narrow the range or turn \"Other\" off.");
+            throw new InvalidOperationException($"The data source has more than {FoldRowLimit} groups to fold into \"Other\"; narrow the range, turn \"Other\" off or remove the split.");
         }
     }
 

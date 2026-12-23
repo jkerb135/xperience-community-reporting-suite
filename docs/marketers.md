@@ -38,6 +38,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Show a trend by day, week or month | [Views › Line](views.md#line) |
 | Show a trend split into its top 5 groups and Other | [Views › Line split by a dimension](views.md#line-split-by-a-dimension) |
 | Compare groups as bars, columns or a donut | [Views › Bar](views.md#bar), [Views › Column](views.md#column) and [Views › Donut](views.md#donut) |
+| Split bars or columns into parts, side by side or stacked | [Views › Split bars and columns](views.md#split-bars-and-columns) |
 | Compare days, weeks or months as bars or columns | [Views › Bars and columns by date](views.md#bars-and-columns-by-date) |
 | Compare countries on a world map | [Views › Map](views.md#map) |
 | Show measures grouped in a table | [Views › Table](views.md#table) |

@@ -374,6 +374,7 @@ internal sealed class ReportingAssistantFunctions(
         KpiResult => ("number", 1),
         SeriesResult series => ("series", series.Series.Sum(line => line.Points.Count)),
         BreakdownResult breakdown => ("breakdown", breakdown.Rows.Count),
+        GroupedResult grouped => ("grouped", grouped.Categories.Count),
         TableResult table => ("table", table.Rows.Count),
         TextResult => ("text", 1),
         EmptyReportResult => ("empty", 0),
@@ -484,7 +485,7 @@ internal sealed class ReportingAssistantFunctions(
 
     /// <summary>Reads a view an assistant gives; whether it fits its data source isn't checked.</summary>
     /// <param name="view">The view.</param>
-    /// <param name="problems">Receives an unknown view, time bucket or comparison.</param>
+    /// <param name="problems">Receives an unknown view, time bucket, comparison or arrangement.</param>
     /// <returns>The view, or null when it had a problem.</returns>
     private static TileView? ReadView(AssistantView view, List<string> problems)
     {
@@ -506,13 +507,20 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add($"There is no comparison '{view.Compare}'. The comparisons are: {string.Join(", ", Enum.GetValues<ReportComparison>().Select(Name))}.");
         }
 
-        return kind is null || grain is null || compare is null ? null : new TileView
+        var arrangement = view.Arrangement is null ? ReportArrangement.Clustered : Parse<ReportArrangement>(view.Arrangement);
+        if (arrangement is null)
+        {
+            problems.Add($"There is no arrangement '{view.Arrangement}'. The arrangements are: {string.Join(", ", Enum.GetValues<ReportArrangement>().Select(Name))}.");
+        }
+
+        return kind is null || grain is null || compare is null || arrangement is null ? null : new TileView
         {
             Kind = kind,
             Date = string.Equals(view.Date, AssistantView.AllDates, StringComparison.OrdinalIgnoreCase) ? ReportContext.AllDates : string.IsNullOrEmpty(view.Date) ? null : view.Date,
             Measures = [.. view.Measures ?? []],
             GroupBy = [.. view.GroupBy ?? []],
             SplitBy = view.SplitBy,
+            Arrangement = arrangement.Value,
             Grain = grain.Value,
             TopN = view.TopN ?? (kind == ReportViewKind.Rows ? 50 : 10),
             Other = view.Other ?? false,
@@ -553,6 +561,7 @@ internal sealed class ReportingAssistantFunctions(
                     Measures = view.Measures ?? [],
                     GroupBy = view.GroupBy ?? [],
                     SplitBy = view.SplitBy,
+                    Arrangement = Name(view.Arrangement),
                     Grain = Name(view.Grain),
                     TopN = view.TopN,
                     Other = view.Other,

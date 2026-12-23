@@ -69,6 +69,7 @@ internal sealed class TilePropertiesPage(
         [nameof(TilePropertiesModel.TileTopRows)] = [ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileTopDetailRows)] = [ReportViewKind.Rows],
         [nameof(TilePropertiesModel.TileOther)] = [ReportViewKind.Bar, ReportViewKind.Column, ReportViewKind.Donut],
+        [nameof(TilePropertiesModel.TileArrangement)] = [ReportViewKind.Bar, ReportViewKind.Column],
         [nameof(TilePropertiesModel.TileCompare)] = [ReportViewKind.Number],
         [nameof(TilePropertiesModel.TileMonthlyTarget)] = [ReportViewKind.Number],
         [nameof(TilePropertiesModel.TileTarget)] = [ReportViewKind.Number],
@@ -339,8 +340,14 @@ internal sealed class TilePropertiesPage(
                 [nameof(TilePropertiesModel.TileCompare), nameof(TilePropertiesModel.TileMeasure)],
                 values => values.TryGet<string>(nameof(TilePropertiesModel.TileCompare), out string? compare) && compare == nameof(ReportComparison.Target)
                     && values.TryGet<string>(nameof(TilePropertiesModel.TileMeasure), out string? measure) && !string.IsNullOrEmpty(measure)
-                    && TilePropertiesModel.IsMonthly(schema, measure) == monthly));
+                    && TilePropertiesModel.AddsUp(schema, measure) == monthly));
         }
+
+        // Averages and unique counts can't be stacked, which leaves no choice.
+        fields[nameof(TilePropertiesModel.TileArrangement)].AddVisibilityCondition(new TileFieldCondition(
+            [nameof(TilePropertiesModel.TileSplitBy), nameof(TilePropertiesModel.TileMeasure)],
+            values => values.TryGet<string>(nameof(TilePropertiesModel.TileSplitBy), out string? split) && !string.IsNullOrEmpty(split)
+                && values.TryGet<string>(nameof(TilePropertiesModel.TileMeasure), out string? measure) && TilePropertiesModel.AddsUp(schema, measure)));
 
         bool GroupsByDate(IFormFieldValueProvider values) => time is not null
             && values.TryGet<string>(nameof(TilePropertiesModel.TileGroupBy), out string? group) && string.Equals(group, time.Identifier, StringComparison.OrdinalIgnoreCase);

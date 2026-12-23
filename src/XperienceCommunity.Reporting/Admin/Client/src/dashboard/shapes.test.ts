@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
+import "./testTexts.ts";
+import { funnelSteps, leavesOut, placesOf, splitMap } from "./shapes.ts";
 
 // Bug: a step after a step of 0 shows "Infinity%" or "NaN%", or the steps get sorted by value and a drop-off reads as a rise.
 test("a funnel keeps its order and has no rate after a step of 0", () => {
@@ -23,4 +24,11 @@ test("a row whose code the map lacks is listed under the map, not dropped", () =
   const split = splitMap(rows, new Set(["US", "DE"]));
   assert.deepEqual(split.placed.map((row) => row.label), ["USA"]);
   assert.deepEqual(split.unplaced.map((row) => row.label), ["Kosovo", "No country"]);
+});
+
+// Bug: a month without a value closes up, so the next one stands in its place, or a value is drawn above another month's name.
+test("a period without a row keeps its place on the axis and other rows keep theirs", () => {
+  const months = placesOf([{ label: "a", day: "2025-12-01" }, { label: "b", day: "2026-02-01" }], "Month");
+  assert.deepEqual(months.map((place) => place.index), [0, -1, 1]);
+  assert.deepEqual(placesOf([{ label: "Same" }, { label: "Same" }], "Day").map((place) => [place.label, place.index]), [["Same", 0], ["Same", 1]]);
 });

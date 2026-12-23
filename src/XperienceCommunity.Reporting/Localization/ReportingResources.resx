@@ -18,6 +18,12 @@
   <data name="xperiencecommunity.reporting.application.name" xml:space="preserve">
     <value>Dashboards</value>
   </data>
+  <data name="xperiencecommunity.reporting.arrangements.clustered" xml:space="preserve">
+    <value>Side by side</value>
+  </data>
+  <data name="xperiencecommunity.reporting.arrangements.stacked" xml:space="preserve">
+    <value>Stacked</value>
+  </data>
   <data name="xperiencecommunity.reporting.comparisons.lastyear" xml:space="preserve">
     <value>Same period last year</value>
   </data>
@@ -912,6 +918,9 @@
   <data name="xperiencecommunity.reporting.tileproperties.apply" xml:space="preserve">
     <value>Apply</value>
   </data>
+  <data name="xperiencecommunity.reporting.tileproperties.arrangement.label" xml:space="preserve">
+    <value>Arrange as</value>
+  </data>
   <data name="xperiencecommunity.reporting.tileproperties.compare.label" xml:space="preserve">
     <value>Compare with</value>
   </data>
@@ -1012,7 +1021,7 @@
     <value>Descending</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.splitby.explanation" xml:space="preserve">
-    <value>Shows the top 5 values; the rest are grouped as “Other”.</value>
+    <value>Shows the top 5 values. For a measure that adds up, the rest are grouped as “Other”.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.splitby.label" xml:space="preserve">
     <value>Split by</value>
@@ -1230,11 +1239,17 @@
   <data name="xperiencecommunity.reporting.tiles.uniquevisitors.title" xml:space="preserve">
     <value>Unique visitors</value>
   </data>
+  <data name="xperiencecommunity.reporting.viewproblems.arrangement" xml:space="preserve">
+    <value>Choose how the parts of the bars are arranged.</value>
+  </data>
   <data name="xperiencecommunity.reporting.viewproblems.bar" xml:space="preserve">
     <value>A Bar, Column or Donut view shows one measure by one field.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.bargroups" xml:space="preserve">
     <value>A Bar, Column or Donut view keeps 5 to {0} groups, including “Other”.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.viewproblems.barsplit" xml:space="preserve">
+    <value>Split a Bar or Column view by one of the data source's dimensions, other than the field it groups by.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.comparedate" xml:space="preserve">
     <value>A tile that shows all dates has no period to compare.</value>
@@ -1271,6 +1286,9 @@
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.split" xml:space="preserve">
     <value>A split Line view shows one measure split by one of the data source's dimensions.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.viewproblems.stacked" xml:space="preserve">
+    <value>Only values that add up can be stacked. Averages and unique counts can only stand side by side.</value>
   </data>
   <data name="xperiencecommunity.reporting.viewproblems.table" xml:space="preserve">
     <value>A Table view groups by up to 2 fields and shows 1 to {0} measures.</value>

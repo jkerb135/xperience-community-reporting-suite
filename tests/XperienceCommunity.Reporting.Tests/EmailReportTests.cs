@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 using CMS.Membership;
 
@@ -256,13 +257,15 @@ public class EmailReportTests
     }
 
     // Bug: a visitor's answer puts a link or script into an email to staff.
-    [Fact]
-    public async Task A_label_with_html_arrives_as_text()
+    [Theory]
+    [InlineData(Bar)]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Day"],"splitBy":"Country"}""")]
+    public async Task A_label_with_html_arrives_as_text(string view)
     {
         const string Typed = "<a href=\"https://example.net\">Win & \"smile\"</a>";
         using var harness = WithDashboards();
-        harness.Source.AnswerWith([Typed, 3]);
-        harness.Tiles.AddSource(1, Bar);
+        harness.Source.AnswerWith(view == Bar ? [Typed, 3] : [new DateOnly(2026, 5, 31), Typed, 3]);
+        harness.Tiles.AddSource(1, view);
         Subscribe(harness, 1);
 
         await harness.SendDue();
@@ -278,10 +281,11 @@ public class EmailReportTests
     [InlineData("Bar", "131", "952")]
     [InlineData("Column", "131", "952")]
     [InlineData("Donut", "952", "131")]
-    public async Task Bars_and_columns_by_date_show_the_latest_periods(string kind, string shown, string missing)
+    [InlineData("Column", "131", "952", "Product")]
+    public async Task Bars_and_columns_by_date_show_the_latest_periods(string kind, string shown, string missing, string? splitBy = null)
     {
         using var harness = WithDashboards();
-        harness.Tiles.AddSource(1, $$"""{"kind":"{{kind}}","measures":["Average"],"groupBy":["At"],"grain":"Day","topN":50}""", "Tests.Sales");
+        harness.Tiles.AddSource(1, $$"""{"kind":"{{kind}}","measures":["Average"],"groupBy":["At"],"splitBy":{{JsonSerializer.Serialize(splitBy)}},"grain":"Day","topN":50}""", "Tests.Sales");
 
         // The first day has the largest amount and the last day the smallest.
         harness.Sales.Sales = [.. Enumerable.Range(1, 31).Select(day => new Sale(new(2026, 5, day), null, day switch { 1 => 952, 31 => 131, _ => 300 + day }))];

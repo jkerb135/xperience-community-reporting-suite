@@ -1,7 +1,7 @@
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
-/// What the library asks a data source for, built from a tile's view: either measures grouped by up to two fields (<see cref="ReportQueryKind.Aggregate"/>)
+/// What the library asks a data source for, built from a tile's view: either measures grouped by up to four fields (<see cref="ReportQueryKind.Aggregate"/>)
 /// or detail rows (<see cref="ReportQueryKind.Rows"/>). Every identifier in it comes from the source's own description or row columns.
 /// </summary>
 public sealed class ReportQuery
@@ -41,7 +41,10 @@ public sealed class ReportQuery
     /// <summary>Gets whether the query asks for aggregates or detail rows.</summary>
     public ReportQueryKind Kind { get; }
 
-    /// <summary>Gets the fields to group by, 0 to 2; the time dimension carries its grain. Empty for rows.</summary>
+    /// <summary>
+    /// Gets the fields to group by, 0 to 4; the time dimension carries its grain. A tile groups by at most two fields its editor picked, and a
+    /// dimension linked to a filter or shown on a map brings the grouping of its filter values or country codes with it, which only a source over SQL or rows can declare. Empty for rows.
+    /// </summary>
     public IReadOnlyList<ReportGrouping> GroupBy { get; }
 
     /// <summary>Gets the identifiers of the measures, 1 to 6. Empty for rows.</summary>

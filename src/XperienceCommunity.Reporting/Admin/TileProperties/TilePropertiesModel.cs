@@ -60,71 +60,75 @@ internal sealed class TilePropertiesModel
     [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.groupings.label$}", MaximumItems = ReportViews.MaxGroupings, ExplanationText = "{$xperiencecommunity.reporting.tileproperties.groupings.explanation$}", Order = 4)]
     public IEnumerable<string> TileGroupings { get; set; } = [];
 
-    /// <summary>Gets or sets the dimension a Line view splits its one measure by; empty for no split.</summary>
+    /// <summary>Gets or sets the dimension a Line, Bar or Column view splits its one measure by; empty for no split.</summary>
     [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.splitby.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.splitby.explanation$}", Placeholder = "{$xperiencecommunity.reporting.tileproperties.splitby.placeholder$}", Order = 7)]
     public string? TileSplitBy { get; set; }
 
+    /// <summary>Gets or sets how the parts of a split Bar or Column view stand together, by name.</summary>
+    [RadioGroupComponent(Label = "{$xperiencecommunity.reporting.tileproperties.arrangement.label$}", Options = "Clustered;{$xperiencecommunity.reporting.arrangements.clustered$}\r\nStacked;{$xperiencecommunity.reporting.arrangements.stacked$}", Inline = true, Order = 8)]
+    public string TileArrangement { get; set; } = nameof(ReportArrangement.Clustered);
+
     /// <summary>Gets or sets the time grain, by name.</summary>
-    [RadioGroupComponent(Label = "{$xperiencecommunity.reporting.tileproperties.grain.label$}", Options = "Day;{$xperiencecommunity.reporting.grains.day$}\r\nWeek;{$xperiencecommunity.reporting.grains.week$}\r\nMonth;{$xperiencecommunity.reporting.grains.month$}", Inline = true, Order = 8)]
+    [RadioGroupComponent(Label = "{$xperiencecommunity.reporting.tileproperties.grain.label$}", Options = "Day;{$xperiencecommunity.reporting.grains.day$}\r\nWeek;{$xperiencecommunity.reporting.grains.week$}\r\nMonth;{$xperiencecommunity.reporting.grains.month$}", Inline = true, Order = 9)]
     public string TileGrain { get; set; } = nameof(ReportGrain.Day);
 
     /// <summary>Gets or sets the column a Table view sorts by; empty for its first measure.</summary>
-    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.sortby.label$}", Placeholder = "{$xperiencecommunity.reporting.tileproperties.sortby.placeholder$}", Order = 9)]
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.sortby.label$}", Placeholder = "{$xperiencecommunity.reporting.tileproperties.sortby.placeholder$}", Order = 10)]
     public string? TileSortBy { get; set; }
 
     /// <summary>Gets or sets the column a Rows view sorts by; empty for the data source's order.</summary>
-    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.rowssortby.label$}", Placeholder = "{$xperiencecommunity.reporting.tileproperties.rowssortby.placeholder$}", Order = 9)]
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.rowssortby.label$}", Placeholder = "{$xperiencecommunity.reporting.tileproperties.rowssortby.placeholder$}", Order = 10)]
     public string? TileRowsSortBy { get; set; }
 
     /// <summary>Gets or sets whether a Table or Rows view sorts in descending order.</summary>
-    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.sortdescending.label$}", Order = 10)]
+    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.sortdescending.label$}", Order = 11)]
     public bool TileSortDescending { get; set; } = true;
 
     /// <summary>Gets or sets the most groups a Bar, Column or Donut view shows.</summary>
-    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.topgroups.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.topgroups.explanation$}", Order = 11)]
+    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.topgroups.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.topgroups.explanation$}", Order = 12)]
     [MinimumIntegerValueValidationRule(5)]
     [MaximumIntegerValueValidationRule(50)]
     public int TileTopGroups { get; set; } = 10;
 
     /// <summary>Gets or sets the most rows a Table view shows.</summary>
-    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.toprows.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.toprows.explanation$}", Order = 11)]
+    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.toprows.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.toprows.explanation$}", Order = 12)]
     [MinimumIntegerValueValidationRule(1)]
     [MaximumIntegerValueValidationRule(TableResult.MaxRows)]
     public int TileTopRows { get; set; } = 10;
 
     /// <summary>Gets or sets the most rows a Rows view shows.</summary>
-    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.topdetailrows.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.topdetailrows.explanation$}", Order = 11)]
+    [NumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.topdetailrows.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.topdetailrows.explanation$}", Order = 12)]
     [MinimumIntegerValueValidationRule(1)]
     [MaximumIntegerValueValidationRule(TableResult.MaxRows)]
     public int TileTopDetailRows { get; set; } = 50;
 
     /// <summary>Gets or sets whether a Bar, Column or Donut view folds the rest of the groups into "Other".</summary>
-    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.other.label$}", Order = 12)]
+    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.tileproperties.other.label$}", Order = 13)]
     public bool TileOther { get; set; }
 
     /// <summary>Gets or sets what a Number view compares with, by name.</summary>
-    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.compare.label$}", Options = "None;{$xperiencecommunity.reporting.comparisons.none$}\r\nPreviousPeriod;{$xperiencecommunity.reporting.comparisons.previousperiod$}\r\nLastYear;{$xperiencecommunity.reporting.comparisons.lastyear$}\r\nTarget;{$xperiencecommunity.reporting.comparisons.target$}", Order = 12)]
+    [DropDownComponent(Label = "{$xperiencecommunity.reporting.tileproperties.compare.label$}", Options = "None;{$xperiencecommunity.reporting.comparisons.none$}\r\nPreviousPeriod;{$xperiencecommunity.reporting.comparisons.previousperiod$}\r\nLastYear;{$xperiencecommunity.reporting.comparisons.lastyear$}\r\nTarget;{$xperiencecommunity.reporting.comparisons.target$}", Order = 13)]
     [RequiredValidationRule]
     public string? TileCompare { get; set; } = nameof(ReportComparison.None);
 
     /// <summary>Gets or sets the target per month of a measure whose values add up, as the editor types it: 25 for 25%.</summary>
-    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.explanation$}", Order = 12)]
+    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.monthlytarget.explanation$}", Order = 13)]
     [RequiredValidationRule]
     public decimal? TileMonthlyTarget { get; set; }
 
     /// <summary>Gets or sets the target of any other measure, as the editor types it: 25 for 25%.</summary>
-    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.target.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.target.explanation$}", Order = 12)]
+    [DecimalNumberInputComponent(Label = "{$xperiencecommunity.reporting.tileproperties.target.label$}", ExplanationText = "{$xperiencecommunity.reporting.tileproperties.target.explanation$}", Order = 13)]
     [RequiredValidationRule]
     public decimal? TileTarget { get; set; }
 
     /// <summary>Gets or sets the identifiers of the dashboard filters the tile ignores.</summary>
     [GeneralSelectorComponent(typeof(TileFilterOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.label$}",
-        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.explanation$}", Order = 13)]
+        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.explanation$}", Order = 14)]
     public IEnumerable<string> TileIgnoredFilters { get; set; } = [];
 
     /// <summary>Gets or sets the values the tile always uses, each as <see cref="FixedValue"/> gives it.</summary>
     [GeneralSelectorComponent(typeof(TileFilterValueOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.label$}",
-        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.explanation$}", Order = 14)]
+        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.explanation$}", Order = 15)]
     public IEnumerable<string> TileFixedValues { get; set; } = [];
 
     /// <summary>What <see cref="TileDate"/> holds for a tile that ignores the range. A drop-down can't offer an empty value, and no identifier has the bar.</summary>
@@ -176,6 +180,7 @@ internal sealed class TilePropertiesModel
         model.TileGroupBy = model.TileMapBy = groupBy.FirstOrDefault();
         model.TileGroupings = groupBy;
         model.TileSplitBy = view.SplitBy;
+        model.TileArrangement = view.Arrangement.ToString();
         model.TileGrain = view.Grain.ToString();
         model.TileSortBy = Shown(view.SortBy);
         model.TileRowsSortBy = view.SortBy;
@@ -183,7 +188,7 @@ internal sealed class TilePropertiesModel
         model.TileOther = view.Other;
         model.TileCompare = view.Compare.ToString();
         decimal? target = view.Target * TargetScale(schema, model.TileMeasure);
-        (model.TileMonthlyTarget, model.TileTarget) = IsMonthly(schema, model.TileMeasure) ? (target, (decimal?)null) : (null, target);
+        (model.TileMonthlyTarget, model.TileTarget) = AddsUp(schema, model.TileMeasure) ? (target, (decimal?)null) : (null, target);
         switch (kind)
         {
             case ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut:
@@ -249,13 +254,18 @@ internal sealed class TilePropertiesModel
         // The field is hidden for all dates but keeps its value.
         var compare = kind == ReportViewKind.Number && followed != ReportContext.AllDates && Enum.TryParse<ReportComparison>(TileCompare, out var comparison)
             ? comparison : ReportComparison.None;
+        string? splitBy = Picked(kind, ReportSlotPart.SplitBy).FirstOrDefault();
         return new TileView
         {
             Kind = kind,
             Date = followed,
             Measures = [.. Picked(kind, ReportSlotPart.Measures)],
             GroupBy = [.. Picked(kind, ReportSlotPart.GroupBy).Select(Followed)],
-            SplitBy = Picked(kind, ReportSlotPart.SplitBy).FirstOrDefault(),
+            SplitBy = splitBy,
+
+            // The field is hidden where there is nothing to arrange but keeps its value.
+            Arrangement = kind is ReportViewKind.Bar or ReportViewKind.Column && splitBy is not null && AddsUp(schema, TileMeasure)
+                && Enum.TryParse<ReportArrangement>(TileArrangement, out var arrangement) ? arrangement : ReportArrangement.Clustered,
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
             TopN = kind switch
             {
@@ -273,15 +283,18 @@ internal sealed class TilePropertiesModel
             },
             SortDescending = TileSortDescending,
             Compare = compare,
-            Target = compare == ReportComparison.Target ? (IsMonthly(schema, TileMeasure) ? TileMonthlyTarget : TileTarget) / TargetScale(schema, TileMeasure) : null,
+            Target = compare == ReportComparison.Target ? (AddsUp(schema, TileMeasure) ? TileMonthlyTarget : TileTarget) / TargetScale(schema, TileMeasure) : null,
         };
     }
 
-    /// <summary>Tells whether a measure's target is per month: only values that add up over time have a share for a part of a month.</summary>
+    /// <summary>
+    /// Tells whether a measure's values add up. Only then can parts be stacked, and is a target per month, because only such values have a share for a
+    /// part of a month.
+    /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <param name="measure">The measure's identifier.</param>
     /// <returns>True for a measure that adds up; false also for an unknown one.</returns>
-    public static bool IsMonthly(ReportSourceSchema? schema, string? measure) => schema?.Find(measure) is { Additive: true };
+    public static bool AddsUp(ReportSourceSchema? schema, string? measure) => schema?.Find(measure) is { Additive: true };
 
     /// <summary>Gives what a stored target is multiplied by in the form: a percentage is stored as a fraction and typed as people say it.</summary>
     /// <param name="schema">The data source's description.</param>

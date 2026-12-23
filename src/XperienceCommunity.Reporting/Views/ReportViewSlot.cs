@@ -40,6 +40,7 @@ internal sealed record ReportViewSlot(ReportSlotPart Part, ReportSlotField Field
 {
     private static readonly ReportViewSlot oneMeasure = new(ReportSlotPart.Measures, ReportSlotField.Measure, 1, 1);
     private static readonly ReportViewSlot measures = new(ReportSlotPart.Measures, ReportSlotField.Measure, 1, ReportViews.MaxMeasures);
+    private static readonly ReportViewSlot split = new(ReportSlotPart.SplitBy, ReportSlotField.Dimension, 0, 1);
     private static readonly ReportViewSlot oneGrouping = new(ReportSlotPart.GroupBy, ReportSlotField.Grouping, 1, 1);
 
     /// <summary>Gives the slots of a view.</summary>
@@ -48,8 +49,9 @@ internal sealed record ReportViewSlot(ReportSlotPart Part, ReportSlotField Field
     public static IReadOnlyList<ReportViewSlot> Of(ReportViewKind kind) => kind switch
     {
         ReportViewKind.Number => [oneMeasure],
-        ReportViewKind.Line => [measures, new(ReportSlotPart.SplitBy, ReportSlotField.Dimension, 0, 1)],
-        ReportViewKind.Bar or ReportViewKind.Column or ReportViewKind.Donut => [oneGrouping, oneMeasure],
+        ReportViewKind.Line => [measures, split],
+        ReportViewKind.Bar or ReportViewKind.Column => [oneGrouping, oneMeasure, split],
+        ReportViewKind.Donut => [oneGrouping, oneMeasure],
         ReportViewKind.Map => [new(ReportSlotPart.GroupBy, ReportSlotField.Country, 1, 1), oneMeasure],
         ReportViewKind.Table => [new(ReportSlotPart.GroupBy, ReportSlotField.Grouping, 0, ReportViews.MaxGroupings), measures],
         ReportViewKind.Rows or _ => [],

@@ -107,6 +107,7 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 
 - The agent can't use an optional data source that a developer hasn't switched on ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). A new dashboard, or a data source the dashboard doesn't have yet, is refused: "New tiles can't use 'XperienceReporting.Orders': it isn't included on this site. A developer includes it in AddXperienceReporting." Replacing a dashboard that already has tiles of that data source may keep using it.
 - The settings that [extenders](extending-data-sources.md#add-settings) add to a data source are listed and set together with its own.
+- A Bar or Column view can be split into parts, with `splitBy` and `arrangement` (`clustered`, the default, or `stacked`) in the view. `get_dashboard_code` writes both ([Views › Split bars and columns](views.md#split-bars-and-columns)).
 - The agent can't see any figures, so look at the dashboard in the admin yourself.
 - Replacing a dashboard overwrites everything on it, including changes made in the admin. Changes an editor has not saved in the admin are not touched; the editor's **Save** then asks whether to replace the agent's version. The agent is told to do it only for a dashboard you asked to change.
 - Only administrators can see a new dashboard until someone chooses roles and users on its **General** page in the admin. Replacing a dashboard keeps who can see it.

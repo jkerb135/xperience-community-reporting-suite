@@ -168,7 +168,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
 | `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension and additional dates, also from a row source's `date` function. |
-| `The data source has more than 50000 groups to fold into "Other"; narrow the range or turn "Other" off.` | Shorter range, a dimension with fewer values, or **Other** off. |
+| `The data source has more than 50000 groups to fold into "Other"; narrow the range, turn "Other" off or remove the split.` | Shorter range, a dimension with fewer values, or **Other** off. A [split Bar or Column](views.md#split-bars-and-columns) reads every combination of bar and part, so there remove the split or shorten the range. |
 | `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
 | `The description of the rows isn't valid: ...` | A widget's `ReportData.From` got a description without a measure or with another problem; the message lists them, worded as in [Description problems](#description-problems). Fix the declarations ([Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata)). |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
@@ -191,6 +191,11 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A funnel has 2 to 8 steps.` | Return 2 to 8 rows. |
 | `A funnel step's value is negative.` | Return 0 or more for every step. |
 | `The breakdown's display is not Bar, Column, Donut, Map or Funnel.` | Pass a defined `BreakdownDisplay` value. |
+| `A grouped result needs 1 to 50 categories, each with a label.` | Return 1 to 50 categories, each labeled, or `ReportResult.Empty(...)`. |
+| `A grouped result needs 1 to 6 parts, each with a name.` | Return 1 to 6 named parts. |
+| `A part of a grouped result doesn't have one value, or one records key, per category.` | Give each part as many `Values`, and `RecordsKeys` if set, as there are categories. |
+| `A grouped result's display is not Bar or Column.` | Pass `BreakdownDisplay.Bar` or `Column`. |
+| `A grouped result's arrangement is not Clustered or Stacked.` | Pass a defined `ReportArrangement` value. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |

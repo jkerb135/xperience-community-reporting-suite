@@ -75,7 +75,7 @@ internal sealed record AssistantView
 {
     /// <summary>Gets the name of the view.</summary>
     [Description("Required. One of the views list_components gives for the data source. number: 1 measure as a big number. "
-        + "line: 1 to 6 measures over time, or 1 measure with splitBy. bar (horizontal), column (vertical), donut: 1 measure by 1 groupBy field; bar and column by the time field show every period in date order, at most 50. "
+        + "line: 1 to 6 measures over time, or 1 measure with splitBy. bar (horizontal), column (vertical), donut: 1 measure by 1 groupBy field; bar and column by the time field show every period in date order, at most 50. Both can have splitBy. "
         + "table: 1 to 6 measures by 0 to 2 groupBy fields. rows: detail rows, without measures or groupBy.")]
     public string? Kind { get; init; }
 
@@ -95,9 +95,14 @@ internal sealed record AssistantView
     [Description("Field identifiers from list_components to group by, for bar, column, donut and table.")]
     public IReadOnlyList<string>? GroupBy { get; init; }
 
-    /// <summary>Gets the dimension a line view is split by.</summary>
-    [Description("For line with exactly 1 measure: a field other than the time field. Draws one line for each of its 5 largest values and one for the rest.")]
+    /// <summary>Gets the dimension a line, bar or column view is split by.</summary>
+    [Description("For bar, column, and line with exactly 1 measure: a field other than the time field and the groupBy field. Draws one line, or one part of every bar, "
+        + "for each of its 5 largest values and one for the rest.")]
     public string? SplitBy { get; init; }
+
+    /// <summary>Gets the name of how the parts of a split bar stand together.</summary>
+    [Description("For bar and column with splitBy. clustered (default): the parts side by side. stacked: on top of each other, only for additive measures.")]
+    public string? Arrangement { get; init; }
 
     /// <summary>Gets the name of the time buckets.</summary>
     [Description("Time buckets when the view shows the time field: day (default), week or month.")]

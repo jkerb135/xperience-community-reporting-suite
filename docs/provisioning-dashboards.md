@@ -98,14 +98,16 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Number(measure, compareWith, target)` | `target`: null |
 | `Line(measures, grain)` | `grain`: `ReportGrain.Day` |
 | `Line(measure, splitBy, grain)` | `grain`: `ReportGrain.Day` |
-| `Bar(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
-| `Column(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
+| `Bar(groupBy, measure, topN, other, grain, splitBy, arrangement)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day`, `splitBy`: null, `arrangement`: `ReportArrangement.Clustered` |
+| `Column(groupBy, measure, topN, other, grain, splitBy, arrangement)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day`, `splitBy`: null, `arrangement`: `ReportArrangement.Clustered` |
 | `Donut(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
 | `Map(groupBy, measure)` | None. `groupBy` is a dimension the data source shows on a map. |
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
 
 `compareWith` is a `ReportComparison`: `None`, `PreviousPeriod`, `LastYear` or `Target`, as in the tile's [**Compare with**](views.md#number) field. `ReportView.Number("Revenue", ReportComparison.LastYear)` compares with last year, and `ReportView.Number("Revenue", ReportComparison.Target, target: 3000)` with a target, per month for a measure that adds up. The target has the measure's own unit, so 0.25M is 25%, and a duration is in seconds. `Number` throws `ArgumentOutOfRangeException` for `Target` without a target greater than 0, and for a value that isn't a comparison.
+
+`splitBy` names a dimension other than `groupBy` and [splits every bar or column into parts](views.md#split-bars-and-columns). `arrangement` is `ReportArrangement.Clustered` (side by side) or `ReportArrangement.Stacked`, and is ignored without `splitBy`. Only a measure that adds up can be stacked.
 
 In a Bar, Column, Donut or Table, `grain` applies only when it is grouped by the date the view follows. A Bar or Column grouped by that date ignores `topN` and `other` and shows [every period, at most 50](views.md#bars-and-columns-by-date). With the default `ReportGrain.Day`, a range longer than 50 days shows a message, so set `grain` for a longer range.
 
@@ -139,6 +141,7 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - a workspace that doesn't exist on the site;
 - a data source or custom widget that isn't registered;
 - a view the data source can't show, such as an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows, and any view on a custom widget;
+- a Bar or Column split by something other than a dimension, or by the field it groups by, or stacked with an average, rate or unique count;
 - `Properties` of a type other than the component's own class;
 - an instance in `ExtenderProperties` that isn't of a settings class of one of the data source's extenders, or a second instance of one class;
 - a rule in `Filters` for a filter the data source or widget doesn't declare, or `TileFilter.Fixed` without values;

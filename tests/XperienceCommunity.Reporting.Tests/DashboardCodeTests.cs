@@ -32,6 +32,28 @@ public class DashboardCodeTests
         Assert.Equal(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GeneratedDashboard.cs")), result.Code, ignoreLineEndingDifferences: true);
         Assert.All(Enum.GetValues<ReportViewKind>(), kind => Assert.Contains($"ReportView.{kind}(", result.Code, StringComparison.Ordinal));
     }
+
+    // Bug: an assistant that copies a stacked chart saves it side by side, or a misspelled arrangement is saved as if it were right.
+    [Fact]
+    public async Task An_assistant_keeps_how_split_bars_are_arranged()
+    {
+        using var harness = new LoaderHarness();
+        using var scope = harness.Services.CreateScope();
+        var functions = scope.ServiceProvider.GetRequiredService<ReportingAssistantFunctions>();
+        static AssistantTile Tile(string? arrangement) => new()
+        {
+            Component = "Tests.Source",
+            Title = "Tile",
+            View = new AssistantView { Kind = "column", Measures = ["Count"], GroupBy = ["Country"], SplitBy = "Channel", TopN = 5, Arrangement = arrangement },
+        };
+
+        var saved = await functions.Save(new("Tests.Split", "Split", 30, null, [Tile("stacked"), Tile(null)]), replace: false, CancellationToken.None);
+        var refused = await functions.Save(new("Tests.Refused", "Refused", 30, null, [Tile("piled")]), replace: false, CancellationToken.None);
+
+        Assert.Null(saved.Problems);
+        Assert.Equal(["stacked", "clustered"], (await functions.GetDashboard("Tests.Split", CancellationToken.None))!.Tiles!.Select(tile => tile.View!.Arrangement));
+        Assert.Contains(refused.Problems!, problem => problem.Contains("stacked", StringComparison.Ordinal));
+    }
 }
 
 /// <summary>A choice, for a setting with an enum.</summary>

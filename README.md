@@ -13,7 +13,7 @@
 Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application.
 
 - **Dashboards**: dashboards of tiles, shared or kept to one workspace, on a 12-column grid, arranged by drag and drop or with the keyboard.
-- **Views**: a number compared with the previous period, the same period last year or a target, lines by day, week or month, bars, columns, donuts, world maps, tables and detail rows, plus funnels from custom widgets and tiles of plain text.
+- **Views**: a number compared with the previous period, the same period last year or a target, lines by day, week or month, bars and columns (also split into side-by-side or stacked parts), donuts, world maps, tables and detail rows, plus funnels from custom widgets and tiles of plain text.
 - **Ready-made tiles**: 28 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them on a first dashboard that a new installation creates. Add your own in code.
 - **Ready-made data sources**: contacts, activities, form submissions and content items, and, switched on in code, orders and products sold, emails and members, for the tiles people build themselves.
 - **Data sources of your own**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
