@@ -125,7 +125,8 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
 export const drawLines = (element: HTMLElement, lines: readonly LineData[], grain: Grain, partialLast: boolean, format: (value: number) => string, still: boolean,
   link: ChartLink | null) => {
   const root = rootIn(element, still);
-  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
+  // The space on the right holds the half of the last date label that reaches past its point.
+  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 20 }));
   const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
   xRenderer.grid.template.set("forceHidden", true);
   // amCharts names months in English only.
