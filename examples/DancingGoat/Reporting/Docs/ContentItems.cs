@@ -37,7 +37,7 @@ public sealed class ArticlesSource(IContentQueryExecutor executor) : RowReportDa
         .Dimension("HasDescription", "Has a search description", article => !string.IsNullOrWhiteSpace(article.SEOFieldsDescription), ReportDimensionType.Boolean)
         .Count("Articles", "Articles")
         .Column("Title", "Title", article => article.ArticleTitle)
-        .Column("Published", "Published", article => article.ArticlePagePublishDate.ToString("yyyy-MM-dd"));
+        .Column("Published", "Published", article => article.ArticlePagePublishDate);
 
     /// <summary>Loads every published English article, those only signed-in members can read included. Reads the database.</summary>
     /// <param name="context">The range; not used, because the library leaves out the articles outside it.</param>

@@ -65,6 +65,15 @@ public sealed class ReportQuery
     /// <summary>Gets whether the query is for the records behind a number, which the library sorts newest first.</summary>
     internal bool IsForRecords { get; init; }
 
+    /// <summary>Gets whether the query is for how many rows there are, in one column, instead of the rows. Only sources that say where their rows belong are asked.</summary>
+    internal bool IsCount { get; init; }
+
+    /// <summary>Gets whether every row counts, also those the person may not see. Only ever set together with <see cref="IsCount"/>.</summary>
+    internal bool IsForEveryone { get; init; }
+
+    /// <summary>Gets the workspaces and channels single rows may come from; null for no limit, which a total never has.</summary>
+    internal IReadOnlyList<ReportWorkspace>? VisiblePlaces => Kind == ReportQueryKind.Rows && !IsForEveryone ? Context.VisiblePlaces : null;
+
     /// <summary>Gets the columns the answer must have, in order: the groupings, then the measures; or the row columns.</summary>
-    public IReadOnlyList<string> ResultColumns => Kind == ReportQueryKind.Rows ? Columns : [.. GroupBy.Select(group => group.Identifier), .. Measures];
+    public IReadOnlyList<string> ResultColumns => IsCount ? ["Count"] : Kind == ReportQueryKind.Rows ? Columns : [.. GroupBy.Select(group => group.Identifier), .. Measures];
 }

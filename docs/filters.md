@@ -32,7 +32,7 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 | Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities, Emails |
 | Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
 
-The **Form** filter offers only the forms in workspaces where the person has **View** for the **Forms** application: the signed-in user on a dashboard, the recipient in a scheduled email.
+The **Form** filter offers every form to everyone who can see the filter, whatever workspace the form is in, because totals are the same for everyone who can see a dashboard. To limit who gets which forms, [derive from it](#limit-what-a-person-may-see).
 
 Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
@@ -88,13 +88,30 @@ Emails, the **Subscriptions** list and the header of a printed dashboard name ev
 | `int UserId` | The person's user ID (`UserInfo.UserID`). |
 | `Task<bool> CanView(ReportWorkspace workspace)` | `true` when the person may view an application's data in the workspace. |
 
-To offer only what the person may view, ask for each workspace your choices come from and leave out those that answer `false`. A minimal check, for forms (`FormsApplication` is in `Kentico.Xperience.Admin.DigitalMarketing.UIPages`), is `await context.CanView(new ReportWorkspace(typeof(FormsApplication), workspaceId))`. The library's **Form** filter does this once for each workspace that has a form, then offers the forms of the workspaces that answered `true`.
+To offer only what the person may view, ask `CanView` for each workspace your choices come from and leave out those that answer `false`. A filter of your own that lists values from Content hub, for example, asks once for each workspace those values come from, with the application that owns the data and the workspace's ID, then offers the values of the workspaces that answered `true`.
+
+The library's filters don't do this: their choices are the same for everyone.
 
 A filter whose choices are the same for everyone ignores the context, as `PaymentMethodFilter` above does.
 
 To name the values a [view](dashboard-views.md#filters-in-a-view) sets, the library calls `GetOptions` with a context whose `CanView` answers `true` for every workspace, because the view shows its values to all its people. `UserId` is still that person's. A value `GetOptions` doesn't return is named "(no longer available)".
 
 A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can take it out.
+
+## Name the workspaces of values
+
+Override `GetWorkspaces` when the data of your filter's values belongs to workspaces or channels. It is optional, and it decides nothing about who sees what. Editors are warned about people who see [totals of data they can't view](permissions.md#see-who-sees-totals-of-data-they-cant-view). This method tells that warning which of a tile's workspaces and channels are left where a view locks values, a tile has fixed values, or a developer limits a person.
+
+| Member of `ReportFilter` | Returns |
+|---|---|
+| `Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken)` | The choices. Required. |
+| `Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | The values a person may see. Null, the default, for no limit. |
+| `Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken)` | The workspaces and channels the data of these values belongs to, a channel as a `ReportChannel`. None by default. |
+
+- `values` are choices your filter gave. Some may no longer exist.
+- When you name none, every workspace and channel the tile reads counts in the warning.
+- Name only those of the values. They narrow the tile's workspaces of the same application; those of other applications stay.
+- The **Form** filter names the workspaces of the chosen forms, and the **Channel** filter names the chosen channels. The **Country** filter names none.
 
 ## Limit what a person may see
 
@@ -148,7 +165,7 @@ Limits are opt-in: a filter that doesn't override the method limits nobody, and 
 
 ### Replace a filter of the library
 
-`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too, and `GetWorkspaces` of `FormFilter` and `ChannelFilter` is inherited. If your choices aren't forms' code names or channels' IDs, override it as well. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
 
 ### Where the limit applies
 

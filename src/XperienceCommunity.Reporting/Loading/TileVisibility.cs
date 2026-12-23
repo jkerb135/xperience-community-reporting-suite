@@ -1,4 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Registration;
@@ -173,16 +172,9 @@ internal sealed class TileVisibility(ITileStore tiles, ReportRegistry registry, 
             return (false, null);
         }
 
-        // Settings that can't be read count as the defaults here; the load refuses them.
-        object? settings = null;
-        if (component.SettingsType is { } settingsType)
-        {
-            TileSettingsJson.TryRead(tile.Properties, settingsType, out settings);
-        }
-
         try
         {
-            foreach (var workspace in await TileWorkspaces.Get(services.GetRequiredService(component.ComponentType), settings, timeout).WaitAsync(timeout))
+            foreach (var workspace in await TileWorkspaces.Of(tile, component, services, timeout))
             {
                 if (!await viewer.CanView(workspace))
                 {

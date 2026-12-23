@@ -12,6 +12,7 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
+using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Layout;
@@ -323,6 +324,65 @@ public class DashboardAccessTests
         Assert.NotNull((await Assistant(harness, functions => functions.GetCode("Tests.Gone", CancellationToken.None)))!.Problems);
     }
 
+    // Bug: a new dashboard shows its totals to everyone because its creator didn't, or may not, choose who can see it.
+    [Theory]
+    [InlineData(false, 42)]
+    [InlineData(true, null)]
+    public async Task A_new_dashboard_is_its_creators_alone_until_someone_chooses(bool isAdministrator, int? expected)
+    {
+        using var harness = new LoaderHarness();
+        harness.SignedIn.UserId = 42;
+        if (isAdministrator)
+        {
+            harness.Tiles.Administrators.Add(42);
+        }
+
+        using var scope = harness.Services.CreateScope();
+        var page = new CreatePage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!);
+
+        var audience = await page.Audience(new Dictionary<int, SheetAudience>());
+
+        Assert.True(audience!.IsRestricted);
+        Assert.Empty(audience.Roles);
+        Assert.Equal(expected is { } user ? [user] : [], audience.Users);
+        Assert.Same(SheetAudience.Everyone, await page.Audience(new Dictionary<int, SheetAudience> { [AccessFields.Whole] = SheetAudience.Everyone }));
+    }
+
+    // Bugs: a dashboard an assistant makes, or the one a new installation starts with, is open to everyone; or replacing one changes who can see it.
+    [Fact]
+    public async Task Dashboards_nobody_made_in_the_admin_start_with_administrators_only()
+    {
+        using var harness = new LoaderHarness();
+        using var scope = harness.Services.CreateScope();
+        Task<AssistantSaveResult> Save(bool replace) =>
+            Assistant(harness, functions => functions.Save(new AssistantDashboard("Tests.New", "New", 30, null, []), replace, CancellationToken.None));
+
+        await scope.ServiceProvider.GetRequiredService<DashboardProvisioner>().Ensure(FirstDashboard.Define(customerDataPlatform: false), CancellationToken.None);
+        await Save(replace: false);
+
+        Assert.Equal(2, harness.Tiles.Dashboards.Count);
+        Assert.All(harness.Tiles.Dashboards, dashboard => Assert.True(dashboard.Audience is { IsRestricted: true, Roles.Count: 0, Users.Count: 0 }));
+
+        harness.Tiles.Dashboards[1] = harness.Tiles.Dashboards[1] with { Audience = SheetAudience.Everyone };
+        Assert.Equal("replaced", (await Save(replace: true)).Status);
+        Assert.False(harness.Tiles.Dashboards[1].Audience.IsRestricted);
+    }
+
+    // Bug: the code of a dashboard only some people can see opens it to everyone on the next site.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Code_of_a_restricted_dashboard_keeps_it_restricted(bool isRestricted)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Few", "Few", 30) { Audience = new SheetAudience(isRestricted, [7], []) });
+
+        var result = await Assistant(harness, functions => functions.GetCode("Tests.Few", CancellationToken.None));
+
+        Assert.Equal(isRestricted, result!.Code.Contains("IsRestricted = true", StringComparison.Ordinal));
+        Assert.Equal(isRestricted, result.Problems is not null);
+    }
+
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
     /// <param name="fields">Reads who can see the new dashboard.</param>
@@ -330,6 +390,11 @@ public class DashboardAccessTests
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;
+
+        /// <summary>Gives who could see the new dashboard.</summary>
+        /// <param name="chosen">What the form's fields say.</param>
+        /// <returns>The audience.</returns>
+        public Task<SheetAudience?> Audience(IReadOnlyDictionary<int, SheetAudience> chosen) => FindAudience(chosen);
 
         /// <summary>Saves a form that passed Kentico's own rules.</summary>
         /// <param name="model">The submitted values.</param>

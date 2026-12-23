@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, presetState, previousPeriod, readState, selectLinked, stepRange, valuesInUse } from "./range.ts";
+import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const today = "2026-12-20";
@@ -69,6 +69,8 @@ for (const [name, saved, expected] of [
   ["a filter value no longer offered", { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us", "xx"], gone: ["1"] } }, { preset: 7, from: "2026-12-14", to: today, filters: { c: ["us"] } }],
   ["a filter set to All over the view's values", { preset: 7, from: "2026-12-14", to: today, filters: { c: [] } }, { preset: 7, from: "2026-12-14", to: today, filters: { c: [] } }],
   ["filters saved as one text each", { preset: 7, from: "2026-12-14", to: today, filters: { c: "us" } }, { preset: 7, from: "2026-12-14", to: today, filters: {} }],
+  ["a preset saved yesterday", { preset: 7, from: "2026-12-13", to: "2026-12-19", today: "2026-12-19", filters: {} }, { preset: 7, from: "2026-12-14", to: today, filters: {} }],
+  ["a preset stepped back", { preset: 7, from: "2026-12-06", to: "2026-12-12", today: "2026-12-19", filters: {} }, { preset: 7, from: "2026-12-06", to: "2026-12-12", filters: {} }],
   ["a range past today", { preset: 7, from: "2026-12-15", to: "2026-12-21", filters: {} }, null],
   ["a range over the maximum", { preset: "custom", from: "2025-01-01", to: today, filters: {} }, null],
   ["damaged JSON", "{", null],
@@ -76,6 +78,43 @@ for (const [name, saved, expected] of [
   test(`readState: ${name}`, () =>
     assert.deepEqual(readState(typeof saved === "string" ? saved : JSON.stringify(saved), today, 366, { c: ["us", "cz"] }), expected));
 }
+
+// Bug: a tab left open past midnight keeps showing yesterday, or a range the user chose moves by itself.
+test("a new day moves only a preset that ended today", () => {
+  const filters = { c: ["us"] };
+  assert.deepEqual(rollOver(presetState(30, today, filters), today, "2026-12-21"), presetState(30, "2026-12-21", filters));
+  for (const kept of [stepRange(presetState(30, today), -1, today)!, { ...presetState(30, today), preset: "custom" as const }]) {
+    assert.equal(rollOver(kept, today, "2026-12-21"), kept);
+  }
+});
+
+// Bug: east of UTC the calendar applies the day before the one clicked. The calendar gives a clicked range as local midnight to the last local moment.
+test("a day picked in the calendar is that day in every time zone", () => {
+  const zone = process.env.TZ;
+  try {
+    for (const place of ["Europe/Prague", "America/New_York", "Pacific/Kiritimati", "UTC"]) {
+      process.env.TZ = place;
+      assert.equal(toLocalDay(new Date(2026, 11, 10)), "2026-12-10", place);
+      assert.equal(toLocalDay(new Date(2026, 11, 10, 23, 59, 59, 999)), "2026-12-10", place);
+      assert.equal(toLocalDay(toLocalDate("2026-07-01")), "2026-07-01", place);
+    }
+  } finally {
+    if (zone === undefined) {
+      delete process.env.TZ;
+    } else {
+      process.env.TZ = zone;
+    }
+  }
+});
+
+// Bug: a range that can't be shown is dropped without a word, or one that can is refused.
+test("a picked range is refused with the reason", () => {
+  assert.equal(rangeProblem("2026-12-20", "2026-12-20", today, 366), null);
+  assert.equal(rangeProblem("2025-12-20", today, today, 366), null);
+  assert.equal(rangeProblem("2025-12-19", today, today, 366), "The range can't be longer than 366 days");
+  assert.equal(rangeProblem("2026-12-21", "2026-12-20", today, 366), "The range starts after it ends");
+  assert.equal(rangeProblem("2026-12-20", "2026-12-21", today, 366), "The range can't go past today");
+});
 
 // Bug: the records of a week's or month's point include days the chart doesn't show, or only the first day of its period.
 test("a point stands for its period as far as it is in the range", () => {

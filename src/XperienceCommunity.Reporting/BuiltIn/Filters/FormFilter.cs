@@ -10,32 +10,29 @@ using XperienceCommunity.Reporting.BuiltIn;
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
-/// <summary>Narrows form submission tiles to one Form Builder form, offering only the forms the person may view. Derive from it to limit what a person may see.</summary>
+/// <summary>Narrows form submission tiles to one or more Form Builder forms. Derive from it to limit what a person may see.</summary>
 /// <param name="forms">Reads Form Builder forms.</param>
 public class FormFilter(IInfoProvider<BizFormInfo> forms) : ReportFilter
 {
-    /// <summary>Gives one choice per form in a workspace the person may view. Reads the database.</summary>
-    /// <param name="context">Who the choices are for.</param>
+    /// <summary>Gives one choice per form. Reads the database.</summary>
+    /// <param name="context">Not used: totals count every form for everyone who can see a dashboard, so everyone gets the same choices.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
     /// <returns>The choices by display name; each value is the form's code name, the same on every environment.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken)
-    {
-        var all = (await forms.Get()
-                .Columns(nameof(BizFormInfo.FormName), nameof(BizFormInfo.FormDisplayName), nameof(BizFormInfo.FormWorkspaceID))
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
+        [.. (await forms.Get()
+                .Columns(nameof(BizFormInfo.FormName), nameof(BizFormInfo.FormDisplayName))
                 .OrderBy(nameof(BizFormInfo.FormDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .ToList();
+            .Select(form => new ReportFilterOption(form.FormName, form.FormDisplayName))];
 
-        // Asked once per workspace, not per form.
-        var viewable = new HashSet<int>();
-        foreach (int workspaceId in all.Select(form => form.FormWorkspaceID).Distinct())
-        {
-            if (await context.CanView(new ReportWorkspace(typeof(FormsApplication), workspaceId)))
-            {
-                viewable.Add(workspaceId);
-            }
-        }
-
-        return [.. all.Where(form => viewable.Contains(form.FormWorkspaceID)).Select(form => new ReportFilterOption(form.FormName, form.FormDisplayName))];
-    }
+    /// <summary>Names the workspaces of the chosen forms. Reads the database.</summary>
+    /// <param name="values">The forms' code names.</param>
+    /// <param name="cancellationToken">Cancels reading.</param>
+    /// <returns>The workspaces; none when the forms were deleted.</returns>
+    public override async Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken) =>
+        [.. (await forms.Get()
+                .Columns(nameof(BizFormInfo.FormWorkspaceID))
+                .WhereIn(nameof(BizFormInfo.FormName), [.. values])
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(form => form.FormWorkspaceID).Distinct().Select(workspaceId => new ReportWorkspace(typeof(FormsApplication), workspaceId))];
 }

@@ -1,6 +1,7 @@
+import { timeText } from "./format.ts";
 import { COLUMNS, readingOrder, type Place } from "./layout.ts";
 import { filterTexts, previousPeriod, rangeText, valuesInUse, type ViewState } from "./range.ts";
-import { culture, text } from "./texts.ts";
+import { text } from "./texts.ts";
 import type { DashboardFilter, DashboardTile } from "./types.ts";
 import type { TileLoad } from "./Tile.tsx";
 
@@ -34,7 +35,7 @@ export const printHeader = (state: ViewState, filters: readonly DashboardFilter[
     text("print.range", { range: rangeText(state.from, state.to), previous: rangeText(previous.from, previous.to) }),
     ...filterTexts(valuesInUse(state.filters, filters), filters),
     ...(missing === 0 ? [] : [text("print.missing", { count: missing })]),
-    text("print.time", { time: printedAt.toLocaleString(culture(), { dateStyle: "medium", timeStyle: "short" }) }),
+    text("print.time", { time: timeText(printedAt) }),
   ];
 };
 

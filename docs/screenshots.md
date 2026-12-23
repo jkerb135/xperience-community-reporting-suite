@@ -17,8 +17,9 @@ Outdated, to take again with the state in their rows:
 - `dashboard-views/view-chosen.png` and `dashboard-views/in-no-view.png`: **Cancel**, **New view** and, in the second, **Who can see this** buttons.
 - `building-a-dashboard/edit-mode-header.png`, `edit-mode.png`, `add-tile-dialog.png`, `data-source-settings.png`, `resize-with-mouse.png` and `move-with-mouse.png`: **Cancel** and a plain **Save** in the header.
 - `dashboard-views/new-view.png`: the sentence about whose data people see has changed.
-- `dashboards/create-dashboard.png`: the form lacks **Access to the whole dashboard**.
+- `dashboards/create-dashboard.png`: the form lacks **Access to the whole dashboard**, which starts as **Only these roles and users**.
 - `dashboards/hidden-filters.png`: **General** now has the access sections too. Cut the capture to the fields it shows now.
+- `views/rows.png` and `walkthrough-form-submissions/export.png`: **Submitted** shows the time without the date format and offset the table has.
 
 Common setup, unless a row says otherwise:
 
@@ -33,7 +34,7 @@ Common setup, unless a row says otherwise:
 | File | Page › section | State to set up |
 |---|---|---|
 | `assets/images/dashboards/dashboard-list.png` | Dashboards › Open the Dashboards application | **Dashboards** listing with **Marketing overview** and a second dashboard **Leads**; the row actions **Edit**, **Move**, **Clone** and **More actions**. License bar hidden |
-| `assets/images/dashboards/create-dashboard.png` | Dashboards › Create a dashboard | **New dashboard** form with a name typed, not saved |
+| `assets/images/dashboards/create-dashboard.png` | Dashboards › Create a dashboard | **New dashboard** form with a name typed, not saved; **Access to the whole dashboard** as it starts, **Only these roles and users** |
 | `assets/images/dashboards/clone.png` | Dashboards › Clone a dashboard | **Dashboards** listing, **Clone** on **Form submissions detail**; **Name** empty, **Workspace** **Shared**, not cloned. The dialog only, cut out with a 12 px margin |
 | `assets/images/dashboards/print.png` | Dashboards › Print a dashboard | **Store performance**, range **90 days**, no filters set; **Print** selected, with `window.print` replaced so no dialog opens, then print media emulated. Window 984 pixels wide, 12 px padding around the print layout, the header and first two rows of tiles (742 px high) |
 | `assets/images/dashboards/hidden-filters.png` | Dashboards › Hide filters | **Store performance** › **General** with **Payment method** saved under **Hidden filters**. License bar hidden. The form card only, cut out with a 12 px margin |

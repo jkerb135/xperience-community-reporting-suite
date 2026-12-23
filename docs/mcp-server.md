@@ -109,6 +109,7 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 - The settings that [extenders](extending-data-sources.md#add-settings) add to a data source are listed and set together with its own.
 - The agent can't see any figures, so look at the dashboard in the admin yourself.
 - Replacing a dashboard overwrites everything on it, including changes made in the admin. Changes an editor has not saved in the admin are not touched; the editor's **Save** then asks whether to replace the agent's version. The agent is told to do it only for a dashboard you asked to change.
+- Only administrators can see a new dashboard until someone chooses roles and users on its **General** page in the admin. Replacing a dashboard keeps who can see it.
 - A new dashboard is shared unless you name a workspace, for example "in the Events workspace". Replacing one keeps its workspace unless you ask for another ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)).
 - The tools don't show or create views of a dashboard. Replacing a dashboard keeps its views; a tile stays in them when its data source and title are the same ([Views of a dashboard](dashboard-views.md)).
 - There is no tool to delete a dashboard. Delete it in the admin.
@@ -133,7 +134,7 @@ Check these before you commit it:
 - **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. A tile's fixed filter values that are numbers get a comment too, without a name. Replace it with a lookup by code name.
 - **The workspace** is written as its code name. `Ensure` refuses the dashboard on a site without that workspace.
 - **Pages and content items** are stored by GUID, without a comment. A GUID stays the same when the item is moved with continuous integration or deployment, and differs when somebody creates the item again by hand.
-- **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered. For a restricted dashboard it says "Only some people can see this dashboard. The code doesn't say who, so it creates one for everyone who can open Dashboards and has access to its workspace." ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
+- **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered. For a restricted dashboard it says "Only some people can see this dashboard. The code doesn't say who, so it creates one for administrators only, until someone chooses roles and users on its General page." The code then contains `IsRestricted = true`. ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
 
 `Ensure` never changes a dashboard that exists. New code reaches only sites that don't have the dashboard yet.
 

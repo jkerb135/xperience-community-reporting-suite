@@ -1,7 +1,8 @@
 import { useState, type Ref } from "react";
-import { Button, ButtonColor, DateTimeRangeInput, Icon, NameToggleButtons } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, Icon, NameToggleButtons } from "@kentico/xperience-admin-components";
+import { CustomRange } from "./CustomRange.tsx";
 import { FiltersPanel } from "./FiltersPanel.tsx";
-import { lengthOf, presetState, previousPeriod, rangeText, stepRange, toDate, toDay, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { lengthOf, presetState, previousPeriod, rangeText, stepRange, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
 import { text } from "./texts.ts";
 import type { DashboardFilter } from "./types.ts";
 
@@ -45,22 +46,7 @@ export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilt
           }
         }}
       />
-      {custom && (
-        <div className="rp-custom">
-          <DateTimeRangeInput
-            value={{ from: toDate(state.from), to: toDate(state.to) }}
-            maxDate={toDate(today)}
-            showTime={false}
-            timeZone="UTC"
-            onChange={(value) => {
-              // A range longer than the maximum is refused by the server, so it isn't applied.
-              if (value && toDay(value.from) <= toDay(value.to) && lengthOf(toDay(value.from), toDay(value.to)) <= maxRangeDays) {
-                onRange({ ...state, preset: "custom", from: toDay(value.from), to: toDay(value.to) });
-              }
-            }}
-          />
-        </div>
-      )}
+      {custom && <CustomRange state={state} today={today} maxRangeDays={maxRangeDays} onRange={onRange} />}
       <div className="rp-range">
         <button className="rp-ib" type="button" aria-label={text("range.previous", { count: days })} disabled={!back} onClick={() => back && onRange(back)} style={{ width: 32, height: 32 }}>
           <Icon name="xp-chevron-left" />

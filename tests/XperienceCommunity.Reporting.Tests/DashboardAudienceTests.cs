@@ -151,6 +151,21 @@ public class DashboardAudienceTests
         Assert.Equal(nameof(TileState.Loaded), await Load(harness, 60));
     }
 
+    // Bug: the list offers Edit, Move, Clone and Delete to someone who sees only a view, and each answers that the dashboard no longer exists.
+    [Theory]
+    [InlineData(Seller, false)]
+    [InlineData(Administrator, true)]
+    public async Task The_list_knows_who_sees_the_whole_dashboard(int userId, bool isWhole)
+    {
+        using var harness = WithAudiences();
+        SignIn(harness, userId, dataAccess);
+        using var scope = harness.Services.CreateScope();
+
+        var listed = await scope.ServiceProvider.GetRequiredService<DashboardAccess>().List(CancellationToken.None);
+
+        Assert.Equal(isWhole, listed.Single(item => item.Dashboard.Id == 1).IsWhole);
+    }
+
     // Bugs: the restriction hides the dashboard but a direct call still answers; or access to every kind of data counts as being chosen.
     [Fact]
     public async Task A_restricted_dashboard_and_view_open_only_to_their_people_and_administrators()
@@ -374,7 +389,7 @@ public class DashboardAudienceTests
         using var harness = WithAudiences();
         SignIn(harness, user, dataAccess);
         async Task<string?> Export() => (await OnPage(harness,
-            page => page.ExportTile(new LoadTileArguments { TileId = open, From = "2026-06-01", To = "2026-06-15" }, CancellationToken.None), dashboardId)).Result.Content;
+            page => page.ExportTile(new ExportTileArguments { TileId = open, From = "2026-06-01", To = "2026-06-15" }, CancellationToken.None), dashboardId)).Result.Content;
 
         Assert.Equal([open], await Tiles(harness, dashboardId));
         Assert.Equal(nameof(TileState.NotFound), await Load(harness, secret, dashboardId));

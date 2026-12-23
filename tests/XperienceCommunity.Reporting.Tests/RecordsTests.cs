@@ -66,9 +66,10 @@ public class RecordsTests
         Assert.Equal(["ann"], Buyers(await harness.Load(applications: Allowed)));
         foreach (string[]? some in (string[]?[])[null, [], [Allowed[0]]])
         {
-            Assert.IsType<EmptyReportResult>((await harness.Load(applications: some)).Result);
+            var denied = Assert.IsType<EmptyReportResult>((await harness.Load(applications: some)).Result);
             harness.Applications = some;
-            Assert.Null((await harness.Export("Tests.Secret", ReportingPermissions.Export)).Content);
+            var export = await harness.Export("Tests.Secret", ReportingPermissions.Export);
+            Assert.Equal((null, denied.Message), (export.Content, export.Problem));
         }
 
         harness.Applications = Allowed;
@@ -99,11 +100,45 @@ public class RecordsTests
         Assert.Equal((4, expected is not null), (number.Value, number.RecordsKey is not null));
         Assert.Equal((isFiltered, isFiltered), (records.IsFiltered, rows.IsFiltered));
         Assert.Equal(expected is null ? TileState.InvalidRequest : TileState.Loaded, records.State);
+        Assert.Equal(expected is null || !isFiltered ? null : new RecordsCount(expected.Split('|').Length, 4 - expected.Split('|').Length), records.Count);
         if (expected is not null)
         {
             Assert.Equal(expected, string.Join("|", Buyers(records)));
             Assert.Equal(expected, string.Join("|", Buyers(rows)));
         }
+    }
+
+    // Bugs: records past the end of the list count as hidden by permissions, or people who may see every record there is are told that some are missing.
+    [Theory]
+    [InlineData(TableResult.MaxRows + 20, 3, TableResult.MaxRows + 20, 3)]
+    [InlineData(2, 0, 2, 0)]
+    [InlineData(0, 3, 0, 3)]
+    public async Task The_records_a_person_cannot_view_are_counted(int viewable, int others, int visible, int hidden)
+    {
+        using var harness = new LoaderHarness { CanView = place => place.WorkspaceId == 5, Applications = [] };
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["Items"]}""", "Tests.Placed");
+        harness.Placed.Rows = [.. Enumerable.Repeat(new Placed("mine", 5), viewable), .. Enumerable.Repeat(new Placed("theirs", 6), others)];
+        harness.Placed.Workspaces = [new(typeof(FormsApplication), 5), new(typeof(FormsApplication), 6)];
+
+        var records = await harness.Load(1, recordsKey: "{}");
+
+        Assert.Equal(new RecordsCount(visible, hidden), records.Count);
+        Assert.Equal(hidden > 0, records.IsFiltered);
+        Assert.DoesNotContain("theirs", Buyers(records));
+    }
+
+    // Bug: a tile whose rows are all hidden from someone claims that there is no data and asks them to try a longer range.
+    [Fact]
+    public async Task A_tile_whose_rows_a_person_cannot_view_says_so()
+    {
+        using var harness = new LoaderHarness { CanView = place => place.WorkspaceId == 5, Applications = [] };
+        harness.Tiles.AddSource(1, """{"kind":"Rows"}""", "Tests.Placed");
+        harness.Placed.Workspaces = [new(typeof(FormsApplication), 5), new(typeof(FormsApplication), 6)];
+        harness.Placed.Rows = [new("theirs", 6)];
+
+        var tile = Assert.IsType<EmptyReportResult>((await harness.Load(1)).Result);
+
+        Assert.Equal((ReportingText.Get("results.noneviewable"), false), (tile.Message, tile.DependsOnRange));
     }
 
     // Bug: a site without forms tells its readers that they lack a permission.
@@ -147,21 +182,22 @@ public class RecordsTests
     public void An_SQL_source_narrows_records_but_never_totals()
     {
         _ = KenticoForms.Provider;
-        static string Sql(ReportQueryKind kind, params ReportWorkspace[] visible)
+        static string Sql(ReportQueryKind kind, bool isForEveryone, params ReportWorkspace[] visible)
         {
             var context = new ReportContext(LoaderHarness.Today, LoaderHarness.Today, new Dictionary<string, IReadOnlyList<string>>(), false) { VisiblePlaces = visible };
             bool isRows = kind == ReportQueryKind.Rows;
-            return new ContentItemsSource(null!).BuildQuery(new ReportQuery(context, kind, [], isRows ? [] : ["Items"], isRows ? ["ContentItemLanguageMetadataDisplayName"] : [], null, 10),
+            return new ContentItemsSource(null!).BuildQuery(new ReportQuery(context, kind, [], isRows ? [] : ["Items"], isRows ? ["ContentItemLanguageMetadataDisplayName"] : [], null, 10) { IsCount = isForEveryone, IsForEveryone = isForEveryone },
                 new ContentItemsSettings()).ToString(true);
         }
 
-        string both = Sql(ReportQueryKind.Rows, new(typeof(ContentHubApplication), 51), new ReportChannel(72));
-        string nothing = Sql(ReportQueryKind.Rows, new ReportWorkspace(typeof(FormsApplication), 51));
+        string both = Sql(ReportQueryKind.Rows, false, new(typeof(ContentHubApplication), 51), new ReportChannel(72));
+        string nothing = Sql(ReportQueryKind.Rows, false, new ReportWorkspace(typeof(FormsApplication), 51));
 
         Assert.Matches(@"\([^()]*\(i\.ContentItemWorkspaceID\)[^()]*51[^()]*OR[^()]*\(i\.ContentItemChannelID\)[^()]*72[^()]*\)", both.ReplaceLineEndings(" "));
         Assert.DoesNotContain("51", nothing, StringComparison.Ordinal);
         Assert.Contains("0 = 1", nothing.Replace("0=1", "0 = 1", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.DoesNotContain("51", Sql(ReportQueryKind.Aggregate, new ReportWorkspace(typeof(ContentHubApplication), 51)), StringComparison.Ordinal);
+        Assert.DoesNotContain("51", Sql(ReportQueryKind.Aggregate, false, new ReportWorkspace(typeof(ContentHubApplication), 51)), StringComparison.Ordinal);
+        Assert.DoesNotContain("51", Sql(ReportQueryKind.Rows, true, new ReportWorkspace(typeof(ContentHubApplication), 51)), StringComparison.Ordinal);
     }
 
     // Bug: a built-in source whose rows belong to workspaces or channels shows them all to whoever has one permission.

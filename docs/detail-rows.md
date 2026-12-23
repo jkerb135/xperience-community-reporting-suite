@@ -16,7 +16,7 @@ Let marketers see a data source's records one by one, with the **Rows** view, an
 2. Override `GetRowColumns(settings, cancellationToken)` to return the columns.
 3. Put `[RecordsPermission]` on the class to say who may see the rows ([Offer the records behind a number](#offer-the-records-behind-a-number) lists its members). A data source with a Rows view and without the attribute stops the site at startup.
 
-On a [row source](writing-a-data-source.md#write-a-row-source), declare each column in `Describe` instead, with `Column(identifier, displayName, value, format)`; `format` is text by default, which also fits dates. That turns on the Rows view, and `GetRowColumns` returns the declared columns in order. Override it only to offer some of them for a tile's settings. A Rows view shows one line per row that `Load` returned, in range and matching the filters.
+On a [row source](writing-a-data-source.md#write-a-row-source), declare each column in `Describe` instead, with `Column(identifier, displayName, value, format)`; `format` is text by default, which also fits dates and times. That turns on the Rows view, and `GetRowColumns` returns the declared columns in order. Override it only to offer some of them for a tile's settings. A Rows view shows one line per row that `Load` returned, in range and matching the filters.
 
 Someone who sees a Rows tile but lacks the permission gets "You don't have permission to see these records." instead of rows, and can't export them.
 
@@ -44,7 +44,13 @@ public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(OrdersSettings s
 |---|---|
 | `Identifier` | For an [SQL data source](sql-data-sources.md), a column name of the tables in `From`. For a row source, one declared with `Column`. For any other data source, the identifier your `Query` receives in `query.Columns`. |
 | `DisplayName` | The column header on the tile and in the export. |
-| `Format` | How values show; `ReportFormat.Text` for text and dates. |
+| `Format` | How values show; `ReportFormat.Text` for text, dates and times. |
+
+Return a date or time as a `DateTime` or `DateOnly`, not as text you formatted:
+
+- A `DateTime` is in the server's time zone, unless its `Kind` is `Utc`. Each person sees it in their own time zone, with its offset. A time in the year 1 shows empty.
+- A column whose values are all days, `DateOnly` values or times at midnight, shows the days alone, the same in every time zone.
+- A column with `Labels` shows the label's text.
 
 A Rows query has `Kind` `ReportQueryKind.Rows`, the columns in `Columns`, no groupings or measures, and asks for exactly the columns `GetRowColumns` returned. A tile shows at most 10 columns.
 
@@ -126,7 +132,7 @@ What a person gets, in the Rows view, behind a number and in an export:
 - Someone who can view none of them is refused.
 - A workspace or channel from `GetWorkspaces` that no call covers, such as one of another application, still needs **View**.
 
-Totals, charts and tables of groups aren't filtered: they're the same for everyone who sees the tile. So a total can be larger than the number of records a person gets. When a person gets only some of the workspaces or channels, the records panel says **Filtered by your permissions**, and the info icon of a Rows tile says **Shows only the rows your permissions let you see**. The CSV file of that Rows tile holds only those rows and doesn't say so.
+Totals, charts and tables of groups aren't filtered: they're the same for everyone who sees the tile. So a total can be larger than the number of records a person gets. When the records panel leaves records out, it says how many ([Reading a dashboard](reading-a-dashboard.md#show-the-records-behind-a-number)). For that, the data source is asked one or two more times when the panel opens, within the tile's time limit. A count that fails is logged as `COUNT_FAILED`, and the panel says only **Filtered by your permissions**. When a person gets only some of the workspaces or channels, the info icon of a Rows tile says **Shows only the rows your permissions let you see**. The CSV file of that Rows tile holds only those rows and doesn't say so.
 
 Data sources that [answer queries themselves](#data-sources-that-answer-queries-themselves) and [custom widgets](custom-widgets.md#show-records) can't filter this way. Their records need **View** in every workspace and channel named.
 

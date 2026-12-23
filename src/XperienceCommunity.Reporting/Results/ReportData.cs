@@ -77,7 +77,7 @@ public sealed class ReportData
             throw new InvalidOperationException("The description of the rows has no column to list records with.");
         }
 
-        var records = ReportViews.Records(source, schema, view.View, recordsKey, settings: null, context, CancellationToken.None).GetAwaiter().GetResult()
+        var records = ReportViews.Records(source, schema, view.View, recordsKey, settings: null, context, CancellationToken.None).GetAwaiter().GetResult()?.Result
             ?? throw new ArgumentException("The view draws nothing with this key.", nameof(recordsKey));
         return records as TableResult ?? new TableResult([.. source.GetRowColumns(CancellationToken.None).GetAwaiter().GetResult()
             .Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))], []);

@@ -102,7 +102,7 @@ These can't be changed. To make activities readable, register a data source of y
 
 The analyst has the permissions of the person who asks, checked again on every call:
 
-- It lists and reads the saved dashboards, never an editor's unsaved changes, and only dashboards and tiles this person can see: it lists the tiles of the view the person starts on, by the same rules as the page ([Views of a dashboard](dashboard-views.md)). The agent refuses to copy a tile from a restricted dashboard: "It can't be copied, because only some people can see its dashboard." It also refuses one whose data the person couldn't see on their own: "It can't be copied, because the user doesn't have permission to see its data outside this dashboard." A dashboard the agent creates is for everyone with **View**. It says that a tile doesn't exist when the person may not see it.
+- It lists and reads the saved dashboards, never an editor's unsaved changes, and only dashboards and tiles this person can see: it lists the tiles of the view the person starts on, by the same rules as the page ([Views of a dashboard](dashboard-views.md)). It copies a tile the person can see, also from a restricted dashboard. It refuses one whose data the person couldn't see on their own: "It can't be copied, because the user doesn't have permission to see its data outside this dashboard." A dashboard the agent creates is for [the person who asked and administrators](#create-a-dashboard). It says that a tile doesn't exist when the person may not see it.
 - Creating a dashboard needs the **Create** permission of the **Dashboards** application.
 - It can't change, move or delete anything that exists.
 
@@ -124,6 +124,7 @@ The analyst first lists the tiles it plans. Nothing is created until you select 
 - Read the list above the buttons. The box with the buttons doesn't repeat it.
 - **Allow in this conversation**, in the menu next to **Allow**, creates further dashboards in the same conversation without asking again.
 - A copied tile keeps its settings, such as its form, including those [extenders](extending-data-sources.md#add-settings) added, and its ignored filters and fixed values. A new tile gets the default settings.
+- The new dashboard is [only for you](dashboard-views.md#who-can-see-this) and administrators. If an administrator asked, it is for administrators only. Share it on its **General** page.
 - The dashboard is shared, unless tiles were copied from a workspace's dashboard; then it belongs to that workspace.
 - The log records each one as `AIRA_DASHBOARD_CREATED`, with the IDs of the dashboard and the user.
 

@@ -16,24 +16,26 @@ The bar at the top of the dashboard holds the date range. Every tile shows the s
 
 ### Presets
 
-Select **7 days**, **30 days** or **90 days**. Each preset ends today and counts today as one of its days: on December 20, **30 days** shows November 21 to December 20. The text next to the presets shows the exact dates.
+Select **7 days**, **30 days** or **90 days**. Each preset ends today and counts today as one of its days: on December 20, **30 days** shows November 21 to December 20. The text next to the presets shows the exact dates. The presets follow the calendar: if you leave a dashboard open past midnight (server time), a preset that ended today moves to the new day and the tiles reload. A custom range, or a preset you stepped back with the arrows, keeps its days.
 
 The dashboard opens with its default range, set by whoever created it ([Dashboards › Create a dashboard](dashboards.md#create-a-dashboard)).
 
 ### Custom range
 
 1. Select **Custom**.
-2. Pick the first and the last day. Both days are included.
+2. Pick the first and the last day. Both days are included. The range applies shortly after you stop changing it.
 
 ![The calendar of the custom range with a first and a last day](assets/images/reading-a-dashboard/custom-range.png)
 
-A custom range:
+A range that starts after it ends, goes past today or is longer than the maximum isn't applied, and a message under the field says why. A custom range:
 
 - can't end after today;
 - can be at most 366 days long, unless a developer set another limit;
 - can't start so early that the previous period of the same length would start before the year 1.
 
 Days follow the clock of the server Xperience runs on, not your own time zone: a day starts at midnight there. If you work in another time zone, events near midnight can count on the day before or after.
+
+Times in tables, [Rows](views.md#rows) tiles and the [records panel](#show-the-records-behind-a-number) are different. They show in your browser's time zone, with the offset it has on that date, as in the rest of Xperience's administration, for example "12/20/2026 5:41 PM (GMT-06:00)". The date and time are written as your administration language writes them. A column that holds only days, without times, shows the day alone, the same in every time zone. So a record near midnight can show a day before or after the day of the bar that counts it.
 
 ### Step back and forward
 
@@ -121,7 +123,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
 - a chart over time that isn't split, tables, **Show as table** and Number tiles;
 - the **Other** and **(none)** items;
-- an item the filter doesn't offer you, such as a form in a workspace you can't view. It still counts in the chart;
+- an item the filter doesn't offer you, such as a country a developer's limit keeps from you. It still counts in the chart;
 - a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
 
 ### Not filtered by
@@ -136,13 +138,24 @@ An icon without a label means that every filter in use is applied, but there is 
 
 Open a side panel that lists the records a figure counts, such as the orders of one status. This is offered only for some data sources, and only to people with the right permission ([Permissions › Who can show records](permissions.md#who-can-show-records)). If you're offered nothing, you don't have it, or the data source has no records to list.
 
-Some data sources list only the records of the workspaces or channels you can view. The panel then warns you under the heading **Filtered by your permissions**: "This list shows only the records your permissions let you see. It may not match the total, which counts every record."
+Some data sources list only the records of the workspaces or channels you can view. When that leaves records out, the panel says how many:
+
+| The list | What the panel says |
+|---|---|
+| Holds all the records you can view | **Showing 2 of 100 records**: "You don't have permission to view the other 98. The total on the dashboard counts all of them." |
+| Is cut off at 500 | **Showing the first 500 of the 800 records you can view**: "You don't have permission to view another 200. The total on the dashboard counts all of them." Below it: "Choose a shorter range or filter the dashboard to see the others you can view." |
+| Is empty, because you can view none of the selected records | **You can't view these records**: "You don't have permission to view any of the 33 records. The total on the dashboard counts all of them." |
+
+The records are counted when the panel opens. So the numbers can differ from the tile's figure, which may be cached, or count something other than records, such as unique people. If counting fails or takes too long, the panel shows the list under the heading **Filtered by your permissions**: "This list shows only the records your permissions let you see. It may not match the total, which counts every record."
+
+When you may view all the records, there is no note. When you can view none of the data, **Show records** isn't offered.
 
 Select a number, a bar, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
 
 The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title.
 
-- It lists up to 500 records, the newest first. With more, it says "Showing the first 500 records in this selection. Choose a shorter range or filter the dashboard to see the others."
+- It lists up to 500 records, the newest first. With more, and none left out for your permissions, it says "Showing the first 500 records in this selection. Choose a shorter range or filter the dashboard to see the others."
+- Times show in your time zone, while the range and the bars follow the server's days ([Change the date range](#change-the-date-range)).
 - The records follow the tile's settings and date, your filters and any limit on what you may see. They're read each time the panel opens, so they can be newer than a cached figure.
 - A point of a line lists its day, week or month, as far as that lies in the dashboard's range. The line itself, or its legend entry, lists the whole range.
 

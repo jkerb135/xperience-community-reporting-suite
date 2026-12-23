@@ -114,8 +114,9 @@ internal sealed class ReportingAssistantFunctions(
     /// <param name="dashboard">The dashboard.</param>
     /// <param name="replace">Whether to replace the dashboard that already has the code name; without it, that is a problem.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
+    /// <param name="users">The IDs of the users who can see a new dashboard besides administrators; null for none. A replaced one keeps who can see it.</param>
     /// <returns>What was done, or every problem found.</returns>
-    public async Task<AssistantSaveResult> Save(AssistantDashboard dashboard, bool replace, CancellationToken cancellationToken)
+    public async Task<AssistantSaveResult> Save(AssistantDashboard dashboard, bool replace, CancellationToken cancellationToken, IReadOnlyList<int>? users = null)
     {
         ArgumentNullException.ThrowIfNull(dashboard);
         IReadOnlyList<AssistantTile> tiles = [.. (dashboard.Tiles ?? []).Select(tile => tile ?? new AssistantTile())];
@@ -150,6 +151,10 @@ internal sealed class ReportingAssistantFunctions(
         {
             DefaultRangeDays = dashboard.DefaultRangeDays,
             Workspace = dashboard.Workspace,
+
+            // Only for a new dashboard; replacing one keeps who can see it.
+            IsRestricted = true,
+            Users = users ?? [],
         };
         problems.AddRange(provisioner.FindProblems(definition, await store.ListWorkspaces(cancellationToken), NameTile));
         if (definitions.Any(tile => registry.FindComponent(tile.ComponentIdentifier) is null))
@@ -265,6 +270,7 @@ internal sealed class ReportingAssistantFunctions(
         {
             DefaultRangeDays = dashboard.DefaultRangeDays,
             Workspace = await FindWorkspace(dashboard, cancellationToken),
+            IsRestricted = dashboard.Audience.IsRestricted,
         };
         if (dashboard.WorkspaceId is not null && result.Workspace is null)
         {
@@ -273,7 +279,7 @@ internal sealed class ReportingAssistantFunctions(
 
         if (dashboard.Audience.IsRestricted)
         {
-            problems.Add("Only some people can see this dashboard. The code doesn't say who, so it creates one for everyone who can open Dashboards and has access to its workspace.");
+            problems.Add("Only some people can see this dashboard. The code doesn't say who, so it creates one for administrators only, until someone chooses roles and users on its General page.");
         }
 
         problems.AddRange(provisioner.FindProblems(result, await store.ListWorkspaces(cancellationToken), index => $"'{tiles[index].Title}'"));

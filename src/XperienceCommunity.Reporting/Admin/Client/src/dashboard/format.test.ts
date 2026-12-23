@@ -40,3 +40,25 @@ for (const [name, start, end, grain, expected] of [
 ] as const) {
   test(`a label over ${name} stands under the point of its first ${grain.toLowerCase()}`, () => assert.equal(axisLabelLocation(start, end, grain), expected));
 }
+
+// Bugs: a time shows in UTC or without its zone, a winter's time in summer gets the summer's offset, or a day moves to the one before it west of Greenwich.
+for (const [zone, cell, expected] of [
+  ["America/Chicago", { time: "2026-12-20T23:41:51Z" }, "12/20/2026 5:41 PM (GMT-06:00)"],
+  ["America/Chicago", { time: "2026-07-20T23:41:51Z" }, "07/20/2026 6:41 PM (GMT-05:00)"],
+  ["UTC", { time: "2026-12-20T23:41:51Z" }, "12/20/2026 11:41 PM (GMT+00:00)"],
+  ["America/Chicago", { day: "2026-12-20" }, "12/20/2026"],
+] as const) {
+  test(`${JSON.stringify(cell)} in ${zone} shows as ${expected}`, () => {
+    const before = process.env.TZ;
+    process.env.TZ = zone;
+    try {
+      assert.equal(formatValue(cell, { kind: "Text" }).replaceAll("\u202f", " "), expected);
+    } finally {
+      if (before === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = before;
+      }
+    }
+  });
+}

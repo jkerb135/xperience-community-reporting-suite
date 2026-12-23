@@ -62,14 +62,22 @@ export interface FilterOption {
 /** A view's rules by filter identifier: it opens with the values or, locked, shows only them. A filter without one is open. */
 export type ViewFilters = Readonly<Record<string, { readonly isLocked: boolean; readonly values: readonly string[] }>>;
 
+/** The current day on the server. */
+export interface ServerDay {
+  /** The day, "yyyy-MM-dd". */
+  readonly today: string;
+  /** How many seconds it lasts from when the server answered. */
+  readonly secondsLeft: number;
+}
+
 /** What the server passes to the Dashboard template. */
 export interface DashboardProperties {
   readonly dashboardId: number;
   readonly name: string;
   readonly defaultRangeDays: number;
   readonly maxRangeDays: number;
-  /** Today on the server, "yyyy-MM-dd". */
-  readonly today: string;
+  /** Today on the server, and how long it lasts. */
+  readonly day: ServerDay;
   readonly canUpdate: boolean;
   /** Whether the user can export the tiles they see. */
   readonly canExport: boolean;
@@ -152,19 +160,30 @@ export type ReportResult =
     readonly total?: number | null;
     readonly filter?: string | null;
   }
-  | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly (string | number | null)[])[] }
+  | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly Cell[])[] }
   | { readonly shape: "empty"; readonly message: string; readonly dependsOnRange: boolean; readonly hint?: string | null };
+
+/** A cell of a table: text, a number, a moment in UTC, a day without a time ("yyyy-MM-dd"), or null for none. */
+export type Cell = string | number | { readonly time: string } | { readonly day: string } | null;
 
 /** The state the server gives a tile load. */
 export type TileState = "Loaded" | "NotFound" | "Unregistered" | "NotAvailable" | "InvalidRequest" | "NeedsConfiguration" | "Error";
 
-/** The people who can open the dashboard but can't see some of its tiles. */
+/** The people who can open the dashboard but miss some access. */
 export interface MissingAccessResult {
+  /** Those who can't see some of its tiles. */
+  readonly hiddenTiles: MissingAccessPeople;
+  /** Those who see totals of workspaces or channels they can't view. */
+  readonly totals: MissingAccessPeople;
+}
+
+/** People who miss the same kind of access. */
+export interface MissingAccessPeople {
   readonly userCount: number;
   /** Who they are and what they miss; null when the current user may not know. */
   readonly users: readonly {
     readonly name: string;
-    readonly tiles: readonly { readonly title: string; readonly missing: string }[];
+    readonly tiles: readonly { readonly title: string; readonly missing: string | null }[];
   }[] | null;
 }
 
@@ -186,6 +205,10 @@ export interface ListRecordsResult {
   readonly hasMore: boolean;
   /** Whether some may be left out because the user may not see them. */
   readonly isFiltered: boolean;
+  /** How many the user may see, also those past the end of the table; null or missing when none are left out or they couldn't be counted. */
+  readonly visibleCount?: number | null;
+  /** How many the user may not see; null or missing like visibleCount. */
+  readonly hiddenCount?: number | null;
 }
 
 /** The ExportTile command's answer; both null when the export was refused. */

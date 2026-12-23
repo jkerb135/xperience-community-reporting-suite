@@ -130,6 +130,9 @@ public class SqlExecutionTests
         {
             var columns = await source.GetRowColumns(settings, CancellationToken.None);
             queries.Add(new(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)], null, 10));
+
+            // How many records there are behind a number.
+            queries.Add(new(context, ReportQueryKind.Rows, [], [], [], null, 1) { IsForRecords = true, IsCount = true, IsForEveryone = true });
         }
 
         await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);

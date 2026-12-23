@@ -90,6 +90,11 @@ internal sealed class DashboardCode
             members.Add($"Workspace = {Text(dashboard.Workspace)}");
         }
 
+        if (dashboard.IsRestricted)
+        {
+            members.Add("IsRestricted = true");
+        }
+
         if (members.Count > 0)
         {
             body.Append(CultureInfo.InvariantCulture, $"\n        {{\n{string.Concat(members.Select(member => $"            {member},\n"))}        }}");

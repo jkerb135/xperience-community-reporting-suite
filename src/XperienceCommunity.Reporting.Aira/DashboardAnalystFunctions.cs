@@ -79,7 +79,7 @@ internal sealed partial class DashboardAnalystFunctions(
         var visible = await access.List(cancellationToken);
         var viewer = await Viewer();
         var dashboards = new List<AnalystDashboard>();
-        foreach (var (dashboard, _) in visible.Take(MaxDashboards))
+        foreach (var (dashboard, _, _) in visible.Take(MaxDashboards))
         {
             var tiles = new List<AnalystTile>();
             var shown = (await visibility.Arrange(dashboard.Id, viewer, cancellationToken)).Tiles;
@@ -235,7 +235,8 @@ internal sealed partial class DashboardAnalystFunctions(
 
         // Ends in random characters, so a second dashboard with the same name is a new one.
         string codeName = $"{TextHelper.LimitLength(ValidationHelper.GetCodeName(name), 80, string.Empty)}_{Guid.NewGuid().ToString("N")[..8]}";
-        var saved = await assistant.Save(new AssistantDashboard(codeName, name, defaultRangeDays, workspace?.CodeName, added), replace: false, cancellationToken);
+        var saved = await assistant.Save(new AssistantDashboard(codeName, name, defaultRangeDays, workspace?.CodeName, added), replace: false, cancellationToken,
+            (await access.OnlyUser(cancellationToken)).Users);
         if (saved.Problems is not null || await store.FindDashboard(codeName, cancellationToken) is not { } dashboard)
         {
             return new(false, null, saved.Problems ?? ["The dashboard was deleted right after it was created."]);
@@ -269,10 +270,9 @@ internal sealed partial class DashboardAnalystFunctions(
             return (null, null, MissingTile);
         }
 
-        // A new dashboard is for everyone, so more people could see the copy than the original.
-        if (await store.FindDashboard(copied.DashboardId, cancellationToken) is not { Audience.IsRestricted: false } dashboard)
+        if (await store.FindDashboard(copied.DashboardId, cancellationToken) is not { } dashboard)
         {
-            return (null, null, "It can't be copied, because only some people can see its dashboard.");
+            return (null, null, MissingTile);
         }
 
         // Seeing a tile on a dashboard isn't enough to publish its data on another one.

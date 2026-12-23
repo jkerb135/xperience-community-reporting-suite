@@ -42,13 +42,15 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-If you can edit dashboards, an open dashboard has a menu on the right: **Dashboard** shows the tiles, **General** its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it). Without the application's **Update** permission there is only the dashboard, and no menu.
+An open dashboard can have a menu on the right: **Dashboard** shows the tiles. **General** has its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it), and shows only if you have **Update** and see the whole dashboard. **Subscriptions** shows to everyone who can open the dashboard when [email reports](email-reports.md) are on. Without **General** and **Subscriptions** there is no menu.
+
+If you have **Update**, **Create** or **Delete** but see only a view of a dashboard, its **Edit**, **Move**, **Clone** and **Delete** actions in the list are disabled, with the tooltip "You can see only a view of this dashboard, so you can't change it." ([Views of a dashboard › Edit rights](dashboard-views.md#edit-rights)).
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md):
+On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md). Only administrators see it until someone chooses roles and users on its **General** page:
 
 | Tile | View |
 |---|---|
@@ -65,14 +67,16 @@ It's an ordinary dashboard: change it, or delete it once you have your own. It i
 
 You need the application's **Create** permission.
 
-1. Pick the workspace in the switcher. A new dashboard belongs to that workspace, and only people who can view the workspace see it. Under **All dashboards** it is shared with everyone who can open Dashboards.
+1. Pick the workspace in the switcher. A new dashboard belongs to that workspace. Under **All dashboards** it is shared.
 2. In the list, select **New dashboard**.
 3. Enter a **Name**, up to 200 characters.
 4. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
-5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Everyone with View** ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
+5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Only these roles and users**, with you chosen. Administrators aren't listed, because they always see everything. Without **Manage access**, only you and administrators can see the new dashboard ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
 6. Save.
 
 ![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
+
+Whoever can open a dashboard sees the same totals as everyone else, so share it with people who may know them ([Views of a dashboard › Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
 
 The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button in the middle of the page. Continue with [Building a dashboard](building-a-dashboard.md).
 
@@ -120,11 +124,11 @@ You need the application's **Update** permission.
 2. Choose the **Workspace**, or **Shared**. The drop-down offers the workspaces you can view.
 3. Select **Move**.
 
-Moving a dashboard into a workspace hides it from everyone who can't view that workspace, except the roles and users chosen under **Who can see this** on its **General** page. Moving it to **Shared** shows it to everyone who can open Dashboards.
+Moving a dashboard set to **Everyone with View** into a workspace hides it from everyone who can't view that workspace. Moving it to **Shared** shows it to everyone who can open Dashboards. For a dashboard set to **Only these roles and users**, the chosen people see it in any workspace.
 
 ## Clone a dashboard
 
-You need the application's **Create** permission, and must see the whole dashboard: one with tiles hidden from you answers "This dashboard no longer exists."
+You need the application's **Create** permission, and must see the whole dashboard ([Edit rights](dashboard-views.md#edit-rights)).
 
 1. In the list, select the **Clone** action (page) on the dashboard's row.
 2. Enter a **Name**, or leave it empty to use the dashboard's name followed by "(copy)", cut to 200 characters.
@@ -169,7 +173,7 @@ The printout shows the dashboard as you see it: the same view, tiles, date range
 On paper:
 
 - Tiles print in reading order, row by row and left to right, and keep their share of the width.
-- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated.
+- No tile is split across pages, except tables. A table prints all its loaded rows, at most 500, and continues over pages with its header row repeated. Wide tables wrap their cells, and their tile can print wider than on screen when the words need more room.
 - A chart switched to [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) prints as its table, and can continue over pages like other tables.
 - Pages are landscape. Chrome and Edge don't offer portrait, because the page asks for landscape.
 

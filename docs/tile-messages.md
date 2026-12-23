@@ -78,7 +78,7 @@ A [Rows](views.md#rows) tile says this instead of showing rows. You can see the 
 
 ## No data for this range
 
-The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources give their own advice under the message, because a longer range wouldn't help there ([Say what helps when there is no data](sql-data-sources.md#say-what-helps-when-there-is-no-data)). Some custom widgets show their own message instead, such as "No carts or orders in this range."
+The data source has nothing for the range and filters in use: no form was submitted, no contact was created. Choose a longer range, or **All** in the filters. A filter your [view locks](dashboard-views.md#filters-in-a-view) can't be changed; if its values no longer exist, ask an editor. Some data sources give their own advice under the message, because a longer range wouldn't help there ([Say what helps when there is no data](sql-data-sources.md#say-what-helps-when-there-is-no-data)). Some custom widgets show their own message instead, such as "No carts or orders in this range." A Rows tile that shows you only some workspaces' or channels' rows, and finds none, says "There are no records here that you have permission to view." instead; exporting it is refused with the same message.
 
 A tile that doesn't follow the date range, such as one set to **None (all dates)** (the default for **Content items**), says "No data" instead: nothing matches its settings.
 

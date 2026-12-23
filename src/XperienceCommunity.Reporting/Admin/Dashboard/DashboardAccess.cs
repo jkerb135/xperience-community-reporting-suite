@@ -88,6 +88,15 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
     public async Task<bool> WouldSeeWhole(StoredDashboard dashboard, SheetAudience audience, CancellationToken cancellationToken) =>
         (await SheetsOf(dashboard with { Audience = audience }, cancellationToken)).Whole;
 
+    /// <summary>Gives who can see a new dashboard until someone chooses: the user who creates it, and administrators.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The audience; without people when the user is an administrator, who sees every dashboard anyway and can't be chosen.</returns>
+    public async Task<SheetAudience> OnlyUser(CancellationToken cancellationToken)
+    {
+        int userId = await ReportViewer.SignedInId(users);
+        return new SheetAudience(true, [], await store.IsAdministrator(userId, cancellationToken) ? [] : [userId]);
+    }
+
     /// <summary>Reads a dashboard the user can open.</summary>
     /// <param name="dashboardId">The dashboard's ID, from the client.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -97,16 +106,16 @@ internal sealed class DashboardAccess(ITileStore store, WorkspaceAccess permissi
 
     /// <summary>Reads every dashboard the user can open.</summary>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <returns>The dashboards by display name, each with the number of its tiles that are on what the user can see.</returns>
-    public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>> List(CancellationToken cancellationToken)
+    /// <returns>The dashboards by display name, each with the number of its tiles that are on what the user can see, and whether that is the whole dashboard.</returns>
+    public async Task<IReadOnlyList<(StoredDashboard Dashboard, int TileCount, bool IsWhole)>> List(CancellationToken cancellationToken)
     {
-        var visible = new List<(StoredDashboard Dashboard, int TileCount)>();
-        foreach (var item in await store.ListDashboards(cancellationToken))
+        var visible = new List<(StoredDashboard Dashboard, int TileCount, bool IsWhole)>();
+        foreach (var (dashboard, tileCount) in await store.ListDashboards(cancellationToken))
         {
-            var sheets = await SheetsOf(item.Dashboard, cancellationToken);
+            var sheets = await SheetsOf(dashboard, cancellationToken);
             if (sheets.CanOpen)
             {
-                visible.Add(sheets.Whole ? item : item with { TileCount = sheets.Views.SelectMany(view => view.Places).DistinctBy(place => place.TileId).Count() });
+                visible.Add((dashboard, sheets.Whole ? tileCount : sheets.Views.SelectMany(view => view.Places).DistinctBy(place => place.TileId).Count(), sheets.Whole));
             }
         }
 

@@ -13,14 +13,14 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, rollOver, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
 import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, TileList } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -187,10 +187,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const saving = useRef<Promise<void>>(Promise.resolve());
   const refusals = useRef(0);
   const [gridVersion, setGridVersion] = useState(0);
+  const [today, setToday] = useState(props.day.today);
+  const todayRef = useRef(today);
   const [view, setView] = useState<ViewState>(() =>
-    readState(sessionStorage.getItem(stateKey(props.dashboardId)), props.today, props.maxRangeDays,
+    readState(sessionStorage.getItem(stateKey(props.dashboardId)), today, props.maxRangeDays,
       Object.fromEntries(initial.filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
-    ?? presetState(props.defaultRangeDays, props.today));
+    ?? presetState(props.defaultRangeDays, today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
   const requests = useRef<Record<number, AbortController>>({});
@@ -270,7 +272,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const applyView = (next: ViewState, reload: readonly DashboardTile[]) => {
     viewRef.current = next;
     setView(next);
-    sessionStorage.setItem(stateKey(props.dashboardId), JSON.stringify(next));
+    sessionStorage.setItem(stateKey(props.dashboardId), JSON.stringify({ ...next, today: todayRef.current }));
     reload.forEach((tile) => void loadTile(tile, next));
   };
 
@@ -486,6 +488,44 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
   };
 
+  // A page left open past the server's midnight asks for the new day, and a preset that ended yesterday then ends today.
+  const startDay = useRef((_: ServerDay) => {});
+  startDay.current = (day) => {
+    const before = todayRef.current;
+    todayRef.current = day.today;
+    setToday(day.today);
+    const moved = rollOver(viewRef.current, before, day.today);
+    if (moved !== viewRef.current) {
+      applyView(moved, tiles);
+    }
+  };
+  useEffect(() => {
+    let ends = Date.now() + props.day.secondsLeft * 1000;
+    let asking = false;
+    const check = async () => {
+      if (asking || Date.now() < ends) {
+        return;
+      }
+      asking = true;
+      const day = await executeCommand<ServerDay>("GetDay").catch(() => undefined);
+      asking = false;
+      // Without an answer the next check asks again.
+      if (day) {
+        ends = Date.now() + day.secondsLeft * 1000;
+        startDay.current(day);
+      }
+    };
+    // A sleeping computer stops the timer, so a page that is shown again checks at once.
+    const onShown = () => void check();
+    const timer = setInterval(onShown, 60_000);
+    document.addEventListener("visibilitychange", onShown);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onShown);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Back from the properties panel: re-read the tiles and reload only those whose settings changed, then return focus to the opener.
   useEffect(() => {
     if (location.pathname !== basePath || !propertiesOpen.current) {
@@ -694,7 +734,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   /** Downloads a tile as a CSV file for the chosen range and filters; the server's message says how many rows, or why not. */
   const exportTile = async (tile: DashboardTile) => {
-    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current }).catch(() => undefined);
+    const answer = await executeCommand<ExportTileResult, object>("ExportTile", { ...requestOf(tile, dashboardViewRef.current, viewRef.current), draft: editingRef.current, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() => undefined);
     if (!answer) {
       setProblem(text("tile.exportfailed"));
     } else if (answer.fileName !== null && answer.content !== null) {
@@ -791,7 +831,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       ]}
       from={view.from}
       to={view.to}
-      today={props.today}
+      today={today}
       active={active?.id === tile.id}
       sizeTip={active?.id === tile.id ? active.size : null}
       hintId={HINT_ID}
@@ -888,7 +928,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       )}
       <FilterBar
         state={view}
-        today={props.today}
+        today={today}
         maxRangeDays={props.maxRangeDays}
         filters={filters}
         onRange={(next) => applyView(next, tiles)}

@@ -1,10 +1,13 @@
+using XperienceCommunity.Reporting.Results;
+
 namespace XperienceCommunity.Reporting;
 
 /// <summary>Up to <see cref="MaxColumns"/> columns and <see cref="MaxRows"/> rows, shown as a table the admin user can sort.</summary>
 /// <param name="columns">The columns, 1 to <see cref="MaxColumns"/>.</param>
 /// <param name="rows">
-/// The rows; each has one cell per column. A cell of a <see cref="ReportFormat.Text"/> column is a string, any other cell an
-/// <see cref="int"/>, <see cref="long"/>, <see cref="decimal"/> or finite <see cref="double"/>; any cell may be null.
+/// The rows; each has one cell per column. A cell of a <see cref="ReportFormat.Text"/> column is a string; a <see cref="DateTime"/> in the
+/// server's time zone, as Xperience stores it, which each user sees in their own; a <see cref="DateTimeOffset"/>, shown the same way; or a <see cref="DateOnly"/>, a day without a time. Any other cell
+/// is an <see cref="int"/>, <see cref="long"/>, <see cref="decimal"/> or finite <see cref="double"/>. Any cell may be null.
 /// </param>
 public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadOnlyList<IReadOnlyList<object?>> rows) : ReportResult
 {
@@ -19,6 +22,12 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
 
     /// <summary>Gets the rows, one cell per column.</summary>
     public IReadOnlyList<IReadOnlyList<object?>> Rows { get; } = rows;
+
+    /// <summary>Gives the table with every time as a moment that no longer depends on the server's time zone.</summary>
+    /// <param name="serverZone">The server's time zone.</param>
+    /// <returns>The table, whose times are <see cref="DateTimeOffset"/> cells; a time in the year 1, which Xperience uses for none, is null.</returns>
+    internal TableResult WithOffsets(TimeZoneInfo serverZone) =>
+        new(Columns, [.. Rows.Select(row => (IReadOnlyList<object?>)[.. row.Select(cell => cell is DateTime time ? time.WithOffset(serverZone) : cell)])]);
 
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => FindProblem(MaxRows);
@@ -57,14 +66,14 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
         return null;
     }
 
-    /// <summary>Tells whether a cell value fits its column: text in text columns, a finite number in the others, or null anywhere.</summary>
+    /// <summary>Tells whether a cell value fits its column: text, a time or a day in text columns, a finite number in the others, or null anywhere.</summary>
     /// <param name="format">The column's format.</param>
     /// <param name="cell">The cell value.</param>
     /// <returns>True when the cell fits.</returns>
     private static bool IsCellOf(ReportFormat format, object? cell) => cell switch
     {
         null => true,
-        string => format.Kind == ReportFormatKind.Text,
+        string or DateTime or DateTimeOffset or DateOnly => format.Kind == ReportFormatKind.Text,
         int or long or decimal => format.Kind != ReportFormatKind.Text,
 
         // JSON has no NaN or infinity, so the client couldn't receive them.

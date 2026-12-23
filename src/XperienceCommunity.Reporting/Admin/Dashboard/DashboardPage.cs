@@ -17,6 +17,7 @@ using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Results;
 using XperienceCommunity.Reporting.Views;
 
 [assembly: UIPage(
@@ -74,7 +75,7 @@ internal sealed partial class DashboardPage(
     ILogger<DashboardPage> logger) : Page<DashboardClientProperties>
 {
     /// <summary>Writes results for the client: camel case, enums as names, the result's shape as "shape".</summary>
-    private static readonly JsonSerializerOptions resultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+    private static readonly JsonSerializerOptions resultJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter(), new ResultCellConverter() } };
 
     /// <summary>Gets or sets the dashboard's ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardSectionPage))]
@@ -96,7 +97,7 @@ internal sealed partial class DashboardPage(
         properties.Name = dashboard.DisplayName;
         properties.DefaultRangeDays = dashboard.DefaultRangeDays;
         properties.MaxRangeDays = options.Value.MaxRangeDays;
-        properties.Today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        properties.Day = ServerDay.Now(timeProvider);
         properties.CanUpdate = await CanUpdate(CancellationToken.None);
         properties.CanExport = await Has(ReportingPermissions.Export);
         properties.Tiles = saved.Tiles;
@@ -108,6 +109,11 @@ internal sealed partial class DashboardPage(
         properties.Draft = saved.DraftSince is null ? null : await Read(draft: true, null, CancellationToken.None);
         return properties;
     }
+
+    /// <summary>Gives the current day to a page that was left open past midnight.</summary>
+    /// <returns>The day in the server's time zone.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<ServerDay>> GetDay() => Task.FromResult(ResponseFrom(ServerDay.Now(timeProvider)));
 
     /// <summary>Loads one tile for the range and filter values; the client gets the outcome's state and data, nothing more.</summary>
     /// <param name="arguments">The tile, range and filter values.</param>
@@ -129,7 +135,7 @@ internal sealed partial class DashboardPage(
         var outcome = await loader.Load(DashboardId, arguments.TileId, await Viewer(), from, to, arguments.Filters ?? [],
             await CanUpdate(cancellationToken), cancellationToken, draft: draft, viewId: arguments.ViewId, draftView: draftView);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
-            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result, resultJson), outcome.IsFiltered));
+            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result is TableResult table ? table.WithOffsets(timeProvider.LocalTimeZone) : outcome.Result, resultJson), outcome.IsFiltered));
     }
 
     /// <summary>Lists the records behind a number, bar, slice, country or point. The loader checks the person's access to them on every request.</summary>
@@ -154,18 +160,18 @@ internal sealed partial class DashboardPage(
         return ResponseFrom(outcome.Result switch
         {
             TableResult { Rows.Count: > 0 } records => new ListRecordsResult(null,
-                JsonSerializer.Serialize<ReportResult>(new TableResult(records.Columns, [.. records.Rows.Take(TableResult.MaxRows)]), resultJson), records.Rows.Count > TableResult.MaxRows, outcome.IsFiltered),
-            EmptyReportResult empty => new ListRecordsResult(empty.Message, null, false, outcome.IsFiltered),
+                JsonSerializer.Serialize<ReportResult>(new TableResult(records.Columns, [.. records.Rows.Take(TableResult.MaxRows)]).WithOffsets(timeProvider.LocalTimeZone), resultJson), records.Rows.Count > TableResult.MaxRows, outcome.IsFiltered, outcome.Count?.Visible, outcome.Count?.Hidden),
+            EmptyReportResult empty => new ListRecordsResult(empty.Message, null, false, outcome.IsFiltered, outcome.Count?.Visible, outcome.Count?.Hidden),
             _ => new ListRecordsResult(outcome.Message ?? ReportingText.Get("results.nodata.always"), null, false),
         });
     }
 
     /// <summary>Exports one tile as a CSV file for the range and filter values, and logs who did.</summary>
-    /// <param name="arguments">The tile, range and filter values.</param>
+    /// <param name="arguments">The tile, range, filter values and time zone.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The file, or no file and a message that says why.</returns>
     [PageCommand(Permission = ReportingPermissions.Export)]
-    public async Task<ICommandResponse<ExportTileResult>> ExportTile(LoadTileArguments arguments, CancellationToken cancellationToken)
+    public async Task<ICommandResponse<ExportTileResult>> ExportTile(ExportTileArguments arguments, CancellationToken cancellationToken)
     {
         if (!TryParseDay(arguments.From, out var from) || !TryParseDay(arguments.To, out var to))
         {
@@ -178,7 +184,7 @@ internal sealed partial class DashboardPage(
         }
 
         var export = await exporter.Export(DashboardId, arguments.TileId, from, to, arguments.Filters ?? [], await Viewer(), cancellationToken, draft,
-            arguments.ViewId, draftView);
+            arguments.ViewId, draftView, arguments.TimeZone);
         var response = ResponseFrom(new ExportTileResult(export.FileName, export.Content));
         return export.Problem is null
             ? response.AddSuccessMessage(export.Rows == 1 ? ReportingText.Get("export.done.one") : ReportingText.Get("export.done", export.Rows.ToString("N0", CultureInfo.CurrentCulture)))
@@ -349,7 +355,7 @@ internal sealed partial class DashboardPage(
         var stored = await visibility.List(tiles, viewer, cancellationToken);
         return new TileListResult(await Describe(stored, view, canUpdate, cancellationToken),
             await filters.List(DashboardId, stored.Where(item => item.IsVisible).Select(item => item.Tile), viewer, cancellationToken, view),
-            since?.ToString("O", CultureInfo.InvariantCulture),
+            since?.WithOffset(timeProvider.LocalTimeZone)?.ToString("O", CultureInfo.InvariantCulture),
             [.. views.Select(item => Offer(item, item.Audience))],
             view?.Id ?? 0, audience is null ? null : Offer(null, audience));
     }

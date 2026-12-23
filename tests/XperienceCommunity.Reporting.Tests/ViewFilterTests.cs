@@ -140,7 +140,7 @@ public class ViewFilterTests
         harness.SignedIn.UserId = Editor;
         async Task<string?> Values(bool draft, bool export = false)
         {
-            var arguments = new LoadTileArguments { TileId = 1, ViewId = 1, From = "2026-06-01", To = "2026-06-15", Draft = draft };
+            var arguments = new ExportTileArguments { TileId = 1, ViewId = 1, From = "2026-06-01", To = "2026-06-15", Draft = draft };
             int before = harness.Probe.Calls;
             _ = export
                 ? (object)await OnPage(harness, page => page.ExportTile(arguments, CancellationToken.None))

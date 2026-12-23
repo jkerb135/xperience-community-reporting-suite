@@ -1,7 +1,6 @@
 #nullable enable
 
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -112,7 +111,7 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
             [new("Order date", ReportFormat.Text), new("Number", ReportFormat.Text), new("Total", ReportFormat.Currency("USD"))],
             [.. found.Select(order => new object?[]
             {
-                order.OrderCreatedWhen.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), order.OrderNumber, order.OrderGrandTotal,
+                order.OrderCreatedWhen, order.OrderNumber, order.OrderGrandTotal,
             })]);
     }
 

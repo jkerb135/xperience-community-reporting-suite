@@ -66,7 +66,7 @@ internal sealed class RowPlan<TRow>
     /// <exception cref="InvalidOperationException">When the query names a field the source didn't describe, or sorts by a column it doesn't return.</exception>
     public ReportRows Answer(ReportQuery query, IReadOnlyList<TRow> rows)
     {
-        if (query.Kind == ReportQueryKind.Rows && query.Context.VisiblePlaces is { } places)
+        if (query.VisiblePlaces is { } places)
         {
             var allowed = Places.Select(place => (place.Id, Ids: place.Field.Ids(places))).ToList();
             rows = [.. rows.Where(row => allowed.Exists(place => place.Id(row) is { } id && place.Ids.Contains(id)))];
@@ -75,6 +75,11 @@ internal sealed class RowPlan<TRow>
         if (query.IsForRecords)
         {
             rows = Records(query, rows);
+        }
+
+        if (query.IsCount)
+        {
+            return new ReportRows(query.ResultColumns, [[rows.Count]]);
         }
 
         var answer = query.Kind == ReportQueryKind.Rows ? Details(query, rows) : Aggregates(query, rows);
