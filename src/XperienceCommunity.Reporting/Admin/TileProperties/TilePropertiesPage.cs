@@ -59,15 +59,9 @@ internal sealed class TilePropertiesPage(
     /// <summary>Shown when the tile isn't on the dashboard, or its data source or widget is gone, unavailable or not permitted.</summary>
     private static string MissingMessage => ReportingText.Get("tileproperties.missing");
 
-    /// <summary>Which views show each view field; the Grain field has its own rule.</summary>
+    /// <summary>Which views show each view field that isn't a slot of the view; the Grain field has its own rule.</summary>
     private static readonly Dictionary<string, ReportViewKind[]> shownFor = new()
     {
-        [nameof(TilePropertiesModel.TileMeasure)] = [ReportViewKind.Number, ReportViewKind.Bar, ReportViewKind.Donut, ReportViewKind.Map],
-        [nameof(TilePropertiesModel.TileMapBy)] = [ReportViewKind.Map],
-        [nameof(TilePropertiesModel.TileMeasures)] = [ReportViewKind.Line, ReportViewKind.Table],
-        [nameof(TilePropertiesModel.TileGroupBy)] = [ReportViewKind.Bar, ReportViewKind.Donut],
-        [nameof(TilePropertiesModel.TileGroupings)] = [ReportViewKind.Table],
-        [nameof(TilePropertiesModel.TileSplitBy)] = [ReportViewKind.Line],
         [nameof(TilePropertiesModel.TileSortBy)] = [ReportViewKind.Table],
         [nameof(TilePropertiesModel.TileRowsSortBy)] = [ReportViewKind.Rows],
         [nameof(TilePropertiesModel.TileSortDescending)] = [ReportViewKind.Table, ReportViewKind.Rows],
@@ -257,27 +251,33 @@ internal sealed class TilePropertiesPage(
     {
         var schema = component.Schema!;
         var views = ReportViews.Offered(schema);
-        var measures = schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
-        var groupings = schema.Fields.Where(field => field.Kind != ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)).ToList();
         var time = schema.TimeDimension;
 
         var view = (DropDownComponent)fields[nameof(TilePropertiesModel.TileView)];
         view.Properties.Options = Options(views.Select(kind => (kind.ToString(), ReportViews.NameOf(kind))));
         view.Properties.ExplanationText = ReportingText.Get("tileproperties.offeredviews", string.Join(", ", views.Select(ReportViews.NameOf)));
 
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMeasure)]).Properties.Options = Options(measures);
-        var groupBy = (DropDownComponent)fields[nameof(TilePropertiesModel.TileGroupBy)];
-        groupBy.Properties.Options = Options(groupings);
-        if (time is not null)
+        // Each slot has one field in the form; views with the same slot share it.
+        string[] byView = [nameof(TilePropertiesModel.TileView)];
+        foreach (var slot in Enum.GetValues<ReportViewKind>().SelectMany(ReportViewSlot.Of).Distinct())
         {
-            groupBy.Properties.ExplanationText = ReportingText.Get("tileproperties.grainhint", time.DisplayName);
+            var field = fields[TilePropertiesModel.FieldFor(slot)];
+            if (field is DropDownComponent choice)
+            {
+                choice.Properties.Options = Options(schema.Fields.Where(slot.Accepts).Select(fitting => (fitting.Identifier, fitting.DisplayName)));
+            }
+
+            field.AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && ReportViewSlot.Of(kind).Contains(slot)));
         }
 
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileMapBy)]).Properties.Options =
-            Options(schema.Fields.Where(field => field.HasCountries).Select(field => (field.Identifier, field.DisplayName)));
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSplitBy)]).Properties.Options =
-            Options(schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).Select(field => (field.Identifier, field.DisplayName)));
-        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options = Options(groupings.Concat(measures));
+        if (time is not null)
+        {
+            ((DropDownComponent)fields[nameof(TilePropertiesModel.TileGroupBy)]).Properties.ExplanationText = ReportingText.Get("tileproperties.grainhint", time.DisplayName);
+        }
+
+        // The table's columns: what it groups by, then its measures.
+        ((DropDownComponent)fields[nameof(TilePropertiesModel.TileSortBy)]).Properties.Options =
+            Options(schema.Fields.OrderBy(field => field.Kind == ReportFieldKind.Measure).Select(field => (field.Identifier, field.DisplayName)));
         if (schema.HasRows)
         {
             ((DropDownComponent)fields[nameof(TilePropertiesModel.TileRowsSortBy)]).Properties.Options =
@@ -290,7 +290,6 @@ internal sealed class TilePropertiesPage(
         ((GeneralSelectorComponent)fields[nameof(TilePropertiesModel.TileGroupings)]).Properties.DataProviderType =
             typeof(GroupingOptions<>).MakeGenericType(component.ComponentType);
 
-        string[] byView = [nameof(TilePropertiesModel.TileView)];
         foreach (var (name, kinds) in shownFor)
         {
             fields[name].AddVisibilityCondition(new TileFieldCondition(byView, values => ViewIn(values) is { } kind && kinds.Contains(kind)));

@@ -51,7 +51,7 @@ internal sealed class TilePropertiesModel
     public string? TileMapBy { get; set; }
 
     /// <summary>Gets or sets the fields a Table view groups by.</summary>
-    [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.groupings.label$}", MaximumItems = 2, ExplanationText = "{$xperiencecommunity.reporting.tileproperties.groupings.explanation$}", Order = 4)]
+    [GeneralSelectorComponent(typeof(GroupingOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.groupings.label$}", MaximumItems = ReportViews.MaxGroupings, ExplanationText = "{$xperiencecommunity.reporting.tileproperties.groupings.explanation$}", Order = 4)]
     public IEnumerable<string> TileGroupings { get; set; } = [];
 
     /// <summary>Gets or sets the dimension a Line view splits its one measure by; empty for no split.</summary>
@@ -205,20 +205,9 @@ internal sealed class TilePropertiesModel
         return new TileView
         {
             Kind = kind,
-            Measures = kind switch
-            {
-                ReportViewKind.Line or ReportViewKind.Table => [.. TileMeasures],
-                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map when !string.IsNullOrEmpty(TileMeasure) => [TileMeasure],
-                ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or ReportViewKind.Rows or _ => [],
-            },
-            GroupBy = kind switch
-            {
-                ReportViewKind.Bar or ReportViewKind.Donut when !string.IsNullOrEmpty(TileGroupBy) => [TileGroupBy],
-                ReportViewKind.Map when !string.IsNullOrEmpty(TileMapBy) => [TileMapBy],
-                ReportViewKind.Table => [.. TileGroupings],
-                ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Map or ReportViewKind.Number or ReportViewKind.Line or ReportViewKind.Rows or _ => [],
-            },
-            SplitBy = kind == ReportViewKind.Line && !string.IsNullOrEmpty(TileSplitBy) ? TileSplitBy : null,
+            Measures = [.. Picked(kind, ReportSlotPart.Measures)],
+            GroupBy = [.. Picked(kind, ReportSlotPart.GroupBy)],
+            SplitBy = Picked(kind, ReportSlotPart.SplitBy).FirstOrDefault(),
             Grain = Enum.TryParse<ReportGrain>(TileGrain, out var grain) ? grain : ReportGrain.Day,
             TopN = kind switch
             {
@@ -237,5 +226,38 @@ internal sealed class TilePropertiesModel
             SortDescending = TileSortDescending,
             Compare = kind == ReportViewKind.Number && TileCompare,
         };
+    }
+
+    /// <summary>Gives the form field a marketer fills a slot with.</summary>
+    /// <param name="slot">A slot of a view.</param>
+    /// <returns>The name of a property of this model.</returns>
+    public static string FieldFor(ReportViewSlot slot) => slot switch
+    {
+        { Part: ReportSlotPart.SplitBy } => nameof(TileSplitBy),
+        { Part: ReportSlotPart.Measures, Max: 1 } => nameof(TileMeasure),
+        { Part: ReportSlotPart.Measures } => nameof(TileMeasures),
+        { Field: ReportSlotField.Country } => nameof(TileMapBy),
+        { Max: 1 } => nameof(TileGroupBy),
+        _ => nameof(TileGroupings),
+    };
+
+    /// <summary>Reads what was picked for a part of a view, from the form fields that view uses.</summary>
+    /// <param name="kind">The view.</param>
+    /// <param name="part">The part.</param>
+    /// <returns>The identifiers; none when the view doesn't have that part or nothing was picked.</returns>
+    private IEnumerable<string> Picked(ReportViewKind kind, ReportSlotPart part)
+    {
+        // A drop-down without a choice holds null or an empty text.
+        static IEnumerable<string> One(string? choice) => string.IsNullOrEmpty(choice) ? [] : [choice];
+
+        return ReportViewSlot.Of(kind).Where(slot => slot.Part == part).SelectMany(slot => FieldFor(slot) switch
+        {
+            nameof(TileMeasure) => One(TileMeasure),
+            nameof(TileMeasures) => TileMeasures,
+            nameof(TileGroupBy) => One(TileGroupBy),
+            nameof(TileMapBy) => One(TileMapBy),
+            nameof(TileGroupings) => TileGroupings,
+            _ => One(TileSplitBy),
+        });
     }
 }

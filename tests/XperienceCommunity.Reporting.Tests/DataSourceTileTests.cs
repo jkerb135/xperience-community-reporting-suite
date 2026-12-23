@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Reporting.Admin.TileProperties;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Views;
 
@@ -22,6 +23,17 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "Error")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""", true, "Loaded")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Channel"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Number","measures":[]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country","Channel"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Donut","measures":["Count","Unique"],"groupBy":["Country"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Day"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Line","measures":["Count","Unique"],"splitBy":"Country"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Day"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Line","measures":["Count","Unique","Count","Unique","Count","Unique","Count"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Table","measures":[],"groupBy":["Country"]}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Table","measures":["Count"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Day","Country"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Table","measures":["Count"],"groupBy":["Day","Country","Channel"]}""", true, "NeedsConfiguration")]
     public async Task A_view_that_no_longer_fits_its_source_asks_for_configuration_without_querying(string? view, bool canUpdate, string state)
     {
         using var harness = new LoaderHarness();
@@ -31,6 +43,79 @@ public class DataSourceTileTests
 
         Assert.Equal(Enum.Parse<TileState>(state), outcome.State);
         Assert.Equal(outcome.State == TileState.Loaded ? 1 : 0, harness.Source.Queries.Count);
+    }
+
+    // Bug: a view is offered that the source has no field for, so the marketer can never finish the tile's settings.
+    [Theory]
+    [InlineData("", "Number|Table")]
+    [InlineData("day", "Number|Line|Bar|Donut|Table")]
+    [InlineData("channel", "Number|Bar|Donut|Table")]
+    [InlineData("country", "Number|Bar|Donut|Map|Table")]
+    public void Only_views_the_source_has_the_fields_for_are_offered(string field, string expected)
+    {
+        var source = new ReportDataSourceBuilder().Measure("Count", "Contacts", ReportFormat.Number);
+        switch (field)
+        {
+            case "day":
+                source.TimeDimension("Day", "Day");
+                break;
+            case "channel":
+                source.Dimension("Channel", "Channel");
+                break;
+            case "country":
+                source.Dimension("Country", "Country");
+                source.MapLastDimension("CountryCode");
+                break;
+            default:
+                break;
+        }
+
+        Assert.Equal(expected, string.Join("|", ReportViews.Offered(source.Build([]))));
+    }
+
+    // Bug: applying a tile's settings without changing anything alters its view.
+    [Theory]
+    [InlineData("""{"kind":"Number","measures":["Count"],"compare":true}""")]
+    [InlineData("""{"kind":"Line","measures":["Count","Unique"],"grain":"Week"}""")]
+    [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Country"}""")]
+    [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
+    [InlineData("""{"kind":"Donut","measures":["Count"],"groupBy":["Channel"],"topN":7}""")]
+    [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
+    [InlineData("""{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Country"],"topN":40,"sortBy":"Country","sortDescending":false}""")]
+    [InlineData("""{"kind":"Rows","topN":20,"sortBy":"Email"}""")]
+    public void The_settings_form_gives_back_the_view_it_was_opened_with(string stored)
+    {
+        Assert.True(ReportViews.TryRead(stored, out var view));
+
+        var given = TilePropertiesModel.From("Contacts", null, view, new Dictionary<string, TileFilterRule>()).ToView();
+
+        Assert.Equal(ReportViews.Write(view!), ReportViews.Write(given!));
+    }
+
+    // Bug: what was picked for one view stays behind in a hidden field and is saved with another view, which then can't be shown.
+    [Theory]
+    [InlineData("Number", """{"kind":"Number","measures":["Count"]}""")]
+    [InlineData("Line", """{"kind":"Line","measures":["Count","Unique"],"splitBy":"Channel"}""")]
+    [InlineData("Bar", """{"kind":"Bar","measures":["Count"],"groupBy":["Day"]}""")]
+    [InlineData("Donut", """{"kind":"Donut","measures":["Count"],"groupBy":["Day"]}""")]
+    [InlineData("Map", """{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
+    [InlineData("Table", """{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Channel"]}""")]
+    [InlineData("Rows", """{"kind":"Rows","topN":50}""")]
+    public void Only_the_fields_of_the_chosen_view_are_saved(string kind, string expected)
+    {
+        var filled = new TilePropertiesModel
+        {
+            TileView = kind,
+            TileMeasure = "Count",
+            TileMeasures = ["Count", "Unique"],
+            TileGroupBy = "Day",
+            TileMapBy = "Country",
+            TileGroupings = ["Day", "Channel"],
+            TileSplitBy = "Channel",
+        };
+        Assert.True(ReportViews.TryRead(expected, out var view));
+
+        Assert.Equal(ReportViews.Write(view!), ReportViews.Write(filled.ToView()!));
     }
 
     [Theory]

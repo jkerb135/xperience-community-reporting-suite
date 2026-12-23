@@ -12,6 +12,9 @@ internal static class ReportViews
     /// <summary>Most measures one view shows.</summary>
     internal const int MaxMeasures = 6;
 
+    /// <summary>Most fields a Table view groups by.</summary>
+    internal const int MaxGroupings = 2;
+
     /// <summary>Groups a split Line view keeps as their own series; the rest become "Other".</summary>
     internal const int SplitSeries = 5;
 
@@ -62,19 +65,14 @@ internal static class ReportViews
     public static string Write(TileView view) => JsonSerializer.Serialize(view, serializerOptions);
 
     /// <summary>
-    /// Gives the views a data source offers: Number, Bar, Donut and Table always; Line with a time dimension; Map with a dimension that holds
-    /// countries; Rows when it has detail rows.
+    /// Gives the views a data source offers: those it has the fields for. Line also needs a time dimension, and Rows needs detail rows.
     /// </summary>
     /// <param name="schema">The data source's description.</param>
     /// <returns>The views in the order they are declared.</returns>
     public static IReadOnlyList<ReportViewKind> Offered(ReportSourceSchema schema) =>
-        [.. Enum.GetValues<ReportViewKind>().Where(kind => kind switch
-        {
-            ReportViewKind.Line => schema.TimeDimension is not null,
-            ReportViewKind.Rows => schema.HasRows,
-            ReportViewKind.Map => schema.Fields.Any(field => field.HasCountries),
-            ReportViewKind.Number or ReportViewKind.Bar or ReportViewKind.Donut or ReportViewKind.Table or _ => true,
-        })];
+        [.. Enum.GetValues<ReportViewKind>().Where(kind => ReportViewSlot.Of(kind).All(slot => slot.CanBeFilled(schema))
+            && (kind != ReportViewKind.Line || schema.TimeDimension is not null)
+            && (kind != ReportViewKind.Rows || schema.HasRows))];
 
     /// <summary>Gives the name of a view, in the user's language.</summary>
     /// <param name="kind">The view.</param>
@@ -115,24 +113,22 @@ internal static class ReportViews
             return ReportingText.Get("viewproblems.grain");
         }
 
+        bool filled = view.Kind is not { } kind || ReportViewSlot.Of(kind).All(slot => slot.IsFilled(view, schema));
         return view.Kind switch
         {
-            ReportViewKind.Number when measures.Count != 1 => ReportingText.Get("viewproblems.number"),
+            ReportViewKind.Number when !filled => ReportingText.Get("viewproblems.number"),
             ReportViewKind.Line when schema.TimeDimension is null => ReportingText.Get("viewproblems.linetime"),
-            ReportViewKind.Line when view.SplitBy is not null
-                && (measures.Count != 1 || schema.Find(view.SplitBy) is not { Kind: ReportFieldKind.Dimension }) =>
-                ReportingText.Get("viewproblems.split"),
-            ReportViewKind.Line when measures.Count is < 1 or > MaxMeasures => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
-            ReportViewKind.Bar or ReportViewKind.Donut when groupBy.Count != 1 || measures.Count != 1 =>
-                ReportingText.Get("viewproblems.bar"),
+
+            // A split line has one measure; without a split, each measure is a line.
+            ReportViewKind.Line when view.SplitBy is not null && (measures.Count != 1 || !filled) => ReportingText.Get("viewproblems.split"),
+            ReportViewKind.Line when !filled => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
+            ReportViewKind.Bar or ReportViewKind.Donut when !filled => ReportingText.Get("viewproblems.bar"),
 
             // "Other" takes a row of its own, and a breakdown holds at most 50.
             ReportViewKind.Bar or ReportViewKind.Donut when view.TopN < 5 || view.TopN + (view.Other ? 1 : 0) > BreakdownResult.MaxRows =>
                 ReportingText.Get("viewproblems.bargroups", BreakdownResult.MaxRows),
-            ReportViewKind.Map when groupBy.Count != 1 || measures.Count != 1 || schema.Find(groupBy[0]) is not { HasCountries: true } =>
-                ReportingText.Get("viewproblems.map"),
-            ReportViewKind.Table when groupBy.Count > 2 || measures.Count is < 1 or > MaxMeasures =>
-                ReportingText.Get("viewproblems.table", MaxMeasures),
+            ReportViewKind.Map when !filled => ReportingText.Get("viewproblems.map"),
+            ReportViewKind.Table when !filled => ReportingText.Get("viewproblems.table", MaxMeasures),
             ReportViewKind.Table when view.SortBy is not null && !groupBy.Concat(measures).Contains(view.SortBy, StringComparer.OrdinalIgnoreCase) =>
                 ReportingText.Get("viewproblems.tablesort"),
             ReportViewKind.Table or ReportViewKind.Rows when view.TopN is < 1 or > TableResult.MaxRows => ReportingText.Get("viewproblems.tablerows", TableResult.MaxRows),
