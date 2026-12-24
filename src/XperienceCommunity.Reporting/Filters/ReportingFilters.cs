@@ -9,6 +9,9 @@ public static class ReportingFilters
     /// <summary>The country of a contact; the value is the ID of a Kentico country.</summary>
     public const string Country = "XperienceReporting.Country";
 
+    /// <summary>The state of a contact; the value is the code name of a Kentico state.</summary>
+    public const string State = "XperienceReporting.State";
+
     /// <summary>The channel something happened on; the value is a channel's ID.</summary>
     public const string Channel = "XperienceReporting.Channel";
 

@@ -144,7 +144,7 @@ public class SqlExecutionTests
     [DatabaseTheory]
     [InlineData(null, null, "email", "none:Other|ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA|texas:Other")]
     [InlineData(null, null, "team", "none:Other|texas:Other|ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
-    [InlineData(MarketingTeams.StateFilter, "Pennsylvania|Ohio|Virginia", "email", "ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
+    [InlineData(ReportingFilters.State, "Pennsylvania|Ohio|Virginia", "email", "ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
     [InlineData(MarketingTeams.TeamFilter, "USA - PA, OH, VA", "email", "ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
     [InlineData(MarketingTeams.TeamFilter, "Other", "email", "none:Other|texas:Other")]
     public async Task The_team_sample_lists_each_contact_with_its_team(string? filter, string? values, string sortBy, string expected)

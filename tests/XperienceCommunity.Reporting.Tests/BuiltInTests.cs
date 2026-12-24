@@ -140,8 +140,8 @@ public class BuiltInTests
 
     // Bug: a tile says it follows a filter but ignores the value, so it shows the figures of every country or channel.
     [Theory]
-    [InlineData(ContactsSource.Identifier, ReportingFilters.Country)]
-    [InlineData(ActivitiesSource.Identifier, ReportingFilters.Country, ReportingFilters.Channel, ReportingFilters.Form)]
+    [InlineData(ContactsSource.Identifier, ReportingFilters.Country, ReportingFilters.State)]
+    [InlineData(ActivitiesSource.Identifier, ReportingFilters.Country, ReportingFilters.State, ReportingFilters.Channel, ReportingFilters.Form)]
     [InlineData(FormSubmissionsSource.Identifier, ReportingFilters.Form)]
     [InlineData(OrdersSource.Identifier, ReportingFilters.Country)]
     [InlineData(ProductsSoldSource.Identifier, ReportingFilters.Country)]

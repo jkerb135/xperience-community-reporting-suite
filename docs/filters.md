@@ -29,12 +29,13 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 | Filter | Constant | Value | Read by |
 |---|---|---|---|
 | Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities, Orders, Products sold |
+| State | `ReportingFilters.State` | The code name of a Kentico state (`StateName`), such as `Ohio` | Contacts, Activities |
 | Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities, Emails |
 | Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
 
 The **Form** filter offers every form to everyone who can see the filter, whatever workspace the form is in, because totals are the same for everyone who can see a dashboard. To limit who gets which forms, [derive from it](#limit-what-a-person-may-see).
 
-Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
+Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, state, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
 ## Give the options
 
@@ -165,7 +166,7 @@ Limits are opt-in: a filter that doesn't override the method limits nobody, and 
 
 ### Replace a filter of the library
 
-`CountryFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too, and `GetWorkspaces` of `FormFilter` and `ChannelFilter` is inherited. If your choices aren't forms' code names or channels' IDs, override it as well. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+`CountryFilter`, `StateFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too, and `GetWorkspaces` of `FormFilter` and `ChannelFilter` is inherited. If your choices aren't forms' code names or channels' IDs, override it as well. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
 
 ### Where the limit applies
 
@@ -310,7 +311,7 @@ Custom widgets read every filter their registration names.
 
 The values arrive in `ReportContext.Filters`, an `IReadOnlyDictionary<string, IReadOnlyList<string>>` keyed by the filter's identifier, ignoring case. You need it only for what `FilterBy` can't do. Read the list with `TryGetValue(identifier, out var values)`, and keep data that matches any of the values, for example with `WhereIn`.
 
-The library's **Activities** data source does this in `Where` for **Country**: an activity has no country, so the condition keeps the activities whose contact is in one of the chosen countries, with a nested query on the contacts. The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) narrows its queries the same way.
+The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) does this for **Country**: an activity has no country, so its queries keep the activities whose contact is in one of the chosen countries, with a nested query on the contacts.
 
 What you can rely on:
 

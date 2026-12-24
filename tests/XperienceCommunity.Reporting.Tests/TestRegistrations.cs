@@ -32,8 +32,7 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
 
-// The team sample is compiled into the tests with its registrations, which name these.
-[assembly: RegisterReportFilter<RegionFilter>(MarketingTeams.StateFilter, "State")]
+// The team sample is compiled into the tests with its registrations, which name this filter.
 [assembly: RegisterReportFilter<RegionFilter>(MarketingTeams.TeamFilter, "Marketing team")]
 
 namespace XperienceCommunity.Reporting.Tests;

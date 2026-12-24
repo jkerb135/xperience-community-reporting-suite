@@ -242,18 +242,15 @@ To show overdue orders, a marketer sets up a tile:
 
 ## Group and filter by something of your own: marketing teams
 
-Teams, regions, segments and the like are different on every site, so the library has none of them. You add them with one extender for each data source that should know them. This sample gives **Contacts** and **Activities** two fields: the contact's **State**, and the **Marketing team** that looks after it. One team has Pennsylvania, Ohio and Virginia.
+The library offers what Kentico has: a contact's **Country** and **State**, for example. Teams, regions and segments are different on every site, so you add those, with one extender for each data source that should know them. This sample gives **Contacts** and **Activities** the **Marketing team** that looks after the contact. One team has Pennsylvania, Ohio and Virginia.
 
-The fields, their filters and their record columns are written once, for both data sources:
+The field, its filter and its record column are written once, for both data sources:
 
 <!-- sample: MarketingTeams.cs#marketing-team-fields -->
 ```csharp
-/// <summary>What the Contacts and Activities data sources get in common: the contact's state and the marketing team that looks after it.</summary>
+/// <summary>What the Contacts and Activities data sources get in common: the marketing team that looks after the contact.</summary>
 internal static class MarketingTeams
 {
-    /// <summary>The identifier of the filter for the contact's state.</summary>
-    public const string StateFilter = "DancingGoat.State";
-
     /// <summary>The identifier of the filter for the marketing team.</summary>
     public const string TeamFilter = "DancingGoat.MarketingTeam";
 
@@ -263,22 +260,17 @@ internal static class MarketingTeams
     /// <summary>Everyone else, also contacts without a state.</summary>
     public const string Other = "Other";
 
-    /// <summary>Joins the contact's state, and offers it and the team to group by, to filter by and to read in the records.</summary>
-    /// <param name="source">A data source that reads <see cref="ContactInfo"/>.</param>
+    /// <summary>Offers the team to group by, to filter by and to read in the records.</summary>
+    /// <param name="source">A data source that reads <see cref="StateInfo"/>.</param>
     /// <returns>The builder.</returns>
-    public static SqlReportDataSourceBuilder WithStateAndTeam(this SqlReportDataSourceBuilder source)
+    public static SqlReportDataSourceBuilder WithTeam(this SqlReportDataSourceBuilder source)
     {
-        source.LeftJoin<ContactInfo, StateInfo>("dancingGoatState", contact => contact.ContactStateID, state => state.StateID);
-        string name = source.Columns.Of<StateInfo>(state => state.StateName);
-        string team = $"CASE WHEN {name} IN ('Pennsylvania', 'Ohio', 'Virginia') THEN '{UsaEast}' ELSE '{Other}' END";
+        string state = source.Columns.Of<StateInfo>(info => info.StateName);
+        string team = $"CASE WHEN {state} IN ('Pennsylvania', 'Ohio', 'Virginia') THEN '{UsaEast}' ELSE '{Other}' END";
         return source
-            .Dimension<StateInfo>("State", "State", state => state.StateDisplayName)
-            .LinksTo(StateFilter, name)
-            .FilterBy(StateFilter, name)
             .Dimension("MarketingTeam", "Marketing team", team)
             .LinksTo(TeamFilter, team)
             .FilterBy(TeamFilter, team)
-            .RowColumn<StateInfo>("DancingGoatState", "State", state => state.StateDisplayName)
             .RowColumn("DancingGoatTeam", "Marketing team", team);
     }
 }
@@ -286,69 +278,51 @@ internal static class MarketingTeams
 
 | Call | What marketers get |
 |---|---|
-| `Dimension` | **State** and **Marketing team** in **Group by** and **Split by** |
+| `Dimension` | **Marketing team** in **Group by** and **Split by** |
 | `LinksTo` | Selecting a bar or slice filters the dashboard by it ([Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)) |
-| `FilterBy` | Tiles follow the **State** and **Marketing team** filters |
-| `RowColumn` | Both columns in **Show records** ([Add columns to the records](#add-columns-to-the-records)) |
+| `FilterBy` | Tiles follow the **Marketing team** filter |
+| `RowColumn` | The column in **Show records** ([Add columns to the records](#add-columns-to-the-records)) |
 
-**Contacts** reads the contact already. **Activities** doesn't offer it, so its extender joins it first:
+Both data sources read the contact's state already, so `Columns.Of<StateInfo>` finds it and no join is needed:
 
 <!-- sample: MarketingTeams.cs#marketing-team-extenders -->
 ```csharp
-/// <summary>Adds the state and the marketing team to Contacts tiles.</summary>
+/// <summary>Adds the marketing team to Contacts tiles.</summary>
 public sealed class ContactTeamExtender : SqlReportDataSourceExtender
 {
-    /// <summary>Adds the fields, filters and record columns.</summary>
+    /// <summary>Adds the field, the filter and the record column.</summary>
     /// <param name="source">The Contacts data source.</param>
-    public override void Describe(SqlReportDataSourceBuilder source) => source.WithStateAndTeam();
+    public override void Describe(SqlReportDataSourceBuilder source) => source.WithTeam();
 }
 
-/// <summary>Adds the state and the marketing team of an activity's contact to Activities tiles.</summary>
+/// <summary>Adds the marketing team of an activity's contact to Activities tiles.</summary>
 public sealed class ActivityTeamExtender : SqlReportDataSourceExtender
 {
-    /// <summary>Joins the contact, which Activities doesn't offer, then adds the fields, filters and record columns.</summary>
+    /// <summary>Adds the field, the filter and the record column.</summary>
     /// <param name="source">The Activities data source.</param>
-    public override void Describe(SqlReportDataSourceBuilder source) => source
-        .LeftJoin<ActivityInfo, ContactInfo>("dancingGoatContact", activity => activity.ActivityContactID, contact => contact.ContactID)
-        .WithStateAndTeam();
+    public override void Describe(SqlReportDataSourceBuilder source) => source.WithTeam();
 }
 ```
 
-Their registrations name the filters each extender applies:
+Their registrations name the filter each extender applies:
 
 <!-- sample: MarketingTeams.cs#marketing-team-registration -->
 ```csharp
 [assembly: RegisterReportDataSourceExtender<ContactTeamExtender>("DancingGoat.ContactTeam", "XperienceReporting.Contacts",
-    Filters = [MarketingTeams.StateFilter, MarketingTeams.TeamFilter])]
+    Filters = [MarketingTeams.TeamFilter])]
 [assembly: RegisterReportDataSourceExtender<ActivityTeamExtender>("DancingGoat.ActivityTeam", "XperienceReporting.Activities",
-    Filters = [MarketingTeams.StateFilter, MarketingTeams.TeamFilter])]
+    Filters = [MarketingTeams.TeamFilter])]
 ```
 
-The two filters are written like [any other](filters.md):
+The filter is written like [any other](filters.md):
 
-<!-- sample: MarketingTeamFilters.cs#marketing-team-filter-registration -->
+<!-- sample: MarketingTeamFilter.cs#marketing-team-filter-registration -->
 ```csharp
-[assembly: RegisterReportFilter<StateFilter>(MarketingTeams.StateFilter, "State")]
 [assembly: RegisterReportFilter<MarketingTeamFilter>(MarketingTeams.TeamFilter, "Marketing team")]
 ```
 
-<!-- sample: MarketingTeamFilters.cs#marketing-team-filters -->
+<!-- sample: MarketingTeamFilter.cs#marketing-team-filters -->
 ```csharp
-/// <summary>Narrows tiles to contacts of one or more states.</summary>
-/// <param name="states">Reads the states.</param>
-public sealed class StateFilter(IInfoProvider<StateInfo> states) : ReportFilter
-{
-    /// <summary>Gives one choice per state; the library adds "All". Reads the database.</summary>
-    /// <param name="context">Not used: everyone gets the same choices.</param>
-    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
-    /// <returns>The choices by name; each value is the state's code name, which is the same in every environment.</returns>
-    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
-        [.. (await states.Get()
-                .OrderBy(nameof(StateInfo.StateDisplayName))
-                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(state => new ReportFilterOption(state.StateName, state.StateDisplayName))];
-}
-
 /// <summary>Narrows tiles to contacts of one or more marketing teams.</summary>
 public sealed class MarketingTeamFilter : ReportFilter
 {
@@ -362,10 +336,9 @@ public sealed class MarketingTeamFilter : ReportFilter
 ```
 
 - A contact without a state is in **Other**, because `ELSE` takes it. Every contact is in exactly one team, so the teams add up to the total.
-- The filter's values are code names, not IDs. IDs differ between environments, and a view or tile that stores one would then filter by another state.
 - To keep the states of a team in the database instead of in code, join a table of your own that has one row per state, and use its column in place of the `CASE`.
 
-A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, sets **Filter: Marketing team** to **Locked to chosen values** and chooses the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, lock **State** to several states. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
+A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, sets **Filter: Marketing team** to **Locked to chosen values** and chooses the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, they lock the library's **State** filter to several states, with no code at all. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
 
 ## Add columns to the records
 
@@ -384,8 +357,8 @@ A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, 
 
 | Data source identifier | Info classes | Notes |
 |---|---|---|
-| `XperienceReporting.Contacts` | `ContactInfo`, `CountryInfo` | |
-| `XperienceReporting.Activities` | `ActivityInfo`, `ActivityTypeInfo`, `ChannelInfo`, `BizFormInfo` | The form is matched only for form submissions, so its columns are NULL for other activities. |
+| `XperienceReporting.Contacts` | `ContactInfo`, `CountryInfo`, `StateInfo` | |
+| `XperienceReporting.Activities` | `ActivityInfo`, `ActivityTypeInfo`, `ChannelInfo`, `BizFormInfo`, `ContactInfo`, `StateInfo` | A dimension from `ContactInfo` shows on dashboards to everyone who can see them, so don't use names or email addresses. The form is matched only for form submissions, so its columns are NULL for other activities. |
 | `XperienceReporting.ContentItems` | `ContentItemLanguageMetadataInfo`, `ContentItemInfo`, `DataClassInfo`, `ChannelInfo`, `ContentLanguageInfo`, `ContentWorkflowStepInfo`, `UserInfo` | A row is one item in one language. |
 | `XperienceReporting.Orders` | `OrderInfo`, `OrderStatusInfo`, `CountryInfo`, `CustomerInfo` | `CountryInfo` is the country of the billing address. |
 | `XperienceReporting.ProductsSold` | `OrderInfo`, `OrderStatusInfo`, `CountryInfo`, `OrderItemInfo` | A row is one item of an order, so a column of the order repeats for each of its items. |

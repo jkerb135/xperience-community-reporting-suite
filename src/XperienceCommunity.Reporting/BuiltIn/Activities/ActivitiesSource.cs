@@ -1,9 +1,8 @@
-using System.Globalization;
-
 using CMS.Activities;
 using CMS.ContactManagement;
 using CMS.ContentEngine;
 using CMS.DataEngine;
+using CMS.Globalization;
 using CMS.OnlineForms;
 using CMS.Websites;
 
@@ -21,7 +20,7 @@ using XperienceCommunity.Reporting.BuiltIn;
     Description = "{$xperiencecommunity.reporting.sources.activities.description$}",
     IconName = Icons.LogActivity,
     Permission = ReportingPermissions.MarketingData,
-    Filters = [ReportingFilters.Country, ReportingFilters.Channel, ReportingFilters.Form])]
+    Filters = [ReportingFilters.Country, ReportingFilters.State, ReportingFilters.Channel, ReportingFilters.Form])]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
 
@@ -93,23 +92,25 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     private const string ContactColumn = "XperienceReportingContact";
 
     /// <summary>
-    /// The activities with their type, channel, page, referring site and, for form submissions, form. An activity type that was deleted leaves its code name.
-    /// The item ID is a form's ID only for form submissions; other activities use it for other objects.
+    /// The activities with their type, channel, contact, the contact's state, page, referring site and, for form submissions, form. An
+    /// activity type that was deleted leaves its code name. The item ID is a form's ID only for form submissions; other activities use it for other objects.
     /// </summary>
     private static readonly string activities = "OM_Activity a"
         + " LEFT JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = a.ActivityChannelID"
+        + $" LEFT JOIN OM_Contact c ON c.ContactID = a.{nameof(ActivityInfo.ActivityContactID)}"
+        + $" LEFT JOIN CMS_State st ON st.StateID = c.{nameof(ContactInfo.ContactStateID)}"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
         + $" LEFT JOIN {PagesByID} p ON p.PageGUID = a.ActivityWebPageItemGUID"
         + Referrer
-        + $" OUTER APPLY (SELECT {PersonSql.Label("contact.ContactFirstName", "contact.ContactLastName", "contact.ContactEmail")} AS {ContactColumn}"
-        + $" FROM OM_Contact contact WHERE contact.ContactID = a.{nameof(ActivityInfo.ActivityContactID)}) contactName"
-        + $" CROSS APPLY (SELECT {TypeName} AS {TypeColumn}, {PageName} AS {PageColumn}) names";
+        + $" CROSS APPLY (SELECT {TypeName} AS {TypeColumn}, {PageName} AS {PageColumn},"
+        + $" {PersonSql.Label("c.ContactFirstName", "c.ContactLastName", "c.ContactEmail")} AS {ContactColumn}) names";
 
     /// <summary>Each activity's contact.</summary>
     private static readonly string byContact = activities + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
 
-    /// <summary>Declares the date, the type, page, form, channel and referring site, and the counts of activities and people. Who did what shows only as records.</summary>
+    /// <summary>Declares the date, the type, page, form, channel, referring site and the contact's state, and the counts of activities and people.
+    /// Who did what shows only as records.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From(byContact)
@@ -117,6 +118,8 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Reads<ActivityTypeInfo>("t")
         .Reads<ChannelInfo>("ch")
         .Reads<BizFormInfo>("f")
+        .Reads<ContactInfo>("c")
+        .Reads<StateInfo>("st")
         .TimeDimension("Logged", "{$xperiencecommunity.reporting.sources.activities.logged$}", $"a.{nameof(ActivityInfo.ActivityCreated)}")
         .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", TypeName)
         .Dimension("Page", "{$xperiencecommunity.reporting.sources.activities.page$}", PageName)
@@ -125,6 +128,10 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", "referrer.Site")
+        .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.activities.state$}", st => st.StateDisplayName)
+        .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
+        .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
+        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
 
         // Read only by a tile of form submissions; a form outside the tile's own forms leaves no rows.
         .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
@@ -146,6 +153,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             new(PageColumn, "{$xperiencecommunity.reporting.sources.activities.page$}", ReportFormat.Text),
             new(nameof(BizFormInfo.FormDisplayName), "{$xperiencecommunity.reporting.sources.activities.form$}", ReportFormat.Text),
             new(nameof(ChannelInfo.ChannelDisplayName), "{$xperiencecommunity.reporting.sources.activities.channel$}", ReportFormat.Text),
+            new(nameof(StateInfo.StateDisplayName), "{$xperiencecommunity.reporting.sources.activities.state$}", ReportFormat.Text),
         ]);
 
     /// <summary>Counts profiles instead of contacts while Customer Data Platform is on; a contact without a profile is nobody then.</summary>
@@ -164,9 +172,9 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     public override bool ReadsFilter(string filterIdentifier, ActivitiesSettings settings) =>
         filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms, by contacts of the selected countries.</summary>
+    /// <summary>Keeps the chosen activity type, and of it the chosen pages or forms.</summary>
     /// <param name="where">Collects the conditions.</param>
-    /// <param name="query">The query, with the selected filter values.</param>
+    /// <param name="query">Not used.</param>
     /// <param name="settings">The tile's settings.</param>
     public override void Where(WhereCondition where, ReportQuery query, ActivitiesSettings settings)
     {
@@ -196,13 +204,6 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             && settings.Forms?.ToList() is { Count: > 0 } forms)
         {
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
-        }
-
-        if (query.Context.Filters.TryGetValue(ReportingFilters.Country, out var countries))
-        {
-            where.WhereIn($"a.{nameof(ActivityInfo.ActivityContactID)}", new DataQuery { CustomQueryText = SqlHelper.GENERAL_SELECT }.From("OM_Contact")
-                .Column(nameof(ContactInfo.ContactID))
-                .WhereIn(nameof(ContactInfo.ContactCountryID), [.. countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture))]));
         }
     }
 

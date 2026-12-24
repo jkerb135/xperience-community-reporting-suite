@@ -53,7 +53,7 @@ Find the extension point for what you want to do, and see what the library keeps
 | Add a filter to the Filters panel | `ReportFilter`, registered with `RegisterReportFilter` | [Filters](filters.md#register-a-filter) |
 | Make a data source or widget follow a filter | `Filters` on the registration, and `FilterBy` or `ReportContext.Filters` | [Filters](filters.md#apply-the-filter) |
 | Limit which values a person may see | Override `GetAllowedValues` | [Filters](filters.md#limit-what-a-person-may-see) |
-| Replace the library's **Country**, **Channel** or **Form** filter | A class derived from `CountryFilter`, `ChannelFilter` or `FormFilter`, registered under the same identifier | [Filters](filters.md#replace-a-filter-of-the-library) |
+| Replace the library's **Country**, **State**, **Channel** or **Form** filter | A class derived from `CountryFilter`, `StateFilter`, `ChannelFilter` or `FormFilter`, registered under the same identifier | [Filters](filters.md#replace-a-filter-of-the-library) |
 | Let some tiles of a data source leave a filter out | Override `ReadsFilter` | [Filters](filters.md#let-a-tile-leave-a-filter-out) |
 | Keep a tile in code out of a filter, or fix its values | `TileDefinition.Filters` | [Provisioning dashboards](provisioning-dashboards.md#define-and-create-a-dashboard) |
 

@@ -14,8 +14,8 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 
 | Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | [Records](reading-a-dashboard.md#show-the-records-behind-a-number) | Settings |
 |---|---|---|---|---|---|---|
-| [Contacts](#contacts) | Created | Country | New contacts | No | Yes | None |
-| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
+| [Contacts](#contacts) | Created | Country, State | New contacts | No | Yes | None |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site, State | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Yes | Forms |
 | [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Yes | Order statuses |
 | [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Yes | Order statuses |
@@ -92,6 +92,7 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - Group or split by **Page** to compare pages. A page counts once, whatever its language, domain or former address. It has its name in the channel's main language; pages with the same name also show their channel and path. An activity without a page, or whose page was deleted, shows its address without what follows a `?`.
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
 - The **Form** filter applies only to a tile whose **Activity type** is **Form submission**. Any other Activities tile ignores it and says **Not filtered by Form**.
+- Group or split by **State** to compare the states of the people behind the activities, as they are stored with their contacts now.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
 - It has no **Rows** view. The records behind its figures list each activity with the contact's name and email address, to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
@@ -270,19 +271,19 @@ These match, because both read the same records by the same rule:
 
 **Contacts**, **Orders** and **Products sold** (the last two are optional) offer the [Map](views.md#map) view. Pick **Country** under **Countries**. For Orders and Products sold, it is the country of the billing address.
 
-## Filter by country, channel or form
+## Filter by country, state, channel or form
 
 A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read, or every tile [ignores them or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values):
 
-| | Country | Channel | Form |
-|---|---|---|---|
-| Contacts | The contact's country | Not filtered: a contact doesn't belong to a channel | Not filtered |
-| Activities | The country of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel | The submitted form, only with **Activity type** set to **Form submission** |
-| Form submissions | Not filtered | Not filtered | The submitted form |
-| Emails (optional) | Not filtered: the records are anonymous | The email channel | Not filtered |
-| Members (optional) | Not filtered | Not filtered | Not filtered |
-| Content items | Not filtered | Not filtered | Not filtered |
-| Orders, Products sold (optional) | The country of the billing address | Not filtered: an order doesn't belong to a channel | Not filtered |
+| | Country | State | Channel | Form |
+|---|---|---|---|---|
+| Contacts | The contact's country | The contact's state | Not filtered: a contact doesn't belong to a channel | Not filtered |
+| Activities | The country of the contact behind the activity | The state of the contact behind the activity | The channel the activity was logged on, such as a website or an email channel | The submitted form, only with **Activity type** set to **Form submission** |
+| Form submissions | Not filtered | Not filtered | Not filtered | The submitted form |
+| Emails (optional) | Not filtered: the records are anonymous | Not filtered | The email channel | Not filtered |
+| Members (optional) | Not filtered | Not filtered | Not filtered | Not filtered |
+| Content items | Not filtered | Not filtered | Not filtered | Not filtered |
+| Orders, Products sold (optional) | The country of the billing address | Not filtered | Not filtered: an order doesn't belong to a channel | Not filtered |
 
 Choose one or more values of a filter; a tile shows data that matches any of them, and different filters apply together ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)).
 
@@ -293,8 +294,9 @@ The **Form** filter lists every form by name, to everyone who can see the filter
 ![The Filters panel with a country and a channel chosen](assets/images/built-in-data-sources/filters.png)
 
 - A tile that can't follow a filter says **1 filter not applied** in its corner, and lists for example **Not filtered by Channel** there.
-- A stored form submission has neither a contact nor a channel. To see forms by country or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
-- Contacts whose country isn't known, and activities without a channel, count only while the filter is at **All**.
+- A stored form submission has neither a contact nor a channel. To see forms by country, state or channel, use an **Activities** tile with the type **Form submission**; it counts tracked visitors only.
+- For a dashboard per state or group of states, make a [view that locks](dashboard-views.md#filters-in-a-view) the **State** filter to them.
+- Contacts whose country or state isn't known, and activities without a channel, count only while the filter is at **All**.
 
 ### Select a chart item to filter
 
@@ -303,6 +305,7 @@ In these charts you can select a bar, column, slice, line or country on a map to
 | Data source | Grouped or split by | Sets the filter |
 |---|---|---|
 | Contacts | Country | Country |
+| Contacts, Activities | State | State |
 | Activities | Channel | Channel |
 | Activities, with **Activity type** set to **Form submission** | Form | Form |
 | Form submissions | Form | Form |
@@ -321,8 +324,8 @@ To add fields, filters or conditions to one of these data sources, write an [ext
 
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
-| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `NewContacts` | `ContactsSettings`, which is empty |
-| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit`; `Pages`, the GUIDs of web pages; `LeaveOutOwnSites`; `Forms`, code names of forms |
+| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `NewContacts` | `ContactsSettings`, which is empty |
+| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit`; `Pages`, the GUIDs of web pages; `LeaveOutOwnSites`; `Forms`, code names of forms |
 | Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Forms`, the forms' code names |
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
