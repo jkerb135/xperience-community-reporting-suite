@@ -52,6 +52,9 @@ The list marks a **System** dashboard, one that comes with the site's code. It c
 | ----------------- | --------------- |
 | >= 32.0.2         | 0.x (preview)   |
 
+> [!NOTE]
+> The first preview is tentatively planned for the first quarter (Q1) of 2027. The date may change.
+
 Built and tested with 32.0.2. The library uses some of Kentico's internal APIs, which any Xperience update can change, so test an update before you deploy it. See [Known limitations](https://jkerb135.github.io/xperience-community-reporting-suite/known-limitations#xperience-versions).
 
 ### Dependencies
