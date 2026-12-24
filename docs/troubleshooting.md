@@ -169,7 +169,7 @@ A tile that fails shows "This tile couldn't load" to everyone. The details are i
 | `LOAD_FAILED` (10) | Error | `Report component {Identifier} failed to load tile {TileId}.` with the exception | Your `Query` or `Load` threw, or the library refused the query's answer. The exception says which. |
 | `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
 | `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
-| `NOT_CONFIGURED` (13) | Warning | `Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.` | Logged when the reader can't edit the dashboard; an editor sees [Configure this tile](tile-messages.md#configure-this-tile) instead. |
+| `NOT_CONFIGURED` (13) | Warning | `Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.` | Logged when the reader can't edit the dashboard and sees "This tile can't be shown"; an editor sees [Configure this tile](tile-messages.md#configure-this-tile) instead. |
 
 For dashboards that don't arrive by email, see [Setting up email reports › When no email arrives](email-reports-setup.md#when-no-email-arrives).
 

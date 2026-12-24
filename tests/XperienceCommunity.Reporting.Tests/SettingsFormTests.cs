@@ -63,18 +63,20 @@ public class SettingsFormTests
         Assert.Equal(passes, description.ValidationRules.All(rule => rule.Result.IsValid));
     }
 
-    // Bug: the loader serves a tile whose stored settings fail a rule, instead of asking an editor to configure it.
+    // Bugs: the loader serves a tile whose stored settings fail a rule, or tells people who can't edit it to configure it or to try again.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_tile_whose_stored_settings_fail_a_rule_asks_editors_to_configure_it(bool canUpdate)
+    public async Task A_tile_whose_stored_settings_fail_a_rule_says_so_to_editors_and_readers(bool canUpdate)
     {
-        var expected = canUpdate ? TileState.NeedsConfiguration : TileState.Error;
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1, properties: """{"form":"contact-us","minimum":1}""", widget: "Tests.Ruled");
         harness.Tiles.Add(2, properties: """{"form":"contact-us","minimum":5}""", widget: "Tests.Ruled");
 
-        Assert.Equal(expected, (await harness.Load(tileId: 1, canUpdate: canUpdate)).State);
+        var outcome = await harness.Load(tileId: 1, canUpdate: canUpdate);
+        Assert.Equal(TileState.NeedsConfiguration, outcome.State);
+        Assert.Equal(canUpdate, outcome.Message == TileOutcome.NeedsConfiguration.Message);
+        Assert.NotEqual(TileOutcome.Error.Message, outcome.Message);
         Assert.Equal(TileState.Loaded, (await harness.Load(tileId: 2, canUpdate: canUpdate)).State);
     }
 

@@ -1,6 +1,7 @@
 using CMS.Membership;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
@@ -155,6 +156,23 @@ public class AddedFilterTests
         harness.Sales.Returns = null!;
 
         Assert.Equal("FR=FR|DE=Germany|=(none)", await Choices(harness, Country));
+    }
+
+    // Bugs: every slow filter holds up the page for the whole time limit again, or a filter after a slow one loses the values the cache holds.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_slow_filter_does_not_hold_up_the_others(bool isCached)
+    {
+        using var harness = With([Product]);
+        harness.Services.GetRequiredService<IOptions<ReportingOptions>>().Value.TileTimeout = TimeSpan.FromSeconds(1);
+        string? products = isCached ? await Choices(harness, Product) : string.Empty;
+        int loads = harness.Sales.Loads;
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { AddedFilters = [Country, Product] };
+        harness.Sales.Hangs = true;
+
+        Assert.Equal(products, await Choices(harness, Product));
+        Assert.Equal(1, harness.Sales.Loads - loads);
     }
 
     // Bug: a view locked to a value shows other numbers than the value chosen by hand, or a choice opens the lock.

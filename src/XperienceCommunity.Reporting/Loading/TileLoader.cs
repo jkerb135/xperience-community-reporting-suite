@@ -148,7 +148,7 @@ internal sealed partial class TileLoader(
                 }
 
                 NotConfigured(logger, component.Identifier, tileId);
-                return TileOutcome.Error;
+                return TileOutcome.NotConfigured;
             }
 
             // When the workspaces can't be read, the load fails instead of giving a cached result. Comes after the refusal of the settings,

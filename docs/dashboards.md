@@ -127,7 +127,7 @@ The choices are the values in the data of the dashboard's saved tiles that you c
 - Values with the same name have the stored value added in parentheses.
 - A developer's [limit](filters.md#limit-what-a-person-may-see) on another filter of the data source applies to the choices. A view's lock and the values you chose in other filters don't.
 - The list is kept as long as the data source keeps its results ([Caching and limits](caching-and-limits.md#the-result-cache)), so a new value can show some minutes later.
-- If a data source's values can't be read, the dashboard still opens without them, and the event log has a warning with the code `CHOICES_FAILED`. Reading all of them has the time one tile may take; when it runs out, the values of the data sources not yet read are missing too.
+- If a data source's values can't be read, the dashboard still opens without them, and the event log has a warning with the code `CHOICES_FAILED`. Reading the choices of all added filters together has the time one tile may take. When it runs out, the values of the data sources not yet read are missing too, unless they are still cached.
 
 The choices aren't a permission: everyone who can open the dashboard may read them.
 

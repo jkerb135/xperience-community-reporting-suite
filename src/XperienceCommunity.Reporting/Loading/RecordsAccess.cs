@@ -31,7 +31,7 @@ internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPla
     /// <returns>What they may see; null for nothing, also whenever nothing says so.</returns>
     public async Task<RecordsScope?> Find(ReportComponentRegistration component, object instance, object? settings, ReportViewer viewer, CancellationToken cancellationToken)
     {
-        var needed = component.Records.Where(permission => permission.Availability.Includes(customerDataPlatform.IsEnabled)).ToList();
+        var needed = PermissionsOf(component);
         if (needed.Count == 0 || viewer.HasApplicationPermission is not { } hasPermission)
         {
             return null;
@@ -41,14 +41,7 @@ internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPla
         var workspaces = await TileWorkspaces.Get(instance, settings, cancellationToken).WaitAsync(cancellationToken);
         var places = workspaces.Where(IsCovered).ToList();
 
-        // A source can name a channel application instead of listing its channels, because the list would also decide who may add the tile.
-        if (fields.Any(field => field.ApplicationType is null) && !places.Exists(place => place is ReportChannel))
-        {
-            foreach (var type in needed.Select(permission => permission.Application).OfType<string>().Select(AdminApplications.ChannelTypeOf).OfType<ChannelType>().Distinct())
-            {
-                places.AddRange((await channels.GetChannels(type)).Select(id => new ReportChannel(id)));
-            }
-        }
+        places.AddRange(await FindUnnamedChannels(component, workspaces));
 
         foreach (var workspace in workspaces.Where(workspace => !IsCovered(workspace)))
         {
@@ -107,6 +100,33 @@ internal sealed class RecordsAccess(CustomerDataPlatformDetector customerDataPla
             return true;
         }
     }
+
+    /// <summary>
+    /// Finds the channels a data source reads without listing them. A source can name a channel application instead, because the list would also
+    /// decide who may add the tile. Reads the site's channels.
+    /// </summary>
+    /// <param name="component">The data source or widget.</param>
+    /// <param name="named">The workspaces and channels its tile names.</param>
+    /// <returns>Every channel of the applications it names; none when its records belong to no channel, or the tile lists its channels.</returns>
+    public async Task<IReadOnlyList<ReportWorkspace>> FindUnnamedChannels(ReportComponentRegistration component, IReadOnlyList<ReportWorkspace> named)
+    {
+        var found = new List<ReportWorkspace>();
+        if (component.Schema?.Places.Any(field => field.ApplicationType is null) == true && !named.Any(place => place is ReportChannel))
+        {
+            foreach (var type in PermissionsOf(component).Select(permission => permission.Application).OfType<string>().Select(AdminApplications.ChannelTypeOf).OfType<ChannelType>().Distinct())
+            {
+                found.AddRange((await channels.GetChannels(type)).Select(id => new ReportChannel(id)));
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>Gives the permissions the records of a data source or widget need with the site's contact model.</summary>
+    /// <param name="component">The data source or widget.</param>
+    /// <returns>The permissions; none when it names none.</returns>
+    private List<RecordsPermissionAttribute> PermissionsOf(ReportComponentRegistration component) =>
+        [.. component.Records.Where(permission => permission.Availability.Includes(customerDataPlatform.IsEnabled))];
 
     /// <summary>Tells whether Kentico keeps the permissions of an application for a workspace or channel by itself.</summary>
     /// <param name="place">The workspace or channel.</param>

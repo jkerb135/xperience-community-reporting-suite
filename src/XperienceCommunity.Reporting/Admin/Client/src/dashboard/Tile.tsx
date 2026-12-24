@@ -106,6 +106,9 @@ export const Tile = (props: TileProps) => {
           </State>
         );
       case "NeedsConfiguration":
+        if (!canUpdate) {
+          return <State icon="xp-exclamation-triangle" tone="rp-warn" title={text("tile.notconfigured")}>{text("tile.notconfigured.explanation")}</State>;
+        }
         return (
           <State icon="xp-exclamation-triangle" tone="rp-warn" title={text("tile.configure")}
             action={<Button label={text("tile.configure.button")} icon="xp-cogwheel" color={ButtonColor.Secondary} size={ButtonSize.S} onClick={props.onProperties} />}>

@@ -350,7 +350,7 @@ internal sealed class FakeAudience : IDashboardAudience
         permission == Broken ? throw new InvalidOperationException("The permission check is broken.") : users[userId].Permissions.Contains(permission);
 
     /// <inheritdoc />
-    public Task<bool> CanView(int userId, ReportWorkspace workspace) => Task.FromResult(users[userId].Workspaces.Contains(workspace.WorkspaceId));
+    public Task<bool> CanView(int userId, ReportWorkspace workspace) => Task.FromResult(users[userId].Workspaces.Contains(workspace is ReportChannel channel ? channel.ChannelId : workspace.WorkspaceId));
 
     /// <inheritdoc />
     public bool CanOpenUsers(int userId) => users[userId].OpensUsers;
@@ -511,6 +511,9 @@ internal sealed class LoaderHarness : IDisposable
         services.AddSingleton(Placed);
         services.AddSingleton(Limits);
         services.AddSingleton(KenticoForms.Provider);
+
+        // Only its choices read the database, and no test asks for them.
+        services.AddSingleton(new Reporting.BuiltIn.ChannelFilter(null!));
         services.AddSingleton(Service.Resolve<IFormComponentMapper>());
         services.AddSingleton(
             typeof(IOptions<>).MakeGenericType(customerDataPlatformOptionsType),

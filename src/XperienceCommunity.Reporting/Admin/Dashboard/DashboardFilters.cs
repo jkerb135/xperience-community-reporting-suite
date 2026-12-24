@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
 
@@ -11,7 +13,9 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="registry">Tells which filters still exist.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="choices">Reads the options a person may choose.</param>
-internal sealed class DashboardFilters(ITileStore dashboards, ReportRegistry registry, TileFilters tileFilters, FilterChoices choices)
+/// <param name="options">The time the choices of all added filters may take together.</param>
+internal sealed class DashboardFilters(ITileStore dashboards, ReportRegistry registry, TileFilters tileFilters, FilterChoices choices,
+    IOptions<ReportingOptions> options)
 {
     /// <summary>Lists each filter once, in the order the tiles read them, with the options the person may choose.</summary>
     /// <param name="dashboardId">The dashboard.</param>
@@ -25,7 +29,9 @@ internal sealed class DashboardFilters(ITileStore dashboards, ReportRegistry reg
         CancellationToken cancellationToken, StoredView? view = null, bool withHidden = false)
     {
         var dashboard = await dashboards.FindDashboard(dashboardId, cancellationToken);
-        var context = viewer.FilterContext;
+        // One limit for all filters, so that several slow ones don't hold up the page one after another.
+        using var timeout = new CancellationTokenSource(options.Value.TileTimeout);
+        var context = viewer.FilterContext.Until(timeout.Token);
         var filters = new List<DashboardFilter>();
         foreach (var filter in tiles
             // A lock reaches also the tiles that ignore the filter, so whoever sets the rules of a view gets those filters too.
@@ -59,13 +65,16 @@ internal sealed class DashboardFilters(ITileStore dashboards, ReportRegistry reg
     /// <returns>The filters, in the order they are declared. The rule of each names the values the tile always uses.</returns>
     public async Task<IReadOnlyList<DashboardFilter>> ListFor(StoredTile tile, ReportFilterContext person, CancellationToken cancellationToken)
     {
+        // One limit for all filters, so that several slow ones don't hold up the page one after another.
+        using var timeout = new CancellationTokenSource(options.Value.TileTimeout);
+        var context = person.Until(timeout.Token);
         var filters = new List<DashboardFilter>();
         foreach (var filter in tileFilters.Of(tile, await dashboards.FindDashboard(tile.DashboardId, cancellationToken)))
         {
             // The person may not be offered a value the tile has, but gets its name when they may see its data, as on the tile. The browser shows
             // any other as it is stored.
-            var named = (await choices.Name(filter, tile.FindFilter(filter.Identifier)?.Values ?? [], person, cancellationToken)).Where(option => option.Label != FilterChoices.GoneLabel);
-            filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, person, cancellationToken), new DashboardFilterRule(false, [.. named])));
+            var named = (await choices.Name(filter, tile.FindFilter(filter.Identifier)?.Values ?? [], context, cancellationToken)).Where(option => option.Label != FilterChoices.GoneLabel);
+            filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, context, cancellationToken), new DashboardFilterRule(false, [.. named])));
         }
 
         return filters;

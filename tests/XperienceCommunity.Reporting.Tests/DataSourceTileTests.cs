@@ -21,7 +21,7 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Sparkle","measures":["Count"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":""", true, "NeedsConfiguration")]
     [InlineData(null, true, "NeedsConfiguration")]
-    [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "Error")]
+    [InlineData("""{"kind":"Bar","measures":["Removed"],"groupBy":["Country"]}""", false, "NeedsConfiguration")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""", true, "Loaded")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Channel"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Number","measures":[]}""", true, "NeedsConfiguration")]

@@ -22,6 +22,9 @@ internal sealed record TileOutcome(TileState State, ReportResult? Result, string
     /// <summary>Gets the outcome of a tile whose settings or view can't be used, for users who can edit the dashboard.</summary>
     public static TileOutcome NeedsConfiguration => new(TileState.NeedsConfiguration, null, ReportingText.Get("tile.configure"));
 
+    /// <summary>Gets the same outcome for people who can't edit the dashboard. Names nothing of the settings.</summary>
+    public static TileOutcome NotConfigured => new(TileState.NeedsConfiguration, null, ReportingText.Get("tile.notconfigured"));
+
     /// <summary>Gets the outcome of a failed load.</summary>
     public static TileOutcome Error => new(TileState.Error, null, ReportingText.Get("tile.failed"));
 

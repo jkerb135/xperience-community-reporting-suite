@@ -230,7 +230,7 @@ public class TileLoaderTests
     [InlineData("""{"name":"Custom","renamedAway":true}""", true, "Loaded", "Custom", 7)]
     [InlineData("""{"count":3}""", true, "Loaded", "default", 3)]
     [InlineData("""{"name":""", true, "NeedsConfiguration", null, 0)]
-    [InlineData("""{"name":""", false, "Error", null, 0)]
+    [InlineData("""{"name":""", false, "NeedsConfiguration", null, 0)]
     public async Task Settings_ignore_unknown_fields_keep_defaults_and_unreadable_ones_ask_for_configuration(string json, bool canUpdate, string state,
         string? name, int count)
     {

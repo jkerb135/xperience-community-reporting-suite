@@ -15,10 +15,11 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="audience">Reads users and their access.</param>
 /// <param name="tileFilters">Finds the filters a tile reads.</param>
 /// <param name="choices">Reads the values a person is limited to, and which workspaces values belong to.</param>
+/// <param name="records">Finds the channels a data source reads without listing them.</param>
 /// <param name="services">Creates data sources and widgets, to ask for their workspaces.</param>
 /// <param name="options">The time the workspaces of a dashboard may take.</param>
 internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry registry, CustomerDataPlatformDetector customerDataPlatform, IDashboardAudience audience,
-    TileFilters tileFilters, FilterChoices choices, IServiceProvider services, IOptions<ReportingOptions> options)
+    TileFilters tileFilters, FilterChoices choices, RecordsAccess records, IServiceProvider services, IOptions<ReportingOptions> options)
 {
     /// <summary>
     /// Finds who is missing access. Administrators and people who can't open the dashboard aren't counted. Tiles that load for nobody, such
@@ -101,7 +102,8 @@ internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry regis
     {
         try
         {
-            return await TileWorkspaces.Of(tile, component, services, timeout);
+            var named = await TileWorkspaces.Of(tile, component, services, timeout);
+            return [.. named, .. await records.FindUnnamedChannels(component, named)];
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {

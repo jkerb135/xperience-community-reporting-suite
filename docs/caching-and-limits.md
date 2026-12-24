@@ -40,6 +40,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 
 | Limit | Value | Set by | When it's exceeded |
 |---|---|---|---|
+| Time the choices of all [added filters](dashboards.md#add-extra-filters) may take when a dashboard opens | 30 seconds | `ReportingOptions.TileTimeout` | Data sources not read in time have no values in the lists until a later open; `CHOICES_FAILED` is logged. |
 | Time a tile may load | 30 seconds | `ReportingOptions.TileTimeout`, 1 second to 5 minutes ([Getting started › Options](getting-started.md#options)) | The tile shows an error; `LOAD_TIMED_OUT` is logged. |
 | Length of a range | 366 days, both ends included | `ReportingOptions.MaxRangeDays`, 1 to 3,650 | Refused before any query: "The range is longer than 366 days." |
 | Range end | Today, in the server's time zone | | "The range ends after today." |

@@ -963,6 +963,9 @@
   <data name="xperiencecommunity.reporting.tile.notavailable" xml:space="preserve">
     <value>Not available with this site's marketing setup.</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.notconfigured" xml:space="preserve">
+    <value>This tile can't be shown. Someone who can edit the dashboard has to fix its settings.</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.unregistered" xml:space="preserve">
     <value>This data source or widget is no longer available.</value>
   </data>
