@@ -239,7 +239,7 @@ internal static class ReportViews
             case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema) && ReportGrains.Count(context.From, context.To, view.Grain) is > BreakdownResult.MaxRows and var periods:
                 return new EmptyReportResult(ReportingText.Get("results.toolong", periods, BreakdownResult.MaxRows), hint: ReportingText.Get("results.toolong.hint"))
                 {
-                    IsTooLong = true,
+                    HasData = true,
                 };
 
             case ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is not null:
@@ -251,7 +251,9 @@ internal static class ReportViews
                 bool ranks = !measures[0].Additive && cells.Rows.Count > 0;
                 var grouped = Grouped(cells, ranks ? await Largest(part, SplitSeries) : null, ranks && !ShowsPeriods(view, schema) ? await Largest(groups[0], view.TopN) : null,
                     groups[0], part, measures[0], view, context);
-                return grouped.Parts.Count == 0 ? NoData(schema) : grouped;
+                return grouped.Parts.Count == 0 ? NoData(schema)
+                    : grouped.LacksShares ? new EmptyReportResult(ReportingText.Get("results.noshares"), hint: ReportingText.Get("results.noshares.hint")) { HasData = true }
+                    : grouped;
 
             case ReportViewKind.Bar or ReportViewKind.Column when ShowsPeriods(view, schema):
                 var byPeriod = await AskByPeriod();

@@ -201,7 +201,7 @@ public class ReadyMadeTileTests
     // Bug: a site without a store offers store tiles, a direct call adds one anyway, or turning one feature on leaves out or adds another's tiles.
     [Theory]
     [InlineData(null, 15)]
-    [InlineData("store", 23, OrdersSource.Identifier, ProductsSoldSource.Identifier)]
+    [InlineData("store", 24, OrdersSource.Identifier, ProductsSoldSource.Identifier)]
     [InlineData("emails", 18, EmailsSource.Identifier)]
     [InlineData("members", 17, MembersSource.Identifier)]
     [InlineData("excluded members", 15)]

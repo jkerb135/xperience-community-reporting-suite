@@ -158,6 +158,26 @@ public class RowReportDataSourceTests
             $"{row[0]:yyyy-MM-dd}: {string.Join(" ", row.Skip(1).Select((cell, part) => string.Create(CultureInfo.InvariantCulture, $"{table.Columns[part + 1].Header}={cell}")))}"))));
     }
 
+    // Bugs: refunds below 0 draw shares over 100%, the tile fails with an error the marketer can't act on, or an assistant is told that there is no data.
+    [Theory]
+    [InlineData("Stacked100", false)]
+    [InlineData("Stacked", true)]
+    public async Task Values_below_0_can_be_stacked_but_have_no_shares(string arrangement, bool draws)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.AddSource(1, $$"""{"kind":"Column","measures":["Revenue"],"groupBy":["Product"],"splitBy":"Country","arrangement":"{{arrangement}}"}""", "Tests.Sales");
+        harness.Sales.Sales = [new(new(2026, 6, 4), "Tea", 10, Country: "DE"), new(new(2026, 6, 4), "Tea", -3, Country: "US")];
+
+        var outcome = await harness.Load(from: wednesday);
+
+        Assert.Equal(TileState.Loaded, outcome.State);
+        Assert.Equal(draws, outcome.Result is GroupedResult);
+        if (!draws)
+        {
+            Assert.NotEqual(ReportViews.NoDataMessage, Assert.IsType<EmptyReportResult>(outcome.Result).ForAssistants);
+        }
+    }
+
     // Bug: a chart of more periods than fit is cut off and reads as complete, or an assistant is told that there is no data.
     [Theory]
     [InlineData(50, "Day", true)]

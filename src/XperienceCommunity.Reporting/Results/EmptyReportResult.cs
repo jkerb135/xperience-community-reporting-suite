@@ -18,12 +18,12 @@ internal sealed class EmptyReportResult(string message, bool dependsOnRange = fa
     public string? Hint { get; } = hint;
 
     /// <summary>
-    /// Gets whether there is data, but for more periods than a chart holds. The message and the hint are then the library's own.
+    /// Gets whether there is data that the chosen chart can't show, such as more periods than it holds. The message and the hint are then the library's own.
     /// </summary>
-    public bool IsTooLong { get; init; }
+    public bool HasData { get; init; }
 
     /// <summary>Gets what an assistant is told: the library's own words, because a widget's message could hold data.</summary>
-    public string ForAssistants => IsTooLong ? $"{Message} {Hint}" : ReportViews.NoDataMessage;
+    public string ForAssistants => HasData ? $"{Message} {Hint}" : ReportViews.NoDataMessage;
 
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => null;

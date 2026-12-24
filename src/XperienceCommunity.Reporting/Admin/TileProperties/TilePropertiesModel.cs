@@ -65,7 +65,7 @@ internal sealed class TilePropertiesModel
     public string? TileSplitBy { get; set; }
 
     /// <summary>Gets or sets how the parts of a split Bar or Column view stand together, by name.</summary>
-    [RadioGroupComponent(Label = "{$xperiencecommunity.reporting.tileproperties.arrangement.label$}", Options = "Clustered;{$xperiencecommunity.reporting.arrangements.clustered$}\r\nStacked;{$xperiencecommunity.reporting.arrangements.stacked$}", Inline = true, Order = 8)]
+    [RadioGroupComponent(Label = "{$xperiencecommunity.reporting.tileproperties.arrangement.label$}", Options = "Clustered;{$xperiencecommunity.reporting.arrangements.clustered$}\r\nStacked;{$xperiencecommunity.reporting.arrangements.stacked$}\r\nStacked100;{$xperiencecommunity.reporting.arrangements.stacked100$}", Inline = true, Order = 8)]
     public string TileArrangement { get; set; } = nameof(ReportArrangement.Clustered);
 
     /// <summary>Gets or sets the time grain, by name.</summary>

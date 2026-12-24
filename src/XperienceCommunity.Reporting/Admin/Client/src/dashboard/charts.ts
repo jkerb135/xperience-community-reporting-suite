@@ -2,9 +2,9 @@ import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
-import { axisLabelLocation, axisText } from "./format.ts";
+import { axisLabelLocation, axisText, formatValue, withShare } from "./format.ts";
 import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
-import type { Grain } from "./types.ts";
+import type { Arrangement, Grain } from "./types.ts";
 
 /** One line of a Line chart, with what selecting it or one of its points offers; the last segment is dashed when its period isn't complete. */
 export interface LineData {
@@ -59,7 +59,11 @@ export const rootIn = (element: HTMLElement, still: boolean) => {
 export const plain = (text: string) => text.replace(/[[\]]/g, "$&$&");
 
 /** What every kind of chart item knows about itself. */
-type Item = ChartItem & { readonly value: number };
+type Item = ChartItem & {
+  readonly value: number;
+  /** The value as a fraction of the bar's total, where the chart draws that. */
+  readonly share?: number | null;
+};
 
 /**
  * The words for an item, in its tooltip and as its accessible name.
@@ -69,7 +73,7 @@ type Item = ChartItem & { readonly value: number };
  * @returns For example "Germany: 12. Select to filter by Country".
  */
 const itemText = (item: Item, format: (value: number) => string, link: ChartLink | null) =>
-  `${item.label}: ${format(item.value)}${link && canSelect(item) ? `. ${selectHint(item, link.filter)}` : ""}`;
+  `${item.label}: ${withShare(item.value, item.share, format)}${link && canSelect(item) ? `. ${selectHint(item, link.filter)}` : ""}`;
 
 /**
  * Finds where a chart item was selected.
@@ -115,6 +119,18 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
   link && canSelect(item) ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: itemText(item, format, link) } : {};
 
 /**
+ * Formats the values along an axis.
+ * @param renderer The axis renderer.
+ * @param format Formats a value.
+ */
+const formatLabels = (renderer: am5xy.AxisRenderer, format: (value: number) => string) => {
+  renderer.labels.template.adapters.add("text", (text, target) => {
+    const value = target.dataItem?.get("value" as never) as number | undefined;
+    return value === undefined ? text : format(value);
+  });
+};
+
+/**
  * The vertical value axis of lines and columns: formatted values and dashed grid lines.
  * @param root The chart's root.
  * @param element The chart's element.
@@ -124,10 +140,7 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
 const valueRenderer = (root: am5.Root, element: HTMLElement, format: (value: number) => string) => {
   const renderer = am5xy.AxisRendererY.new(root, {});
   renderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
-  renderer.labels.template.adapters.add("text", (text, target) => {
-    const value = target.dataItem?.get("value" as never) as number | undefined;
-    return value === undefined ? text : format(value);
-  });
+  formatLabels(renderer, format);
   return renderer;
 };
 
@@ -211,7 +224,7 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
 /** One part of split bars or columns: its color, and an item for each place on the axis, without a value where the part has none. */
 export interface GroupedPart {
   readonly color: string;
-  readonly items: readonly (ChartItem & { readonly value: number | null })[];
+  readonly items: readonly (ChartItem & { readonly value: number | null; readonly share?: number | null })[];
 }
 
 /** An average character is about 6.5 pixels wide. */
@@ -226,10 +239,11 @@ const widest = (texts: readonly string[]) => Math.max(0, ...texts.map((text) => 
  * @param hasNegative Whether a value is below 0 and needs its place on the axis.
  * @param format Formats a value for the axis of columns.
  * @param still Whether to draw it without animation.
+ * @param isShares Whether the axis goes from 0 to 100% instead of over the values.
  * @returns The chart; the renderer of the axis with the names; what a series needs to know its axes; the pixels a place has along the axis, 0 before the chart is laid out; and what gives
  * the axis its places, which also takes what to do when that space changes.
  */
-const barChart = (element: HTMLElement, categories: readonly Category[], isVertical: boolean, isDated: boolean, hasNegative: boolean, format: (value: number) => string, still: boolean) => {
+const barChart = (element: HTMLElement, categories: readonly Category[], isVertical: boolean, isDated: boolean, hasNegative: boolean, format: (value: number) => string, still: boolean, isShares = false) => {
   const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: isVertical ? 8 : 24 }));
   const names = isVertical
@@ -244,11 +258,18 @@ const barChart = (element: HTMLElement, categories: readonly Category[], isVerti
   });
   const nameAxis = am5xy.CategoryAxis.new(root, { categoryField: "part", renderer: names as am5xy.AxisRenderer });
   const extra = isVertical ? 0.1 : 0.15;
-  const values = isVertical ? valueRenderer(root, element, format) : am5xy.AxisRendererX.new(root, {});
+  const asPercent = (share: number) => formatValue(share, { kind: "Percent" });
+  const values = isVertical ? valueRenderer(root, element, isShares ? asPercent : format) : am5xy.AxisRendererX.new(root, {});
   if (!isVertical) {
     values.grid.template.set("forceHidden", true);
   }
-  const valueAxis = am5xy.ValueAxis.new(root, { min: hasNegative ? undefined : 0, extraMax: extra, extraMin: hasNegative ? extra : 0, renderer: values as am5xy.AxisRenderer });
+  if (!isVertical && isShares) {
+    formatLabels(values, asPercent);
+  }
+  const valueAxis = am5xy.ValueAxis.new(root, {
+    ...(isShares ? { min: 0, max: 1, strictMinMax: true } : { min: hasNegative ? undefined : 0, extraMax: extra, extraMin: hasNegative ? extra : 0 }),
+    renderer: values as am5xy.AxisRenderer,
+  });
   const [xAxis, yAxis] = isVertical ? [nameAxis, valueAxis] : [valueAxis, nameAxis];
   chart.xAxes.push(xAxis as am5xy.Axis<am5xy.AxisRenderer>);
   chart.yAxes.push(yAxis as am5xy.Axis<am5xy.AxisRenderer>);
@@ -340,7 +361,7 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], categ
 };
 
 /**
- * Draws bars or columns split into parts, side by side with a value on each, or stacked with the total at the end. The parts aren't focusable, because
+ * Draws bars or columns split into parts: side by side with a value on each, stacked with the total at the end, or stacked to 100%. The parts aren't focusable, because
  * a chart can have hundreds of them; the legend and the table are the keyboard path.
  * @param element The chart's element.
  * @param data The parts, the axis label of each place, and how to draw them.
@@ -349,12 +370,13 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], categ
  * @param link What selecting a part does; null when parts aren't linked.
  * @returns Disposes the chart.
  */
-export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertical, isStacked, isDated }: {
-  readonly parts: readonly GroupedPart[]; readonly labels: readonly string[]; readonly isVertical: boolean; readonly isStacked: boolean; readonly isDated: boolean;
+export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertical, arrangement, isDated }: {
+  readonly parts: readonly GroupedPart[]; readonly labels: readonly string[]; readonly isVertical: boolean; readonly arrangement: Arrangement; readonly isDated: boolean;
 }, format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const [isStacked, isShares] = [arrangement !== "Clustered", arrangement === "Stacked100"];
   const hasNegative = parts.some((part) => part.items.some((item) => (item.value ?? 0) < 0));
   // Places are told apart by their number, because two can have the same label.
-  const { root, chart, axes, space, names, place } = barChart(element, labels.map((label, index) => ({ label, part: String(index) })), isVertical, isDated, hasNegative, format, still);
+  const { root, chart, axes, space, names, place } = barChart(element, labels.map((label, index) => ({ label, part: String(index) })), isVertical, isDated, hasNegative, format, still, isShares);
   if (!isStacked) {
     // Leaves a gap between the bars of one place and those of the next.
     names.setAll({ cellStartLocation: 0.1, cellEndLocation: 0.9 });
@@ -377,7 +399,8 @@ export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertica
     return am5.Bullet.new(root, { ...(isVertical ? { locationY: 1 } : { locationX: 1 }), sprite: label });
   };
   const keyed = <T extends object>(items: readonly T[]) => items.map((item, index) => ({ ...item, place: String(index) }));
-  const placed = { ...axes, ...(isVertical ? { categoryXField: "place" } : { categoryYField: "place" }) };
+  const drawnValue = isShares ? "share" : "value";
+  const placed = { ...axes, ...(isVertical ? { categoryXField: "place", valueYField: drawnValue } : { categoryYField: "place", valueXField: drawnValue }) };
   const paper = resolve(element, "var(--color-paper-background)");
   const drawn = parts.map((part) => {
     const series = chart.series.push(am5xy.ColumnSeries.new(root, { ...placed, stacked: isStacked, clustered: !isStacked, fill: resolve(element, part.color) } as am5xy.IColumnSeriesSettings));
@@ -395,8 +418,8 @@ export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertica
     }
     return { series, items: keyed(part.items) };
   });
-  // The end of a stack with values below 0 isn't its total.
-  const ends = isStacked && !hasNegative ? chart.series.push(am5xy.LineSeries.new(root, placed as am5xy.ILineSeriesSettings)) : null;
+  // The end of a stack with values below 0 isn't its total, and every stack of shares ends at 100%.
+  const ends = isStacked && !isShares && !hasNegative ? chart.series.push(am5xy.LineSeries.new(root, placed as am5xy.ILineSeriesSettings)) : null;
   ends?.strokes.template.set("forceHidden", true);
   ends?.bullets.push((_, __, dataItem) => addValue((dataItem.dataContext as { readonly value: number }).value));
   place(fit);

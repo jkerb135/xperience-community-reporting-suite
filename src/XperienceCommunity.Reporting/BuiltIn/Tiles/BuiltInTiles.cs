@@ -152,6 +152,13 @@ internal static class BuiltInTiles
             Width = 6,
             Height = 5,
         },
+        new("XperienceReporting.OrdersByMonthAndStatus", Store, "{$xperiencecommunity.reporting.tiles.ordersbymonthandstatus.title$}", OrdersSource.Identifier)
+        {
+            Description = "{$xperiencecommunity.reporting.tiles.ordersbymonthandstatus.description$}",
+            View = ReportView.Column("Created", "Orders", grain: ReportGrain.Month, splitBy: "Status", arrangement: ReportArrangement.Stacked),
+            Width = 6,
+            Height = 5,
+        },
         new("XperienceReporting.OrdersByCountry", Store, "{$xperiencecommunity.reporting.tiles.ordersbycountry.title$}", OrdersSource.Identifier)
         {
             Description = "{$xperiencecommunity.reporting.tiles.ordersbycountry.description$}",

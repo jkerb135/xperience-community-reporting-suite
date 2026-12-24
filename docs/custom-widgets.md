@@ -219,7 +219,7 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 | Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, a [comparison](#compare-a-number) | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. A target is greater than 0. |
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
 | Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Column`, `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar, Column and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Rows that are dates: [below](#rows-that-are-dates). Map and Funnel: [below](#map-and-funnel). |
-| Grouped | `GroupedResult(categories, parts, format, arrangement, display)` with `ReportCategory(Label)` and `ReportPart(Name, Values)` | Bars or columns [split into parts](#split-bars-and-columns) | 1 to 50 categories (`GroupedResult.MaxCategories`), each labeled; 1 to 6 parts (`GroupedResult.MaxParts`), each named, with one value per category; `format` isn't text. |
+| Grouped | `GroupedResult(categories, parts, format, arrangement, display)` with `ReportCategory(Label)` and `ReportPart(Name, Values)` | Bars or columns [split into parts](#split-bars-and-columns) | 1 to 50 categories (`GroupedResult.MaxCategories`), each labeled; 1 to 6 parts (`GroupedResult.MaxParts`), each named, with one value per category; `format` isn't text. With `ReportArrangement.Stacked100`, no value below 0. |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
 | Text | `TextResult(text)` | The [text](#show-text), with its line breaks; markup shows as typed | Not blank, at most 10,000 characters (`TextResult.MaxLength`) |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
@@ -307,13 +307,82 @@ Return a `GroupedResult` when each bar has several parts. For one value per bar,
 |---|---|---|
 | `categories` | | The bars in display order, as `ReportCategory(Label)`. |
 | `parts` | | The parts in legend order, as `ReportPart(Name, Values)`. `Values` holds one `decimal?` per category, in the same order; null where the part has none. |
-| `arrangement` | `ReportArrangement.Clustered` | `Clustered` puts the parts side by side. `Stacked` puts them on top of each other. Stack only values that add up: the library can't check this for a widget. |
+| `arrangement` | `ReportArrangement.Clustered` | `Clustered` puts the parts side by side. `Stacked` puts them on top of each other. `Stacked100` does the same, with each part as its share of the bar's total; a bar whose total is 0 stays empty, and a value below 0 is refused. Stack only values that add up: the library can't check this for a widget. |
 | `display` | `BreakdownDisplay.Bar` | `BreakdownDisplay.Bar` or `Column`. |
 | `ReportCategory.Day` and `GroupedResult.Grain` | null, `ReportGrain.Day` | For bars by date, as for [rows that are dates](#rows-that-are-dates). |
 | `ReportPart.IsOther` | `false` | Draws the part in grey, for the rest of the values. |
 | `ReportCategory.IsOther` | `false` | Marks the bar that adds up the other groups. |
 
 Set `Day`, `Grain` and `IsOther` in object initializers.
+
+Parts don't have to be groups of one field. The example site's **Carts and orders by month** widget shows two measures side by side in each month. Both are counts, so they share one format. Each part holds one value per category, in the same order, and `Day` with `Grain` names the bars by date:
+
+<!-- sample: CustomWidgets.cs#carts-and-orders-by-month-widget -->
+```csharp
+/// <summary>Two measures side by side in each month: the carts changed and the orders placed.</summary>
+/// <param name="carts">Reads shopping carts.</param>
+/// <param name="orders">Reads orders.</param>
+public sealed class CartsAndOrdersByMonthWidget(IInfoProvider<ShoppingCartInfo> carts, IInfoProvider<OrderInfo> orders) : ReportWidget
+{
+    /// <summary>Counts carts and orders in each month of the selected range. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>A group of two columns per month, or a message when there is nothing to show or the range has too many months.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        // The first day of every month of the range.
+        var first = new DateOnly(context.From.Year, context.From.Month, 1);
+        int count = ((context.To.Year - first.Year) * 12) + context.To.Month - first.Month + 1;
+        if (count > GroupedResult.MaxCategories)
+        {
+            return ReportResult.Empty($"Pick a range of up to {GroupedResult.MaxCategories} months.");
+        }
+
+        DateOnly[] months = [.. Enumerable.Range(0, count).Select(first.AddMonths)];
+        var cartsChanged = await CountByMonth(carts, nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), context, cancellationToken);
+        var ordersPlaced = await CountByMonth(orders, nameof(OrderInfo.OrderCreatedWhen), context, cancellationToken);
+        if (cartsChanged.Count + ordersPlaced.Count == 0)
+        {
+            return ReportResult.Empty("No carts or orders in this range.");
+        }
+
+        return new GroupedResult(
+            [.. months.Select(month => new ReportCategory($"{month:yyyy-MM}") { Day = month })],
+            [
+                // One value per month, in the order of the months.
+                new("Carts changed", [.. months.Select(month => (decimal?)cartsChanged.GetValueOrDefault(month))]),
+                new("Orders placed", [.. months.Select(month => (decimal?)ordersPlaced.GetValueOrDefault(month))]),
+            ],
+            ReportFormat.Number,
+            ReportArrangement.Clustered,
+            BreakdownDisplay.Column)
+        {
+            Grain = ReportGrain.Month,
+        };
+    }
+
+    /// <summary>Counts the objects of each month of the range. Reads the database.</summary>
+    /// <typeparam name="TInfo">The object type.</typeparam>
+    /// <param name="objects">Reads the objects.</param>
+    /// <param name="dateColumn">The column with the time that places an object in a month.</param>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The count by the first day of the month; months without objects are missing.</returns>
+    private static async Task<Dictionary<DateOnly, int>> CountByMonth<TInfo>(IInfoProvider<TInfo> objects, string dateColumn, ReportContext context, CancellationToken cancellationToken)
+        where TInfo : AbstractInfoBase<TInfo>, IInfo, new()
+    {
+        // Whole days: from the first day, up to but not including the day after the last.
+        var found = await objects.Get()
+            .Column(dateColumn)
+            .WhereGreaterOrEquals(dateColumn, context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(dateColumn, context.To.AddDays(1).ToDateTime(TimeOnly.MinValue))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        return found.Select(item => (DateTime)item.GetValue(dateColumn))
+            .GroupBy(time => new DateOnly(time.Year, time.Month, 1))
+            .ToDictionary(month => month.Key, month => month.Count());
+    }
+}
+```
 
 ### A rest row and the donut's total
 

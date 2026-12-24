@@ -47,11 +47,11 @@ public class DashboardCodeTests
             View = new AssistantView { Kind = "column", Measures = ["Count"], GroupBy = ["Country"], SplitBy = "Channel", TopN = 5, Arrangement = arrangement },
         };
 
-        var saved = await functions.Save(new("Tests.Split", "Split", 30, null, [Tile("stacked"), Tile(null)]), replace: false, CancellationToken.None);
+        var saved = await functions.Save(new("Tests.Split", "Split", 30, null, [Tile("stacked"), Tile("stacked100"), Tile(null)]), replace: false, CancellationToken.None);
         var refused = await functions.Save(new("Tests.Refused", "Refused", 30, null, [Tile("piled")]), replace: false, CancellationToken.None);
 
         Assert.Null(saved.Problems);
-        Assert.Equal(["stacked", "clustered"], (await functions.GetDashboard("Tests.Split", CancellationToken.None))!.Tiles!.Select(tile => tile.View!.Arrangement));
+        Assert.Equal(["stacked", "stacked100", "clustered"], (await functions.GetDashboard("Tests.Split", CancellationToken.None))!.Tiles!.Select(tile => tile.View!.Arrangement));
         Assert.Contains(refused.Problems!, problem => problem.Contains("stacked", StringComparison.Ordinal));
     }
 }

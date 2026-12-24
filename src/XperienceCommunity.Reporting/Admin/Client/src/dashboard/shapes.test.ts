@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import "./testTexts.ts";
-import { funnelSteps, leavesOut, placesOf, splitMap } from "./shapes.ts";
+import { funnelSteps, leavesOut, placesOf, sharesOf, splitMap } from "./shapes.ts";
 
 // Bug: a step after a step of 0 shows "Infinity%" or "NaN%", or the steps get sorted by value and a drop-off reads as a rise.
 test("a funnel keeps its order and has no rate after a step of 0", () => {
@@ -31,4 +31,9 @@ test("a period without a row keeps its place on the axis and other rows keep the
   const months = placesOf([{ label: "a", day: "2025-12-01" }, { label: "b", day: "2026-02-01" }], "Month");
   assert.deepEqual(months.map((place) => place.index), [0, -1, 1]);
   assert.deepEqual(placesOf([{ label: "Same" }, { label: "Same" }], "Day").map((place) => [place.label, place.index]), [["Same", 0], ["Same", 1]]);
+});
+
+// Bugs: the shares of a bar don't add up to 100%, a missing part counts as 0% of a bar, or a bar whose total is 0 gives NaN and breaks the chart.
+test("parts are shares of their own bar's total", () => {
+  assert.deepEqual(sharesOf([[1, 0, 5], [3, 0, null]]), [[0.25, null, 1], [0.75, null, null]]);
 });

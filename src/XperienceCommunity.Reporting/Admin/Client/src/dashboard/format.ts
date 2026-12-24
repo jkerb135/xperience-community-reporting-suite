@@ -50,6 +50,16 @@ export const formatValue = (value: Cell | undefined, format: ReportFormat): stri
 };
 
 /**
+ * Shows the value of a chart item, followed by its share of the total where the chart draws shares.
+ * @param value The value.
+ * @param share The value as a fraction of the total; none when the chart draws the values.
+ * @param format Shows the value.
+ * @returns For example "12" or "12 (24%)".
+ */
+export const withShare = (value: number, share: number | null | undefined, format: (value: number) => string) =>
+  share === null || share === undefined ? format(value) : `${format(value)} (${formatValue(share, { kind: "Percent" })})`;
+
+/**
  * The change from the previous value as a percentage, for the Number tile's delta.
  * @param value The current value.
  * @param previous The previous period's value.

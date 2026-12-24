@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Category, GroupedPart, LineData, PartData } from "./charts.ts";
 import type { ChartItem, ChartLink, Spot } from "./links.ts";
 import type { MapPart } from "./map.ts";
-import type { Grain } from "./types.ts";
+import type { Arrangement, Grain } from "./types.ts";
 
 /** What a chart draws: lines over time, horizontal bars, vertical columns, either split into parts, a donut, funnel steps or a world map. */
 export type ChartData =
@@ -11,7 +11,7 @@ export type ChartData =
   | { readonly kind: "column"; readonly parts: readonly PartData[]; readonly categories: readonly Category[] }
   | {
     readonly kind: "grouped"; readonly parts: readonly GroupedPart[]; readonly labels: readonly string[];
-    readonly isVertical: boolean; readonly isStacked: boolean; readonly isDated: boolean;
+    readonly isVertical: boolean; readonly arrangement: Arrangement; readonly isDated: boolean;
   }
   | { readonly kind: "donut"; readonly parts: readonly PartData[]; readonly center: string }
   | { readonly kind: "funnel"; readonly parts: readonly PartData[] }

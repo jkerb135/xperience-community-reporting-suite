@@ -2,11 +2,11 @@ import { Icon } from "@kentico/xperience-admin-components";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
 import { DataTable } from "./DataTable.tsx";
-import { change, dayText, formatValue, periodText } from "./format.ts";
+import { change, dayText, formatValue, periodText, withShare } from "./format.ts";
 import { colorOf } from "./palette.ts";
 import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
 import { periodEnd, periodOf, rangeText } from "./range.ts";
-import { funnelSteps, leavesOut, placesOf, splitMap } from "./shapes.ts";
+import { funnelSteps, leavesOut, placesOf, sharesOf, splitMap } from "./shapes.ts";
 import { text } from "./texts.ts";
 import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
@@ -268,13 +268,14 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     const partLink = bodyLink(partFilterLink);
     const valueText = format(result.format);
     const places = placesOf(result.categories, result.grain);
+    const shares = result.arrangement === "Stacked100" ? sharesOf(result.parts.map((part) => part.values)) : null;
     const parts = result.parts.map((part, index) => ({
       name: part.name,
       color: colorOf(part, index),
       filterValue: partFilterLink ? part.filterValue : null,
       // One item per place on the axis. Selecting it filters by its bar; the legend filters by the part.
       items: places.map((place) => ({
-        label: text("chart.part", { group: place.name, part: part.name }), value: part.values[place.index] ?? null,
+        label: text("chart.part", { group: place.name, part: part.name }), value: part.values[place.index] ?? null, share: shares?.[index][place.index],
         ...offered({ filterValue: result.categories[place.index]?.filterValue, recordsKey: part.recordsKeys?.[place.index], day: result.categories[place.index]?.day }),
       })),
     }));
@@ -286,7 +287,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
           rows={places.map((place, row) => ({ place, row })).filter(({ place }) => place.index >= 0).map(({ place, row }) => [
             <LegendEntry key="label" item={{ label: place.name, ...offered({ filterValue: result.categories[place.index].filterValue }) }} link={link}>{place.name}</LegendEntry>,
             // The keyboard's path to one part of a bar.
-            ...parts.map(({ items }, index) => items[row].value === null ? "–" : <LegendEntry key={index} item={items[row]} link={link}>{valueText(items[row].value)}</LegendEntry>),
+            ...parts.map(({ items }, index) => items[row].value === null ? "–" : <LegendEntry key={index} item={items[row]} link={link}>{withShare(items[row].value, items[row].share, valueText)}</LegendEntry>),
           ])}
         />
       );
@@ -296,7 +297,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     return (
       <>
         <Chart still={printing} format={valueText} link={link}
-          data={{ kind: "grouped", parts, labels: places.map((place) => place.label), isVertical: result.display === "Column", isStacked: result.arrangement === "Stacked", isDated: Boolean(result.categories[0]?.day) }}
+          data={{ kind: "grouped", parts, labels: places.map((place) => place.label), isVertical: result.display === "Column", arrangement: result.arrangement, isDated: Boolean(result.categories[0]?.day) }}
           summary={result.display === "Column" ? text("chart.column.split", { title: tile.title, parts: names }) : text("chart.bar.split", { title: tile.title, parts: names })} />
         <Legend items={parts} partial={false} link={partLink} />
         {footnote && <div className="rp-tfoot">{footnote}</div>}

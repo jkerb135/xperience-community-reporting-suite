@@ -45,6 +45,9 @@ public sealed class GroupedResult(IReadOnlyList<ReportCategory> categories, IRea
     /// <summary>Gets or sets the identifier of the dashboard filter that the parts' <c>FilterValue</c> belong to, which the legend sets; null for no links.</summary>
     public string? PartFilter { get; init; }
 
+    /// <summary>Gets whether the parts should be drawn as shares but can't, because a value is below 0.</summary>
+    internal bool LacksShares => Arrangement == ReportArrangement.Stacked100 && Parts.Any(part => part.Values.Any(value => value < 0));
+
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays)
     {
@@ -69,7 +72,8 @@ public sealed class GroupedResult(IReadOnlyList<ReportCategory> categories, IRea
         }
 
         return Display is not (BreakdownDisplay.Bar or BreakdownDisplay.Column) ? "A grouped result's display is not Bar or Column."
-            : !Enum.IsDefined(Arrangement) ? "A grouped result's arrangement is not Clustered or Stacked."
+            : !Enum.IsDefined(Arrangement) ? "A grouped result's arrangement is not Clustered, Stacked or Stacked100."
+            : LacksShares ? "A grouped result stacked to 100% has values below 0, which have no share of a total."
             : null;
     }
 }

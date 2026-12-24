@@ -8,7 +8,7 @@ nav_order: 72
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [28 of them](built-in-data-sources.md#ready-made-tiles), 15 of them always, and 13 for the data sources a developer [switches on](getting-started.md#switch-on-the-optional-data-sources); this page shows how to add your own and remove any.
+Offer finished tiles in the **Add tile** dialog, so marketers don't have to choose a view and settings for common reports. The library comes with [29 of them](built-in-data-sources.md#ready-made-tiles), 15 of them always, and 14 for the data sources a developer [switches on](getting-started.md#switch-on-the-optional-data-sources); this page shows how to add your own and remove any.
 
 ## Which one do I need?
 
@@ -58,7 +58,7 @@ Call it where you register the library: `AddXperienceReporting(options => option
 
 ## Remove a ready-made tile
 
-The list starts with all 28 of the library's tiles. To drop a whole feature, such as the store tiles, don't include its data source ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)): the tiles stay in the list, but aren't offered, and neither is any tile of your own built on that data source. To stop new tiles of a data source or widget altogether, **Build your own** included, use [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out). To drop single tiles, remove them, or call `Clear` to start from an empty list:
+The list starts with all 29 of the library's tiles. To drop a whole feature, such as the store tiles, don't include its data source ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)): the tiles stay in the list, but aren't offered, and neither is any tile of your own built on that data source. To stop new tiles of a data source or widget altogether, **Build your own** included, use [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out). To drop single tiles, remove them, or call `Clear` to start from an empty list:
 
 <!-- sample: ReadyMadeTiles.cs#remove-tile -->
 ```csharp

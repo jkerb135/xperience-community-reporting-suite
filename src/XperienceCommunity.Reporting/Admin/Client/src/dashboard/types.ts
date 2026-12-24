@@ -153,7 +153,7 @@ export interface SaveDraftResult {
 export type Comparison = "None" | "PreviousPeriod" | "LastYear" | "Target";
 
 /** How the parts of split bars or columns stand together. */
-export type Arrangement = "Clustered" | "Stacked";
+export type Arrangement = "Clustered" | "Stacked" | "Stacked100";
 
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
