@@ -21,7 +21,7 @@ CI must pass before a pull request can merge: the whitespace check, then the Rel
 
 ## Releases
 
-For maintainers. The three packages share the `Version` in `Directory.Build.props` and are released together.
+For maintainers. All packages share the `Version` in `Directory.Build.props` and are released together. `XperienceCommunity.Reporting.Mcp` and `XperienceCommunity.Reporting.Aira` aren't released yet: `IsPackable` is `false` in their project files.
 
 1. In a pull request, set `Version` and describe the release in [CHANGELOG.md](CHANGELOG.md) under a heading with exactly that version, such as `## 0.1.0-preview.2`.
 2. After the merge, run the **Release** workflow by hand on `main`. It tests and packs without publishing; install the packages it leaves on the run in a test site.

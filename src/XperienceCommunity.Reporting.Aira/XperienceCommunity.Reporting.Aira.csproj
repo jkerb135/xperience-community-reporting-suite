@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not released yet, so the release packs and publishes no package of it. -->
+    <IsPackable>false</IsPackable>
     <Description>Experimental preview. This is a prerelease and may incorporate breaking changes upon release based on feedback received. Adds a dashboard analyst to AIRA, the assistant in the Xperience by Kentico administration: it answers questions from the report dashboards of XperienceCommunity.Reporting and creates new ones. Relies on Kentico internals that may change with any update.</Description>
   </PropertyGroup>
   <ItemGroup>
