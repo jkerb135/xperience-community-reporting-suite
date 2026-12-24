@@ -20,9 +20,12 @@ import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
+import { ViewFiltersPanel } from "./ViewFiltersPanel.tsx";
+import { rulesInUse } from "./viewFilters.ts";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, ManagedFilterList, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
+import { appliedFilters } from "./choices.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, ManagedFilterList, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList, ViewFilterList, ViewFilters } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -395,11 +398,16 @@ export const DashboardTemplate = (props: DashboardProperties) => {
    * Shows what was just added or changed in the side panel; the whole dashboard after a view was deleted.
    * @param id The view's ID; 0 for the whole dashboard.
    * @param said What to tell a screen reader.
+   * @param toFilters Whether to open the panel of the view's filters next.
    */
-  const viewChanged = async (id: number, said: string) => {
+  const viewChanged = async (id: number, said: string, toFilters = false) => {
     setAnnouncement(said);
     setViewPanel(undefined);
     await openView(id);
+    // When the view couldn't be opened, the page still shows another one.
+    if (toFilters && dashboardViewRef.current === id) {
+      setManaging(true);
+    }
   };
 
   /**
@@ -457,7 +465,28 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     return null;
   };
 
-  /** Closes the panel of the dashboard's filters and returns the focus to its button. */
+  /** Reads the filters the view shown can have rules for and those it has, after a move that is still being saved. */
+  const readViewFilters = async () => {
+    await saving.current;
+    return executeCommand<ViewFilterList, object>("ListViewFilters", { viewId: dashboardViewRef.current }).catch(() => undefined);
+  };
+
+  /**
+   * Stores what the view shown does with the filters in the user's draft and opens the view with it.
+   * @param rules The rules.
+   * @returns Why they were refused; null when the draft has them.
+   */
+  const saveViewFilters = async (rules: ViewFilters): Promise<string | null> => {
+    const answer = await executeCommand<SaveViewResult, object>("SaveView", { viewId: dashboardViewRef.current, filters: rules }).catch(() => undefined);
+    if (!answer?.viewId) {
+      return answer?.message ?? text("managefilters.failed");
+    }
+    closeManaging();
+    await viewChanged(answer.viewId, text("managefilters.applied"));
+    return null;
+  };
+
+  /** Closes the panel of the filters and returns the focus to its button. */
   const closeManaging = () => {
     setManaging(false);
     focusInPlace(() => document.querySelector<HTMLElement>(".rp-manage button"));
@@ -486,7 +515,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const saveAsView = async () => {
     const start = {
       tileIds: tiles.filter((tile) => !tile.isHidden).map((tile) => tile.id),
-      filters: Object.fromEntries(Object.entries(inUse).map(([id, values]) => [id, { isLocked: filters.find((filter) => filter.identifier === id)?.rule?.isLocked ?? false, values }])),
+      filters: rulesInUse(inUse, filters, shownView?.filters ?? null),
+      startedFrom: dashboardView,
+      described: appliedFilters(filters, inUse).map((filter) => `${filter.name}: ${filter.labels.join(", ")}`),
     };
     if (editing || await startEditing()) {
       await openViewPanel(null, start);
@@ -826,6 +857,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   };
 
   const inUse = valuesInUse(view.filters, filters);
+  const shownView = views.find((item) => item.id === dashboardView);
+  // On a view, the button counts the filters it does something with.
+  const managed = shownView ? Object.keys(shownView.filters ?? {}).length : filterCount;
+  const manageLabel = shownView ? text("viewfilters.button") : text("managefilters.button");
 
   /**
    * Gives what selecting a chart item does for a filter: sets it to the item alone, or back to All when only that item is chosen.
@@ -935,7 +970,6 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setFree(fitAround(layout, cell, FREE_BOX, rows));
   };
 
-  const shownView = views.find((item) => item.id === dashboardView);
   // What the user can choose to see.
   const sheets = whole ? [whole, ...views] : views;
   const rows = Math.max(0, ...shown.map((tile) => tile.y + tile.h)) + (movable ? 2 : 0);
@@ -1095,10 +1129,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       {/* Last on the page, so at its end the button stands below the tiles; before that it stays in view over them. */}
       {editing && ready && (
         <div className="rp-manage">
-          <button type="button" disabled={leaving?.busy} title={text("managefilters.button")}
-            aria-label={filterCount > 0 ? text("managefilters.button.chosen", { number: filterCount }) : text("managefilters.button")} onClick={() => setManaging(true)}>
+          <button type="button" disabled={leaving?.busy} title={manageLabel}
+            aria-label={managed === 0 ? manageLabel : shownView ? text("viewfilters.button.chosen", { number: managed }) : text("managefilters.button.chosen", { number: managed })} onClick={() => setManaging(true)}>
             <Icon name="xp-funnel" />
-            {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
+            {managed > 0 && <span aria-hidden="true">{managed}</span>}
           </button>
         </div>
       )}
@@ -1192,7 +1226,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
             },
           ]} />
       )}
-      <ManageFiltersPanel isOpen={managing} onLoad={readFilterList} onClose={closeManaging}
+      <ViewFiltersPanel isOpen={managing && shownView !== undefined} name={shownView?.name ?? ""} onLoad={readViewFilters} onApply={saveViewFilters} onClose={closeManaging} />
+      <ManageFiltersPanel isOpen={managing && !shownView} onLoad={readFilterList} onClose={closeManaging}
         onApply={async (list, chosen, byAnyItem) => {
           const refused = await saveFilterList(list, chosen, byAnyItem);
           if (refused === null) {
@@ -1204,7 +1239,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         setRecords(null);
         focusInPlace(() => selected.current);
       }} />
-      <ViewPanel edited={viewPanel} start={viewStart} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(id, said) => void viewChanged(id, said)} />
+      <ViewPanel edited={viewPanel} start={viewStart} views={views} canManageAccess={props.canManageAccess} onClose={() => setViewPanel(undefined)} onChanged={(...changed) => void viewChanged(...changed)} />
       <Dialog
         isOpen={removing !== null}
         headline={text("remove.headline")}

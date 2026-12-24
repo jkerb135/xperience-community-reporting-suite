@@ -177,7 +177,7 @@ internal sealed partial class TileLoader(
             }
 
             // The others count as plain dimensions, so their charts aren't split by values nobody can choose.
-            var followed = read.Select(filter => filter.Identifier).Where(filter => dashboard?.Follows(filter) == true || selected.ContainsKey(filter)).ToList();
+            var followed = read.Select(filter => filter.Identifier).Where(filter => (dashboard is not null && FilterRules.Follows(filter, dashboard, openView)) || selected.ContainsKey(filter)).ToList();
 
             // Not keyed by user: the visibility check above already ran for this user, and the values and records they are limited to are in the key.
             var key = new TileCacheKey(
@@ -414,7 +414,7 @@ internal sealed partial class TileLoader(
 
     /// <summary>
     /// Keeps a result's links from chart items only while a click can set their filter: the tile reads it, people can filter the dashboard by
-    /// it and the view doesn't lock it. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
+    /// it and the view neither locks it nor leaves it out. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
     /// click still filters the other tiles. An item whose value the person can't choose, such as a form of a workspace they can't view, loses its
     /// link, because every tile would refuse the value.
     /// </summary>
@@ -433,7 +433,7 @@ internal sealed partial class TileLoader(
         {
             var registration = filter is null ? null : read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
             var rule = filter is null ? null : view?.FindFilter(filter);
-            return registration is not null && dashboard?.Follows(filter!) == true && rule?.Mode != ViewFilterMode.Locked
+            return registration is not null && dashboard is not null && FilterRules.Follows(filter!, dashboard, view) && rule?.Mode != ViewFilterMode.Locked
                 ? await Choosable(registration, rule, context, cancellationToken)
                 : null;
         }

@@ -52,7 +52,7 @@ public class ViewFilterTests
         return await command(page);
     }
 
-    // Bugs: a crafted request opens a lock, "All" can't be chosen over a preset, a lock widens a person's limit, or a deleted value counts as "All".
+    // Bugs: a crafted request opens a lock or narrows a view by a filter it doesn't have, "All" can't be chosen over a preset, a lock widens a person's limit, or a deleted value counts as "All".
     [Theory]
     [InlineData("Locked", "web", "shop", false, null, "web")]
     [InlineData("Locked", "web", "", false, null, "web")]
@@ -65,9 +65,11 @@ public class ViewFilterTests
     [InlineData("Preset", "web", null, true, null, null)]
     [InlineData("Preset", "team,web", "team", false, null, "team")]
     [InlineData("Preset", "web", "", false, "shop", "shop")]
+    [InlineData("Excluded", "", "shop", false, null, null)]
+    [InlineData("Excluded", "", "shop", false, "web,shop", "shop,web")]
     public async Task A_tile_gets_the_values_its_view_leaves(string mode, string values, string? sent, bool hidden, string? limit, string? expected)
     {
-        using var harness = WithView(new(Enum.Parse<ViewFilterMode>(mode), values.Split(',')), hidden);
+        using var harness = WithView(new(Enum.Parse<ViewFilterMode>(mode), values.Split(',', StringSplitOptions.RemoveEmptyEntries)), hidden);
         harness.Limits.Channels = _ => limit?.Split(',');
 
         var outcome = await harness.Load(filters: Sent(sent), viewId: 1);
@@ -106,9 +108,10 @@ public class ViewFilterTests
         Assert.Equal(expected, harness.Probe.LastContext?.Filters[Channel].Single());
     }
 
-    // Bug: a chart in a locked view still looks clickable, and a click changes nothing.
+    // Bug: a chart in a view that locks or leaves out its filter still looks clickable, and a click changes nothing.
     [Theory]
     [InlineData("Locked", null)]
+    [InlineData("Excluded", null)]
     [InlineData("Preset", Channel)]
     public async Task A_chart_offers_its_filter_only_where_it_can_be_changed(string mode, string? expected)
     {
@@ -153,7 +156,7 @@ public class ViewFilterTests
             Assert.Single((await OnPage(harness, page => page.ListTiles(new DraftArguments { ViewId = viewId }, CancellationToken.None))).Result.Tiles).Version;
 
         Assert.Equal(await Version(0), await Version(1));
-        Assert.Null((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 1, Filters = new() { [Channel] = new() { IsLocked = true, Values = ["web"] } } }, CancellationToken.None))).Result.Message);
+        Assert.Null((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 1, Filters = new() { [Channel] = new() { Mode = "Locked", Values = ["web"] } } }, CancellationToken.None))).Result.Message);
         Assert.Equal("web", await Values(draft: true));
         Assert.Null(await Values(draft: false));
 
@@ -183,21 +186,105 @@ public class ViewFilterTests
         Assert.Equal(named ? 1 : 0, answer.Result.Filters.Count);
     }
 
-    // Bugs: a view is locked to a value that doesn't exist, or to nothing, so it never shows data.
+    // Bugs: a view is locked to a value that doesn't exist, or to nothing, so it never shows data; or a choice this version doesn't know is stored as another one.
     [Theory]
-    [InlineData(Channel, "nowhere")]
-    [InlineData(Channel, null)]
-    [InlineData("Tests.Gone", "web")]
-    public async Task A_rule_without_a_real_value_or_filter_is_refused(string filter, string? value)
+    [InlineData(Channel, "Locked", "nowhere")]
+    [InlineData(Channel, "Locked", null)]
+    [InlineData(Channel, null, "web")]
+    [InlineData(Channel, "7", "web")]
+    [InlineData("Tests.Gone", "Locked", "web")]
+    public async Task A_rule_without_a_real_value_choice_or_filter_is_refused(string filter, string? mode, string? value)
     {
         using var harness = WithView(null);
         harness.SignedIn.UserId = Editor;
 
         var answer = await OnPage(harness, page => page.SaveView(
-            new SaveViewArguments { ViewId = 1, Filters = new() { [filter] = new() { IsLocked = true, Values = value is null ? [] : [value] } } }, CancellationToken.None));
+            new SaveViewArguments { ViewId = 1, Filters = new() { [filter] = new() { Mode = mode, Values = value is null ? [] : [value] } } }, CancellationToken.None));
 
         Assert.NotNull(answer.Result.Message);
         Assert.Empty(harness.Tiles.Views[1][0].Filters);
+    }
+
+    // Bugs: readers are still offered a filter the view leaves out, the page keeps the numbers filtered by it, or the editor can't find it to take it back.
+    [Fact]
+    public async Task A_filter_a_view_leaves_out_is_gone_for_readers_and_stays_for_the_editor()
+    {
+        using var harness = WithView(null);
+        harness.SignedIn.UserId = Editor;
+        Task<TileListResult> Listed(bool draft) => OnPage(harness, async page => (await page.ListTiles(new DraftArguments { ViewId = 1, Draft = draft }, CancellationToken.None)).Result);
+        string version = Assert.Single((await Listed(draft: false)).Tiles).Version;
+
+        Assert.Null((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 1, Filters = new() { [Channel] = new() { Mode = "Excluded", Values = ["web"] } } }, CancellationToken.None))).Result.Message);
+
+        var edited = await Listed(draft: true);
+        Assert.Empty(edited.Filters);
+        Assert.NotEqual(version, Assert.Single(edited.Tiles).Version);
+        Assert.Single((await Listed(draft: false)).Filters);
+        var panel = (await OnPage(harness, page => page.ListViewFilters(new ViewArguments { ViewId = 1 }, CancellationToken.None))).Result;
+        Assert.Equal(Channel, Assert.Single(panel.OfDashboard));
+        var rule = Assert.Single(panel.Rules);
+        Assert.Equal((Channel, "Excluded", 0), (rule.Key, rule.Value.Mode, rule.Value.Values.Count));
+        Assert.NotEmpty(Assert.Single(panel.Filters).Options);
+    }
+
+    // Bugs: the panel finds no rule stored with other letters, hides one whose filter no tile reads or that no longer exists, or lists another view's.
+    [Fact]
+    public async Task The_panel_of_a_view_lists_every_rule_the_view_has()
+    {
+        using var harness = WithView(new(ViewFilterMode.Locked, ["web"]));
+        harness.SignedIn.UserId = Editor;
+        var team = harness.Tiles.Views[1][0];
+        harness.Tiles.Views[1] =
+        [
+            team with { Filters = new Dictionary<string, ViewFilterRule>(team.Filters) { ["Tests.Country"] = new(ViewFilterMode.Excluded, []), ["Tests.Gone"] = new(ViewFilterMode.Preset, ["x"]) } },
+            harness.Tiles.Views[1][1],
+        ];
+
+        var panel = (await OnPage(harness, page => page.ListViewFilters(new ViewArguments { ViewId = 1 }, CancellationToken.None))).Result;
+
+        Assert.Equal([Channel, "Tests.Country", "Tests.Gone"], panel.Rules.Keys.Order());
+        Assert.Equal(panel.Rules.Keys.Order(), panel.Filters.Select(filter => filter.Identifier).Order());
+        Assert.Empty((await OnPage(harness, page => page.ListViewFilters(new ViewArguments { ViewId = 2 }, CancellationToken.None))).Result.Rules);
+
+        // What the panel sends back unchanged is accepted.
+        Assert.Null((await OnPage(harness, page => page.SaveView(new SaveViewArguments { ViewId = 1, Filters = new(panel.Rules) }, CancellationToken.None))).Result.Message);
+    }
+
+    // Bug: a new view made from a locked one is refused, because the editor isn't offered the value, and nothing in the panel can be changed to go on.
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(0, false)]
+    public async Task A_new_view_can_take_over_the_values_of_the_view_it_starts_from(int startedFrom, bool accepted)
+    {
+        using var harness = WithView(new(ViewFilterMode.Locked, ["team"]));
+        harness.SignedIn.UserId = Editor;
+
+        var answer = await OnPage(harness, page => page.SaveView(new SaveViewArguments
+        {
+            Name = "Copy",
+            TileIds = [1],
+            Filters = new() { [Channel] = new() { Mode = "Locked", Values = ["team"] } },
+            StartedFrom = startedFrom,
+        }, CancellationToken.None));
+
+        Assert.Equal(accepted, answer.Result.Message is null);
+    }
+
+    // Bug: an email applies, or names, a value its reader saved before the view left the filter out.
+    [Fact]
+    public async Task An_email_leaves_out_a_filter_its_readers_view_does_not_have()
+    {
+        using var harness = WithView(new(ViewFilterMode.Excluded, []));
+        harness.Probe.Behavior = _ => Task.FromResult(ReportResult.Empty($"Got: {string.Join(",", harness.Probe.LastContext!.Filters.GetValueOrDefault(Channel) ?? ["all"])}"));
+        harness.Audience.Add(Seller, "Seller", [SystemPermissions.VIEW, "Tests.Secret"], email: "seller@example.com");
+        harness.Subscriptions.Items.Add(new Subscription(1, 1, Seller, new ReportSchedule(ReportFrequency.Daily, DayOfWeek.Sunday, 8), Sent("shop"), new DateTime(2026, 1, 1)));
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains("Got: all", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Channel:", text, StringComparison.Ordinal);
     }
 
     // Bug: an email shows all data, or doesn't say that its numbers are only of the view's part.

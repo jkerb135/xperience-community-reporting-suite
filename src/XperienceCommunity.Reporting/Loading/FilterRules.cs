@@ -12,11 +12,14 @@ internal enum ViewFilterMode
 
     /// <summary>The view shows only the values; nobody can choose others in it.</summary>
     Locked,
+
+    /// <summary>The view doesn't have the filter: nobody can filter it by that, also not by selecting a chart item.</summary>
+    Excluded,
 }
 
 /// <summary>A view's rule for one dashboard filter. A filter without a rule is open and starts at "All".</summary>
 /// <param name="Mode">What the view does with the values.</param>
-/// <param name="Values">The filter's values; at least one.</param>
+/// <param name="Values">The filter's values: none for <see cref="ViewFilterMode.Excluded"/>, at least one otherwise.</param>
 internal sealed record ViewFilterRule([property: JsonPropertyName("mode")] ViewFilterMode Mode, [property: JsonPropertyName("values")] IReadOnlyList<string> Values);
 
 /// <summary>What a tile does with a dashboard filter instead of following it.</summary>
@@ -59,9 +62,17 @@ internal static class FilterRules
     public static bool Reaches(string identifier, StoredTile tile, StoredView? view) =>
         tile.FindFilter(identifier) is null || view?.FindFilter(identifier)?.Mode == ViewFilterMode.Locked;
 
+    /// <summary>Tells whether people can filter by a filter: the dashboard follows it, and the view doesn't leave it out.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <param name="dashboard">The dashboard; null when it is gone, which leaves nothing out.</param>
+    /// <param name="view">The view; null for the whole dashboard.</param>
+    /// <returns>True when a chosen value applies. What a lock or a tile sets applies without it.</returns>
+    public static bool Follows(string identifier, StoredDashboard? dashboard, StoredView? view) =>
+        dashboard?.Follows(identifier) != false && view?.FindFilter(identifier)?.Mode != ViewFilterMode.Excluded;
+
     /// <summary>
     /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard doesn't have or the tile ignores; a tile with
-    /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a filter nobody can filter the dashboard by is at "All", and what the person
+    /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a filter nobody can filter the dashboard or the view by is at "All", and what the person
     /// chose comes before the view's preset. What the person is limited to isn't applied here.
     /// </summary>
     /// <param name="identifier">The filter's identifier.</param>
@@ -85,7 +96,7 @@ internal static class FilterRules
             return (own.Mode == TileFilterMode.Fixed ? own.Values : null, false);
         }
 
-        if (dashboard?.Follows(identifier) == false)
+        if (!Follows(identifier, dashboard, view))
         {
             return (null, false);
         }

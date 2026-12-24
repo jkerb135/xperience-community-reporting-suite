@@ -105,7 +105,7 @@ internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry regi
         string Name(string filter) => registry.FindFilter(filter, dashboard)?.DisplayName ?? filter;
         foreach (string removed in dashboard.Filters.Except(chosen.Identifiers, StringComparer.OrdinalIgnoreCase))
         {
-            if (views.FirstOrDefault(view => view.FindFilter(removed) is not null) is { } view)
+            if (views.FirstOrDefault(view => view.FindFilter(removed) is { Mode: not ViewFilterMode.Excluded }) is { } view)
             {
                 return ReportingText.Get("managefilters.usedbyview", Name(removed), view.Name);
             }

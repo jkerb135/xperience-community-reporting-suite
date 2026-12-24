@@ -6,8 +6,8 @@ using XperienceCommunity.Reporting.Registration;
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
 /// <summary>
-/// Reads the filters of a dashboard's page: those that reach at least one of the tiles a person sees, less those nobody can filter the dashboard by and
-/// the view doesn't lock. Also those a single tile reads, for its properties.
+/// Reads the filters of a dashboard's page: those that reach at least one of the tiles a person sees, less those nobody can filter the dashboard or the
+/// view by and the view doesn't lock. Also those a single tile reads, for its properties.
 /// </summary>
 /// <param name="registry">Tells which filters still exist.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
@@ -22,7 +22,10 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
     /// <param name="viewer">The person. A filter may offer them fewer options, by the workspaces they may view.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <param name="view">The view the person sees, whose rules the filters get; null for the whole dashboard, or to leave the rules out.</param>
-    /// <param name="ruled">For someone who sets the rules of views, the views: also lists the filters the dashboard doesn't have, marked, and those every tile ignores. Null for a reader.</param>
+    /// <param name="ruled">
+    /// For someone who sets the rules of views, the views: also lists the filters the dashboard doesn't have, marked, those every tile ignores, and those the
+    /// views have a rule for that no tile reads anymore or that no longer exist. Null for a reader.
+    /// </param>
     /// <returns>The filters with their choices, without "All". One that only a click on a chart item sets comes without choices, which saves reading them.</returns>
     public async Task<IReadOnlyList<DashboardFilter>> List(StoredDashboard? dashboard, IEnumerable<StoredTile> tiles, ReportViewer viewer,
         CancellationToken cancellationToken, StoredView? view = null, IReadOnlyList<StoredView>? ruled = null)
@@ -37,9 +40,12 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
             // A lock reaches also the tiles that ignore the filter, so whoever sets the rules of a view gets those filters too.
             .SelectMany(tile => ruled is null ? tileFilters.Reaching(tile, dashboard, view)
                 : tileFilters.Settable(tile, dashboard, filter => ruled.Any(item => item.FindFilter(filter) is not null)))
+
+            // A rule can outlast the tiles that read its filter. It must stay listed, or nobody could take it out.
+            .Concat((ruled ?? []).SelectMany(item => item.Filters.Keys).Select(filter => registry.FindFilter(filter, dashboard)).OfType<ReportFilterRegistration>())
             .DistinctBy(filter => filter.Identifier, StringComparer.OrdinalIgnoreCase)
             // A lock narrows the numbers also when the dashboard doesn't have the filter, so people are told.
-            .Where(filter => ruled is not null || dashboard?.Follows(filter.Identifier) != false || view?.FindFilter(filter.Identifier)?.Mode == ViewFilterMode.Locked)
+            .Where(filter => ruled is not null || FilterRules.Follows(filter.Identifier, dashboard, view) || view?.FindFilter(filter.Identifier)?.Mode == ViewFilterMode.Locked)
             .OrderBy(filter => order.GetValueOrDefault(filter.Identifier, int.MaxValue)))
         {
             var rule = view?.FindFilter(filter.Identifier);
@@ -51,10 +57,11 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
 
         // A view can still set a filter that no longer exists, for example because the extender that offered it was removed. It narrows
         // nothing then, so people are told instead of taking the numbers for filtered ones.
-        foreach (var (gone, rule) in view?.Filters.Where(rule => registry.FindFilter(rule.Key, dashboard) is null) ?? [])
+        foreach (var (gone, rule) in (ruled ?? (view is null ? [] : [view])).SelectMany(item => item.Filters).DistinctBy(rule => rule.Key, StringComparer.OrdinalIgnoreCase)
+            .Where(rule => registry.FindFilter(rule.Key, dashboard) is null && (ruled is not null || rule.Value.Mode != ViewFilterMode.Excluded)))
         {
             filters.Add(new DashboardFilter(gone, ReportingText.Get("filters.removed", registry.FindOfferedFilter(gone)?.DisplayName ?? gone), [],
-                new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, [.. rule.Values.Select(value => new ReportFilterOption(value, FilterChoices.GoneLabel))]),
+                ruled is not null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, [.. rule.Values.Select(value => new ReportFilterOption(value, FilterChoices.GoneLabel))]),
                 dashboard?.Follows(gone) == false));
         }
 

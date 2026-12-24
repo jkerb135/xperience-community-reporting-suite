@@ -97,7 +97,7 @@ The change applies to everyone who opens the dashboard from then on. Tiles, thei
 
 Each dashboard has one list of filters: the fields its readers can narrow the numbers by, such as the country, the form or the order status. A new dashboard starts without any, so you add only the ones its readers need. No developer is needed for the filters of the [data sources that come with the library](built-in-data-sources.md#filters-for-other-fields). You need the application's **Update** permission.
 
-1. Open the dashboard and select **Edit dashboard**.
+1. Open the dashboard and select **Edit dashboard**. If the dashboard has views, choose **Whole dashboard** under **View**.
 2. Select **Manage filters**, the round purple button with a funnel at the bottom left of the dashboard. It stays in view while you scroll, and the number on it says how many filters the dashboard has. The panel **Filters of this dashboard** opens.
 3. Under **Add filter**, choose a filter, and repeat this for each filter you need. The bin beside a filter removes it from the list. The **Filters** panel offers the filters to readers in the order you added them.
 4. Decide whether to leave **Filter by any chart item** selected ([Filter by any chart item](#filter-by-any-chart-item)).
@@ -106,7 +106,7 @@ Each dashboard has one list of filters: the fields its readers can narrow the nu
 
 ![The panel Filters of this dashboard with the filters Country and Order status, the tiles that use each one, the field Add filter and the selected checkbox Filter by any chart item](assets/images/dashboards/filters.png)
 
-Under each filter, the panel names the tiles it changes, for example "Used by 2 of 3 tiles: Orders by status, Orders by country". A tile that [ignores the filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it isn't counted, because the choice of a reader doesn't change it. Tiles that you added but haven't saved yet are counted. While you edit a view, the panel still counts all tiles of the dashboard, because the list belongs to the whole dashboard and not to the view.
+Under each filter, the panel names the tiles it changes, for example "Used by 2 of 3 tiles: Orders by status, Orders by country". A tile that [ignores the filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it isn't counted, because the choice of a reader doesn't change it. Tiles that you added but haven't saved yet are counted. The list belongs to the whole dashboard. When a view is chosen under **View**, the round button opens the [filters of that view](dashboard-views.md#filters-in-a-view) instead, so choose **Whole dashboard** first to change the list.
 
 **Add filter** lists the filters that the dashboard's tiles use first. After them come the filters of the other data sources and widgets you may use, marked "(no tile uses it yet)". You can add one of those before you add its tile: the **Filters** panel doesn't offer it until a tile uses it. When two filters have the same name, for example one of the library and one that a developer wrote, the panel shows each filter's identifier in brackets after its name.
 
@@ -126,7 +126,7 @@ A [text tile](building-a-dashboard.md#add-a-text) and a tile that is [hidden fro
 A filter on the list works in all these places:
 
 - The **Filters** panel offers it, and selecting a bar or slice of its field [sets it](reading-a-dashboard.md#filter-by-selecting-a-chart-item).
-- A view can [open with its values or lock it to them](dashboard-views.md#filters-in-a-view).
+- A view can [open with its values, lock it to them, or leave it out](dashboard-views.md#filters-in-a-view).
 - A tile can [ignore it or have fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values).
 - Exports follow it, and people can choose its values for their [email subscription](email-reports.md).
 

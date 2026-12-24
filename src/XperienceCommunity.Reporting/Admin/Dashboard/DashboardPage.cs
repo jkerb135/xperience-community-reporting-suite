@@ -266,15 +266,34 @@ internal sealed partial class DashboardPage(
         return ResponseFrom(new SaveViewResult(viewId, problem));
     }
 
-    /// <summary>Lists the filters a view can have rules for: those any tile of the dashboard reads in the user's draft, also ones the dashboard doesn't have.</summary>
+    /// <summary>
+    /// Lists the filters a view can have rules for, and its rules, in the user's draft: the filters any tile of the dashboard reads, also ones the dashboard
+    /// doesn't have, and those of the rules.
+    /// </summary>
+    /// <param name="arguments">The view.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
-    /// <returns>The filters with the values the user may choose; none without the permission to edit.</returns>
+    /// <returns>The filters with the values the user may choose; none for a view that is gone, or without the permission to edit.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
-    public async Task<ICommandResponse<ViewFilterList>> ListViewFilters(CancellationToken cancellationToken) =>
-        ResponseFrom(new ViewFilterList(await CanUpdate(cancellationToken)
-            ? await filters.List(await drafts.FindDashboard(DashboardId, cancellationToken), (await drafts.Read(DashboardId, cancellationToken)).Tiles, await Editor(cancellationToken), cancellationToken,
-                ruled: await drafts.ReadViews(DashboardId, cancellationToken))
-            : []));
+    public async Task<ICommandResponse<ViewFilterList>> ListViewFilters(ViewArguments arguments, CancellationToken cancellationToken)
+    {
+        if (!await CanUpdate(cancellationToken) || (await drafts.ReadViews(DashboardId, cancellationToken)).FirstOrDefault(item => item.Id == arguments.ViewId) is not { } view)
+        {
+            return ResponseFrom(new ViewFilterList([], [], new Dictionary<string, ViewFilterArguments>()));
+        }
+
+        var dashboard = await drafts.FindDashboard(DashboardId, cancellationToken);
+        var viewer = await Editor(cancellationToken);
+        var listed = await filters.List(dashboard, viewer.EditedTiles ?? [], viewer, cancellationToken, ruled: [view]);
+
+        // Rules by the identifiers listed, because the browser compares letter by letter and a stored one may differ in case.
+        return ResponseFrom(new ViewFilterList(listed, [.. listed.Select(filter => filter.Identifier).Where(filter => dashboard?.Has(filter) == true)],
+            listed.Where(filter => view.FindFilter(filter.Identifier) is not null).ToDictionary(filter => filter.Identifier, filter => Describe(view.FindFilter(filter.Identifier)!))));
+    }
+
+    /// <summary>Describes a view's rule for the client.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>The rule as the panel changes it.</returns>
+    private static ViewFilterArguments Describe(ViewFilterRule rule) => new() { Mode = rule.Mode.ToString(), Values = [.. rule.Values] };
 
     /// <summary>Lists the filters the dashboard has and those it can have, in the user's draft, with the tiles that use each.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
@@ -372,7 +391,7 @@ internal sealed partial class DashboardPage(
         DashboardView Offer(StoredView? item, SheetAudience who) =>
             new(item?.Id ?? 0, item?.Name ?? ReportingText.Get("views.wholedashboard"), canUpdate ? item?.Places.Select(place => place.TileId).ToList() : null,
                 canManageAccess ? who.IsRestricted : null, canManageAccess ? who.Roles : null, canManageAccess ? who.Users : null, who.HasPeople,
-                canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => new ViewFilterArguments { IsLocked = rule.Value.Mode == ViewFilterMode.Locked, Values = [.. rule.Value.Values] }) : null);
+                canUpdate ? item?.Filters.ToDictionary(rule => rule.Key, rule => Describe(rule.Value)) : null);
 
         var stored = await visibility.List(tiles, viewer, cancellationToken);
         return new TileListResult(await Describe(dashboard, stored, view, canUpdate, viewer, cancellationToken),
@@ -490,7 +509,7 @@ internal sealed partial class DashboardPage(
         // The view's rules and which filters people can use are part of the version, because the client keeps the data of tiles whose version stays the same
         // when it opens another view or the dashboard gets another list of filters.
         var filters = tileFilters.Of(tile, dashboard);
-        var rules = filters.Select(filter => new { Rule = shownOn?.FindFilter(filter.Identifier), Follows = dashboard?.Follows(filter.Identifier) == true }).ToList();
+        var rules = filters.Select(filter => new { Rule = shownOn?.FindFilter(filter.Identifier), Follows = FilterRules.Follows(filter.Identifier, dashboard, shownOn) }).ToList();
         string version = tile.LastModified.ToString("O", CultureInfo.InvariantCulture)
             + (rules.Count == 0 ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
