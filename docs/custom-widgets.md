@@ -138,7 +138,7 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
 ```
 
 - `Load(context, properties, cancellationToken)` receives the range, the previous period, the selected filter values and whether Customer Data Platform is on ([Report context](report-context.md)), and the tile's properties.
-- The properties class implements `IReportWidgetProperties` and is written like [data source settings](data-source-settings.md): form component attributes, validation rules, visibility conditions, defaults from property initializers. Its fields follow **Title** in the properties panel.
+- The properties class implements `IReportWidgetProperties` and is written like [data source settings](data-source-settings.md), with form component attributes, validation rules, visibility conditions and defaults from property initializers. Its fields follow **Title** in the properties panel.
 - A widget without properties derives from `ReportWidget` and overrides `Load(context, cancellationToken)` ([Report context](report-context.md) shows one).
 - The widget is created through dependency injection, scoped to the request.
 - Pass `cancellationToken` to every call that takes one; it's canceled at the tile's timeout.
@@ -216,15 +216,15 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 
 | Shape | Constructor | Drawn as | Limits |
 |---|---|---|---|
-| Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, a [comparison](#compare-a-number) | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. A target is greater than 0. |
-| Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
-| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Column`, `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar, Column and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Rows that are dates: [below](#rows-that-are-dates). Map and Funnel: [below](#map-and-funnel). |
-| Grouped | `GroupedResult(categories, parts, format, arrangement, display)` with `ReportCategory(Label)` and `ReportPart(Name, Values)` | Bars or columns [split into parts](#split-bars-and-columns) | 1 to 50 categories (`GroupedResult.MaxCategories`), each labeled; 1 to 6 parts (`GroupedResult.MaxParts`), each named, with one value per category; `format` isn't text. With `ReportArrangement.Stacked100`, no value below 0. |
-| Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
-| Text | `TextResult(text)` | The [text](#show-text), with its line breaks; markup shows as typed | Not blank, at most 10,000 characters (`TextResult.MaxLength`) |
-| No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
+| Number | `KpiResult(value, previousValue, format)` | A big figure. With `previousValue`, it also shows a [comparison](#compare-a-number). | `format` can't be `ReportFormat.Text`. Pass null as `previousValue` for no comparison. A target must be greater than 0. |
+| Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart with one line per series | It takes 1 to 6 series (`SeriesResult.MaxSeries`). Each series has a name and no more points than the range has days, and `format` can't be text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
+| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Column`, `Donut`, `Map` or `Funnel` | Each row needs a label, and `format` can't be text. Bar, Column and Donut take at most 50 rows (`BreakdownResult.MaxRows`). See below for [rows that are dates](#rows-that-are-dates) and for [Map and Funnel](#map-and-funnel). |
+| Grouped | `GroupedResult(categories, parts, format, arrangement, display)` with `ReportCategory(Label)` and `ReportPart(Name, Values)` | Bars or columns [split into parts](#split-bars-and-columns) | It takes 1 to 50 categories (`GroupedResult.MaxCategories`), each with a label, and 1 to 6 parts (`GroupedResult.MaxParts`), each with a name and one value per category. `format` can't be text. With `ReportArrangement.Stacked100`, no value can be below 0. |
+| Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | It takes 1 to 10 columns (`TableResult.MaxColumns`) and at most 500 rows (`TableResult.MaxRows`), with one cell per column in each row. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
+| Text | `TextResult(text)` | The [text](#show-text) with its line breaks. Markup shows as typed. | The text can't be blank and has at most 10,000 characters (`TextResult.MaxLength`). |
+| No data | `ReportResult.Empty(message)` | The no-data message, which shows your text | |
 
-Values are `decimal`. Formats: `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds), `Currency("USD")` with a three-letter code, and `Text` for table columns only.
+Values are `decimal`. The formats are `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds), `Currency("USD")` with a three-letter code, and `Text` for table columns only.
 
 ### Times and days in a table
 
@@ -232,8 +232,8 @@ Give a date or time to a `ReportFormat.Text` column as it is. Don't format it to
 
 | Cell | What people see |
 |---|---|
-| `DateTime` | The time in their own time zone, with its offset. It counts as the server's time, as Xperience stores it, unless its `Kind` is `Utc`. A time in the year 1 shows empty. |
-| `DateOnly` | The day, the same in every time zone. |
+| `DateTime` | They see the time in their own time zone, with its offset. It counts as the server's time, as Xperience stores it, unless its `Kind` is `Utc`. A time in the year 1 shows empty. |
+| `DateOnly` | They see the day, which is the same in every time zone. |
 
 A `DateTimeOffset` works too. In the table of a widget, a `DateTime` at midnight is a time like any other, so return a `DateOnly` for a day. A table shaped with [`ReportData`](#shape-rows-with-reportdata), in `Records`, shows a column whose values are all midnight as days.
 
@@ -245,8 +245,8 @@ When each row of a Breakdown is a day, week or month, set these so the chart nam
 
 | Member | Default | What to set |
 |---|---|---|
-| `ReportBreakdownRow.Day` | null | The first day of the row's period: a Monday for a week, the first of the month for a month. Set it in an object initializer. |
-| `BreakdownResult.Grain` | `ReportGrain.Day` | The period a `Day` stands for. |
+| `ReportBreakdownRow.Day` | null | Set it to the first day of the row's period, which is a Monday for a week and the first of the month for a month. Set it in an object initializer. |
+| `BreakdownResult.Grain` | `ReportGrain.Day` | Set it to the period that a `Day` stands for. |
 
 Give the rows in date order. The chart names a row by its date in the person's language instead of by `Label`, which is still required. A Bar or Column keeps a gap for a period without a row between the first and the last, uses one color, and notes the grain and incomplete periods. **Show as table** names the period too; CSV files and emails give its first day. `ReportData` sets both members for a view grouped by the date.
 
@@ -256,9 +256,9 @@ Give the rows in date order. The chart names a row by its date in the person's l
 
 | `Comparison` | `previousValue` is | The tile shows |
 |---|---|---|
-| `ReportComparison.PreviousPeriod` (the default) | The figure of the previous period | The change, "vs previous period" |
-| `ReportComparison.LastYear` | The figure of the same period last year | The change, "vs last year" |
-| `ReportComparison.Target` | The target for the range, greater than 0 | How much of it is reached, "of target" |
+| `ReportComparison.PreviousPeriod` (the default) | The figure of the previous period | The change with "vs previous period" |
+| `ReportComparison.LastYear` | The figure of the same period last year | The change with "vs last year" |
+| `ReportComparison.Target` | The target for the range, which must be greater than 0 | How much of the target is reached, with "of target" |
 
 Don't pass `ReportComparison.None` with a `previousValue`: the tile shows an error. This widget measures the sign-ups of a newsletter service against 3,000 a month:
 
@@ -305,13 +305,13 @@ Return a `GroupedResult` when each bar has several parts. For one value per bar,
 
 | Member | Default | What to set |
 |---|---|---|
-| `categories` | | The bars in display order, as `ReportCategory(Label)`. |
-| `parts` | | The parts in legend order, as `ReportPart(Name, Values)`. `Values` holds one `decimal?` per category, in the same order; null where the part has none. |
+| `categories` | | Pass the bars in display order, as `ReportCategory(Label)`. |
+| `parts` | | Pass the parts in legend order, as `ReportPart(Name, Values)`. `Values` holds one `decimal?` per category, in the same order; null where the part has none. |
 | `arrangement` | `ReportArrangement.Clustered` | `Clustered` puts the parts side by side. `Stacked` puts them on top of each other. `Stacked100` does the same, with each part as its share of the bar's total; a bar whose total is 0 stays empty, and a value below 0 is refused. Stack only values that add up: the library can't check this for a widget. |
 | `display` | `BreakdownDisplay.Bar` | `BreakdownDisplay.Bar` or `Column`. |
-| `ReportCategory.Day` and `GroupedResult.Grain` | null, `ReportGrain.Day` | For bars by date, as for [rows that are dates](#rows-that-are-dates). |
-| `ReportPart.IsOther` | `false` | Draws the part in grey, for the rest of the values. |
-| `ReportCategory.IsOther` | `false` | Marks the bar that adds up the other groups. |
+| `ReportCategory.Day` and `GroupedResult.Grain` | null, `ReportGrain.Day` | Set these for bars by date, as you do for [rows that are dates](#rows-that-are-dates). |
+| `ReportPart.IsOther` | `false` | Set it to draw the part for the rest of the values in gray. |
+| `ReportCategory.IsOther` | `false` | Set it to mark the bar that adds up the other groups. |
 
 Set `Day`, `Grain` and `IsOther` in object initializers.
 
@@ -390,9 +390,9 @@ When a chart shows only some groups and adds the others up, tell the library whi
 
 | Member | Default | What it does |
 |---|---|---|
-| `ReportBreakdownRow.IsOther` | `false` | Draws the bar, column, slice or funnel step in grey, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
-| `ReportSeries.IsOther` | `false` | Draws the line in grey. The 6-series limit includes it. |
-| `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | The whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
+| `ReportBreakdownRow.IsOther` | `false` | It draws the bar, column, slice or funnel step in gray, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
+| `ReportSeries.IsOther` | `false` | It draws the line in gray. The 6-series limit includes that line. |
+| `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | It is the whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
 
 `ReportData` and data source tiles set these themselves. Leave `Total` null on other charts: a value there adds a **Share** column to **Show as table**.
 
@@ -443,15 +443,15 @@ The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeS
 **Funnel.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Funnel)`.
 
 - Steps are drawn top to bottom in the order you return them, never sorted.
-- Each step lists its value; from the second step on, also "X% of the first · Y% from the previous". There is no rate against a step of 0; the table shows "–".
-- 2 to 8 steps (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) and no negative values, otherwise the tile shows an error.
+- Each step lists its value, and from the second step on it also lists "X% of the first · Y% from the previous". There is no rate against a step of 0; the table shows "–".
+- A funnel needs 2 to 8 steps (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) and no negative values, otherwise the tile shows an error.
 - **Show as table**, CSV and emails have the columns **Step**, **Value**, **Of the first step** and **From the step before**.
 - Data sources have no Funnel view, because each step is usually a different question.
 
 **Map.** Return `new BreakdownResult(rows, format, BreakdownDisplay.Map)` and set each row's country as the optional last argument of `ReportBreakdownRow`, `CountryCode`, after `FilterValue`: two capital letters, such as `new("Germany", 12, CountryCode: "DE")`.
 
 - A row with a null `CountryCode`, or a code the world map doesn't have, is listed under the map after **Not on the map:**. The library doesn't add such rows up or sort your rows.
-- At most 300 rows (`BreakdownResult.MaxMapRows`). A code that isn't two letters A to Z, lowercase included, makes the tile show an error.
+- A map takes at most 300 rows (`BreakdownResult.MaxMapRows`). A code that isn't two letters A to Z, lowercase included, makes the tile show an error.
 - Return one row per country.
 
 ## Link chart items to a filter
@@ -460,20 +460,20 @@ A Series, Breakdown or Grouped result can link its lines, bars, columns, parts, 
 
 | Member | What to set |
 |---|---|
-| `BreakdownResult.Filter`, `SeriesResult.Filter` | The filter's identifier, such as `ReportingFilters.Country`. Set it in an object initializer. Null, the default, means no links. |
-| `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | The value of that filter the item stands for, passed as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
-| `GroupedResult.Filter` with `ReportCategory.FilterValue` | The filter and value of each bar. Selecting any part of the bar sets it. |
-| `GroupedResult.PartFilter` with `ReportPart.FilterValue` | The filter and value of each part. Selecting its legend entry sets it. |
+| `BreakdownResult.Filter`, `SeriesResult.Filter` | Set the filter's identifier, such as `ReportingFilters.Country`, in an object initializer. Null, the default, means no links. |
+| `ReportBreakdownRow.FilterValue`, `ReportSeries.FilterValue` | Pass the value of that filter that the item stands for as the optional last constructor argument. It must be one of the `Value`s of the filter's options. Null, the default, means the item has no link. |
+| `GroupedResult.Filter` with `ReportCategory.FilterValue` | Set these to give each bar a filter value. Selecting any part of the bar sets the filter to that value. |
+| `GroupedResult.PartFilter` with `ReportPart.FilterValue` | Set these to give each part a filter value. Selecting the part's legend entry sets the filter to that value. |
 
 Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
 
 ## Show records
 
-A widget can list the records behind its figures, as data source tiles do. It takes three things:
+A widget can list the records behind its figures, as data source tiles do. Do these three things:
 
-1. `[RecordsPermission]` on the class ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
-2. `RecordsKey` on what people can select: `KpiResult`, `ReportBreakdownRow` or `ReportSeries`. Set it in an object initializer. It's a string of your choice, null by default for no records. On a `GroupedResult`, set `ReportPart.RecordsKeys` instead: a list with one key or null per category.
-3. An override of `LoadRecords(context, recordsKey, cancellationToken)`, or `LoadRecords(context, recordsKey, properties, cancellationToken)` on a `ReportWidget<TProperties>`, returning a `TableResult`.
+1. Put `[RecordsPermission]` on the class to say who may see the records ([Detail rows › Offer the records behind a number](detail-rows.md#offer-the-records-behind-a-number)).
+2. Set `RecordsKey` on what people can select, which is a `KpiResult`, `ReportBreakdownRow` or `ReportSeries`. Set it in an object initializer. It's a string of your choice, null by default for no records. On a `GroupedResult`, set `ReportPart.RecordsKeys` instead: a list with one key or null per category.
+3. Override `LoadRecords(context, recordsKey, cancellationToken)`, or `LoadRecords(context, recordsKey, properties, cancellationToken)` on a `ReportWidget<TProperties>`, and return a `TableResult`.
 
 The browser of everyone who may list the records gets the key, so put nothing secret in it. It comes back from the browser, so check it in `LoadRecords`, and pass it on only as a parameter. For a point of a line, or a bar or part with a `Day`, `context` covers only that period.
 

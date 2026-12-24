@@ -81,15 +81,15 @@ public sealed class ActivePeopleWidget(IInfoProvider<ActivityInfo> activities, I
 
 | Member | Type | Holds |
 |---|---|---|
-| `From` | `DateOnly` | The first day of the range, in the server's time zone, included. |
-| `To` | `DateOnly` | The last day of the range, in the server's time zone, included. Never after today. |
-| `PreviousFrom` | `DateOnly` | The first day of the previous period, which has as many days as the range. |
-| `PreviousTo` | `DateOnly` | The last day of the previous period: the day before `From`. |
-| `LastYearFrom` | `DateOnly` | `From` one year earlier, with February 28 for February 29. |
-| `LastYearTo` | `DateOnly` | `To` one year earlier, with February 28 for February 29. |
-| `Date` | `string?` | Which [date the tile follows](#the-date-a-tile-follows). Null for the data source's time dimension, and for a widget. |
-| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | The values of each filter the registration reads, keyed by identifier, ignoring case: what the reader chose, what their [view](dashboard-views.md#filters-in-a-view) sets, or the tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
-| `CustomerDataPlatform` | `bool` | Whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
+| `From` | `DateOnly` | It is the first day of the range, in the server's time zone. The range includes it. |
+| `To` | `DateOnly` | It is the last day of the range, in the server's time zone. The range includes it, and it is never after today. |
+| `PreviousFrom` | `DateOnly` | It is the first day of the previous period, which has as many days as the range. |
+| `PreviousTo` | `DateOnly` | It is the last day of the previous period, which is the day before `From`. |
+| `LastYearFrom` | `DateOnly` | It is `From` one year earlier, with February 28 for February 29. |
+| `LastYearTo` | `DateOnly` | It is `To` one year earlier, with February 28 for February 29. |
+| `Date` | `string?` | It says which [date the tile follows](#the-date-a-tile-follows). It is null for the data source's time dimension, and for a widget. |
+| `Filters` | `IReadOnlyDictionary<string, IReadOnlyList<string>>` | It holds the values of each filter the registration reads, keyed by identifier, ignoring case. The values are what the reader chose, what their [view](dashboard-views.md#filters-in-a-view) sets, or the tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Data that matches any of a filter's values is meant. A filter at **All** has no entry, unless the person is [limited](filters.md#limit-what-a-person-may-see): then it holds the allowed values. Every entry has at least one value ([Filters](filters.md#read-the-selected-values)). Code written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). |
+| `CustomerDataPlatform` | `bool` | It says whether Customer Data Platform is on ([Customer Data Platform in code](developer-customer-data-platform.md)). |
 
 For a range of the last 30 days ending December 20, 2026, `From` is November 21, `To` is December 20, `PreviousFrom` is October 22, `PreviousTo` is November 20, `LastYearFrom` is November 21, 2025 and `LastYearTo` is December 20, 2025.
 
@@ -115,13 +115,13 @@ The range is a list of whole days in the server's time zone. To query a `datetim
 
 ## What the library has checked
 
-Before your code runs, the library has refused, with a message on the tile and no query:
+Before your code runs, the library has already refused the following, with a message on the tile and without running a query:
 
-- a range that starts after it ends: "The range starts after it ends.";
-- a range that ends after today in the server's time zone: "The range ends after today.";
-- a range longer than `MaxRangeDays`: "The range is longer than 366 days.";
-- a range whose previous period would start before the first day the calendar holds: "The range starts too early to compare it with a previous period.";
-- a chosen filter value that is neither one of the filter's options nor one the view opens with: "A filter value is not one of the filter's options." The values of a view and a tile's fixed values aren't checked.
+- A range that starts after it ends is refused with "The range starts after it ends."
+- A range that ends after today in the server's time zone is refused with "The range ends after today."
+- A range longer than `MaxRangeDays` is refused with "The range is longer than 366 days."
+- A range whose previous period would start before the first day the calendar holds is refused with "The range starts too early to compare it with a previous period."
+- A chosen filter value that is neither one of the filter's options nor one the view opens with is refused with "A filter value is not one of the filter's options." The values of a view and a tile's fixed values aren't checked.
 
 ## The comparison query
 

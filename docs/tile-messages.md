@@ -12,22 +12,22 @@ When a tile can't show data, it shows a message instead. Each message below says
 
 | Message | What to do |
 |---|---|
-| [Loading](#loading) | Wait |
-| [This tile couldn't load](#this-tile-couldnt-load) | Try again or shorten the range; then ask an administrator |
-| [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave it |
-| [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take it out |
-| [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
-| [Too many periods for a chart](#too-many-periods-for-a-chart) | Group by week or month, or shorten the range |
-| [Values below 0 have no share of a total](#values-below-0-have-no-share-of-a-total) | Choose **Stacked** or **Side by side** |
-| [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave it |
-| [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
-| [This tile can't be shown](#configure-this-tile) | Ask someone who can edit the dashboard to fix it |
-| [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
-| [This data source is no longer available](#this-data-source-is-no-longer-available) | Ask a developer, or remove the tile |
+| [Loading](#loading) | Wait. |
+| [This tile couldn't load](#this-tile-couldnt-load) | Try again or shorten the range. If it still fails, ask an administrator. |
+| [Hidden from you](#hidden-from-you) | Ask for the data source's permission, or leave the tile. |
+| [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take the tile out. |
+| [No data for this range](#no-data-for-this-range) | Try a longer range or other filters. |
+| [Too many periods for a chart](#too-many-periods-for-a-chart) | Group by week or month, or shorten the range. |
+| [Values below 0 have no share of a total](#values-below-0-have-no-share-of-a-total) | Choose **Stacked** or **Side by side**. |
+| [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave the tile. |
+| [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them. |
+| [This tile can't be shown](#configure-this-tile) | Ask someone who can edit the dashboard to fix it. |
+| [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile. |
+| [This data source is no longer available](#this-data-source-is-no-longer-available) | Ask a developer, or remove the tile. |
 
 ## Loading
 
-The tile is fetching its data. Tiles load side by side, so some finish before others. A tile still loading after 30 seconds, or the time a developer set, stops and shows [This tile couldn't load](#this-tile-couldnt-load)
+The tile is fetching its data. Tiles load side by side, so some finish before others. A tile still loading after 30 seconds, or the time a developer set, stops and shows [This tile couldn't load](#this-tile-couldnt-load).
 
 ## This tile couldn't load
 
@@ -104,10 +104,10 @@ Your site limits which data each person sees, for example to the countries of th
 
 Only people who can edit the dashboard see this message. Everyone else sees "This tile can't be shown", and has to ask someone with the application's **Update** permission to fix it. The tile's properties don't fit its data source any more, for example:
 
-- a required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text);
-- a developer removed a field the tile's view used, or added a rule its settings don't meet;
-- the view stacks, also to 100%, a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns));
-- a developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
+- A required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text).
+- A developer removed a field the tile's view used, or added a rule its settings don't meet.
+- The view stacks, also to 100%, a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns)).
+- A developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 
 1. Open the tile's **Properties** ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)). **Configure** on the tile does the same. **Apply** is unavailable until every required field, marked with *, has a valid value.
 2. Fill in the fields and select **Apply**.
@@ -131,7 +131,7 @@ The data source or custom widget the tile was built from no longer exists on the
 
 ## This dashboard has no tiles yet
 
-Not a tile message, but what an empty dashboard shows. People who can edit the dashboard can add tiles ([Building a dashboard › Add a tile](building-a-dashboard.md#add-a-tile)).
+This is not a tile message. It is what an empty dashboard shows. People who can edit the dashboard can add tiles ([Building a dashboard › Add a tile](building-a-dashboard.md#add-a-tile)).
 
 ### Related pages
 

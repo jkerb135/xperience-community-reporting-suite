@@ -16,9 +16,9 @@ Your role needs these permissions of the **Dashboards** application ([Permission
 
 | Permission | For |
 |---|---|
-| View, Update | Opening a dashboard and adding tiles |
-| Marketing data | The Form submissions data source |
-| Export | Downloading the rows |
+| View, Update | They let you open a dashboard and add tiles. |
+| Marketing data | It lets you use the Form submissions data source. |
+| Export | It lets you download the rows. |
 
 To add the tile it also needs **View** for the **Forms** application in the form's workspace. People who only read the dashboard need neither **Marketing data** nor that access to see the line. To see the submissions in the rows tile, they need **View** for **Forms** in the form's workspace.
 

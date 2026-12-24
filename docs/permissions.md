@@ -20,13 +20,13 @@ Control who can read dashboards, who can build them, and who can export their da
 
 | Permission | Lets the role |
 |---|---|
-| **View** | Open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
-| **Create** | Create dashboards (**New dashboard**) and copy the ones they see the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
-| **Update** | Change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or revert those changes; [reset a system dashboard to the original](dashboards.md#reset-a-dashboard-to-the-original). |
-| **Delete** | Delete whole dashboards, with their tiles, except [system dashboards](dashboards.md#delete-a-dashboard). |
-| **Export** | Download the tiles they can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
-| **Manage access** | With **Update**: choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**) on its **General** page, or in the **New view** panel for a view not saved yet, and delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). With **Create**: choose who can see the whole dashboard on the **New dashboard** form. Without it, a dashboard you create is for you and administrators only. An editor without it can still make views, rename them, choose their tiles and arrange them. |
-| **Manage subscriptions** | See who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
+| **View** | The role can open the Dashboards application and read the shared dashboards and those of the workspaces the role can view, and [print](dashboards.md#print-a-dashboard) them; printing doesn't need **Export**. Without it, the application isn't in the menu. |
+| **Create** | The role can create dashboards (**New dashboard**) and copy the ones it sees the whole of ([Clone](dashboards.md#clone-a-dashboard)). |
+| **Update** | The role can change a dashboard's name, default range and [hidden filters](dashboards.md#hide-filters); move it to another workspace; edit its tiles: add, set properties, move, resize and remove, and save or revert those changes; [reset a system dashboard to the original](dashboards.md#reset-a-dashboard-to-the-original). |
+| **Delete** | The role can delete whole dashboards, with their tiles, except [system dashboards](dashboards.md#delete-a-dashboard). |
+| **Export** | The role can download the tiles it can see as CSV files ([Exporting](exporting.md)). Without it, tiles have no **Export CSV** button. |
+| **Manage access** | With **Update**, the role can choose who can see a dashboard and each of its views (**Everyone with View**, or **Only these roles and users**) on its **General** page, or in the **New view** panel for a view not saved yet. It can also delete a view that anyone but administrators can see ([Views of a dashboard](dashboard-views.md#who-can-see-this)). With **Create**, it can choose who can see the whole dashboard on the **New dashboard** form. Without it, a dashboard you create is for you and administrators only. An editor without it can still make views, rename them, choose their tiles and arrange them. |
+| **Manage subscriptions** | The role can see who gets a dashboard by email, and add, change and end the subscriptions of other people ([Dashboards by email](email-reports.md#subscribe-your-colleagues)). Everyone with **View** manages their own. |
 
 There are no personal dashboards, and a role with **Update** can change any dashboard it can open. The permissions are for all dashboards at once; to keep a dashboard to some people, put it in a workspace ([Keep a dashboard to one workspace](#keep-a-dashboard-to-one-workspace)) or restrict it to [only these roles and users](dashboard-views.md#who-can-see-this). A dashboard made in the admin starts as [only these roles and users](dashboard-views.md#who-can-see-this), with its creator chosen. Whoever can open a dashboard or view sees the same totals as everyone else, so choose its people by who may know its totals ([Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)). Single records, such as the rows of a Rows tile, need more ([Who can show records](#who-can-show-records)). **View** also lets people get those dashboards by email themselves, where that is turned on ([Setting up email reports](email-reports-setup.md)). Seeing a dashboard or a view is enough to see the figures of its saved tiles, unless a developer declared another permission on the tile's data source or widget ([Data source permissions](#data-source-permissions)). A view can lock a filter, which needs only **Update** and is [not a permission](dashboard-views.md#a-lock-is-not-a-permission).
 
@@ -42,10 +42,10 @@ Typical roles:
 
 A dashboard is **Shared** or belongs to a [workspace](https://docs.kentico.com/documentation/developers-and-admins/configuration/users/role-management/workspaces). The switcher above the list decides where a new dashboard goes, and **Move** changes it later ([Dashboards › Move a dashboard to another workspace](dashboards.md#move-a-dashboard-to-another-workspace)). Dashboards made under **All dashboards** are shared.
 
-To open a dashboard of a workspace that is set to **Everyone with View**, a role needs both:
+To open a dashboard of a workspace that is set to **Everyone with View**, a role needs both of these permissions:
 
-- the **View** permission of the **Dashboards** application;
-- the **View** permission in that workspace for **Content hub** or for **Forms**. Either one is enough.
+- It needs the **View** permission of the **Dashboards** application.
+- It needs the **View** permission in that workspace for **Content hub** or for **Forms**. Either one is enough.
 
 For a dashboard or view set to **Only these roles and users**, the chosen people and administrators don't need access to the workspace.
 
@@ -59,15 +59,15 @@ Xperience doesn't let you delete a workspace that has dashboards. Delete the das
 
 ## Data source permissions
 
-Each data source and custom widget can require a permission of the **Dashboards** application; without it a role can't use it:
+Each data source and custom widget can require a permission of the **Dashboards** application; without it, a role can't use the data source or widget:
 
-- it isn't offered in the **Add tile** dialog;
-- its tiles are left out of the dashboard for them, with the title, and load nothing, even when another user's result is cached ([What a person without the permission sees](#what-a-person-without-the-permission-sees)).
+- It isn't offered in the **Add tile** dialog.
+- Its tiles are left out of the dashboard for them, with the title, and load nothing, even when another user's result is cached ([What a person without the permission sees](#what-a-person-without-the-permission-sees)).
 
 | Data sources | Permission they require |
 |---|---|
 | The data sources that come with the library: Contacts (Profiles), Activities, Form submissions, Orders, Products sold, Emails, Members and Content items | **Marketing data** |
-| Your developers' data sources and widgets | **View** unless the developer chose another; ask them |
+| Your developers' data sources and widgets | **View**, unless the developer chose another. Ask your developers. |
 
 **Marketing data** is needed to add these tiles and to change their data; to see a saved tile it isn't. Whoever can see the dashboard or view sees its saved tiles. A permission a developer declared still applies when viewing ([Views of a dashboard › What seeing a dashboard opens](dashboard-views.md#what-seeing-a-dashboard-opens)).
 
@@ -89,9 +89,9 @@ A permission a developer adds for their own data source appears in **Role manage
 
 Single records are the rows of a [Rows](views.md#rows) tile, its CSV export, and the [records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number). People get them only when all of this is true:
 
-- they can see the tile;
-- they have the permission, **View** unless the developer chose another, in every application the data source or widget names for its records;
-- they have **View** in every workspace and channel the tile reads.
+- They can see the tile.
+- They have the permission, which is **View** unless the developer chose another, in every application that the data source or widget names for its records.
+- They have **View** in every workspace and channel that the tile reads.
 
 Some data sources know which workspace or channel each record belongs to: of those that come with the library, **Form submissions**, **Content items** and **Emails**. For them, a person needs **View** in at least one, and gets the records of those they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). Totals and charts still count every record, so they can be larger than the list. The records panel then says how many records you can't view ([Reading a dashboard › Show the records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number)). Someone who can view none of the records a tile reads isn't offered **Show records**.
 
@@ -101,12 +101,12 @@ A data source or widget that names no permission for records offers them to nobo
 |---|---|---|
 | **Contacts** | **View** for **Contact management**; with Customer Data Platform, for **Profiles** instead | Created, first name, last name, email, country |
 | **Members** | **View** for **Members** | Registered, user name, email, status, sign-in |
-| **Orders** | **View** for **Orders**: all records or none | Order date, number, customer, status, country, order value |
-| **Form submissions** | **View** for **Forms** in the workspace of at least one form the tile reads; only the submissions of those forms show | As its Rows view |
-| **Content items** | **View** in at least one workspace or channel the tile reads ([Channels](developer-permissions.md#channels)); only the items of those show | As its Rows view |
+| **Orders** | **View** for **Orders**. The role sees all records or none. | Order date, number, customer, status, country, order value |
+| **Form submissions** | **View** for **Forms** in the workspace of at least one form the tile reads. Only the submissions of those forms show. | The same as its Rows view |
+| **Content items** | **View** in at least one workspace or channel the tile reads ([Channels](developer-permissions.md#channels)). Only the items of those show. | The same as its Rows view |
 | **Activities** | The same as for **Contacts** | Logged, activity type, contact, page, form, channel |
 | **Products sold** | **View** for **Orders** | Order date, order number, product, SKU, units, sales, status, country |
-| **Emails** | **View** for at least one email channel; only the emails of those channels show. Without email channels, nobody | Date sent, email, purpose, channel, and whether it was opened, clicked, bounced or unsubscribed from. Kentico doesn't record the recipient |
+| **Emails** | **View** for at least one email channel. Only the emails of those channels show. Without email channels, nobody can see them. | Date sent, email, purpose, channel, and whether it was opened, clicked, bounced or unsubscribed from. Kentico doesn't record the recipient |
 
 For **Contacts**, **Activities** and **Members**, names and email addresses show only in the records; there is no Rows view. The records panel can't be exported, and showing records writes no log entry. Dashboard emails, AIRA and the MCP server never get rows or records.
 
@@ -150,8 +150,8 @@ Every export and every refused export is logged at the Information level under t
 
 | Event | Holds |
 |---|---|
-| `TILE_EXPORTED` | The user's ID, the dashboard's and the tile's ID, the data source's identifier, the range and the number of rows. |
-| `TILE_EXPORT_REFUSED` | The user's ID, the dashboard's and the tile's ID, and why. |
+| `TILE_EXPORTED` | It holds the user's ID, the dashboard's and the tile's ID, the data source's identifier, the range and the number of rows. |
+| `TILE_EXPORT_REFUSED` | It holds the user's ID, the dashboard's and the tile's ID, and why the export was refused. |
 
 The data itself is never logged. A user without the **Export** permission has no button, and a request made some other way is refused by Xperience before it reaches the library, so it isn't in this log.
 

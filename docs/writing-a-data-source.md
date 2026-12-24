@@ -14,9 +14,9 @@ A data source tells the library what marketers can measure and group by, and giv
 
 | Your data | Derive from | Who groups it |
 |---|---|---|
-| Kentico tables, especially large ones | [`SqlReportDataSource` or `SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server, with a query the library writes. |
-| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | The library, in memory. |
-| An API that returns its own totals that can't be added up, such as [unique visitors](#count-unique-visitors) | `ReportDataSource` or `ReportDataSource<TSettings>` | The API. You [answer each query](#answer-the-query) yourself. |
+| Kentico tables, especially large ones | [`SqlReportDataSource` or `SqlReportDataSource<TSettings>`](sql-data-sources.md) | SQL Server groups it, with a query the library writes. |
+| `ObjectQuery` results, [content items read with `ContentItemQueryBuilder`](#read-content-items), a CRM, [an external API](#read-an-external-api), a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | The library groups it in memory. |
+| An API that returns its own totals that can't be added up, such as [unique visitors](#count-unique-visitors) | `ReportDataSource` or `ReportDataSource<TSettings>` | The API groups it. You [answer each query](#answer-the-query) yourself. |
 
 An API that returns totals can also feed a row source when its numbers do add up, such as sessions per day.
 
@@ -39,18 +39,18 @@ The attribute goes on an assembly marked `AssemblyDiscoverable` ([Getting starte
 
 | Member | Default | Meaning |
 |---|---|---|
-| `identifier` (first argument) | | Unique among data sources and widgets, ignoring case, and a valid code name. Tiles store it, so don't change it once tiles use it. |
-| `displayName` (second argument) | | The name in the **Add tile** dialog, and the title of a new tile. |
-| `Description` | none | One line under the name in the **Add tile** dialog. Plain text. |
-| `IconName` | none | A Kentico admin icon, such as a constant of `Kentico.Xperience.Admin.Base.Icons`. |
-| `Permission` | `SystemPermissions.VIEW` | The permission of the Dashboards application a user needs to see the data ([Permissions in code](developer-permissions.md)). |
-| `Filters` | none | Identifiers of the [filters](filters.md) the data source reads. |
-| `CacheMinutes` | 5 | How long a result stays cached; 0 turns caching off ([Caching and limits](caching-and-limits.md)). |
-| `MinWidth`, `MinHeight` | 2, 2 | The smallest tile, in grid columns and rows. |
-| `DefaultWidth`, `DefaultHeight` | 4, 3 | The size of a new tile; at most 12 columns and 24 rows, and not below the minimum. |
-| `Availability` | `ReportAvailability.Always` | Whether it works with Customer Data Platform, without it, or both ([Customer Data Platform in code](developer-customer-data-platform.md)). |
-| `AllowAssistant` | `false` | Whether an AI assistant may read its numbers and groups ([Asking AIRA about dashboards](aira-agent.md#choose-which-data-it-may-read)). No effect without the AIRA package. |
-| `CustomerDataPlatformDisplayName` | none | The name to show instead of `displayName` while Customer Data Platform is on. |
+| `identifier` (first argument) | | It must be a valid code name that is unique among data sources and widgets, ignoring case. Tiles store it, so don't change it once tiles use it. |
+| `displayName` (second argument) | | This is the name in the **Add tile** dialog, and the title of a new tile. |
+| `Description` | none | This is one line of plain text under the name in the **Add tile** dialog. |
+| `IconName` | none | Set it to a Kentico admin icon, such as a constant of `Kentico.Xperience.Admin.Base.Icons`. |
+| `Permission` | `SystemPermissions.VIEW` | A user needs this permission of the Dashboards application to see the data ([Permissions in code](developer-permissions.md)). |
+| `Filters` | none | List the identifiers of the [filters](filters.md) that the data source reads. |
+| `CacheMinutes` | 5 | A result stays cached for this many minutes, and 0 turns caching off ([Caching and limits](caching-and-limits.md)). |
+| `MinWidth`, `MinHeight` | 2, 2 | These set the smallest tile, in grid columns and rows. |
+| `DefaultWidth`, `DefaultHeight` | 4, 3 | These set the size of a new tile, which is at most 12 columns and 24 rows, and not below the minimum. |
+| `Availability` | `ReportAvailability.Always` | It says whether the data source works with Customer Data Platform, without it, or both ([Customer Data Platform in code](developer-customer-data-platform.md)). |
+| `AllowAssistant` | `false` | It says whether an AI assistant may read the data source's numbers and groups ([Asking AIRA about dashboards](aira-agent.md#choose-which-data-it-may-read)). It has no effect without the AIRA package. |
+| `CustomerDataPlatformDisplayName` | none | This name shows instead of `displayName` while Customer Data Platform is on. |
 
 The names and the description can be [translated](translating.md#translate-the-names-you-register).
 
@@ -476,22 +476,22 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName, date)` | This is the date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date range", unless they pick an additional date. |
-| `AdditionalDate(identifier, displayName, date)` | A date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. | Any number. `date` as for `TimeDimension`. No existing tile changes. A `Load` that asks another system for a range must ask by [`context.Date`](report-context.md#the-date-a-tile-follows). |
-| `Dimension(identifier, displayName, value, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`; `labels` is null by default. | Every row's value has the same type. Booleans show as "Yes" and "No". |
-| `Count(identifier, displayName)` | The number of rows. | Shown as a number. Additive. |
-| `CountDistinct(identifier, displayName, value)` | The number of different values, such as people. | null isn't counted, and texts that differ only in case count once. Not additive. |
-| `Sum(identifier, displayName, value, format)` | The total of a `decimal?` value. | null counts as nothing. Additive. |
-| `Average(identifier, displayName, value, format)` | The average of a `decimal?` value. | Rows with null are left out. Not additive. |
-| `Measure(identifier, displayName, compute, format, additive, zeroWhenEmpty)` | A number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default; `zeroWhenEmpty` is the same as `additive` by default. |
-| `FilterBy(filter, value)` or `FilterBy(filter, matches)` | How a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way). |
+| `TimeDimension(identifier, displayName, date)` | This is the date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | Declare at most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date range", unless they pick an additional date. |
+| `AdditionalDate(identifier, displayName, date)` | This is a date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. | You can declare any number. `date` returns the same types as for `TimeDimension`. No existing tile changes. A `Load` that asks another system for a range must ask by [`context.Date`](report-context.md#the-date-a-tile-follows). |
+| `Dimension(identifier, displayName, value, type, labels)` | This is a field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`; `labels` is null by default. | Every row's value has the same type. Booleans show as "Yes" and "No". |
+| `Count(identifier, displayName)` | This measure is the number of rows. | It shows as a number and is additive. |
+| `CountDistinct(identifier, displayName, value)` | This measure is the number of different values, such as people. | null isn't counted, and texts that differ only in case count once. It isn't additive. |
+| `Sum(identifier, displayName, value, format)` | This measure is the total of a `decimal?` value. | null counts as nothing. It is additive. |
+| `Average(identifier, displayName, value, format)` | This measure is the average of a `decimal?` value. | Rows with null are left out. It isn't additive. |
+| `Measure(identifier, displayName, compute, format, additive, zeroWhenEmpty)` | This is a number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default; `zeroWhenEmpty` is the same as `additive` by default. |
+| `FilterBy(filter, value)` or `FilterBy(filter, matches)` | It sets how a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way) explains both forms. |
 | `LinksTo(filter, filterValue)` | Selecting the bar, column, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
 | `OffersFilter(filter, filterValue, displayName)` | Editors can add the dimension declared just before as a [filter of their dashboard](filters.md#offer-a-field-that-editors-add). | `filterValue` reads the value from a row; rows where it is null or empty are **(none)**. The library leaves out the other rows, so it needs no `FilterBy` and nothing in `Filters`. |
 | `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
-| `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates and times. Return the `DateTime` or `DateOnly` itself, so each person sees it in their own time zone ([Detail rows](detail-rows.md)). Without `RecordsOnly()`, the class needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
-| `RecordsOnly()` | Offers the columns only as the records behind a number, not as a Rows view. | For personal data ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
-| `InWorkspace(applicationType, workspaceId)` | Which workspace a row belongs to, for single records. | `workspaceId` returns an `int?`. Needs `GetWorkspaces` ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). |
-| `InChannel(channelId)` | Which channel a row belongs to, for single records. | `channelId` returns an `int?`. Needs `GetWorkspaces` or a channel application in `[RecordsPermission]`. |
+| `Column(identifier, displayName, value, format)` | This is a column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates and times. Return the `DateTime` or `DateOnly` itself, so each person sees it in their own time zone ([Detail rows](detail-rows.md)). Without `RecordsOnly()`, the class needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | It offers the columns only as the records behind a number, not as a Rows view. | Use it for personal data ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
+| `InWorkspace(applicationType, workspaceId)` | It says which workspace a row belongs to, for single records. | `workspaceId` returns an `int?`. It needs `GetWorkspaces` ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). |
+| `InChannel(channelId)` | It says which channel a row belongs to, for single records. | `channelId` returns an `int?`. It needs `GetWorkspaces` or a channel application in `[RecordsPermission]`. |
 
 A data source needs at least one measure. Field identifiers are unique within the data source, ignoring case; column identifiers are unique among the columns. They're stored in tiles' views, so renaming one turns the tiles that use it into "Configure this tile".
 
@@ -573,13 +573,13 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName)` | This is the date the dashboard's range filters on. | At most one. A source without one ignores the range, unless a tile picks an additional date. |
-| `AdditionalDate(identifier, displayName)` | A date a tile can follow instead. | Any number. No existing tile changes. `Query` must [filter on the date the tile picked](report-context.md#the-date-a-tile-follows). |
-| `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
-| `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |
-| `Rows()` | Detail rows for the [Rows](views.md#rows) view | Columns come from `GetRowColumns`. Needs `[RecordsPermission]`, and so `AppliesSelection()` ([Detail rows](detail-rows.md)). |
-| `RecordsOnly()` | Detail rows only as the records behind a number | No Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
-| `AppliesSelection()` | That `Query` narrows rows to `query.Selection` | Required with `[RecordsPermission]` ([Detail rows › Data sources that answer queries themselves](detail-rows.md#data-sources-that-answer-queries-themselves)). |
+| `TimeDimension(identifier, displayName)` | This is the date the dashboard's range filters on. | Declare at most one. A source without one ignores the range, unless a tile picks an additional date. |
+| `AdditionalDate(identifier, displayName)` | This is a date a tile can follow instead. | You can declare any number. No existing tile changes. `Query` must [filter on the date the tile picked](report-context.md#the-date-a-tile-follows). |
+| `Dimension(identifier, displayName, type, labels)` | This is a field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | You can declare any number. `labels` runs after the query, for every non-null value. |
+| `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | This is a number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | Declare at least one. The format can't be `ReportFormat.Text`. |
+| `Rows()` | It offers detail rows for the [Rows](views.md#rows) view. | The columns come from `GetRowColumns`. It needs `[RecordsPermission]`, and so `AppliesSelection()` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | It offers detail rows only as the records behind a number. | There is no Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
+| `AppliesSelection()` | It declares that `Query` narrows rows to `query.Selection`. | It is required with `[RecordsPermission]` ([Detail rows › Data sources that answer queries themselves](detail-rows.md#data-sources-that-answer-queries-themselves)). |
 
 Unlike a row source, your `Query` applies the range and the filters itself. When you declare an additional date, read `query.Context.Date`: null means your time dimension, an identifier means that date, and `ReportContext.AllDates` means ignore the range. **None (all dates)** is offered here only for a source without a time dimension.
 
@@ -642,21 +642,21 @@ The sample passes the tile's grouping, sort and limit on to the service, and the
 
 | Member | Holds |
 |---|---|
-| `Context` | The range (`From`, `To`), the date the tile follows (`Date`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
-| `Kind` | `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
-| `GroupBy` | 0 to 4 `ReportGrouping`s: the `Identifier` of a field, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). A tile groups by at most 2 fields. A field linked to a filter brings a grouping of its filter values, and a map one of country codes. Only row and SQL data sources have these two, so your own `Query` gets at most 2. Empty for rows. |
-| `Measures` | 1 to 6 measure identifiers. Empty for rows. |
-| `Columns` | The row column identifiers. Empty for aggregates. |
-| `Selection` | For the records behind a number, the values the rows must have ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). Empty otherwise. |
-| `Sort` | A `ReportSort` (`Identifier`, `Descending`) naming one of the result columns, or null when any order will do. |
-| `Limit` | The most rows to return. |
-| `ResultColumns` | The columns the answer must have, in order: the groupings, then the measures; or the row columns. |
+| `Context` | It holds the range (`From`, `To`), the date the tile follows (`Date`), the previous period, the chosen values of the filters the data source declared, and whether Customer Data Platform is on ([Report context](report-context.md)). Each filter has a list of values; keep data that matches any of them. |
+| `Kind` | It is `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
+| `GroupBy` | It holds 0 to 4 `ReportGrouping`s. Each has the `Identifier` of a field, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). A tile groups by at most 2 fields. A field linked to a filter brings a grouping of its filter values, and a map one of country codes. Only row and SQL data sources have these two, so your own `Query` gets at most 2. The list is empty for rows. |
+| `Measures` | It holds 1 to 6 measure identifiers, and it is empty for rows. |
+| `Columns` | It holds the row column identifiers, and it is empty for aggregates. |
+| `Selection` | For the records behind a number, it holds the values the rows must have ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). It is empty otherwise. |
+| `Sort` | It is a `ReportSort` (`Identifier`, `Descending`) that names one of the result columns, or null when any order will do. |
+| `Limit` | Return at most this many rows. |
+| `ResultColumns` | The answer must have these columns in this order. They are the groupings and then the measures, or else the row columns. |
 
 The answer must hold exactly `ResultColumns`, in that order and spelling, at most `Limit` rows, and one value per column in each row:
 
-- grouping values are text, numbers, Booleans or dates (`DateOnly`, `DateTime` or `DateTimeOffset`); a time grouping holds the first day of its bucket: the day, the Monday of the ISO week, or the first of the month;
-- measure values are numbers; null counts as 0, or as no value for a measure that [isn't 0 when empty](#measures-that-cant-be-added-up);
-- any other answer is refused: the tile shows an error and the refusal is logged ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
+- Grouping values are text, numbers, Booleans or dates (`DateOnly`, `DateTime` or `DateTimeOffset`). A time grouping holds the first day of its bucket, which is the day, the Monday of the ISO week, or the first of the month.
+- Measure values are numbers. A null counts as 0, or as no value for a measure that [isn't 0 when empty](#measures-that-cant-be-added-up).
+- The library refuses any other answer. The tile then shows an error, and the refusal is logged ([Troubleshooting › When a tile fails](troubleshooting.md#when-a-tile-fails)).
 
 Pass `cancellationToken` to every call that takes one. It's canceled when the tile's timeout passes or the user leaves the page; a data source that ignores it keeps the database busy after the tile has already given up.
 
@@ -666,14 +666,14 @@ A row source gets these queries too, and the library answers them.
 
 | View | Query |
 |---|---|
-| Number | Aggregate, no grouping, the one measure, limit 1. Compared with the previous period or the same period last year, a second query with the same view over that period. A target sends no second query. |
-| Line | Aggregate, grouped by the date the tile follows at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
-| Line split by a dimension | Aggregate, grouped by that date and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the date, sorted by the measure descending, limit 5, gives the 5 groups. |
-| Bar or Column by the date the tile follows, without a split | Aggregate, grouped by that date at the tile's grain, one measure, sorted by date ascending, limit: the days in the range, as a Line. No query is sent when the range has more than 50 periods. |
-| Split Bar or Column | Aggregate, grouped by the field (the date at the tile's grain) and the split dimension, one measure, no sort, limit 50,001. For a measure that isn't additive, a second query grouped by the split dimension, sorted by the measure descending, limit 5, gives the 5 parts; unless grouped by the date, a third one grouped by the field, limit **Top N**, ranks the bars. No query is sent when the range has more than 50 periods. |
-| Other Bar and Column, and Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
-| Table | Aggregate, grouped by 0 to 2 fields, 1 to 6 measures, sorted by the tile's choice (the first measure, descending, by default), limit: the tile's **Top N**. |
-| Rows | Rows, every column from `GetRowColumns`, sorted by the tile's sort column when it still exists, limit: the tile's **Top N**. |
+| Number | It is an aggregate query with the one measure, no grouping and limit 1. When the tile is compared with the previous period or the same period last year, a second query with the same view over that period follows. A target sends no second query. |
+| Line | It is an aggregate query with the tile's measures, grouped by the date the tile follows at the tile's grain and sorted by date ascending. The limit is the number of days in the range. |
+| Line split by a dimension | It is an aggregate query with one measure, grouped by that date and the split dimension, with no sort and limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the date, sorted by the measure descending, limit 5, gives the 5 groups. |
+| Bar or Column by the date the tile follows, without a split | It is an aggregate query with one measure, grouped by that date at the tile's grain and sorted by date ascending. As for a Line, the limit is the number of days in the range. No query is sent when the range has more than 50 periods. |
+| Split Bar or Column | It is an aggregate query with one measure, grouped by the field (the date at the tile's grain) and the split dimension, with no sort and limit 50,001. For a measure that isn't additive, a second query grouped by the split dimension, sorted by the measure descending, limit 5, gives the 5 parts; unless grouped by the date, a third one grouped by the field, limit **Top N**, ranks the bars. No query is sent when the range has more than 50 periods. |
+| Other Bar and Column, and Donut | It is an aggregate query with one measure, grouped by one field and sorted by the measure descending. The limit is the tile's **Top N**, or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
+| Table | It is an aggregate query with 1 to 6 measures, grouped by 0 to 2 fields and sorted by the tile's choice (the first measure, descending, by default). The limit is the tile's **Top N**. |
+| Rows | It is a Rows query with every column from `GetRowColumns`, sorted by the tile's sort column when that column still exists. The limit is the tile's **Top N**. |
 
 The library checks the view against the description before every query, so a query never names a field the data source didn't declare. An answer of more than 50,000 groups for a split Line, Bar or Column, or for a Bar, Column or Donut with **Other**, is refused rather than folded wrongly.
 

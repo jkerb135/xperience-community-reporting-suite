@@ -26,8 +26,8 @@ The site also needs an email client, such as an SMTP server or SendGrid, and Ken
 
 | `SystemEmailOptions` | Used for | Without it |
 |---|---|---|
-| `SendingDomain` | The sender, `no-reply@<SendingDomain>` | Kentico's default domain, `localhost.local`, which mail servers are likely to refuse |
-| `ServiceDomain` | The link to the dashboard, always with `https` | The email has no link, and the log has a warning |
+| `SendingDomain` | The library sends the emails from `no-reply@<SendingDomain>`. | The sender uses Kentico's default domain, `localhost.local`, which mail servers are likely to refuse. |
+| `ServiceDomain` | The library builds the link to the dashboard from it, always with `https`. | The email has no link, and the log has a warning. |
 
 To try it, start the site, open a dashboard, select **Subscriptions**, **Add subscription** and then **Send me one now**. The email appears in the **Email queue** application until it's sent, usually within a minute.
 
@@ -54,13 +54,13 @@ An email leaves the administration and its permissions behind, so it holds less 
 Keep in mind where the figures are stored:
 
 - **The email queue.** Everyone with access to the **Email queue** application can read a report while it's in the queue. Kentico deletes sent emails, unless archiving is on (`EmailQueueOptions.ArchiveDuration`), and keeps those that failed until someone deletes them.
-- **The mail server and the inbox**, under your organization's own rules.
+- **The mail server and the inbox** keep the reports under your organization's own rules.
 
 The library stores one record per subscription: the user, who added it, the dashboard, the schedule, the chosen filters and when the last report was due. It doesn't store the reports or the email address. The log names subscriptions, dashboards and users by ID only.
 
 ## The scheduled task
 
-The task **Report dashboards by email** sends the reports that are due. The library creates it when the site first starts with the option on, and it runs every 15 minutes. In the **Scheduled tasks** application you can see its last result, change its interval or disable it; the library doesn't undo your changes.
+The task **Report dashboards by email** sends the reports that are due. The library registers it with Kentico's public `RegisterScheduledTask` attribute. When the site starts with `EmailReports` on and the task has no configuration yet, the library creates one that runs every 15 minutes. It describes that interval with `TaskInterval` and stores it with `SchedulingHelper`, both in Kentico's internal `CMS.Scheduler.Internal` namespace, so [test this part after an update of Xperience](known-limitations.md#the-scheduled-task-that-sends-emails). In the **Scheduled tasks** application you can see its last result, change its interval or disable it; the library doesn't undo your changes.
 
 - After downtime, each subscriber gets only the latest report, not every one that was missed.
 - With several instances on one database, each report is still sent once.
@@ -69,9 +69,9 @@ The task **Report dashboards by email** sends the reports that are due. The libr
 
 ## When no email arrives
 
-Work down this list:
+Work down this list until you find the cause.
 
-1. **No Subscriptions in the menu of a dashboard:** the option is off, or the site has no email client.
+1. **No Subscriptions in the menu of a dashboard.** Either the option is off, or the site has no email client.
 2. **The Subscriptions page.** "Gets no email" under a name gives the reason.
 3. **The task's last result.** It says why nothing was sent, or how many of the due reports were: "3 of 4 due reports sent." The rest belong to people without access or an address, or are in the log. An empty result means nothing was due.
 4. **The Email queue application.** An email that is still there with an error couldn't be delivered to the mail server.

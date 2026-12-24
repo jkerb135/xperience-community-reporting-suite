@@ -18,7 +18,7 @@ On a site with Customer Data Platform, the **Contacts** data source is called **
 
 ![The Add tile dialog on a site with Customer Data Platform, with ready-made tiles named after profiles](assets/images/customer-data-platform/add-tile-profiles.png)
 
-What they count:
+The library's data sources count people in the following way.
 
 - **New contacts** counts the profiles by the day their contact was created. Two profiles that were merged into one count once.
 - **Unique contacts** counts the profiles with at least one activity in the range, again counting a merged profile once.

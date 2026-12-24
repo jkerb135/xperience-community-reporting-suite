@@ -12,9 +12,9 @@ Try the Dashboards application on Kentico's Dancing Goat sample site, with and w
 
 ## Requirements
 
-- The .NET 10 SDK
-- A local SQL Server that accepts your Windows account
-- An Xperience by Kentico license key in a text file
+- You need the .NET 10 SDK.
+- You need a local SQL Server that accepts your Windows account.
+- You need an Xperience by Kentico license key in a text file.
 
 The example site switches on all three optional data sources (`IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`), so its **Add tile** dialog offers all 29 ready-made tiles ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 
@@ -72,7 +72,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | File | Registers | Page |
 |---|---|---|
 | `GettingStarted.cs` | | [Getting started](getting-started.md) |
-| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`), with names and email addresses only as the records behind a number | [Writing a data source](writing-a-data-source.md), [Detail rows](detail-rows.md#personal-data-only-as-records) |
+| `WritingADataSource.cs` | Data source **New customers** (`DancingGoat.NewCustomers`). It shows names and email addresses only as the records behind a number. | [Writing a data source](writing-a-data-source.md), [Detail rows](detail-rows.md#personal-data-only-as-records) |
 | `ContentItems.cs` | Data source **Articles** (`DancingGoat.Articles`) | [Writing a data source › Read content items](writing-a-data-source.md#read-content-items) |
 | `ExpiringContent.cs` | Data source **Expiring content** (`DancingGoat.ExpiringContent`). It needs a reusable field schema that the site doesn't have | [Writing a data source › Read several content types](writing-a-data-source.md#read-several-content-types) |
 | `Analytics/WebsiteSessionsSource.cs` | Data source **Website sessions** (`DancingGoat.WebsiteSessions`) | [Writing a data source › Read an external API](writing-a-data-source.md#read-an-external-api) |
@@ -104,16 +104,16 @@ The example project must be marked `AssemblyDiscoverable` for these registration
 
 A new database has almost no visitor data, so most tiles show nothing. Fill it from **Sample data generator** under **Configuration** in the admin, in this order:
 
-1. **Generate digital marketing sample data** (Kentico's card): sample contacts with `@example.com` emails, plus page visits, form submission activities, email clicks and member registrations over the last 30 days.
-2. **Generate reporting sample data** (this site's card, `examples/DancingGoat/Reporting/SampleData/`): what the reporting examples read, spread over the last 180 days so the 7, 30 and 90 day ranges and their previous periods all have numbers:
-    - a country for every sample contact without one (USA, United Kingdom, Germany, Czech Republic, Canada or Australia), for the **Country** filter
-    - a state for every sample contact in the USA without one (Pennsylvania, Ohio, Virginia, New York, Texas or California), for the **State** and **Marketing team** filters
-    - 1 to 3 **Coffee Samples** page visits for 60% of the sample contacts, for the **Coffee sampler funnel**
-    - up to 100 records in each form, each with its form submission activity on the Dancing Goat website channel; about one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**), and the Coffee sample list is sent only by Coffee Samples page visitors, after their first visit
-    - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers**, **Carts and orders** and **Carts and orders by month**
-    - email statistics for the site's emails, recorded as Kentico records real sendings: each regular email sent once to 400 recipients, and every other email (autoresponders, confirmations, order status change) sent 0 to 3 times a day, with opens, clicks, bounces and, for regular emails, unsubscriptions, for [Emails](built-in-data-sources.md#emails). Kentico's statistics task also counts them for each email's **Statistics** page. This step is skipped when the site already has any email statistics, for example from real sendings, so sample records are never added to real ones
-    - 150 sample members with `@members.example.com` addresses, more of them registered in recent months; about 1 in 8 signed up with an outside account and about 1 in 20 are disabled, for [Members](built-in-data-sources.md#members). They have no password, so nobody can sign in as them
-    - five sample dashboards over that data, listed below
+1. **Generate digital marketing sample data** (Kentico's card): it creates sample contacts with `@example.com` emails, plus page visits, form submission activities, email clicks and member registrations over the last 30 days.
+2. **Generate reporting sample data** (this site's card, `examples/DancingGoat/Reporting/SampleData/`): it creates the data that the reporting examples read. The data is spread over the last 180 days, so the 7, 30 and 90 day ranges and their previous periods all have numbers. The card creates the following:
+    - Every sample contact without a country gets one (USA, United Kingdom, Germany, Czech Republic, Canada or Australia), for the **Country** filter.
+    - Every sample contact in the USA without a state gets one (Pennsylvania, Ohio, Virginia, New York, Texas or California), for the **State** and **Marketing team** filters.
+    - 60% of the sample contacts get 1 to 3 **Coffee Samples** page visits, for the **Coffee sampler funnel**.
+    - Each form gets up to 100 records, each with its form submission activity on the Dancing Goat website channel. About one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**). The Coffee sample list is sent only by Coffee Samples page visitors, after their first visit.
+    - The card adds 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers**, **Carts and orders** and **Carts and orders by month**.
+    - The card adds email statistics for the site's emails, recorded as Kentico records real sendings: each regular email sent once to 400 recipients, and every other email (autoresponders, confirmations, order status change) sent 0 to 3 times a day, with opens, clicks, bounces and, for regular emails, unsubscriptions, for [Emails](built-in-data-sources.md#emails). Kentico's statistics task also counts them for each email's **Statistics** page. This step is skipped when the site already has any email statistics, for example from real sendings, so sample records are never added to real ones.
+    - The card adds 150 sample members with `@members.example.com` addresses, more of them registered in recent months; about 1 in 8 signed up with an outside account and about 1 in 20 are disabled, for [Members](built-in-data-sources.md#members). They have no password, so nobody can sign in as them.
+    - The card creates five sample dashboards over that data, which are listed below.
 
 The second card needs the first card's contacts. Running it again tops up the form records and the sample members and skips what it already made; it never deletes data. The sample members aren't store customers, and the customers have no member accounts, so **New customers** › **Has an account** shows only "No".
 
@@ -121,11 +121,11 @@ The second card needs the first card's contacts. Running it again tops up the fo
 
 The card creates these dashboards in **Dashboards** through `DashboardProvisioner` ([Provisioning dashboards](provisioning-dashboards.md)), each with a fixed code name starting `DancingGoat.Sample`. A dashboard whose code name already exists is skipped, so your changes to a sample dashboard survive running the card again; delete it to get the original back.
 
-- **Marketing overview** (30 days): Coffee sample list submissions and unique submitters as numbers compared with the previous period, **Active contacts**, Contact Us submissions per day as a line and by country as a donut (top 5 and "Other"), the **Coffee sampler funnel**, and repeat submitters of the Coffee sample list by country as a table.
-- **Store performance** (90 days): revenue, average order and order count compared with the previous period; revenue per week; orders per week split by status; orders by payment method as bars and revenue by shipping method as a donut; **New customers** per week split by **Has an account**; **Carts and orders**; and orders, revenue and average order by status as a table.
-- **Form submissions detail** (90 days): the latest Contact Us submissions as detail rows, and Dancing Goat subscription submissions by country as bars and per month (submissions and contacts) as a line.
-- **Emails and members** (90 days): open rate, click rate and new members as numbers compared with the previous period; emails sent by purpose as bars; new members per week split by **Sign-in** (**Own account** or **Outside account**) as a line; and **Email results**, a table of **Sent**, **Bounced**, **Open rate**, **Click rate** and **Unsubscribed** per email, sorted by **Sent**.
-- **Tile states** (30 days): tiles that show no data, or hardly any. **Slow sample** runs into the tile timeout and shows an error with **Try again**; an Orders tile without a view asks to be configured; **Custom activities** has no data, because Dancing Goat logs no custom activity types (with Customer Data Platform on, it isn't available instead); and Coffee sample list submitters with more than 6 submissions make an empty or nearly empty table.
+- **Marketing overview** (30 days) shows Coffee sample list submissions and unique submitters as numbers compared with the previous period, **Active contacts**, Contact Us submissions per day as a line and by country as a donut (top 5 and "Other"), the **Coffee sampler funnel**, and repeat submitters of the Coffee sample list by country as a table.
+- **Store performance** (90 days) shows revenue, average order and order count compared with the previous period. It also shows revenue per week, orders per week split by status, orders by payment method as bars, revenue by shipping method as a donut, **New customers** per week split by **Has an account**, **Carts and orders**, and a table of orders, revenue and average order by status.
+- **Form submissions detail** (90 days) shows the latest Contact Us submissions as detail rows. It shows Dancing Goat subscription submissions by country as bars and per month (submissions and contacts) as a line.
+- **Emails and members** (90 days) shows open rate, click rate and new members as numbers compared with the previous period. It shows emails sent by purpose as bars and new members per week split by **Sign-in** (**Own account** or **Outside account**) as a line. **Email results** is a table of **Sent**, **Bounced**, **Open rate**, **Click rate** and **Unsubscribed** per email, sorted by **Sent**.
+- **Tile states** (30 days) holds tiles that show no data, or hardly any. **Slow sample** runs into the tile timeout and shows an error with **Try again**. An Orders tile without a view asks to be configured. **Custom activities** has no data, because Dancing Goat logs no custom activity types (with Customer Data Platform on, it isn't available instead). Coffee sample list submitters with more than 6 submissions make an empty or nearly empty table.
 
 The Form leads tiles count submissions on the Dancing Goat Pages website channel.
 

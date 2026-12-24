@@ -40,8 +40,8 @@ The attribute also has two properties:
 
 | Property | Default | What it does |
 |---|---|---|
-| `Filters` | Empty | Identifiers of registered [filters](filters.md) that tiles follow because of this extender ([Add a filter](#add-a-filter)). |
-| `Order` | 0 | When the extender runs among the data source's extenders ([Several extenders](#several-extenders)). |
+| `Filters` | Empty | List the identifiers of registered [filters](filters.md) that tiles follow because of this extender ([Add a filter](#add-a-filter)). |
+| `Order` | 0 | It sets when the extender runs among the data source's extenders ([Several extenders](#several-extenders)). |
 
 ### Describe what you add
 
@@ -113,8 +113,8 @@ An **Orders** tile now has **New or returning customers** in its properties pane
 
 | What | How it works |
 |---|---|
-| Place in the panel | After the data source's own settings, under the same heading. Put a `FormCategory` attribute on your class to give its settings a heading of their own. `Order` places a setting among those of your class; it doesn't move it above the data source's settings. |
-| Storage | Per tile, together with the data source's settings. |
+| Place in the panel | Your settings follow the data source's own settings, under the same heading. Put a `FormCategory` attribute on your class to give its settings a heading of their own. `Order` places a setting among those of your class; it doesn't move it above the data source's settings. |
+| Storage | The values are stored per tile, together with the data source's settings. |
 | Tiles that already exist | They use the defaults of your properties. Make the default change nothing, as the empty **All orders** does, so that adding the extender doesn't change what tiles show. A required setting without a default makes existing tiles ask to be configured. |
 | Validation | Kentico's [validation rules](data-source-settings.md#validation-rules) and [visibility conditions](data-source-settings.md#visibility-conditions) work, and are [checked on save and on load](data-source-settings.md#what-is-checked-on-save-and-on-load) like those of a data source. |
 | Names | A setting's name, ignoring case, must differ from those of the data source and of its other extenders, or the site stops at startup. |
@@ -278,10 +278,10 @@ internal static class MarketingTeams
 
 | Call | What marketers get |
 |---|---|
-| `Dimension` | **Marketing team** in **Group by** and **Split by** |
-| `LinksTo` | Selecting a bar or slice filters the dashboard by it ([Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)) |
-| `FilterBy` | Tiles follow the **Marketing team** filter |
-| `RowColumn` | The column in **Show records** ([Add columns to the records](#add-columns-to-the-records)) |
+| `Dimension` | They find **Marketing team** in **Group by** and **Split by**. |
+| `LinksTo` | Selecting a bar or slice filters the dashboard by that team ([Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
+| `FilterBy` | Tiles follow the **Marketing team** filter. |
+| `RowColumn` | **Show records** lists the team in a column ([Add columns to the records](#add-columns-to-the-records)). |
 
 Both data sources read the contact's state already, so `Columns.Of<StateInfo>` finds it and no join is needed:
 
@@ -370,10 +370,10 @@ Marketers find **City** among the fields of **Contacts**, and **Contact city** u
 
 `RowColumn(identifier, displayName, sql, format, labels)` takes the SQL text of the value in one row; `RowColumn<TInfo>` takes a property. Leave `format` out for text and dates. Give another [format](custom-widgets.md#result-shapes-and-their-limits), such as `ReportFormat.Number`, for numbers. `labels` turns a stored value into the text shown.
 
-- **Who sees it:** everyone who can see the data source's records, and for a data source with a **Rows** view, everyone who can see its rows. The permission stays the data source's own, so add nothing that needs a stricter one.
-- **How many:** at most 5 for a data source, from all its extenders together. They come on top of the data source's own 10.
-- **Identifiers:** start them with a name of your own. Two extenders with the same one stop the site at startup. One that the data source has too makes its rows and records fail, because its columns can depend on the tile's settings.
-- **Only detail rows:** a data source without `Rows` or `RecordsOnly` can't get one. The site stops at startup.
+- **Who sees it:** The column shows to everyone who can see the data source's records, and for a data source with a **Rows** view, everyone who can see its rows. The permission stays the data source's own, so add nothing that needs a stricter one.
+- **How many:** A data source can get at most 5 of these columns from all its extenders together. They come on top of the data source's own 10.
+- **Identifiers:** Start them with a name of your own. Two extenders with the same one stop the site at startup. One that the data source has too makes its rows and records fail, because its columns can depend on the tile's settings.
+- **Only detail rows:** A data source without `Rows` or `RecordsOnly` can't get one, and the site stops at startup.
 
 ## What you can read in the library's data sources
 

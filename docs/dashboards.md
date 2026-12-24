@@ -23,11 +23,11 @@ The list shows, for each dashboard:
 
 | Column | Shows |
 |---|---|
-| Name | The dashboard's name |
-| Type | **System** for a dashboard that comes with the site's code, such as **Marketing overview**. Empty for others. The column shows only when the list holds a system dashboard |
-| Tiles | How many tiles the dashboard has. Shown only to people with the **Update** permission, because the number includes tiles hidden from other people |
-| Default range | The date range the dashboard opens with: 7, 30 or 90 days |
-| Last modified | When the dashboard or one of its tiles was last changed |
+| Name | This column shows the dashboard's name. |
+| Type | This column says **System** for a dashboard that comes with the site's code, such as **Marketing overview**, and is empty for others. It shows only when the list holds a system dashboard. |
+| Tiles | This column counts the dashboard's tiles. Only people with the **Update** permission see it, because the number includes tiles hidden from other people. |
+| Default range | This column shows the date range the dashboard opens with: 7, 30 or 90 days. |
+| Last modified | This column shows when the dashboard or one of its tiles was last changed. |
 
 ### Switch between workspaces
 
@@ -110,11 +110,11 @@ The change applies when you select **Save** on **General**. It isn't part of the
 
 An added filter works like any other:
 
-- the **Filters** panel offers it, and selecting a bar or slice of its field [sets it](reading-a-dashboard.md#filter-by-selecting-a-chart-item);
-- a view can [open with its values or lock it to them](dashboard-views.md#filters-in-a-view);
-- a tile can [ignore it or have fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values);
-- you can [hide it](#hide-filters);
-- emails and exports follow it.
+- The **Filters** panel offers it, and selecting a bar or slice of its field [sets it](reading-a-dashboard.md#filter-by-selecting-a-chart-item).
+- A view can [open with its values or lock it to them](dashboard-views.md#filters-in-a-view).
+- A tile can [ignore it or have fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values).
+- You can [hide it](#hide-filters).
+- Emails and exports follow it.
 
 A tile whose data source doesn't offer the filter isn't narrowed, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name. Data sources that offer the same filter share it: **Order status** narrows both **Orders** and **Products sold** tiles.
 
@@ -151,11 +151,11 @@ The field lists the filters that a saved tile of the dashboard reads, and those 
 
 The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Revert to published** in edit mode doesn't undo it.
 
-For a hidden filter:
+Hiding a filter has these effects:
 
-- the **Filters** panel doesn't offer it, to anyone or in any view;
-- tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view), and on tiles with [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it;
-- dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
+- The **Filters** panel doesn't offer it, to anyone or in any view.
+- Tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view), and on tiles with [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it.
+- Dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
 
 Hiding a filter doesn't restrict what people can see: apart from a view's lock, a tile's fixed values and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
 
@@ -182,13 +182,13 @@ You need the application's **Create** permission, and must see the whole dashboa
 
 ![The Clone dashboard dialog with an empty name and the workspace Shared](assets/images/dashboards/clone.png)
 
-The list reloads with the message "Dashboard cloned." The copy is made from the saved dashboard and gets:
+The list reloads with the message "Dashboard cloned." The copy is made from the saved dashboard and takes over the following:
 
-- every tile, with its data source or widget, title, description, view, settings, ignored filters and fixed values, place and size;
-- the default range;
-- the extra filters and the hidden filters;
-- who can open it: **Everyone with View**, or only the same roles and users;
-- the views, with their names, order, layouts, filter settings and people.
+- It gets every tile, with its data source or widget, title, description, view, settings, ignored filters and fixed values, place and size.
+- It opens with the same default range.
+- It has the same extra filters and hidden filters.
+- The same people can open it: **Everyone with View**, or only the same roles and users.
+- It gets the views, with their names, order, layouts, filter settings and people.
 
 It doesn't get the email subscriptions, so nobody gets a second email they didn't ask for, or anyone's unsaved changes. Kentico makes it a code name of its own from its name.
 
@@ -207,13 +207,13 @@ Closing the dialog returns you to the dashboard. **Print** isn't shown in edit m
 
 ![The printed Store performance dashboard: its name, the date range and print time, and the first two rows of tiles](assets/images/dashboards/print.png)
 
-The printout shows the dashboard as you see it: the same view, tiles, date range and filters. Printing reads nothing new from the server. It leaves out the Kentico menu, AIRA and the tiles' buttons. Under the dashboard's name it lists:
+The printout shows the dashboard as you see it: the same view, tiles, date range and filters. Printing reads nothing new from the server. It leaves out the Kentico menu, AIRA and the tiles' buttons. Under the dashboard's name, a header describes what was printed:
 
-- the view, if the dashboard has [views](dashboard-views.md);
-- the date range, and the previous period;
-- every filter that is set, with its label and every chosen value;
-- how many tiles couldn't load, if any;
-- when it was printed. It doesn't say who printed it.
+- The view is named if the dashboard has [views](dashboard-views.md).
+- The date range and the previous period are written out.
+- Every filter that is set is listed with its label and every chosen value.
+- If any tiles couldn't load, the printout says how many.
+- The time of printing is shown. The printout doesn't say who printed it.
 
 On paper:
 
@@ -244,8 +244,8 @@ A system dashboard can be put back to the way the site's code defines it, for ex
 
 The message "Dashboard reset." confirms it. If you see "The dashboard couldn't be reset. The event log says why.", ask a developer.
 
-- **Put back:** the name, default range and tiles. Changes people made to them are lost, for everyone. Extra filters that the definition adds are added again.
-- **Kept:** the workspace, who can see the dashboard, the extra filters people added, the hidden filters, email subscriptions and views. A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist.
+- **Put back:** The reset restores the name, default range and tiles from the definition in code. Changes people made to them are lost, for everyone. Extra filters that the definition adds are added again.
+- **Kept:** The reset leaves the workspace, who can see the dashboard, the extra filters people added, the hidden filters, email subscriptions and views as they are. A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist.
 
 If an editor has unsaved changes and the reset changed tiles or views, **Save** asks them "Someone else saved this dashboard" ([When someone else saved first](building-a-dashboard.md#when-someone-else-saved-first)).
 

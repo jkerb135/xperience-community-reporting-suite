@@ -17,18 +17,18 @@ A loaded result is kept in the application's memory cache for the registration's
 | `CacheMinutes` | Effect |
 |---|---|
 | 5 (default) | A result is reused for 5 minutes. |
-| Any positive number | That many minutes. The **Orders** sample uses 15 ([SQL data sources](sql-data-sources.md#register-it)). |
+| Any positive number | A result is reused for that many minutes. The **Orders** sample uses 15 ([SQL data sources](sql-data-sources.md#register-it)). |
 | 0 | Every load runs the query. |
-| Negative | Stops the site at startup: "CacheMinutes is negative; use 0 to turn caching off." |
+| Negative | It stops the site at startup with "CacheMinutes is negative; use 0 to turn caching off." |
 
-A cached result is reused only for the same:
+A cached result is reused only when all of the following match the earlier load.
 
-- data source or widget;
-- tile settings or widget properties;
-- view (data sources);
-- range;
-- values of the filters the registration reads;
-- Customer Data Platform mode.
+- The data source or widget is the same.
+- The tile settings or widget properties are the same.
+- The view is the same, for a data source.
+- The range is the same.
+- The values of the filters that the registration reads are the same.
+- The Customer Data Platform mode is the same.
 
 It isn't kept per user: the [permission](developer-permissions.md) is checked for each user before the cache is read, and every user allowed to see the tile gets the same result. A Rows tile of a data source with [`InWorkspace` or `InChannel`](detail-rows.md#filter-records-by-workspace-or-channel) is the exception: its result is cached for each set of workspaces and channels whose records people may see. Don't return results that depend on the user.
 
@@ -42,7 +42,7 @@ Each application instance has its own cache. The cache isn't cleared when data c
 |---|---|---|---|
 | Time the choices of all [added filters](dashboards.md#add-extra-filters) may take when a dashboard opens | 30 seconds | `ReportingOptions.TileTimeout` | Data sources not read in time have no values in the lists until a later open; `CHOICES_FAILED` is logged. |
 | Time a tile may load | 30 seconds | `ReportingOptions.TileTimeout`, 1 second to 5 minutes ([Getting started › Options](getting-started.md#options)) | The tile shows an error; `LOAD_TIMED_OUT` is logged. |
-| Length of a range | 366 days, both ends included | `ReportingOptions.MaxRangeDays`, 1 to 3,650 | Refused before any query: "The range is longer than 366 days." |
+| Length of a range | 366 days, both ends included | `ReportingOptions.MaxRangeDays`, 1 to 3,650 | The load is refused before any query with "The range is longer than 366 days." |
 | Range end | Today, in the server's time zone | | "The range ends after today." |
 | Measures per Line or Table | 6 | | The view can't be saved. |
 | Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |

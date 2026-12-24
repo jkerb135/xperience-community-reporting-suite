@@ -99,13 +99,13 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 
 | Tool | What it does |
 |---|---|
-| `list_components` | Lists the data sources and widgets, with their measures, fields and views |
-| `get_component_settings` | Describes the settings of one, with the allowed values where they can be listed |
-| `list_dashboards` | Lists the dashboards |
-| `get_dashboard` | Reads one dashboard |
-| `save_dashboard` | Creates a dashboard, or replaces one when asked |
-| `check_dashboard` | Loads every tile and reports whether it works |
-| `get_dashboard_code` | Writes a dashboard as C# |
+| `list_components` | It lists the data sources and widgets, with their measures, fields and views. |
+| `get_component_settings` | It describes the settings of one data source or widget, with the allowed values where they can be listed. |
+| `list_dashboards` | It lists the dashboards. |
+| `get_dashboard` | It reads one dashboard. |
+| `save_dashboard` | It creates a dashboard, or replaces one when asked. |
+| `check_dashboard` | It loads every tile of a dashboard and reports whether each one works. |
+| `get_dashboard_code` | It writes a dashboard as C# code. |
 
 - The agent can't use an optional data source that a developer hasn't switched on ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). A new dashboard, or a data source the dashboard doesn't have yet, is refused: "New tiles can't use 'XperienceReporting.Orders': it isn't included on this site. A developer includes it in AddXperienceReporting." Replacing a dashboard that already has tiles of that data source may keep using it.
 - The settings that [extenders](extending-data-sources.md#add-settings) add to a data source are listed and set together with its own.
@@ -123,8 +123,8 @@ A tile that must not follow a dashboard filter has a `filters` object in the JSO
 
 | `mode` | The tile | `values` |
 |---|---|---|
-| `ignore` | Shows all data, whatever people choose. | Left out |
-| `fixed` | Always uses the values. | At least one, as the filter's options have them |
+| `ignore` | The tile shows all data, whatever people choose. | Leave `values` out. |
+| `fixed` | The tile always uses the values. | Give at least one value, written as the filter's options have it. |
 
 A tile without `filters` follows the dashboard, so a replaced dashboard keeps its rules only when the agent sends them back, as `get_dashboard` gives them. A rule for a filter the component no longer declares is left out, and listed as a problem ([what the rules do](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
 
@@ -143,12 +143,12 @@ Check these before you commit it:
 
 ## What protects the server
 
-The server can change every dashboard and checks no user's permissions, so:
+The server can change every dashboard and checks no user's permissions, so the library protects it in these ways:
 
-- it is mapped only in the Development environment. Anywhere else, `MapXperienceReportingMcp` maps nothing and logs a warning;
-- it answers only requests from your own machine that are addressed to `localhost`;
-- every request must carry the secret. In Development, the site doesn't start when `AddXperienceReportingMcp` gets a secret under 32 characters;
-- no tool returns report data, only states and counts.
+- `MapXperienceReportingMcp` maps the endpoint only in the Development environment. Anywhere else, it maps nothing and logs a warning.
+- The endpoint answers only requests that come from your own machine and are addressed to `localhost` or a loopback IP address. This also stops a web page that points its own domain name at your machine.
+- Every request must send the secret in the `Authorization: Bearer` header. In Development, the site doesn't start when `AddXperienceReportingMcp` gets a secret under 32 characters.
+- No tool returns report data. The tools return only states and counts about the tiles they check.
 
 Names do leave your machine: dashboards, tiles, data sources and settings, and the choices of a setting, such as the names of forms. The agent sends them to its AI provider. Keep that in mind when your local database is a copy of a client's.
 
@@ -156,10 +156,10 @@ Names do leave your machine: dashboards, tiles, data sources and settings, and t
 
 | What you see | Cause |
 |---|---|
-| Connection refused | The site isn't running, or runs on another port |
-| 404 | The site isn't in Development, or it found no secret when it started. Restart it after you set the secret |
-| 401 | The agent sends no secret or another one. Restart it, and the terminal or editor it runs in |
-| 403 | The request isn't addressed to `localhost`, or comes from another machine |
+| Connection refused | The site isn't running, or it runs on another port. |
+| 404 | The site isn't in Development, or it found no secret when it started. Restart it after you set the secret. |
+| 401 | The agent sends no secret or another one. Restart the agent, and the terminal or editor it runs in. |
+| 403 | The request isn't addressed to `localhost`, or it comes from another machine. |
 
 ### Related pages
 

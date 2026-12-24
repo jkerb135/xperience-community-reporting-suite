@@ -111,14 +111,14 @@ builder.Services.AddXperienceReporting(options =>
 
 | Option | Default | Allowed | Effect |
 |---|---|---|---|
-| `TileTimeout` | 30 seconds | 1 second to 5 minutes | A tile still loading after this long stops and shows an error. Each tile has its own timeout. |
-| `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
-| `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
-| `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
-| `CreateFirstDashboard` | true | true or false | Whether the site has the **Marketing overview** [system dashboard](dashboards.md#the-first-dashboard), which is created at startup when it is missing and can't be deleted. Turning it off doesn't delete an existing one, but lets people delete it. |
-| `ReadyMadeTiles` | The library's 29 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
-| `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | Switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
-| `Exclude(componentIdentifiers)` | Nothing excluded | A method; identifiers of registered data sources and widgets | Takes them out of what new tiles can use ([above](#leave-data-sources-and-widgets-out)). |
+| `TileTimeout` | 30 seconds | 1 second to 5 minutes | A tile that is still loading after this long stops and shows an error. Each tile has its own timeout. |
+| `MaxRangeDays` | 366 | 1 to 3,650 | A tile accepts a range of at most this many days, both ends included. Longer ranges are refused before any query runs. |
+| `MaxExportRows` | 50,000 | 1 to 500,000 | One [exported file](exporting.md) may hold at most this many rows. Data with more rows is refused, never cut. |
+| `EmailReports` | false | true or false | This option lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
+| `CreateFirstDashboard` | true | true or false | This option decides whether the site has the **Marketing overview** [system dashboard](dashboards.md#the-first-dashboard), which is created at startup when it is missing and can't be deleted. Turning it off doesn't delete an existing one, but lets people delete it. |
+| `ReadyMadeTiles` | The library's 29 tiles | Any that can be added to a dashboard | These are the finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
+| `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | These methods switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
+| `Exclude(componentIdentifiers)` | Nothing excluded | A method; identifiers of registered data sources and widgets | The method takes these data sources and widgets out of what new tiles can use ([above](#leave-data-sources-and-widgets-out)). |
 
 ## What is checked at startup
 

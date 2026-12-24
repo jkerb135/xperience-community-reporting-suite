@@ -76,14 +76,14 @@ The agent also can't use an optional data source that a developer hasn't switche
 
 | Data source that comes with the library | Readable | Why |
 |---|---|---|
-| **Contacts** | Yes | Counts by day and country |
-| **Form submissions** | Yes, except **Rows** | Counts by day and form |
-| **Products sold** | Yes | Units and sales by day, product, SKU, status and country |
-| **Members** | Yes | New members by day, status and how they sign in; no names or email addresses |
-| **Emails** | Yes | Results by day, email, purpose and channel; no recipients are in it |
-| **Activities** | No | Page addresses can hold anything a site puts in them |
-| **Orders** | No | It holds customers' names and email addresses |
-| **Content items** | No | It holds the names of items, also unpublished ones, and of the people who changed them |
+| **Contacts** | Yes | It holds only counts by day and country. |
+| **Form submissions** | Yes, except **Rows** | It holds only counts by day and form. |
+| **Products sold** | Yes | It holds units and sales by day, product, SKU, status and country. |
+| **Members** | Yes | It counts new members by day, status and how they sign in, without names or email addresses. |
+| **Emails** | Yes | It holds results by day, email, purpose and channel, and no recipients. |
+| **Activities** | No | Its page addresses can hold anything that a site puts in them. |
+| **Orders** | No | It holds customers' names and email addresses. |
+| **Content items** | No | It holds the names of items, also unpublished ones, and of the people who changed them. |
 
 These can't be changed. To make activities readable, register a data source of your own without the page address.
 
@@ -91,7 +91,7 @@ These can't be changed. To make activities readable, register a data source of y
 
 | | Sent to the AI service |
 |---|---|
-| Names of the dashboards and tiles the user can open, and of their data sources | Yes, also for tiles it may not read |
+| Names of the dashboards and tiles the user can open, and of their data sources | Yes. The names are sent even for tiles that the analyst may not read. |
 | Names and descriptions of data sources, widgets, fields and measures | Yes, when somebody asks for a new dashboard |
 | Numbers and group names of tiles with `AllowAssistant` | Yes, for the tiles and days the question needs: at most 200 values per tile, text cut to 200 characters |
 | Numbers of other tiles | Never |
@@ -143,11 +143,11 @@ Open the new dashboard and check it: change or remove tiles as on any other ([Bu
 
 | What you see | Cause |
 |---|---|
-| AIRA answers in general terms, or says it can't see dashboards | The analyst isn't added. Look in the log for `AIRA_VERSION_NOT_TESTED` or `AIRA_AGENT_FAILED`. If there's neither, mention a dashboard by name |
-| It says a tile isn't available to it | The data source has no `AllowAssistant`, or the tile lists single records |
-| It says a tile doesn't exist | The tile was deleted, or this person may not see its data |
-| A new dashboard is refused after **Allow** | The person lacks **Create** |
-| A new dashboard is always rejected, without the buttons | Xperience changed how the chat asks for approval. Report it as an [issue](https://github.com/jkerb135/xperience-community-reporting-suite/issues) |
+| AIRA answers in general terms, or says it can't see dashboards | The analyst isn't added. Look in the log for `AIRA_VERSION_NOT_TESTED` or `AIRA_AGENT_FAILED`. If there's neither, mention a dashboard by name. |
+| It says a tile isn't available to it | The data source has no `AllowAssistant`, or the tile lists single records. |
+| It says a tile doesn't exist | The tile was deleted, or this person may not see its data. |
+| A new dashboard is refused after **Allow** | The person lacks the **Create** permission. |
+| A new dashboard is always rejected, without the buttons | Xperience changed how the chat asks for approval. Report it as an [issue](https://github.com/jkerb135/xperience-community-reporting-suite/issues). |
 
 ### Related pages
 

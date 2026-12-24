@@ -24,9 +24,9 @@ Every dashboard has a **Subscriptions** page in the menu on the right when your 
 
 | How often | Each email covers |
 |---|---|
-| **Every day** | The day before |
-| **Every week** | The 7 days before |
-| **Every month, on the 1st** | The month before |
+| **Every day** | The email covers the day before. |
+| **Every week** | The email covers the 7 days before. |
+| **Every month, on the 1st** | The email covers the month before. |
 
 The day the email is sent is never included, because it isn't over yet. The date range you picked on the dashboard doesn't matter for the email.
 
@@ -67,12 +67,12 @@ The email starts with the dashboard's name, the days it covers and the filters i
 
 | Tile | In the email |
 |---|---|
-| **Number** | The figure and its comparison, worded as "Up 12.4% vs previous period (1,142)", "Up 12.4% vs last year (1,142)" or "84% of target (12,000)" |
-| **Line**, and a [**Bar** or **Column** by date](views.md#bars-and-columns-by-date) | A table of the last 14 days, weeks or months, each shown as its first day |
-| Other **Bar** and **Column**, **Donut**, **Map**, **Table** | A table of the first 10 rows |
-| Funnels of custom widgets | A table of the steps with their rates |
-| **Rows**, and tables of custom widgets | "Open the dashboard to see this." |
-| [**Text**](building-a-dashboard.md#add-a-text), and texts of custom widgets | The whole text, with its line breaks |
+| **Number** | The email shows the figure and its comparison, worded as "Up 12.4% vs previous period (1,142)", "Up 12.4% vs last year (1,142)" or "84% of target (12,000)". |
+| **Line**, and a [**Bar** or **Column** by date](views.md#bars-and-columns-by-date) | The email shows a table of the last 14 days, weeks or months, each shown as its first day. |
+| Other **Bar** and **Column**, **Donut**, **Map**, **Table** | The email shows a table of the first 10 rows. |
+| Funnels of custom widgets | The email shows a table of the steps with their rates. |
+| **Rows**, and tables of custom widgets | The email says "Open the dashboard to see this." |
+| [**Text**](building-a-dashboard.md#add-a-text), and texts of custom widgets | The email holds the whole text, with its line breaks. |
 
 - A [split Bar or Column](views.md#split-bars-and-columns) has one row per bar and one column per part, with the plain values also when the chart is stacked to 100%. By date, it shows the latest periods, as other bars by date do.
 - You get what you're allowed to see at the moment it's sent. A tile you have no permission for is left out, as on the dashboard, and nothing says it was. If no tile is left, no email is sent; only the event log notes it. **Send me one now** then says "There is no tile to show you, so nothing was sent."

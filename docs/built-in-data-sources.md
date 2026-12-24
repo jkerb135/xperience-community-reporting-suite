@@ -33,35 +33,35 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 
 | Heading | Tile | Shows |
 |---|---|---|
-| Audience | New contacts | The number of new contacts, compared with the previous period |
-| Audience | New contacts over time | New contacts by day |
-| Audience | New contacts by country | The 10 countries with the most new contacts |
-| Website | Page visits | Page visits by day |
-| Website | Unique visitors | The number of people who viewed a page, compared with the previous period |
-| Website | Top pages | Visits and people of each page |
-| Website | Top landing pages | The same for the pages where visits start |
-| Website | Top referring sites | The 10 sites most visits came from, without your own |
-| Website | Activities by type | Every kind of activity by day |
-| Forms | Form submissions | Submissions by day |
-| Forms | Submissions by form | The 10 forms submitted most |
-| Store (optional) | Orders | The number of orders, compared with the previous period |
-| Store (optional) | Order value | What the orders add up to, compared with the previous period |
-| Store (optional) | Average order value | The average order, compared with the previous period |
-| Store (optional) | Order value over time | Order value by day |
-| Store (optional) | Orders by status | The orders of each status |
-| Store (optional) | Orders by month and status | Orders placed each month, split by status and stacked |
-| Store (optional) | Orders by country | The countries with the most orders |
-| Store (optional) | Top products | Units and sales of the 50 products ordered most |
-| Store (optional) | Top customers | Order value and orders of the 50 customers who ordered for the most |
-| Email (optional) | Emails sent | Messages sent by day, one for each recipient |
-| Email (optional) | Open rate | The share of delivered emails that were opened, compared with the previous period |
-| Email (optional) | Email results | Sent, open rate, click rate and unsubscribed of the 50 emails sent most |
-| Members (optional) | New members | The number of people who registered, compared with the previous period |
-| Members (optional) | New members over time | New members by day |
-| Content | Content by status | The items of each status, as they are now |
-| Content | Created content over time | Items by the week they were created, in the range |
-| Content | Recently created content | The 50 newest items, whatever the date range |
-| Content | Recently modified content | The 50 latest changes to items, as they are now |
+| Audience | New contacts | It shows the number of new contacts, compared with the previous period. |
+| Audience | New contacts over time | It shows new contacts by day. |
+| Audience | New contacts by country | It shows the 10 countries with the most new contacts. |
+| Website | Page visits | It shows page visits by day. |
+| Website | Unique visitors | It shows the number of people who viewed a page, compared with the previous period. |
+| Website | Top pages | It shows visits and people of each page. |
+| Website | Top landing pages | It shows visits and people of each page where visits start. |
+| Website | Top referring sites | It shows the 10 sites most visits came from, without your own. |
+| Website | Activities by type | It shows every kind of activity by day. |
+| Forms | Form submissions | It shows submissions by day. |
+| Forms | Submissions by form | It shows the 10 forms submitted most. |
+| Store (optional) | Orders | It shows the number of orders, compared with the previous period. |
+| Store (optional) | Order value | It shows what the orders add up to, compared with the previous period. |
+| Store (optional) | Average order value | It shows the average order, compared with the previous period. |
+| Store (optional) | Order value over time | It shows order value by day. |
+| Store (optional) | Orders by status | It shows the orders of each status. |
+| Store (optional) | Orders by month and status | It shows orders placed each month, split by status and stacked. |
+| Store (optional) | Orders by country | It shows the countries with the most orders. |
+| Store (optional) | Top products | It shows units and sales of the 50 products ordered most. |
+| Store (optional) | Top customers | It shows order value and orders of the 50 customers who ordered for the most. |
+| Email (optional) | Emails sent | It shows messages sent by day, one for each recipient. |
+| Email (optional) | Open rate | It shows the share of delivered emails that were opened, compared with the previous period. |
+| Email (optional) | Email results | It shows sent, open rate, click rate and unsubscribed of the 50 emails sent most. |
+| Members (optional) | New members | It shows the number of people who registered, compared with the previous period. |
+| Members (optional) | New members over time | It shows new members by day. |
+| Content | Content by status | It shows the items of each status, as they are now. |
+| Content | Created content over time | It shows items by the week they were created, in the range. |
+| Content | Recently created content | It shows the 50 newest items, whatever the date range. |
+| Content | Recently modified content | It shows the 50 latest changes to items, as they are now. |
 
 The Content tiles count pages, reusable items, emails and headless items; narrow them with **Kind** in the [Content items](#content-items) settings.
 
@@ -115,7 +115,7 @@ To count one kind of activity next to another, such as visits to a page and subm
 
 | | Activities, type **Form submission** | [Form submissions](#form-submissions) |
 |---|---|---|
-| Counts | Submissions by visitors who are tracked | Every stored submission |
+| Counts | It counts submissions by visitors who are tracked. | It counts every stored submission. |
 | Unique contacts | Yes | No |
 | What people sent | No | Yes, with the **Rows** view |
 
@@ -196,9 +196,9 @@ To count by date, set the tile's [**Date**](views.md#pick-the-date) field:
 
 | **Date** | The range keeps |
 |---|---|
-| **None (all dates)** (default) | All items |
-| **Created** | The items created in the range. It is stored per language, so a new translation counts as created on the day it was added |
-| **Modified** | The items whose latest change is in the range. An item changed in May and again in June counts in June only |
+| **None (all dates)** (default) | The tile keeps all items. |
+| **Created** | The tile keeps the items created in the range. The creation date is stored per language, so a new translation counts as created on the day it was added. |
+| **Modified** | The tile keeps the items whose latest change is in the range. An item changed in May and again in June counts in June only. |
 
 With **Created** or **Modified** picked, you can use the **Line** view, group by date and compare with the previous period. Items deleted since aren't counted. **Status**, **Workflow step** and the other values are always the current ones, also with a date picked. How content looked last month isn't stored.
 
@@ -207,10 +207,10 @@ With **Created** or **Modified** picked, you can use the **Line** view, group by
 
   | Status | Means |
   |---|---|
-  | **Draft** | Never published |
-  | **Changes not published** | Published, with newer changes that aren't. Kentico labels this one Draft too, so it has a name of its own here |
-  | **Published** | Published, with no newer changes |
-  | **Unpublished** | Taken offline |
+  | **Draft** | The item was never published. |
+  | **Changes not published** | The item is published and has newer changes that aren't. Kentico labels this status Draft too, so it has a name of its own here. |
+  | **Published** | The item is published and has no newer changes. |
+  | **Unpublished** | The item was taken offline. |
 
 - **Items** counts the items. **Scheduled to publish** and **Scheduled to unpublish** count those with a date set for it.
 - In the tile's settings, **Kind** keeps pages, reusable items, emails or headless items; leave it at **All kinds** for all. **Content types**, **Statuses** and **Workflow steps** keep those you choose; leave them empty for all.
@@ -231,9 +231,9 @@ To list what waits for someone, start from **Recently modified content**:
 
 Names of unpublished items can give things away, so the person who adds a tile or changes what it reads needs more than **Marketing data** ([Permissions › Data source permissions](permissions.md#data-source-permissions)). They need access to everything the tile reads:
 
-- For reusable items, **View** in **Content hub** in each workspace that has reusable items of the chosen kind and content types.
-- For pages, emails and headless items, **View** for the application of each channel that has such items.
-- For a website channel also **Read** on all of its pages, or the channel's **Manage permissions** permission.
+- For reusable items, they need **View** in **Content hub** in each workspace that has reusable items of the chosen kind and content types.
+- For pages, emails and headless items, they need **View** for the application of each channel that has such items.
+- For a website channel, they also need **Read** on all of its pages, or the channel's **Manage permissions** permission.
 
 **Kind** and **Content types** narrow what the tile reads, and so what it needs. **Statuses** and **Workflow steps** don't, because items move between them. For example, **Kind** set to **Reusable items** needs only the workspaces. Administrators have all access.
 
@@ -252,20 +252,20 @@ A developer sets it in `IncludeDigitalCommerce("USD")`: three letters, such as `
 
 | Count | This library | Simple Stats | When the numbers differ |
 |---|---|---|---|
-| [Emails](#emails) sent | Counts one for each message to a recipient, of all purposes unless the tile keeps one | **Email summary** counts emails, not recipients, and only regular emails | Almost always. One email to 5,000 recipients is 5,000 here and 1 there. Automated, form and confirmation emails count here only |
-| [Email](#emails) open and click rates | Divides by delivered emails and counts a click as an open. Reads Kentico's raw email records, so new figures show within seconds, plus the time a tile keeps its result. Counts each message on the day it was sent | Divides by delivered emails and counts a click as an open. Reads the email's statistics, which a scheduled task of Kentico recalculates, and uses the email's send date | Simple Stats can lag until the task runs. A sending that spans midnight falls on different days |
-| Top pages ([Activities](#activities)) | Groups visits by page, with all URLs and languages of a page together. A visit without a page counts under its URL without the query string. Top 50 | Groups by the URL without query string and fragment, so a different host, trailing slash or letter case is a different page. Top 25 | On multilingual sites, and after a page is moved or renamed: Simple Stats shows one page as several rows |
-| Unique visitors and new [contacts](#contacts) with [Customer Data Platform](customer-data-platform.md) on | Counts profiles: people Customer Data Platform merged from several contacts. The **New contacts** tile is then called **New profiles** | Counts contacts | Whenever profiles merge contacts. This library shows lower numbers |
-| Top products ([Products sold](#products-sold)) | Lists the top 50 products, ordered by units. Sales are without tax and shipping | Lists the top 10 products by revenue | In which products are listed, and their order |
-| Amounts ([Orders](#orders), [Products sold](#products-sold)) | Formats them in the currency given to `IncludeDigitalCommerce` ([Getting started](getting-started.md#switch-on-the-optional-data-sources)) | Uses Kentico's price formatter, like Kentico's **Orders** application | The numbers are the same. Only the formatting differs |
+| [Emails](#emails) sent | It counts one for each message to a recipient, of all purposes unless the tile keeps one. | **Email summary** counts emails, not recipients, and only regular emails. | The numbers differ almost always. One email to 5,000 recipients is 5,000 here and 1 there. Automated, form and confirmation emails count here only. |
+| [Email](#emails) open and click rates | It divides by delivered emails and counts a click as an open. It reads Kentico's raw email records, so new figures show within seconds, plus the time a tile keeps its result. It counts each message on the day it was sent. | It divides by delivered emails and counts a click as an open. It reads the email's statistics, which a scheduled task of Kentico recalculates, and uses the email's send date. | Simple Stats can lag until the task runs. A sending that spans midnight falls on different days. |
+| Top pages ([Activities](#activities)) | It groups visits by page, with all URLs and languages of a page together. A visit without a page counts under its URL without the query string. It lists the top 50. | It groups by the URL without query string and fragment, so a different host, trailing slash or letter case is a different page. It lists the top 25. | On multilingual sites, and after a page is moved or renamed, Simple Stats shows one page as several rows. |
+| Unique visitors and new [contacts](#contacts) with [Customer Data Platform](customer-data-platform.md) on | It counts profiles, which are people Customer Data Platform merged from several contacts. The **New contacts** tile is then called **New profiles**. | It counts contacts. | The numbers differ whenever profiles merge contacts. This library shows lower numbers. |
+| Top products ([Products sold](#products-sold)) | It lists the top 50 products, ordered by units. Sales are without tax and shipping. | It lists the top 10 products by revenue. | The two differ in which products are listed, and in their order. |
+| Amounts ([Orders](#orders), [Products sold](#products-sold)) | It formats them in the currency given to `IncludeDigitalCommerce` ([Getting started](getting-started.md#switch-on-the-optional-data-sources)). | It uses Kentico's price formatter, like Kentico's **Orders** application. | The numbers are the same. Only the formatting differs. |
 
-These match, because both read the same records by the same rule:
+The following figures match, because this library and Simple Stats read the same records by the same rule:
 
-- **[Form submissions](#form-submissions):** the rows of the forms' data tables by the date they were stored, not activities.
-- **New [contacts](#contacts)** without Customer Data Platform: contacts by creation date, only those that still exist.
-- **New [members](#members):** members by creation date.
-- **[Orders](#orders) and order value:** orders by creation date, all statuses, grand total with tax and shipping.
-- **[Activities](#activities) and page visits over time:** only contacts who consented to tracking, by the activity's channel.
+- **[Form submissions](#form-submissions):** Both count the rows of the forms' data tables by the date they were stored, not activities.
+- **New [contacts](#contacts)** without Customer Data Platform: Both count contacts by creation date, and only those that still exist.
+- **New [members](#members):** Both count members by creation date.
+- **[Orders](#orders) and order value:** Both count orders by creation date, with all statuses, and add up the grand total with tax and shipping.
+- **[Activities](#activities) and page visits over time:** Both count only contacts who consented to tracking, by the activity's channel.
 
 ## Show countries on a map
 
@@ -346,14 +346,14 @@ To add fields, filters or conditions to one of these data sources, write an [ext
 
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
-| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `NewContacts` | `ContactsSettings`, which is empty |
-| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `Activities`, `Contacts` | `ActivitiesSettings`: `ActivityType`, the type's code name such as `pagevisit`; `Pages`, the GUIDs of web pages; `LeaveOutOwnSites`; `Forms`, code names of forms |
-| Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings`: `Forms`, the forms' code names |
-| Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings`: `OrderStatuses`, the statuses' code names |
-| Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | `OrdersSettings`, as for Orders |
-| Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings`: `Purpose`, the purpose's stored value such as `Regular`; empty for all |
+| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `NewContacts` | `ContactsSettings` is empty. |
+| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `Activities`, `Contacts` | `ActivitiesSettings` has `ActivityType` (the type's code name, such as `pagevisit`), `Pages` (the GUIDs of web pages), `LeaveOutOwnSites` and `Forms` (code names of forms). |
+| Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings` has `Forms`, which holds the forms' code names. |
+| Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings` has `OrderStatuses`, which holds the statuses' code names. |
+| Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | It uses `OrdersSettings`, as Orders does. |
+| Emails | `XperienceReporting.Emails` | `Sent`, `Email`, `Purpose`, `Channel`, `EmailsSent`, `Delivered`, `Opened`, `Clicked`, `Bounced`, `Unsubscribed`, `OpenRate`, `ClickRate`, `UnsubscribeRate` | `EmailsSettings` has `Purpose`, which holds the purpose's stored value, such as `Regular`, or is empty for all. |
 | Members (optional) | `XperienceReporting.Members` | `Created`, `Status`, `SignIn`, `NewMembers` | None |
-| Content items | `XperienceReporting.ContentItems` | `Created`, `Modified`, `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings`: `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`), `WorkflowSteps` (code names) |
+| Content items | `XperienceReporting.ContentItems` | `Created`, `Modified`, `Status`, `WorkflowStep`, `ContentType`, `Channel`, `Language`, `ModifiedBy`, `Items`, `ScheduledToPublish`, `ScheduledToUnpublish` | `ContentItemsSettings` has `Kind` (`Website`, `Reusable`, `Email` or `Headless`), `ContentTypes` (code names), `Statuses` (`InitialDraft`, `Draft`, `Published` or `Unpublished`) and `WorkflowSteps` (code names). |
 
 ### Related pages
 

@@ -8,7 +8,7 @@ nav_order: 120
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Catch a broken registration in a test run instead of at the site's startup: one call checks every data source, widget and filter registration, and runs every `Describe`, exactly as the site does. No database and no running site needed. Then test the answers of a data source with queries of your own.
+Catch a broken registration in a test run instead of at the site's startup: one call checks every data source, widget and filter registration, and runs every `Describe`, exactly as the site does. You need no database and no running site. Then test the answers of a data source with queries of your own.
 
 ## Check the registrations
 
@@ -35,13 +35,13 @@ It also checks [system dashboard](provisioning-dashboards.md#system-dashboards) 
 
 It reads the registrations of the assemblies marked `AssemblyDiscoverable` that are loaded or referenced, so the test project must reference the project with your registrations. On the example site the check finds the thirteen sample data sources and custom widgets and the two sample filters.
 
-What it checks:
+The call checks the following:
 
-- identifiers: valid code names, unique (a filter class derived from the one under an identifier [replaces it](filters.md#replace-a-filter-of-the-library)), filters registered;
-- every `FilterBy` names a filter of the registration, once; for SQL data sources, each registered filter has a `FilterBy` unless the data source overrides `Where`;
-- display names, permissions, sizes, `CacheMinutes` and `Availability`;
-- that every class is concrete and derives from the right base class;
-- every `Describe`: at most one time dimension, at least one measure, unique field identifiers, no text measures, SQL expressions and `From` for SQL data sources, valid currency codes.
+- Identifiers must be valid code names and unique, and the filters that registrations name must be registered. A filter class derived from the one under an identifier [replaces it](filters.md#replace-a-filter-of-the-library) instead of counting as a duplicate.
+- Every `FilterBy` must name a filter of the registration, and only once. In an SQL data source, each filter of the registration needs a `FilterBy` unless the data source overrides `Where`.
+- The display names, permissions, sizes, `CacheMinutes` and `Availability` of the registrations must be valid.
+- Every class must be concrete and derive from the right base class.
+- Every `Describe` runs. It must declare at most one time dimension, at least one measure, unique field identifiers and no text measures, and its currency codes must be valid. An SQL data source also needs its SQL expressions and `From`.
 
 ## Test a data source or widget
 
@@ -80,8 +80,8 @@ What the constructors take:
 
 | Type | Parameters |
 |---|---|
-| `ReportContext` | The first and last day, the selected filter values by filter identifier (an `IReadOnlyDictionary<string, IReadOnlyList<string>>`), and whether Customer Data Platform is on. Leave a filter out for **All**, and give every entry at least one value. The previous period and the same period last year are worked out from the range. |
-| `ReportQuery` | The context, `ReportQueryKind.Aggregate` or `Rows`, the groupings and measures (for `Aggregate`) or the columns (for `Rows`), the sort and the limit. |
+| `ReportContext` | It takes the first and last day, the selected filter values by filter identifier (an `IReadOnlyDictionary<string, IReadOnlyList<string>>`), and whether Customer Data Platform is on. Leave a filter out for **All**, and give every entry at least one value. The previous period and the same period last year are worked out from the range. |
+| `ReportQuery` | It takes the context, `ReportQueryKind.Aggregate` or `Rows`, the groupings and measures (for `Aggregate`) or the columns (for `Rows`), the sort and the limit. |
 
 The library also refuses answers with other columns than `query.ResultColumns`, or with more rows than `query.Limit`. Check both when you build the rows yourself.
 

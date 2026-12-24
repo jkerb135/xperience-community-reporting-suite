@@ -27,11 +27,11 @@ For data in Kentico's database, declare the tables and the fields, and let the l
 
 The library has its own **Orders** data source ([Data sources that come with the library](built-in-data-sources.md#orders)). This sample is for learning, and the two don't affect each other.
 
-The registration works as for any data source ([Writing a data source › Register it](writing-a-data-source.md#register-it)). This one also:
+The registration works as for any data source ([Writing a data source › Register it](writing-a-data-source.md#register-it)). This one also sets the following:
 
-- requires the **Marketing data** permission, the one the data sources that come with the library use ([Permissions in code](developer-permissions.md));
-- reads the payment method [filter](filters.md);
-- keeps results for 15 minutes instead of 5 ([Caching and limits](caching-and-limits.md)).
+- It requires the **Marketing data** permission, which is the one that the data sources that come with the library use ([Permissions in code](developer-permissions.md)).
+- It reads the payment method [filter](filters.md).
+- It keeps results for 15 minutes instead of 5 ([Caching and limits](caching-and-limits.md)).
 
 ## Declare the expressions
 
@@ -67,26 +67,26 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 
 | Method | What it declares |
 |---|---|
-| `From<TInfo>(alias)` | The first table. Its name is read from Kentico's class when a query is built, not at startup. |
-| `Join<TFrom, TInfo>(alias, fromColumn, column)` | An `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
-| `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | The same as a `LEFT JOIN`: rows without a match stay, with NULL in the joined columns. |
-| `TimeDimension<TInfo>(identifier, displayName, column)` | The date the range filters on, unless a tile picks another. At most one. |
-| `AdditionalDate<TInfo>(identifier, displayName, column)` | A date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. Any number; no existing tile changes. |
-| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | A column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. `column` is a lambda, or the column's name as text ([Name a column by text](#name-a-column-by-text)). |
-| `Count(identifier, displayName)` | `COUNT(*)`, shown as a number. |
-| `CountDistinct<TInfo>(identifier, displayName, column)` | `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted. Not additive. |
-| `Sum<TInfo>(identifier, displayName, column, format)` | `SUM(...)`. |
-| `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
-| `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
-| `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
-| `OffersFilter<TInfo>(filter, column, displayName)` | Lets editors add the dimension declared just before as a [filter of their dashboard](#offer-a-filter-that-editors-add). |
-| `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
-| `LowerIsBetter()` | Says that less is better for the measure declared just before, such as a bounce rate. A [Number](views.md#number) tile then shows a decrease in green and an increase in red. |
-| `EmptyHint(hint)` | What a tile without data suggests instead of a longer range ([Say what helps when there is no data](#say-what-helps-when-there-is-no-data)). |
-| `Rows()` | Turns on the Rows view; its columns come from `GetRowColumns`. The class then needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
-| `RecordsOnly()` | Offers the same columns only as the records behind a number, not as a Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). An extender can't call it. |
-| `InWorkspace(applicationType, sql)` | Says which workspace a row belongs to, so people get the single records of the workspaces they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). An extender can't call it. |
-| `InChannel(sql)` | The same for the channel a row belongs to. An extender can't call it. |
+| `From<TInfo>(alias)` | It names the first table. The table's name is read from Kentico's class when a query is built, not at startup. |
+| `Join<TFrom, TInfo>(alias, fromColumn, column)` | It adds an `INNER JOIN` of the `TInfo` table, where `column` equals `fromColumn` of a table declared before. |
+| `LeftJoin<TFrom, TInfo>(alias, fromColumn, column)` | It does the same with a `LEFT JOIN`, so rows without a match stay, with NULL in the joined columns. |
+| `TimeDimension<TInfo>(identifier, displayName, column)` | It declares the date the range filters on, unless a tile picks another. Declare at most one. |
+| `AdditionalDate<TInfo>(identifier, displayName, column)` | It declares a date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. You can declare any number, and no existing tile changes. |
+| `Dimension<TInfo>(identifier, displayName, column, type, labels)` | It declares a column to group by. `type` defaults to `ReportDimensionType.Text`, `labels` to null. `column` is a lambda, or the column's name as text ([Name a column by text](#name-a-column-by-text)). |
+| `Count(identifier, displayName)` | It declares a measure that is `COUNT(*)`, shown as a number. |
+| `CountDistinct<TInfo>(identifier, displayName, column)` | It declares a measure that is `COUNT(DISTINCT ...)`, shown as a number. NULL isn't counted, and the measure isn't additive. |
+| `Sum<TInfo>(identifier, displayName, column, format)` | It declares a measure that is `SUM(...)` of the column. |
+| `Average<TInfo>(identifier, displayName, column, format)` | It declares a measure that is `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out, and the measure isn't additive. |
+| `FilterBy<TInfo>(filter, column)` | It narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
+| `LinksTo<TInfo>(filter, filterValue)` | It links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
+| `OffersFilter<TInfo>(filter, column, displayName)` | It lets editors add the dimension declared just before as a [filter of their dashboard](#offer-a-filter-that-editors-add). |
+| `OnMap<TInfo>(column)` | It lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
+| `LowerIsBetter()` | It says that less is better for the measure declared just before, such as a bounce rate. A [Number](views.md#number) tile then shows a decrease in green and an increase in red. |
+| `EmptyHint(hint)` | It sets what a tile without data suggests instead of a longer range ([Say what helps when there is no data](#say-what-helps-when-there-is-no-data)). |
+| `Rows()` | It turns on the Rows view, whose columns come from `GetRowColumns`. The class then needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
+| `RecordsOnly()` | It offers the same columns only as the records behind a number, not as a Rows view ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). An extender can't call it. |
+| `InWorkspace(applicationType, sql)` | It says which workspace a row belongs to, so people get the single records of the workspaces they can view ([Detail rows › Filter records by workspace or channel](detail-rows.md#filter-records-by-workspace-or-channel)). An extender can't call it. |
+| `InChannel(sql)` | It does the same for the channel a row belongs to. An extender can't call it. |
 
 `Sum` and `Average` take the `format` you give them, such as `ReportFormat.Number` or `ReportFormat.Currency("USD")`. It isn't worked out from the column.
 
@@ -104,17 +104,17 @@ The same builder takes SQL text where Info classes aren't enough:
 
 | Method | SQL |
 |---|---|
-| `From(from)` | The `FROM` clause: a table, joins, or a derived table, with aliases. |
-| `Reads<TInfo>(alias)` | Nothing in the query. It names the Info class an alias in your text belongs to, such as `.From("Commerce_Order o").Reads<OrderInfo>("o")`, so lambdas, `Columns.Of`, typed joins and [extenders](extending-data-sources.md) can use the class. |
-| `Join(join)` | One more join, with its keyword, after the tables declared so far. It needs a `From` before it. |
-| `TimeDimension(identifier, displayName, sql)` | A `datetime` or `date` column or expression. |
-| `AdditionalDate(identifier, displayName, sql)` | A date a tile can follow instead, as a `datetime` or `date` column or expression. |
-| `Dimension(identifier, displayName, sql, type, labels)` | Any column or expression to group by. |
-| `Measure(identifier, displayName, sql, format, additive, zeroWhenEmpty)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive`; for `COUNT(DISTINCT ...)` pass `additive: false, zeroWhenEmpty: true`. |
-| `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
-| `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
-| `OffersFilter(filter, valueSql, displayName)` | An expression of the value of a filter that editors add, for the dimension declared just before. |
-| `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
+| `From(from)` | It is the `FROM` clause, which can hold a table, joins or a derived table, with aliases. |
+| `Reads<TInfo>(alias)` | It adds nothing to the query. It names the Info class an alias in your text belongs to, such as `.From("Commerce_Order o").Reads<OrderInfo>("o")`, so lambdas, `Columns.Of`, typed joins and [extenders](extending-data-sources.md) can use the class. |
+| `Join(join)` | It adds one more join, written with its keyword, after the tables declared so far. It needs a `From` before it. |
+| `TimeDimension(identifier, displayName, sql)` | Pass a `datetime` or `date` column or expression. |
+| `AdditionalDate(identifier, displayName, sql)` | It declares a date a tile can follow instead, as a `datetime` or `date` column or expression. |
+| `Dimension(identifier, displayName, sql, type, labels)` | Pass any column or expression to group by. |
+| `Measure(identifier, displayName, sql, format, additive, zeroWhenEmpty)` | Pass an aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive`; for `COUNT(DISTINCT ...)` pass `additive: false, zeroWhenEmpty: true`. |
+| `FilterBy(filter, sql)` | The values chosen in a filter are compared with this column or expression. |
+| `LinksTo(filter, filterValue)` | It takes an expression of the filter's value for the dimension declared just before. |
+| `OffersFilter(filter, valueSql, displayName)` | It takes an expression of the value of a filter that editors add, for the dimension declared just before. |
+| `OnMap(countryCodeSql)` | It takes an expression of each group's two-letter country code, for the dimension declared just before. |
 
 A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`, and only one of them: a second one stops the site at startup. Either can be followed by `Join`, `LeftJoin` and `Join(join)`. Column lambdas work with the classes declared by `From<TInfo>`, `Join`, `LeftJoin` and `Reads<TInfo>`. With typed tables, you can still pass SQL text to a field, using the aliases.
 
@@ -124,12 +124,12 @@ Expressions are your code, compiled into the site; nothing a marketer types ever
 
 ### When to write SQL text instead
 
-Use `From(from)` or `Join(join)` for the tables when you need:
+Use `From(from)` or `Join(join)` for the tables in the following cases, because the typed methods don't cover them:
 
-- `CROSS APPLY` or `OUTER APPLY`;
-- a derived table (a subquery);
-- an `ON` condition with more than one comparison;
-- to read the same table twice.
+- You need `CROSS APPLY` or `OUTER APPLY`.
+- You need a derived table, which is a subquery.
+- You need an `ON` condition with more than one comparison, because a typed join compares one column with one column.
+- You need to read the same table twice, because each class is declared once.
 
 Use a text expression for a field that needs `CASE` or a function. This works with typed tables too.
 
@@ -156,14 +156,14 @@ An offered filter must have a code name of your own that no registered filter ha
 
 ### What the library writes
 
-For each query the library builds one `SELECT` from your declarations:
+For each query the library builds one `SELECT` from your declarations, as follows:
 
-- the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL;
-- the date the tile follows (the time dimension, or the additional date it picked) grouped by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain;
-- `WHERE` that date is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day. A tile set to **None (all dates)** has no condition on a date, and every SQL data source offers that choice;
-- `AND`, for each filter with a chosen value, the condition of its [`FilterBy`](#narrow-by-a-filter);
-- `AND` your conditions from [Where](#add-conditions);
-- `GROUP BY` the groupings, `ORDER BY` the sort column, and `TOP` the query's limit.
+- It selects the requested groupings and measures, each under a positional alias (`g0`, `g1`, `m0`, ...), so field identifiers never appear in the SQL.
+- It groups the date the tile follows (the time dimension, or the additional date it picked) by day, by ISO week (bucketed to its Monday) or by the first day of its month, depending on the grain.
+- Its `WHERE` clause keeps rows where that date is on or after the first day of the range and before the day after its last day, so a `datetime` column includes the whole last day. A tile set to **None (all dates)** has no condition on a date, and every SQL data source offers that choice.
+- For each filter with a chosen value, it adds the condition of the filter's [`FilterBy`](#narrow-by-a-filter) with `AND`.
+- It adds your conditions from [Where](#add-conditions) with `AND`.
+- It applies `GROUP BY` to the groupings, `ORDER BY` to the sort column, and `TOP` to the query's limit.
 
 It runs on its own connection, because the tiles of a dashboard load in parallel, and passes the tile's cancellation token to the database.
 
@@ -175,9 +175,9 @@ Call `FilterBy` in `Describe` with the filter's identifier and what its values a
 
 | Chosen in the panel | Condition |
 |---|---|
-| Nothing (**All**) | None. |
-| One value | The expression equals the value, sent as a query parameter. |
-| Several values | The expression is one of them (`IN`). Kentico writes a list of texts as quoted, escaped strings; SQL Server converts them for a column of numbers. |
+| Nothing (**All**) | The library adds no condition. |
+| One value | The expression must equal the value, which is sent as a query parameter. |
+| Several values | The expression must be one of them (`IN`). Kentico writes a list of texts as quoted, escaped strings; SQL Server converts them for a column of numbers. |
 
 - The filter must be in the registration's `Filters`, and the filter's `Value`s must be what the column or expression holds.
 - Different filters combine with `AND`. Rows where the expression is NULL aren't read while the filter has a value.

@@ -16,8 +16,8 @@ Every key starts with `xperiencecommunity.reporting.`. The keys and their Englis
 
 | File | Localization target | Holds | Placeholders |
 |---|---|---|---|
-| [ReportingResources.resx](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/src/XperienceCommunity.Reporting/Localization/ReportingResources.resx) | `LocalizationTarget.Server` | Texts the server writes, including the library's names and its emails | `{0}`, `{1}` |
-| [ReportingClientResources.resx](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/src/XperienceCommunity.Reporting/Localization/ReportingClientResources.resx) | `LocalizationTarget.Client` | Texts of the dashboard's React components | `{{name}}` |
+| [ReportingResources.resx](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/src/XperienceCommunity.Reporting/Localization/ReportingResources.resx) | `LocalizationTarget.Server` | It holds the texts the server writes, including the library's names and its emails. | `{0}`, `{1}` |
+| [ReportingClientResources.resx](https://github.com/jkerb135/xperience-community-reporting-suite/blob/main/src/XperienceCommunity.Reporting/Localization/ReportingClientResources.resx) | `LocalizationTarget.Client` | It holds the texts of the dashboard's React components. | `{{name}}` |
 
 Register your file for the same target as the key you replace. A counted text in the client file has two keys, one ending `_one` and one ending `_other`. A language with more plural forms needs a key for each of them, or those counts show in English: Czech, for example, also has `_few`.
 
@@ -79,12 +79,12 @@ Scheduled emails use the server's language, not the subscriber's. **Send me one 
 
 ## Translate the names you register
 
-A name you register can be a localization expression, such as `{$dancinggoat.reports.newcustomers$}`. The key is in your own resource file for `LocalizationTarget.Server`. This works for:
+A name you register can be a localization expression, such as `{$dancinggoat.reports.newcustomers$}`. The key is in your own resource file for `LocalizationTarget.Server`.
 
-- The display name, `CustomerDataPlatformDisplayName` and `Description` of a data source or widget
-- The display name of a filter
-- The names of fields and measures that `Describe` declares, and of the columns that `GetRowColumns` returns
-- The `Title`, `CustomerDataPlatformTitle`, `Group` and `Description` of a [ready-made tile](ready-made-tiles.md)
+- You can use an expression for the display name, `CustomerDataPlatformDisplayName` and `Description` of a data source or widget.
+- You can use one for the display name of a filter.
+- You can use one for the names of fields and measures that `Describe` declares, and of the columns that `GetRowColumns` returns.
+- You can use one for the `Title`, `CustomerDataPlatformTitle`, `Group` and `Description` of a [ready-made tile](ready-made-tiles.md).
 
 <!-- sample: TranslatedNames.cs#translated-names -->
 ```csharp
@@ -99,12 +99,12 @@ The library describes data sources while the site starts, before Kentico's servi
 
 ## What isn't translated
 
-- Exceptions, startup checks and log entries.
-- What the MCP server and the AIRA analyst tell an AI model, and the names of the AIRA tools.
-- The name of the scheduled task.
-- Data, such as country, status and channel names. It shows as stored.
-- Stored names. A tile's title and description, and the name of the first dashboard, are saved in the language of whoever adds them (the first dashboard: the server's). They don't change with the reader. [**Reset to original**](dashboards.md#reset-a-dashboard-to-the-original) on **Marketing overview** saves them in the language of the person who resets. When that changes a tile's title, views that showed the tile lose it.
-- Dashboards you [create in code](provisioning-dashboards.md). Their names and titles are stored as you write them, so don't use expressions there.
+- Exceptions, startup checks and log entries aren't translated.
+- What the MCP server and the AIRA analyst tell an AI model isn't translated, and neither are the names of the AIRA tools.
+- The name of the scheduled task isn't translated.
+- Data, such as country, status and channel names, isn't translated. It shows as stored.
+- Stored names aren't translated again for each reader. A tile's title and description, and the name of the first dashboard, are saved in the language of whoever adds them (the first dashboard: the server's). They don't change with the reader. [**Reset to original**](dashboards.md#reset-a-dashboard-to-the-original) on **Marketing overview** saves them in the language of the person who resets. When that changes a tile's title, views that showed the tile lose it.
+- Dashboards you [create in code](provisioning-dashboards.md) aren't translated. Their names and titles are stored as you write them, so don't use expressions there.
 
 ### Related pages
 
