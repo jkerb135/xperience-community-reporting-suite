@@ -21,8 +21,8 @@ XperienceCommunity.Reporting adds report dashboards to the Xperience by Kentico 
 | Package | Role |
 |---|---|
 | XperienceCommunity.Reporting | Admin pages, tile loader, data sources, filters, email reports |
-| XperienceCommunity.Reporting.Mcp | Local MCP server for coding agents ([Building dashboards with a coding agent](mcp-server.md)) |
-| XperienceCommunity.Reporting.Aira | Experimental agent for the AIRA chat ([Asking AIRA about dashboards](aira-agent.md)) |
+| XperienceCommunity.Reporting.Mcp | Not released yet. Local MCP server for coding agents ([Building dashboards with a coding agent](mcp-server.md)) |
+| XperienceCommunity.Reporting.Aira | Not released yet. Experimental agent for the AIRA chat ([Asking AIRA about dashboards](aira-agent.md)) |
 
 ![Marketers, AI tools and subscribers reach the admin UI, tile loader and email reports of the library; the tile loader asks the data sources, which query the Kentico database](assets/images/project-outline/architecture.png)
 
