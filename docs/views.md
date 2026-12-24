@@ -148,6 +148,8 @@ The same fields and rules as [Bar](#bar), drawn as vertical columns. Grouped by 
 
 When the columns are narrow, names are slanted and long ones are cut off; dates skip some labels instead. Values that don't fit are left out. The tooltip and [**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) have them.
 
+![New contacts by week as columns with their values](assets/images/views/column.png)
+
 ## Split bars and columns
 
 Set **Split by** on a Bar or Column view to cut each group into parts, for example orders by country, split by status. Pick a dimension other than the one in **Group by**. It can't be a date.
@@ -157,6 +159,8 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 | **Side by side** (the default) | One bar per part, next to each other | Compare the parts |
 | **Stacked** | The parts on top of each other in one bar | Compare the totals |
 | **Stacked to 100%** | Each part as its share of its bar's total, on an axis from 0 to 100% | Compare what the bars are made of |
+
+![Orders by month and status as stacked columns with a total on each and a legend](assets/images/views/column-split.png)
 
 **Which parts you get**
 
@@ -176,6 +180,8 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 - A bar stacked to 100% shows no total. A bar whose total is 0 stays empty.
 - Side-by-side bars show their values only when there is room.
 - The tooltip always has the value. Stacked to 100%, it adds the share, such as "11 (73.3%)".
+
+![Share of each status by month as columns stacked to 100%, with a tooltip giving the value and share of one part](assets/images/views/column-stacked-100.png)
 
 A share needs values of 0 or more. If any value of a chart stacked to 100% is below 0, such as a refund, the tile shows [a message](tile-messages.md#values-below-0-have-no-share-of-a-total) instead of the chart.
 

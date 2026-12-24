@@ -74,7 +74,7 @@ With several forms, or all of them, the rows show only the date and the form's n
 1. Point at the rows tile and select **Export CSV**. A file such as `marketing-overview-contact-us-submissions-2026-09-22-2026-12-20.csv` downloads.
 2. Open it in Excel. The file says it is UTF-8, so names with accents read correctly.
 
-![The message Exported 33 rows after the download](assets/images/walkthrough-form-submissions/export.png)
+![The message Exported 63 rows after the download](assets/images/walkthrough-form-submissions/export.png)
 
 The file holds every submission in the 90 days, not only the 100 the tile shows, up to the export limit of 50,000 rows ([Exporting › The row limit](exporting.md#the-row-limit)). The export is logged ([Permissions › Audit of exports](permissions.md#audit-of-exports)).
 

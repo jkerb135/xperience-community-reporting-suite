@@ -982,7 +982,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
               compactor={noCompactor}
               gridConfig={{ cols: COLUMNS, rowHeight: ROW_HEIGHT, margin: [GAP, GAP], containerPadding: [0, 0] }}
               dragConfig={{ enabled: movable, handle: ".rp-move" }}
-              resizeConfig={{ enabled: movable, handles: [...RESIZE_HANDLES], handleComponent: (axis, ref) => <ResizeHandle axis={axis} ref={ref as Ref<HTMLSpanElement>} /> }}
+              resizeConfig={{ enabled: movable, handles: movable ? [...RESIZE_HANDLES] : [], handleComponent: (axis, ref) => <ResizeHandle axis={axis} ref={ref as Ref<HTMLSpanElement>} /> }}
               onDragStart={(_, item) => item && setActive({ id: Number(item.i), size: null })}
               onDragStop={(_, __, item) => settle(item, false)}
               onResize={(_, __, item) => item && setActive({ id: Number(item.i), size: `${item.w} × ${item.h}` })}

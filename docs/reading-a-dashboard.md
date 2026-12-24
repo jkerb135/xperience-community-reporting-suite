@@ -89,6 +89,8 @@ Only the tiles that follow the filter reload; the others keep their data.
 
 While any filter is in use, an **Applied filters:** bar shows under the date range, also for values a view opens with or locks. It has one tag for each filter, such as "Country: Albania (+1)": the first value, and how many more there are. Point at a tag to see all of them.
 
+![The Applied filters bar with Clear all, Save as view and a tag each for Country and Channel](assets/images/reading-a-dashboard/applied-filters.png)
+
 - Select the **x** on a tag to take that filter out. It goes to **All** at once.
 - Select **Clear all** to take out every filter at once.
 - A filter your view locks has no **x**, and **Clear all** leaves it. Its tooltip ends with "Set by this view." **Clear all** isn't shown when every filter in use is locked.
@@ -109,7 +111,7 @@ With a keyboard, the arrow keys open the list and move in it, **Enter** chooses 
 
 Some charts are linked to a filter: select a bar, a column, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
 
-![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
+![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country or show records](assets/images/reading-a-dashboard/chart-link.png)
 
 When an item can also [show its records](#show-the-records-behind-a-number), selecting it opens a menu first: choose **Filter by** and the filter's name.
 
@@ -143,6 +145,8 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 ### Not filtered by
 
 A tile whose data source doesn't read a filter ignores it. While that filter is in use, the top right corner of such a tile, or the line under its title when it is narrow, says **1 filter not applied**, or how many, so a number that doesn't change when you filter isn't mistaken for a filtered one. Point at it, tap it or move to it with Tab to see which, for example **Not filtered by Country**. **Escape** closes the list. On paper and in a PDF, the lines are written out under the title. A [text tile](building-a-dashboard.md#add-a-text), and any tile a developer marked as the same whatever you choose, never says this.
+
+![The Carts and orders tile saying 1 filter not applied, with its list open: Not filtered by Payment method](assets/images/reading-a-dashboard/not-filtered-by.png)
 
 An editor can also set a tile to [ignore a filter or always use some of its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). A tile that ignores a filter lists it in the same way, unless your view locks that filter. A tile with fixed values always has the icon, and its list says for example **Always filtered by Country: Germany**. When you choose something else in that filter, it counts as not applied.
 

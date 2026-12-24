@@ -71,10 +71,10 @@ You need the application's **Create** permission.
 2. In the list, select **New dashboard**.
 3. Enter a **Name**, up to 200 characters.
 4. Choose the **Default range**: 7, 30 or 90 days. New dashboards default to 30 days.
-5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Only these roles and users**, with you chosen. Administrators aren't listed, because they always see everything. Without **Manage access**, only you and administrators can see the new dashboard ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
+5. With **Manage access**, choose who can see it under **Access to the whole dashboard**. It starts as **Only these roles and users**, with you chosen. Administrators aren't listed, because they always see everything, so for an administrator it starts with nobody chosen. Without **Manage access**, only you and administrators can see the new dashboard ([Views of a dashboard › Who can see this](dashboard-views.md#who-can-see-this)).
 6. Save.
 
-![The New dashboard form with a name and the default range](assets/images/dashboards/create-dashboard.png)
+![The New dashboard form with a name, the default range and Only these roles and users chosen under Who can see this](assets/images/dashboards/create-dashboard.png)
 
 Whoever can open a dashboard sees the same totals as everyone else, so share it with people who may know them ([Views of a dashboard › Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
 
