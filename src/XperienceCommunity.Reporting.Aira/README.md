@@ -14,6 +14,8 @@ Adds a dashboard analyst to AIRA, the assistant in the Xperience by Kentico admi
 
 ## Install
 
+> **Not released yet.** The package isn't on nuget.org.
+
 Add it next to `XperienceCommunity.Reporting`, in the same version:
 
 ```powershell

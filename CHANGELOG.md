@@ -1,6 +1,6 @@
 # Release notes
 
-The three packages share one version and are released together. While the version is below 1.0, any release can contain breaking changes; they are listed here first.
+While the version is below 1.0, any release can contain breaking changes; they are listed here first.
 
 ## 0.1.0-preview.1
 
@@ -20,14 +20,6 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 - **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets, which can also compare a number with last year or a target, show text and be marked as the same for every range and filter, and custom filters; extenders that add fields, filters, settings and record columns to an SQL data source someone else wrote; dashboards declared in code; permissions per data source or widget. A data source with a Rows view must carry `[RecordsPermission]`, and `InWorkspace` and `InChannel` say which workspace or channel a row belongs to.
 - **System dashboards**: a site or package registers a dashboard the library creates when it is missing, which can be reset to the original but not deleted in the admin; **Marketing overview** is one.
 - **Translatable texts**: the dashboards, tiles and emails use Kentico's localization, so a site can change the English texts or add a language, and translate the names it registers.
-
-### XperienceCommunity.Reporting.Mcp
-
-- A local MCP server, for development only, with which a coding agent builds and checks dashboards.
-
-### XperienceCommunity.Reporting.Aira
-
-- Experimental: a dashboard analyst in the AIRA chat. It relies on Kentico internals and installs only with Xperience 32.0.2 up to, not including, 32.1.0.
 
 ### Before you install
 

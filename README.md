@@ -22,7 +22,7 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 - **Dashboards by email**: people subscribe to a dashboard and get its figures every day, week or month. Off by default.
 - **Permissions**: whoever can see a dashboard sees the figures of its saved tiles, the same totals as everyone else. A new dashboard made in the admin is for its creator and administrators until someone shares it. Single records always need a permission of their own. A permission you declare on a data source or widget of your own is checked on every load. The data sources that come with the library need **Marketing data** only to add or change a tile, not to view it. See [Permissions](https://jkerb135.github.io/xperience-community-reporting-suite/permissions).
 - **Customer Data Platform**: works with and without it.
-- **AIRA** (experimental, separate package): ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
+- **AIRA** (experimental, not released yet): a separate package to ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
 
 ## Overview
 

@@ -6,6 +6,8 @@ nav_order: 77
 
 # Building dashboards with a coding agent
 
+> **Not released yet:** The package `XperienceCommunity.Reporting.Mcp` isn't on nuget.org, so the install step below doesn't work yet.
+
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
 Let a coding agent such as Claude Code, Copilot or Cursor build dashboards on your local site. The package `XperienceCommunity.Reporting.Mcp` is a local MCP server: the agent sees which data sources the site has, saves a dashboard, checks that every tile loads, and turns the finished dashboard into C# for your repository.

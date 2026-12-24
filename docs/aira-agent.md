@@ -6,6 +6,8 @@ nav_order: 78
 
 # Asking AIRA about dashboards
 
+> **Not released yet:** The package `XperienceCommunity.Reporting.Aira` isn't on nuget.org, so the install step below doesn't work yet.
+
 > **Experimental:** This package is built on internal parts of Xperience that Kentico doesn't document or support for other developers, and that can change with any update. Test every Xperience update before you use it on a site people rely on. When something breaks, remove the package: your dashboards don't depend on it.
 
 The package `XperienceCommunity.Reporting.Aira` adds a dashboard analyst to [AIRA](https://docs.kentico.com/documentation/business-users/aira), the assistant in the Xperience administration. People ask about the numbers on their dashboards in the AIRA chat, and can have a new dashboard made.

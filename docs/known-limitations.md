@@ -14,31 +14,35 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **The library uses Kentico's internal APIs.** Kentico can change them in any update, without notice. NuGet doesn't stop you from installing a newer Xperience version than the 32.0.2 the library is built with, so open a dashboard, a tile's properties and the dashboard settings on a test site before you deploy an update. These parts rely on them:
   - the forms for tile properties and dashboard settings, and the check of a tile's settings on each load;
-  - the check of who can see everything in a channel, for **Content items** tiles, and the [warnings about missing access](#permissions);
+  - the checks of what a person may see: records that need a permission in another application, everything in a channel for **Content items** tiles, and what other people may see, for choosing who can see a dashboard, for emails and for the [warnings about missing access](#permissions);
   - the library's texts, in the administration and on the server;
   - the **Content items** data source and its ready-made tiles;
-  - the scheduled task that sends [dashboards by email](email-reports.md).
+  - the scheduled task that sends [dashboards by email](email-reports.md);
+  - the settings of a tile as the [MCP server](mcp-server.md) describes and checks them;
+  - the [AIRA agent](aira-agent.md), a package of its own.
 
 ## Results
 
 - **Each application instance caches on its own.** Results are kept in the instance's memory for `CacheMinutes`, without clearing when the data changes, and without a size limit unless the site sets one on its memory cache; each result counts as 1 toward that limit, whatever its size. In a web farm, two users on different instances can see figures up to `CacheMinutes` apart. Lower `CacheMinutes` where that matters, or set it to 0.
 - **Days are the server's days.** The range, "today" and the day, week and month buckets use the server's time zone, because Kentico stores its own dates, such as when an activity was logged, in the server's local time. Stored values aren't converted: a column that holds UTC moves events near midnight to the neighboring day. Many cloud hosts, Azure App Service among them, run on UTC unless you set a time zone. Times in tables, Rows tiles, the records panel and CSV files show in the user's time zone, so a record near midnight can show a day before or after its bar's day.
-- **Filter options are read on every load.** Each tile load where the reader chose a filter value, or whose chart items filter the dashboard, calls the filter's `GetOptions`, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Keep both fast.
+- **Filter options are read on every load.** Each tile load where the reader chose a filter value, or whose chart items filter the dashboard, calls the filter's `GetOptions`, and each load of a tile that reads the filter calls `GetAllowedValues`, even when the result is cached. Opening the dashboard reads the choices of every filter it shows. Keep both fast.
 - **Hung tiles can hold up the others.** Over HTTP/1.1 a browser opens about six connections to a site. When a service a data source calls doesn't answer, the seventh and later tiles of a dashboard can wait until earlier ones time out, even tiles that don't use the service. Serve the administration over HTTP/2, or give the calls to the service a short timeout of their own, such as `HttpClient.Timeout`.
 - **Folding into "Other" reads every group.** A split Line, Bar or Column, or a Bar, Column or Donut with **Other** on, asks the data source for every group (for a split, every combination of bar or period and group), up to 50,000, and adds them up in memory. More groups than that is an error instead of a chart.
-- **A split chart has at most 5 parts and Other.** You can't change the number or pick which values get a part.
+- **A split chart has at most 5 parts and Other.** You can't change the number or pick which values get a part. A measure that doesn't add up, such as an average, has no **Other**, so the rest isn't in the chart.
+- **A Bar or Column by date holds at most 50 periods.** A longer range shows [a message](tile-messages.md#too-many-periods-for-a-chart) instead of the latest 50. Group by week or month, or use a Line.
 - **Parts of a split bar can't be focused with the keyboard.** Use the legend to filter by a part, and **Show as table** for the rest.
 - **Colors follow each tile's own ranking.** The same value can have another color in another tile, or after the range or filters change.
 - **Only Number tiles compare with last year or a target.** A Line has no line for last year or for a goal, and other views have no comparison.
 - **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
 - **Only SQL data sources and row sources can offer a Map view.** `OnMap` is a member of their builders, not of `ReportDataSourceBuilder`. For a data source that answers queries itself, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
-- **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
+- **Labels and cells have no length limit.** The limits count series, points, rows and columns, not characters. Only a `TextResult` has one, 10,000 characters. Keep labels and cells short.
 
 ## Extra filters
 
 - **A list has at most 1,000 values.** An [added filter](dashboards.md#add-extra-filters) keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
-- **The first open after the cache expires reads the choices.** The queries cover all dates and run while the dashboard page opens, within the time one tile may take together. A data source that is too slow or fails has no values in the list until a later open.
+- **The first open after the cache expires reads the choices.** The queries run while the dashboard page opens, one filter after another. Each filter may take as long as one tile (`TileTimeout`), so several slow filters add up. When a filter's time is up, the data sources it hasn't read yet have no values in the list until a later open. A data source that fails has none either.
+- **Not every data source gives the values of all dates.** SQL data sources do. A row source or a data source that answers queries itself, when it has a date, gives those of the last `MaxRangeDays` days.
 - **Choices ignore view locks and other chosen filters.** A list can offer a value that leaves the tiles empty.
 
 ## Filters in views
@@ -60,11 +64,12 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **A `Where` override hides unapplied filters.** Startup refuses an SQL data source that registers a filter nothing applies, but only while it doesn't override `Where`. With an override, the library can't tell what the code does, so a filter with neither a `FilterBy` nor a condition in `Where` leaves the tiles unfiltered without a warning. Use [`FilterBy`](sql-data-sources.md#narrow-by-a-filter) where you can, and test the rest.
 - **Row sources group in memory.** A `RowReportDataSource` holds all the rows `Load` returns, up to `MaxRows` (50,000 by default), in memory while the tile loads, and groups them there. More rows is an error. For large Kentico tables, use an [SQL data source](sql-data-sources.md).
-- **A row source can hide an unapplied filter.** Startup can't tell whether a row source whose registration names a filter applies it, unlike an SQL data source without a `Where` override. A filter with neither a `FilterBy` nor handling in `Load` leaves the tiles unfiltered without a warning.
+- **Other data sources can hide an unapplied filter too.** Startup can't tell whether a row source, or a data source that answers queries itself, applies a filter its registration names. A filter with neither a `FilterBy` nor handling in `Load` or `Query` leaves the tiles unfiltered without a warning.
 - **Rows have at most 10 columns.** There's no column picker: a Rows view shows every column `GetRowColumns` returns, and more than 10 is an error. Return the 10 most useful, as the **Form submissions** data source does. [Extenders](extending-data-sources.md#add-columns-to-the-records) can add 5 more, which nobody can hide per tile either.
 - **SQL row columns are plain column names.** In an SQL data source, a row column's identifier is selected as a column of the `From` tables, as written. It can't be an expression or a name that needs brackets. An extender's `RowColumn` can.
 - **A join can break a Rows view and records.** A row column is selected by its name alone, so when an [extender](extending-data-sources.md) joins a table that has a column of the same name, the data source's Rows view and its records fail. In the join, select only the columns you need, under names of your own.
 - **Extenders work only with SQL data sources.** A row source or a data source that answers queries itself can't be extended. Write your own data source instead.
+- **Orders and Products sold have one currency.** Xperience stores amounts without a currency, so a store that sells in several gets sums that mix them ([The currency](built-in-data-sources.md#the-currency)). Write a data source of your own that groups by the currency your site stores.
 - **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, and that of a row source at startup and again for each load, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
 
@@ -82,23 +87,22 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **A filter limit reaches only tiles that apply the filter.** A [limit](filters.md#limit-what-a-person-may-see) doesn't narrow a tile whose data source or widget doesn't name the filter, or whose `ReadsFilter` returns `false` for it, nor a row source, `Where` override or widget that doesn't apply the values. For sensitive data, name and apply the filter, or require a permission.
 - **A tile doesn't say that it is limited.** Two people can see different numbers in the same tile, and nothing on it tells why.
 - **A limit that throws stops more than a tile.** The dashboard page and the subscription panel call `GetAllowedValues` to list their choices, so they don't load while it throws for a filter they offer.
-- **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they stop working, the warning disappears and the application log says so; who sees which data isn't affected.
+- **The warning about missing access uses Kentico's internal services.** Kentico's public API checks only the signed-in user, so the [warning for editors](permissions.md#see-who-cant-view-a-dashboards-tiles) relies on services that an update of Xperience can change. If they fail, the warning disappears and the application log says so. The same services decide which people can be chosen for a dashboard and who gets it by email, so test those too after an update.
 - **Hiding a tile leaves gaps beside tiles that stay.** Only rows that hidden tiles leave empty close up. An empty space beside a visible tile stays, and tiles never move sideways, so people see a layout with holes. Put tiles meant for one audience in rows of their own.
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
-
-- **Seeing a dashboard shows its data.** Whoever can see a dashboard or view sees the figures of its saved tiles, without **Marketing data** and without access to the workspaces it reads. Single records are [checked separately](permissions.md#who-can-show-records). A new view starts as **Everyone with View**, and so does a dashboard created in code without `IsRestricted`. A permission a developer declared still applies. A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access. People are chosen by hand on each environment, because continuous integration carries who can see something as a choice but not its roles and users. The MCP server and the C# export don't show or create views, and the code for a restricted dashboard creates one for administrators only.
+- **Seeing a dashboard shows its data.** Whoever can see a dashboard or view sees the figures of its saved tiles, without **Marketing data** and without access to the workspaces it reads. Single records are [checked separately](permissions.md#who-can-show-records). A new view starts as **Everyone with View** when its author has the **Manage access** permission, and otherwise for administrators only. A dashboard created in code without `IsRestricted` is open to everyone with **View** too. A permission a developer declared still applies. A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access. People are chosen by hand on each environment, because continuous integration carries who can see something as a choice but not its roles and users. The MCP server and the C# export don't show or create views, and the code for a restricted dashboard creates one for administrators only.
 - **Unsaved changes aren't merged.** Each editor has one unsaved copy of a dashboard. **Save** publishes all of it, and when somebody else saved first it either replaces their version whole or is given up with **Revert to published**. Two people's changes to one dashboard can't be combined.
 - **Unsaved changes stay until someone discards them.** They aren't deleted when old, only with the dashboard or the user, and continuous integration doesn't carry them.
 - **The warning about totals doesn't count every source.** It counts only workspaces and channels that a data source or widget names in `GetWorkspaces`. The built-in **Emails** data source doesn't name its channels, so nobody is warned about its totals. **Activities** doesn't name the workspaces of forms either. The **Marketing data** permission isn't counted.
 - **Dashboards has no workspace permissions of its own.** Kentico has no public way for a library to add an application to a role's workspace permissions, so **View** in Content hub or Forms opens the dashboards of a workspace ([Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Creating, changing and deleting aren't separate per workspace either: a role with **Update** can change every dashboard it can open.
 - **The list doesn't say which dashboards are shared.** Under **All dashboards** nothing tells a shared dashboard from one of a workspace. Switch to a workspace to see which are its own.
-- **Links from before the workspace switcher don't work.** A dashboard's address now holds the workspace (`/dashboards/0/list/5` instead of `/dashboards/list/5`), so an older bookmark shows an error. Open the dashboard from the list and save the bookmark again.
 
 ## Email reports
 
 - **Only users of the administration can be subscribed**, not outside addresses.
 - **Subscriptions are listed per dashboard.** There's no list of all subscriptions of a site or of one person.
-- **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line, or a Bar or Column by date, becomes its last 14 points, and the other views at most 10 rows.
+- **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line, or a Bar or Column by date, becomes its last 14 points, and the other views at most 10 rows. Rows tiles, and tables of custom widgets, show only a note to open the dashboard.
+- **Someone who may see no tile gets no email, and isn't told.** The event log notes it, but the **Subscriptions** list still shows the person as if emails arrive.
 - **The period follows the schedule.** There's no date range of your own for an email.
 - **Times, numbers and dates are the server's.** Scheduled emails use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
 - **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters, also one with other [limits](filters.md#limit-what-a-person-may-see).
@@ -111,17 +115,18 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Developer and AI texts are English.** Exceptions, startup checks, log entries, the scheduled task's name and what the MCP server and AIRA tell an AI model aren't translated.
 - **One chart label stays English.** The charts' "Zoom Out" screen reader label comes from amCharts.
 
-## Exporting
+## Exporting and printing
 
 - **The whole file is in memory.** An export is made on the server and sent in one piece. 50,000 rows of four columns, 4.4 MB, took half a second on a development computer; test a higher `MaxExportRows` on your site first.
 - **CSV only.** There's no Excel file and no choice of columns or separator. In countries where Excel expects semicolons, use its **Data › From Text/CSV** import.
 - **The row count of refused data isn't known.** The library stops reading one row past the limit, so the message says "more than".
+- **Printing is landscape and waits a fixed time.** Chrome and Edge don't offer portrait. After the last tile has loaded, the page gives the charts 3.5 seconds to draw, so a slower chart can [print](dashboards.md#print-a-dashboard) half drawn.
 
 ## AIRA
 
 - **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
 - **No choice of filters.** AIRA reads tiles with the filter values of the person's [view](dashboard-views.md#filters-in-a-view), and otherwise at **All**. It can't choose others.
-- **The data sources that come with the library have a fixed setting.** Contacts, form submissions and products sold can be read, activities and orders can't.
+- **You can't change which of the library's data sources AIRA may read.** It can read **Contacts**, **Form submissions**, **Products sold**, **Emails** and **Members**, and can't read **Activities**, **Orders** and **Content items** ([Choose which data it may read](aira-agent.md#choose-which-data-it-may-read)).
 
 ## Widgets
 
