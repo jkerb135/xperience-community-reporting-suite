@@ -210,6 +210,9 @@
   <data name="xperiencecommunity.reporting.duration.seconds" xml:space="preserve">
     <value>s</value>
   </data>
+  <data name="xperiencecommunity.reporting.filterrule.choice" xml:space="preserve">
+    <value>What to do with the filter {{name}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.filters.all" xml:space="preserve">
     <value>All</value>
   </data>
@@ -729,6 +732,21 @@
   <data name="xperiencecommunity.reporting.tile.unregistered" xml:space="preserve">
     <value>This data source is no longer available</value>
   </data>
+  <data name="xperiencecommunity.reporting.tilefilters.fixed" xml:space="preserve">
+    <value>Always use chosen values</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tilefilters.fixed.explanation" xml:space="preserve">
+    <value>The tile uses these values, whatever people choose.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tilefilters.follow" xml:space="preserve">
+    <value>Follow the dashboard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tilefilters.ignore" xml:space="preserve">
+    <value>Ignore this filter</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tilefilters.ignore.explanation" xml:space="preserve">
+    <value>The tile shows all data, whatever people choose.</value>
+  </data>
   <data name="xperiencecommunity.reporting.views.adminsonly" xml:space="preserve">
     <value>{{name}} (editors only)</value>
   </data>
@@ -777,9 +795,6 @@
   <data name="xperiencecommunity.reporting.views.filter.hidden" xml:space="preserve">
     <value>This dashboard hides the filter. Only a lock has an effect.</value>
   </data>
-  <data name="xperiencecommunity.reporting.views.filter.label" xml:space="preserve">
-    <value>Filter: {{name}}</value>
-  </data>
   <data name="xperiencecommunity.reporting.views.filter.locked" xml:space="preserve">
     <value>Locked to chosen values</value>
   </data>
@@ -797,6 +812,9 @@
   </data>
   <data name="xperiencecommunity.reporting.views.filter.preset.explanation" xml:space="preserve">
     <value>People can choose other values.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filters" xml:space="preserve">
+    <value>Filter configuration</value>
   </data>
   <data name="xperiencecommunity.reporting.views.group" xml:space="preserve">
     <value>Views</value>

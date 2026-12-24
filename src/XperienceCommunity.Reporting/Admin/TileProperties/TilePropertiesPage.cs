@@ -40,6 +40,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="links">Builds the dashboard's path.</param>
 /// <param name="users">Gives the signed-in user, whose filter values can be chosen.</param>
 /// <param name="services">Creates the data source, to read its detail columns.</param>
+/// <param name="filters">Lists the filters the tile reads, with their values.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
 [UIPageLocation(PageLocationEnum.SidePanel)]
 [UIBreadcrumbs(false)]
@@ -54,7 +55,8 @@ internal sealed class TilePropertiesPage(
     WorkspaceAccess workspacePermissions,
     IPageLinkGenerator links,
     IAuthenticatedUserAccessor users,
-    IServiceProvider services) : ModelEditPage<TilePropertiesModel>(formItems, formData)
+    IServiceProvider services,
+    DashboardFilters filters) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {
     /// <summary>Shown when the tile isn't on the dashboard, or its data source or widget is gone, unavailable or not permitted.</summary>
     private static string MissingMessage => ReportingText.Get("tileproperties.missing");
@@ -112,7 +114,7 @@ internal sealed class TilePropertiesPage(
         await base.ConfigurePage();
     }
 
-    /// <summary>Builds the title, description and view fields from the model, then the settings class's own form after them.</summary>
+    /// <summary>Builds the title, description and view fields from the model, then the settings class's own form, then the filters.</summary>
     /// <returns>The form items.</returns>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
     {
@@ -129,7 +131,7 @@ internal sealed class TilePropertiesPage(
             items = [.. items.Where(item => item is IFormComponent
             {
                 Name: nameof(TilePropertiesModel.TileTitle) or nameof(TilePropertiesModel.TileDescription)
-                    or nameof(TilePropertiesModel.TileIgnoredFilters) or nameof(TilePropertiesModel.TileFixedValues)
+                    or nameof(TilePropertiesModel.TileFilterRules)
             })];
         }
         else
@@ -142,17 +144,8 @@ internal sealed class TilePropertiesPage(
             }
         }
 
-        var filterFields = items.OfType<GeneralSelectorComponent>()
-            .Where(field => field.Name is nameof(TilePropertiesModel.TileIgnoredFilters) or nameof(TilePropertiesModel.TileFixedValues)).ToList();
-        foreach (var field in filterFields)
-        {
-            var options = field.Name == nameof(TilePropertiesModel.TileIgnoredFilters) ? typeof(TileFilterOptions<>) : typeof(TileFilterValueOptions<>);
-            field.Properties.DataProviderType = options.MakeGenericType(component.ComponentType);
-            if (component.Filters.Count == 0)
-            {
-                items.Remove(field);
-            }
-        }
+        var filterField = items.OfType<TileFiltersComponent>().Single();
+        items.Remove(filterField);
 
         // The data source's settings, then those of its extenders under the same heading, unless their classes declare headings of their own.
         settingsFields.Clear();
@@ -169,6 +162,14 @@ internal sealed class TilePropertiesPage(
             {
                 items.Add(item);
             }
+        }
+
+        // Last, under a heading of their own. A filter the tile's settings leave out isn't listed, but keeps its rule.
+        filterField.Properties.Filters = await filters.ListFor(current.Tile, new ReportFilterContext(await ReportViewer.SignedInId(users), workspacePermissions.CanView), CancellationToken.None);
+        if (filterField.Properties.Filters.Count > 0)
+        {
+            items.Add(new FormCategory { Title = ReportingText.Get("tileproperties.filters"), Collapsible = true, IsCollapsed = false });
+            items.Add(filterField);
         }
 
         return items;

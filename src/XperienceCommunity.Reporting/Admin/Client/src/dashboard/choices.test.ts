@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { appliedFilters, chosenAfter, optionsOf } from "./choices.ts";
+import { appliedFilters, chosenAfter, describeRule, optionsOf } from "./choices.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const option = (value: string) => ({ value, label: `Option ${value}` });
@@ -32,4 +32,10 @@ test("the applied filters are those with a value, by label, and tell which are l
     { identifier: "country", name: "Country", labels: ["Option 1", "Option 3"], isLocked: false },
     { identifier: "channel", name: "Channel", labels: ["Option 2"], isLocked: true },
   ]);
+});
+
+// Bug: the heading of a closed section leaves out a value that is no longer offered, so nobody sees what empties the tile.
+test("the heading of a filter's section names every value that is set", () => {
+  assert.equal(describeRule(filter(), "Always", ["2", "9"]), "Always: Option 2, 9 (no longer available)");
+  assert.equal(describeRule(filter(), "Follow the dashboard", []), "Follow the dashboard");
 });

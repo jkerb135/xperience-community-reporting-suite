@@ -175,7 +175,7 @@ public class TileFilterTests
         Assert.Null((await commands.Find(1, 1, CancellationToken.None))!.FindFilter(Channel));
     }
 
-    // Bugs: applying the properties panel unchanged loses a rule or mixes up two filters, or a filter both ignored and fixed is stored as one of the two.
+    // Bugs: applying the properties panel unchanged loses a rule or mixes up two filters, or a tile set to chosen values without one is stored as following the dashboard.
     [Fact]
     public void The_properties_panel_gives_back_the_rules_it_shows()
     {
@@ -186,8 +186,12 @@ public class TileFilterTests
         var model = TilePropertiesModel.From("Title", null, null, stored);
         Assert.Equal(FilterRules.Write(stored), FilterRules.Write(model.ToFilterRules(filters).Rules));
 
-        model.TileIgnoredFilters = [Channel];
-        Assert.NotNull(model.ToFilterRules(filters).Problem);
+        // Values left over from before the filter was ignored aren't stored.
+        model.TileFilterRules = [new("tests.channel", true, ["web"])];
+        Assert.Empty(model.ToFilterRules(filters).Rules[Channel].Values);
+
+        model.TileFilterRules = [new(Channel, false, [])];
+        Assert.Contains("Channel", model.ToFilterRules(filters).Problem);
     }
 
     // Bug: a rule whose filter is written in another letter case, as identifiers may be, is lost when an editor applies the panel.
@@ -201,20 +205,19 @@ public class TileFilterTests
         Assert.Equal(["web"], model.ToFilterRules(filters).Rules[Channel].Values);
     }
 
-    // Bug: the selector hides a fixed value that was deleted, so an editor can't see or remove what empties the tile.
+    // Bug: a value of a tile that was deleted, or that the editor isn't offered, gets no name or the wrong one.
     [Fact]
-    public async Task The_properties_panel_shows_a_fixed_value_that_no_longer_exists()
+    public async Task The_properties_panel_names_the_values_a_tile_has()
     {
         using var harness = await WithTile(TileRule("Fixed:web,gone"));
         using var scope = harness.Services.CreateScope();
-        var options = ActivatorUtilities.CreateInstance<TileFilterValueOptions<ProbeWidget>>(scope.ServiceProvider);
+        var tile = (await harness.Tiles.Find(1, CancellationToken.None))!;
 
-        var shown = (await options.GetSelectedItemsAsync([TilePropertiesModel.FixedValue(Channel, "web"), TilePropertiesModel.FixedValue("tests.channel", "gone")], CancellationToken.None)).ToList();
+        var listed = await scope.ServiceProvider.GetRequiredService<DashboardFilters>().ListFor(tile, new ReportFilterContext(User, _ => Task.FromResult(true)), CancellationToken.None);
 
-        Assert.All(shown, item => Assert.True(item.IsValid));
-        Assert.Equal("Channel: Website", shown[0].Text);
-        Assert.Contains("gone", shown[1].Text);
-        Assert.StartsWith("Channel: ", shown[1].Text);
+        var channel = listed.Single(filter => filter.Identifier == Channel);
+        Assert.Contains(channel.Options, option => option is { Value: "web", Label: "Website" });
+        Assert.Equal(["web"], channel.Rule!.Values.Select(option => option.Value));
     }
 
     // Bug: an assistant that reads a dashboard and saves it back opens every tile that had fixed values.

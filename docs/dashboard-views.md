@@ -33,7 +33,7 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
    |---|---|
    | **Name** | Required. Names must be different within a dashboard. |
    | **Tiles** | The tiles the view shows. Choose at least one. |
-   | **Filter:** and the filter's name | One for each filter: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
+   | **Filter configuration** | A section for each filter, whose heading says what is set: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
    | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**, until the view is saved. Then you choose it on [General](#choose-who-can-see-it). |
    | **Roles** | Everyone in these roles can see the view. Shown with **Only these roles and users**. |
    | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. Shown with **Only these roles and users**. |
@@ -77,7 +77,7 @@ Select **Edit dashboard**, choose the view and select **View settings**. The pan
 
 ## Filters in a view
 
-A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. The **New view** and **View settings** panels have a drop-down for each filter that a tile of the dashboard reads:
+A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. Under **Filter configuration**, the **New view** and **View settings** panels have a section for each filter that a tile of the dashboard reads. The heading of a section says what is set; select it to open or close the section:
 
 | Choice | What the view does |
 |---|---|
@@ -85,7 +85,7 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 | **Opens with chosen values** | Starts with your values. People can choose others, or **All**. |
 | **Locked to chosen values** | Shows only your values. Nobody can choose others in this view, also not an editor. |
 
-For the last two, a field appears under the drop-down: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
+For the last two, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
 - You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
 - A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
@@ -204,7 +204,7 @@ For example, one master dashboard can serve two audiences:
 
 1. Name the dashboard **Marketing overview - All Data**, and [choose who can see it](#choose-who-can-see-it).
 2. [Make a view](#make-a-view) called **Marketing Report - Coffee Sample List**. Choose the tiles that read the **Form** filter.
-3. Set **Filter: Form** to **Locked to chosen values**, and choose **Coffee Sample List**.
+3. Under **Filter configuration**, open **Form**, choose **Locked to chosen values**, and choose **Coffee Sample List**.
 4. Under **Who can see this**, choose **Only these roles and users** and the roles that work with that form. Select **Apply**, then **Save**.
 
 - Leave out tiles that don't read the **Form** filter, such as **Active contacts** and **New contacts by country**. A lock doesn't narrow them, so they would count everything.

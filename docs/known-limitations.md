@@ -42,7 +42,6 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.
 - **An editor can see an ID instead of a name.** **View settings** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
 - **Save as view can't use a value you aren't offered.** It fills in the filters in use, including values your current view opens with or locks that the filter doesn't offer you. **Apply** then refuses them as no longer existing. Take them out, or ask someone who is offered them to save the view.
-- **A widget class registered more than once shares its filter choices.** `ReportRegistry.FiltersOf` finds filters by class, so the **Ignored filters** and **Fixed filter values** of a tile can also offer a filter that only another registration of the class declares. Such a choice isn't saved. Register a class of its own for each set of filters to avoid it.
 - **Filter values aren't translated between environments.** Continuous integration and deployment carry the values of a view and the fixed values of a tile as stored, and the ID of a country or a channel can differ on the target.
 
 ## Data sources

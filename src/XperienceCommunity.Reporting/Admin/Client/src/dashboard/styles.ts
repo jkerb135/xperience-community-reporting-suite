@@ -146,6 +146,19 @@ export const STYLES = `
 .rp-subs-problem{display:block;font-size:13px;color:var(--color-text-low-emphasis)}
 .rp-people{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
 .rp-people legend{padding:0;margin-bottom:8px;font-size:14px;line-height:16px;color:var(--color-text-low-emphasis)}
+/* what a tile or a view does with each filter */
+.rp-access.rp-rules,.rp-rules{display:flex;flex-direction:column;gap:0}
+.rp-rule{border-top:1px solid var(--color-divider-default)}
+.rp-rule:last-child{border-bottom:1px solid var(--color-divider-default)}
+.rp-rule[open]{padding-bottom:20px}
+.rp-rule summary{display:flex;align-items:baseline;gap:8px;padding:12px 4px;cursor:pointer;list-style:none;border-radius:4px}
+.rp-rule summary::-webkit-details-marker{display:none}
+.rp-rule summary::before{content:"";flex:none;width:6px;height:6px;margin-right:4px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+.rp-rule[open] summary::before{transform:translateY(-2px) rotate(45deg)}
+.rp-rule summary:hover{background:var(--color-hover)}
+.rp-rule summary:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
+.rp-rule summary strong{flex:none;max-width:50%;font-weight:500;overflow-wrap:anywhere}
+.rp-rule summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--color-text-low-emphasis)}
 /* multi-select, in the look of the ones in Kentico's forms */
 .rp-ms{font-size:14px;line-height:16px}
 .rp-ms label{display:block;margin-bottom:8px;color:var(--color-text-low-emphasis)}

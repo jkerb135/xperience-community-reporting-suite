@@ -67,7 +67,7 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 - A person can choose one value or several. [What people see](#what-people-see) describes the list.
 - The filter is created through dependency injection, scoped to the request, so it can read the database.
 
-`GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view or a tile sets, and to list the values in a tile's **Fixed filter values**. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
+`GetOptions` runs whenever the dashboard page loads, and on every tile load where the reader chose a value of the filter, to check the values. It also runs to name the values a view or a tile sets, and to list the values in a tile's **Filter configuration**. Keep it fast. To limit which values a person may see, on every load, see [Limit what a person may see](#limit-what-a-person-may-see).
 
 ## What people see
 

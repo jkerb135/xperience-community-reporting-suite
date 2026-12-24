@@ -121,24 +121,12 @@ internal sealed class TilePropertiesModel
     [RequiredValidationRule]
     public decimal? TileTarget { get; set; }
 
-    /// <summary>Gets or sets the identifiers of the dashboard filters the tile ignores.</summary>
-    [GeneralSelectorComponent(typeof(TileFilterOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.label$}",
-        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.ignoredfilters.explanation$}", Order = 14)]
-    public IEnumerable<string> TileIgnoredFilters { get; set; } = [];
-
-    /// <summary>Gets or sets the values the tile always uses, each as <see cref="FixedValue"/> gives it.</summary>
-    [GeneralSelectorComponent(typeof(TileFilterValueOptions<ReportDataSource>), Label = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.label$}",
-        ExplanationText = "{$xperiencecommunity.reporting.tileproperties.fixedvalues.explanation$}", Order = 15)]
-    public IEnumerable<string> TileFixedValues { get; set; } = [];
+    /// <summary>Gets or sets what the tile does with the dashboard filters it doesn't follow.</summary>
+    [TileFiltersComponent(Order = 14)]
+    public IEnumerable<TileFilterEntry> TileFilterRules { get; set; } = [];
 
     /// <summary>What <see cref="TileDate"/> holds for a tile that ignores the range. A drop-down can't offer an empty value, and no identifier has the bar.</summary>
     public const string AllDates = "|all";
-
-    /// <summary>Gives the text <see cref="TileFixedValues"/> holds for a value.</summary>
-    /// <param name="identifier">The filter's identifier.</param>
-    /// <param name="value">The filter's value.</param>
-    /// <returns>The text.</returns>
-    public static string FixedValue(string identifier, string value) => $"{identifier}|{value}";
 
     /// <summary>Fills the fields from a stored view; fields the view's kind doesn't use keep their defaults or take its values.</summary>
     /// <param name="title">The tile's title.</param>
@@ -162,8 +150,7 @@ internal sealed class TilePropertiesModel
             TileTitle = title,
             TileDescription = description,
             TileDate = date ?? AllDates,
-            TileIgnoredFilters = [.. filters.Where(filter => filter.Value.Mode == TileFilterMode.Ignore).Select(filter => filter.Key)],
-            TileFixedValues = [.. filters.SelectMany(filter => filter.Value.Values, (filter, value) => FixedValue(filter.Key, value))],
+            TileFilterRules = [.. filters.Select(filter => new TileFilterEntry(filter.Key, filter.Value.Mode == TileFilterMode.Ignore, filter.Value.Values))],
         };
         if (view?.Kind is not { } kind)
         {
@@ -218,18 +205,19 @@ internal sealed class TilePropertiesModel
         var rules = new Dictionary<string, TileFilterRule>();
         foreach (var filter in filters)
         {
-            string start = FixedValue(filter.Identifier, string.Empty);
-            var values = FilterChoices.InOrder(TileFixedValues.Where(value => value.StartsWith(start, StringComparison.OrdinalIgnoreCase)).Select(value => value[start.Length..]));
-            bool isIgnored = TileIgnoredFilters.Contains(filter.Identifier, StringComparer.OrdinalIgnoreCase);
-            if (isIgnored && values.Count > 0)
+            // An identifier may be stored in another letter case than the filter is registered in.
+            if (TileFilterRules.FirstOrDefault(entry => string.Equals(entry.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)) is not { } entry)
             {
-                return (rules, ReportingText.Get("tileproperties.filterconflict", filter.DisplayName));
+                continue;
             }
 
-            if (isIgnored || values.Count > 0)
+            var values = entry.IsIgnored ? [] : FilterChoices.InOrder(entry.Values);
+            if (!entry.IsIgnored && values.Count == 0)
             {
-                rules[filter.Identifier] = new TileFilterRule(isIgnored ? TileFilterMode.Ignore : TileFilterMode.Fixed, values);
+                return (rules, ReportingText.Get("tileproperties.filternovalues", filter.DisplayName));
             }
+
+            rules[filter.Identifier] = new TileFilterRule(entry.IsIgnored ? TileFilterMode.Ignore : TileFilterMode.Fixed, values);
         }
 
         return (rules, null);
