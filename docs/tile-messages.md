@@ -101,6 +101,7 @@ Only people who can edit the dashboard see this message. The tile's properties d
 
 - a required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text);
 - a developer removed a field the tile's view used, or added a rule its settings don't meet;
+- the view stacks a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns));
 - a developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 
 1. Open the tile's **Properties** ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)). **Configure** on the tile does the same. **Apply** is unavailable until every required field, marked with *, has a valid value.

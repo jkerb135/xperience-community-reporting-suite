@@ -103,9 +103,14 @@ public sealed class ReportView
     /// <param name="topN">The most groups shown, from 5 to 50 including "Other"; ignored when grouped by the date.</param>
     /// <param name="other">Whether to add the remaining groups up as "Other"; ignored when grouped by the date.</param>
     /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
+    /// <param name="splitBy">
+    /// The identifier of another dimension that splits every bar into parts: its 5 largest values and, for a measure that adds up, one for the rest. Null for no split.
+    /// </param>
+    /// <param name="arrangement">How the parts stand together; only a measure that adds up can be stacked. Ignored without <paramref name="splitBy"/>.</param>
     /// <returns>The view.</returns>
-    public static ReportView Bar(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
-        new(new TileView { Kind = ReportViewKind.Bar, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
+    public static ReportView Bar(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day, string? splitBy = null,
+        ReportArrangement arrangement = ReportArrangement.Clustered) =>
+        new(new TileView { Kind = ReportViewKind.Bar, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain, SplitBy = splitBy, Arrangement = arrangement });
 
     /// <summary>Shows one measure by one field as vertical columns, largest first; grouped by the date, every period of the range in date order.</summary>
     /// <param name="groupBy">The field's identifier.</param>
@@ -113,9 +118,14 @@ public sealed class ReportView
     /// <param name="topN">The most groups shown, from 5 to 50 including "Other"; ignored when grouped by the date.</param>
     /// <param name="other">Whether to add the remaining groups up as "Other"; ignored when grouped by the date.</param>
     /// <param name="grain">The time buckets when grouped by the time dimension; ignored otherwise.</param>
+    /// <param name="splitBy">
+    /// The identifier of another dimension that splits every bar into parts: its 5 largest values and, for a measure that adds up, one for the rest. Null for no split.
+    /// </param>
+    /// <param name="arrangement">How the parts stand together; only a measure that adds up can be stacked. Ignored without <paramref name="splitBy"/>.</param>
     /// <returns>The view.</returns>
-    public static ReportView Column(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day) =>
-        new(new TileView { Kind = ReportViewKind.Column, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain });
+    public static ReportView Column(string groupBy, string measure, int topN = 10, bool other = false, ReportGrain grain = ReportGrain.Day, string? splitBy = null,
+        ReportArrangement arrangement = ReportArrangement.Clustered) =>
+        new(new TileView { Kind = ReportViewKind.Column, GroupBy = [groupBy], Measures = [measure], TopN = topN, Other = other, Grain = grain, SplitBy = splitBy, Arrangement = arrangement });
 
     /// <summary>Shows one measure by one field as a donut, largest first.</summary>
     /// <param name="groupBy">The field's identifier.</param>

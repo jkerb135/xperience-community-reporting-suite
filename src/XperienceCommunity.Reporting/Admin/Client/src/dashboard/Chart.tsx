@@ -1,14 +1,18 @@
 import { useEffect, useRef } from "react";
-import type { Category, LineData, PartData } from "./charts.ts";
+import type { Category, GroupedPart, LineData, PartData } from "./charts.ts";
 import type { ChartItem, ChartLink, Spot } from "./links.ts";
 import type { MapPart } from "./map.ts";
 import type { Grain } from "./types.ts";
 
-/** What a chart draws: lines over time, horizontal bars, vertical columns, a donut, funnel steps or a world map. */
+/** What a chart draws: lines over time, horizontal bars, vertical columns, either split into parts, a donut, funnel steps or a world map. */
 export type ChartData =
   | { readonly kind: "line"; readonly lines: readonly LineData[]; readonly grain: Grain; readonly partialLast: boolean }
   | { readonly kind: "bar"; readonly parts: readonly PartData[]; readonly categories: readonly Category[] }
   | { readonly kind: "column"; readonly parts: readonly PartData[]; readonly categories: readonly Category[] }
+  | {
+    readonly kind: "grouped"; readonly parts: readonly GroupedPart[]; readonly labels: readonly string[];
+    readonly isVertical: boolean; readonly isStacked: boolean; readonly isDated: boolean;
+  }
   | { readonly kind: "donut"; readonly parts: readonly PartData[]; readonly center: string }
   | { readonly kind: "funnel"; readonly parts: readonly PartData[] }
   | { readonly kind: "map"; readonly parts: readonly MapPart[] };
@@ -51,6 +55,8 @@ export const Chart = ({ data, format, summary, still = false, link = null }: Cha
           ? charts.drawLines(target, data.lines, data.grain, data.partialLast, formatted, still, linked)
           : data.kind === "bar" || data.kind === "column"
             ? charts.drawBars(target, data.parts, data.categories, data.kind === "column", formatted, still, linked)
+            : data.kind === "grouped"
+              ? charts.drawGroupedBars(target, data, formatted, still, linked)
             : data.kind === "funnel"
               ? charts.drawFunnel(target, data.parts, formatted, still, linked)
               : charts.drawDonut(target, data.parts, data.center, formatted, still, linked));

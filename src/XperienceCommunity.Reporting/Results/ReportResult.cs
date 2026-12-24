@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
-/// What a widget's load returns: a <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>,
+/// What a widget's load returns: a <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>, <see cref="GroupedResult"/>,
 /// <see cref="TableResult"/>, <see cref="TextResult"/>, or <see cref="Empty"/>. The dashboard has one renderer per shape; widgets can't add shapes. Labels and cell
 /// text are plain text, never markup.
 /// </summary>
@@ -11,6 +11,7 @@ namespace XperienceCommunity.Reporting;
 [JsonDerivedType(typeof(KpiResult), "kpi")]
 [JsonDerivedType(typeof(SeriesResult), "series")]
 [JsonDerivedType(typeof(BreakdownResult), "breakdown")]
+[JsonDerivedType(typeof(GroupedResult), "grouped")]
 [JsonDerivedType(typeof(TableResult), "table")]
 [JsonDerivedType(typeof(TextResult), "text")]
 [JsonDerivedType(typeof(EmptyReportResult), "empty")]

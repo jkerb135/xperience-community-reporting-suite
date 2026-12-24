@@ -124,6 +124,8 @@ One measure by one field, as horizontal bars from largest to smallest. Grouped b
 | **Measure** | The measure the bars show. Required. |
 | **Top N** | How many of the largest groups get a bar: 5 to 50. |
 | **Group the rest as "Other"** | Adds one more bar, **Other**, with the total of every group past the top N. |
+| **Split by** | Leave at **None** for one value per bar. To cut every bar into parts, see [Split bars and columns](#split-bars-and-columns). |
+| **Arrange as** | **Side by side** (the default) or **Stacked**. It shows only when **Split by** is set and the measure adds up. |
 
 - **Other** counts toward the limit of 50 bars, so with **Other** on, **Top N** can be at most 49.
 - **Other** appears only when there are more groups than **Top N**, and never for measures that can't be added up across groups.
@@ -136,7 +138,7 @@ Group a Bar or [Column](#column) by the date the tile follows to compare days, w
 
 - A period without data shows 0 for counts and sums. For averages and rates its place stays empty. Empty periods before the first or after the last period with data aren't drawn.
 - A chart holds at most 50 periods, counting partly covered ones. With more, the tile shows [a message](tile-messages.md#too-many-periods-for-a-chart) instead. 90 days by **Day** is too many, and so is a year by **Week**. Group by **Week** or **Month**, pick a shorter range, or use a [Line](#line).
-- All bars or columns have the same color.
+- All bars or columns have the same color, unless you [split them](#split-bars-and-columns).
 - A period is named in your language, such as "Nov 2026" for a month. A day, or a week's Monday, reads like "Nov 21, 2026".
 - A note under the chart names the grain for **Week** and **Month** and says when the first week or month is partial. For every grain it says "The last period isn't complete." when that period isn't over or the range ends within it.
 
@@ -146,9 +148,40 @@ The same fields and rules as [Bar](#bar), drawn as vertical columns. Grouped by 
 
 When the columns are narrow, names are slanted and long ones are cut off; dates skip some labels instead. Values that don't fit are left out. The tooltip and [**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) have them.
 
+## Split bars and columns
+
+Set **Split by** on a Bar or Column view to cut each group into parts, for example orders by country, split by status. Pick a dimension other than the one in **Group by**. It can't be a date.
+
+| **Arrange as** | What you see | Use it to |
+|---|---|---|
+| **Side by side** (the default) | One bar per part, next to each other | Compare the parts |
+| **Stacked** | The parts on top of each other in one bar | Compare the totals |
+
+**Which parts you get**
+
+- The 5 largest values of the split field over the whole range get a part each. Every bar uses the same 5, with a legend under the chart.
+- For a measure that adds up, such as a count of orders, everything else is a grey part called **Other**.
+- For averages, rates and unique counts there is no **Other** part: the rest is left out, and a bar with nothing in the top 5 isn't drawn. The largest values are those with the largest figure for the range as a whole.
+- These measures can't be stacked, so the panel hides **Arrange as**.
+
+**Which bars you get**
+
+- Grouped by a date, you get [every period in date order, at most 50](#bars-and-columns-by-date), as without a split.
+- Otherwise you get the **Top N** groups with the largest totals, and, for a measure that adds up, the **Other** bar if you checked it. For averages, rates and unique counts, each group is ranked by its own figure for the range.
+
+**Values on the chart**
+
+- A stacked bar shows its total at its end, when there is room. No totals show when any value in the chart is below 0.
+- Side-by-side bars show their values only when there is room.
+- The tooltip always has the value.
+
+[**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), CSV files and emails have one row per bar and one column per part. A cell is empty where a part has no value. Grouped by date, a count or a sum shows 0 there instead.
+
+To filter the dashboard or list records from a part, see [Reading a dashboard](reading-a-dashboard.md#filter-by-selecting-a-chart-item).
+
 ## Donut
 
-The same fields as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut. Grouped by the date, a Donut still shows the largest periods first, with **Top N** and **Other**.
+The same **Group by**, **Grain**, **Measure**, **Top N** and **Other** fields as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut. Grouped by the date, a Donut still shows the largest periods first, with **Top N** and **Other**.
 
 - The total in the center and the shares count every group, also those past **Top N**. When **Other** is off and groups were left out, a line under the donut says so; the ring itself shows only the groups in the legend.
 - Averages, rates and unique counts show no total and no shares, because the values of separate groups don't add up to a whole. A [Bar](#bar) usually suits them better.

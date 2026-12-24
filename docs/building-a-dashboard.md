@@ -103,7 +103,7 @@ For a data source tile the panel asks, in this order:
 2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
 3. **Date**: the date the dashboard's range filters on, or **None (all dates)** ([Views › Pick the date](views.md#pick-the-date)). It appears only when the data source gives you a choice.
 4. **View**: how the tile shows the data. Only the views this data source supports are offered; [**Map**](views.md#map) appears for data sources that have countries.
-5. The fields of the chosen view, such as **Measure**, **Group by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
+5. The fields of the chosen view, such as **Measure**, **Group by**, **Split by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
 6. **Ignored filters** and **Fixed filter values**, if the data source has [dashboard filters](#keep-a-tile-out-of-a-filter-or-fix-its-values).
 7. The data source's own settings, under a heading with the data source's name, if it has any.
 

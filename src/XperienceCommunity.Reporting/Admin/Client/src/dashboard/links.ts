@@ -7,7 +7,7 @@ export interface ChartItem {
   readonly filterValue?: string | null;
   /** What the server finds the item's records by; none when the user can't list them. */
   readonly recordsKey?: string | null;
-  /** The day a point of a line starts its period on; none for an item of the whole range. */
+  /** The day a point of a line, or a bar by date, starts its period on; none for an item of the whole range. */
   readonly day?: string;
 }
 

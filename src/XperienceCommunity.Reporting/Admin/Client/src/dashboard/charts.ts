@@ -208,6 +208,94 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
   return () => root.dispose();
 };
 
+/** One part of split bars or columns: its color, and an item for each place on the axis, without a value where the part has none. */
+export interface GroupedPart {
+  readonly color: string;
+  readonly items: readonly (ChartItem & { readonly value: number | null })[];
+}
+
+/** An average character is about 6.5 pixels wide. */
+const widest = (texts: readonly string[]) => Math.max(0, ...texts.map((text) => text.length)) * 6.5;
+
+/**
+ * Prepares a chart of horizontal bars or vertical columns: its axes, and names that fit.
+ * @param element The chart's element.
+ * @param categories The places on the axis, in order.
+ * @param isVertical Whether to draw columns.
+ * @param isDated Whether the places are periods, whose labels can be skipped because their order tells the ones between.
+ * @param hasNegative Whether a value is below 0 and needs its place on the axis.
+ * @param format Formats a value for the axis of columns.
+ * @param still Whether to draw it without animation.
+ * @returns The chart; the renderer of the axis with the names; what a series needs to know its axes; the pixels a place has along the axis, 0 before the chart is laid out; and what gives
+ * the axis its places, which also takes what to do when that space changes.
+ */
+const barChart = (element: HTMLElement, categories: readonly Category[], isVertical: boolean, isDated: boolean, hasNegative: boolean, format: (value: number) => string, still: boolean) => {
+  const root = rootIn(element, still);
+  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: isVertical ? 8 : 24 }));
+  const names = isVertical
+    ? am5xy.AxisRendererX.new(root, { minGridDistance: isDated ? 45 : 10 })
+    : am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: isDated ? 20 : 10 });
+  names.grid.template.set("forceHidden", true);
+  names.labels.template.setAll({ oversizedBehavior: isVertical && !isDated ? "truncate" : "none" });
+  // Without this, amCharts reads [brackets] in a name as formatting and leaves them out.
+  names.labels.template.adapters.add("text", (label, target) => {
+    const category = target.dataItem?.dataContext as Category | undefined;
+    return category === undefined ? label : plain(category.label);
+  });
+  const nameAxis = am5xy.CategoryAxis.new(root, { categoryField: "part", renderer: names as am5xy.AxisRenderer });
+  const extra = isVertical ? 0.1 : 0.15;
+  const values = isVertical ? valueRenderer(root, element, format) : am5xy.AxisRendererX.new(root, {});
+  if (!isVertical) {
+    values.grid.template.set("forceHidden", true);
+  }
+  const valueAxis = am5xy.ValueAxis.new(root, { min: hasNegative ? undefined : 0, extraMax: extra, extraMin: hasNegative ? extra : 0, renderer: values as am5xy.AxisRenderer });
+  const [xAxis, yAxis] = isVertical ? [nameAxis, valueAxis] : [valueAxis, nameAxis];
+  chart.xAxes.push(xAxis as am5xy.Axis<am5xy.AxisRenderer>);
+  chart.yAxes.push(yAxis as am5xy.Axis<am5xy.AxisRenderer>);
+  const space = () => (isVertical ? chart.plotContainer.width() : chart.plotContainer.height()) / Math.max(1, categories.length);
+  const widestName = widest(categories.map((category) => category.label));
+  /** Slants the names of columns when one doesn't fit. */
+  const fitNames = () => {
+    if (!isVertical || isDated || space() <= 0) {
+      return;
+    }
+    const isSlanted = widestName > space();
+    // The first name reaches left past its column and the value axis, by its length at 45 degrees.
+    chart.set("paddingLeft", isSlanted ? Math.max(0, Math.min(90, widest([categories[0].label])) * Math.SQRT1_2 - 40) : 0);
+    names.labels.template.setAll(isSlanted
+      ? { rotation: -45, centerX: am5.p100, centerY: am5.p50, maxWidth: 90 }
+      : { rotation: 0, centerX: am5.p50, centerY: am5.p0, maxWidth: undefined });
+  };
+  return {
+    root, chart, space, names,
+    axes: { xAxis, yAxis, ...(isVertical ? { valueYField: "value", categoryXField: "label" } : { valueXField: "value", categoryYField: "label" }) },
+    place: (fit: () => void) => {
+      const fitAll = () => {
+        fitNames();
+        fit();
+      };
+      chart.plotContainer.onPrivate(isVertical ? "width" : "height", fitAll);
+      nameAxis.data.setAll([...categories]);
+      fitAll();
+    },
+  };
+};
+
+/**
+ * A value next to the end of a bar or column.
+ * @param root The chart's root.
+ * @param value The value.
+ * @param isVertical Whether it belongs to a column.
+ * @param format Formats the value.
+ * @returns The label, past the bar's end, which is below or left of 0 for a negative value.
+ */
+const valueLabel = (root: am5.Root, value: number, isVertical: boolean, format: (value: number) => string) => am5.Label.new(root, {
+  text: plain(format(value)), populateText: false,
+  ...(isVertical
+    ? { centerX: am5.p50, centerY: value < 0 ? am5.p0 : am5.p100, paddingTop: 2, paddingBottom: 2 }
+    : { centerY: am5.p50, centerX: value < 0 ? am5.p100 : am5.p0, paddingLeft: 6, paddingRight: 6 }),
+});
+
 /**
  * Draws horizontal bars or vertical columns in the order given.
  * @param element The chart's element.
@@ -221,85 +309,100 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
  */
 export const drawBars = (element: HTMLElement, parts: readonly PartData[], categories: readonly Category[], isVertical: boolean, format: (value: number) => string,
   still: boolean, link: ChartLink | null) => {
-  const root = rootIn(element, still);
-  const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
-  // Dates can skip labels, because their order tells the ones between. Every other name needs its own.
   const isDated = categories.some((category) => category.label !== category.part);
-  const names = isVertical
-    ? am5xy.AxisRendererX.new(root, { minGridDistance: isDated ? 45 : 10 })
-    : am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: isDated ? 20 : 10 });
-  names.grid.template.set("forceHidden", true);
-  names.labels.template.setAll({ oversizedBehavior: isVertical && !isDated ? "truncate" : "none" });
-  // Without this, amCharts reads [brackets] in a name as formatting and leaves them out.
-  names.labels.template.adapters.add("text", (label, target) => {
-    const category = target.dataItem?.dataContext as Category | undefined;
-    return category === undefined ? label : plain(category.label);
-  });
-  const nameAxis = am5xy.CategoryAxis.new(root, { categoryField: "part", renderer: names as am5xy.AxisRenderer });
-  // A value below 0 needs its place on the axis.
-  const hasNegative = parts.some((part) => part.value < 0);
-  const extra = isVertical ? 0.1 : 0.15;
-  const values = isVertical ? valueRenderer(root, element, format) : am5xy.AxisRendererX.new(root, {});
-  if (!isVertical) {
-    values.grid.template.set("forceHidden", true);
-  }
-  const valueAxis = am5xy.ValueAxis.new(root, { min: hasNegative ? undefined : 0, extraMax: extra, extraMin: hasNegative ? extra : 0, renderer: values as am5xy.AxisRenderer });
-  const [xAxis, yAxis] = isVertical ? [nameAxis, valueAxis] : [valueAxis, nameAxis];
-  chart.xAxes.push(xAxis as am5xy.Axis<am5xy.AxisRenderer>);
-  chart.yAxes.push(yAxis as am5xy.Axis<am5xy.AxisRenderer>);
-  const series = chart.series.push(am5xy.ColumnSeries.new(root, {
-    xAxis, yAxis, ...(isVertical ? { valueYField: "value", categoryXField: "label" } : { valueXField: "value", categoryYField: "label" }),
-  } as am5xy.IColumnSeriesSettings));
+  const { root, chart, axes, space, place } = barChart(element, categories, isVertical, isDated, parts.some((part) => part.value < 0), format, still);
+  const series = chart.series.push(am5xy.ColumnSeries.new(root, axes as am5xy.IColumnSeriesSettings));
   series.columns.template.setAll({
     ...(isVertical ? { width: am5.percent(70), maxWidth: 80, cornerRadiusTL: 4 } : { height: am5.percent(70), cornerRadiusBR: 4 }),
     cornerRadiusTR: 4, templateField: "columnSettings", tooltipText: "",
   });
   describe(series.columns.template, format, link);
   const valueLabels: am5.Label[] = [];
+  const widestValue = widest(parts.map((part) => format(part.value)));
+  /** Hides the values of columns when one would run into the next; the tooltip still has them. */
+  const fit = () => valueLabels.forEach((label) => label.set("forceHidden", isVertical && widestValue > space()));
   series.bullets.push((_, __, dataItem) => {
-    const { value } = dataItem.dataContext as PartData;
-    // Past the bar's end, which is below or left of 0 for a negative value.
-    const label = am5.Label.new(root, {
-      text: plain(format(value)), populateText: false,
-      ...(isVertical
-        ? { centerX: am5.p50, centerY: value < 0 ? am5.p0 : am5.p100, paddingTop: 2, paddingBottom: 2 }
-        : { centerY: am5.p50, centerX: value < 0 ? am5.p100 : am5.p0, paddingLeft: 6, paddingRight: 6 }),
-    });
+    const label = valueLabel(root, (dataItem.dataContext as PartData).value, isVertical, format);
     valueLabels.push(label);
     fit();
     return am5.Bullet.new(root, { ...(isVertical ? { locationY: 1 } : { locationX: 1 }), sprite: label });
   });
-  // An average character is about 6.5 pixels wide.
-  const widest = (texts: readonly string[]) => Math.max(0, ...texts.map((text) => text.length)) * 6.5;
-  const [widestName, widestValue] = [widest(categories.map((category) => category.label)), widest(parts.map((part) => format(part.value)))];
-  /** Fits a column's texts to its width: slanted names when one doesn't fit, and no value when it would run into the next one, which the tooltip still has. */
-  const fit = () => {
-    const width = chart.plotContainer.width() / Math.max(1, categories.length);
-    if (!isVertical || width <= 0) {
-      return;
-    }
-    if (!isDated) {
-      const isSlanted = widestName > width;
-      // The first name reaches left past its column and the value axis, by its length at 45 degrees.
-      chart.set("paddingLeft", isSlanted ? Math.max(0, Math.min(90, widest([categories[0].label])) * Math.SQRT1_2 - 40) : 0);
-      names.labels.template.setAll(isSlanted
-        ? { rotation: -45, centerX: am5.p100, centerY: am5.p50, maxWidth: 90 }
-        : { rotation: 0, centerX: am5.p50, centerY: am5.p0, maxWidth: undefined });
-    }
-    valueLabels.forEach((label) => label.set("forceHidden", widestValue > width));
-  };
-  chart.plotContainer.onPrivate("width", fit);
-  const data = parts.map((part) => ({
+  place(fit);
+  series.data.setAll(parts.map((part) => ({
     ...part,
     columnSettings: {
       fill: resolve(element, part.color),
       stroke: resolve(element, part.color),
       ...buttonSettings(part, format, link),
     },
-  }));
-  nameAxis.data.setAll([...categories]);
-  series.data.setAll(data);
-  fit();
+  })));
+  return () => root.dispose();
+};
+
+/**
+ * Draws bars or columns split into parts, side by side with a value on each, or stacked with the total at the end. The parts aren't focusable, because
+ * a chart can have hundreds of them; the legend and the table are the keyboard path.
+ * @param element The chart's element.
+ * @param data The parts, the axis label of each place, and how to draw them.
+ * @param format Formats a value for labels and tooltips.
+ * @param still Whether to draw it without animation.
+ * @param link What selecting a part does; null when parts aren't linked.
+ * @returns Disposes the chart.
+ */
+export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertical, isStacked, isDated }: {
+  readonly parts: readonly GroupedPart[]; readonly labels: readonly string[]; readonly isVertical: boolean; readonly isStacked: boolean; readonly isDated: boolean;
+}, format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+  const hasNegative = parts.some((part) => part.items.some((item) => (item.value ?? 0) < 0));
+  // Places are told apart by their number, because two can have the same label.
+  const { root, chart, axes, space, names, place } = barChart(element, labels.map((label, index) => ({ label, part: String(index) })), isVertical, isDated, hasNegative, format, still);
+  if (!isStacked) {
+    // Leaves a gap between the bars of one place and those of the next.
+    names.setAll({ cellStartLocation: 0.1, cellEndLocation: 0.9 });
+  }
+  const totals = labels.map((_, index) => parts.reduce((sum, part) => sum + (part.items[index].value ?? 0), 0));
+  const texts = (isStacked ? totals : parts.flatMap((part) => part.items.map((item) => item.value ?? 0))).map(format);
+  const valueLabels: am5.Label[] = [];
+  /** Hides the values when they would run into each other: the bars of a place share its space unless they are stacked. */
+  const fit = () => {
+    const needed = isVertical ? widest(texts) : 12;
+    valueLabels.forEach((label) => label.set("forceHidden", needed > space() / (isStacked ? 1 : parts.length * 1.2)));
+  };
+  const addValue = (value: number | null | undefined) => {
+    if (value === null || value === undefined) {
+      return undefined;
+    }
+    const label = valueLabel(root, value, isVertical, format);
+    valueLabels.push(label);
+    fit();
+    return am5.Bullet.new(root, { ...(isVertical ? { locationY: 1 } : { locationX: 1 }), sprite: label });
+  };
+  const keyed = <T extends object>(items: readonly T[]) => items.map((item, index) => ({ ...item, place: String(index) }));
+  const placed = { ...axes, ...(isVertical ? { categoryXField: "place" } : { categoryYField: "place" }) };
+  const paper = resolve(element, "var(--color-paper-background)");
+  const drawn = parts.map((part) => {
+    const series = chart.series.push(am5xy.ColumnSeries.new(root, { ...placed, stacked: isStacked, clustered: !isStacked, fill: resolve(element, part.color) } as am5xy.IColumnSeriesSettings));
+    series.columns.template.setAll({
+      ...(isVertical ? { width: am5.percent(isStacked ? 70 : 90), maxWidth: 80 } : { height: am5.percent(isStacked ? 70 : 90) }),
+      ...(isStacked ? { stroke: paper, strokeWidth: 1 } : { strokeOpacity: 0 }), tooltipText: "",
+    });
+    series.columns.template.adapters.add("cursorOverStyle", (style, target) => {
+      const item = target.dataItem?.dataContext as ChartItem | undefined;
+      return link && item && canSelect(item) ? "pointer" : style;
+    });
+    describe(series.columns.template, format, link);
+    if (!isStacked) {
+      series.bullets.push((_, __, dataItem) => addValue((dataItem.dataContext as { readonly value: number | null }).value));
+    }
+    return { series, items: keyed(part.items) };
+  });
+  // The end of a stack with values below 0 isn't its total.
+  const ends = isStacked && !hasNegative ? chart.series.push(am5xy.LineSeries.new(root, placed as am5xy.ILineSeriesSettings)) : null;
+  ends?.strokes.template.set("forceHidden", true);
+  ends?.bullets.push((_, __, dataItem) => addValue((dataItem.dataContext as { readonly value: number }).value));
+  place(fit);
+  // Every series has an item for every place, because amCharts stacks items by their number.
+  drawn.forEach(({ series, items }) => series.data.setAll(items));
+  ends?.data.setAll(keyed(totals.map((value) => ({ value }))));
   return () => root.dispose();
 };
 

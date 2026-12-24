@@ -20,8 +20,11 @@ internal sealed class TileView
     /// <summary>Gets or sets the identifiers of the fields grouped by (Bar, Column, Donut and Table).</summary>
     public List<string> GroupBy { get; set; } = [];
 
-    /// <summary>Gets or sets the dimension a Line view splits its one measure by; null for one line per measure.</summary>
+    /// <summary>Gets or sets the dimension a Line, Bar or Column view splits its one measure by; null for no split.</summary>
     public string? SplitBy { get; set; }
+
+    /// <summary>Gets or sets how the parts of a split Bar or Column stand together.</summary>
+    public ReportArrangement Arrangement { get; set; }
 
     /// <summary>Gets or sets the time buckets of the time dimension.</summary>
     public ReportGrain Grain { get; set; } = ReportGrain.Day;

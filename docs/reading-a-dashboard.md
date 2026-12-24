@@ -113,12 +113,19 @@ Some charts are linked to a filter: select a bar, a column, a slice, a line, a c
 
 When an item can also [show its records](#show-the-records-behind-a-number), selecting it opens a menu first: choose **Filter by** and the filter's name.
 
+In a [split Bar or Column](views.md#split-bars-and-columns):
+
+- Selecting a part filters by the bar's group, shows the records behind just that part, or asks which of the two, depending on what is offered.
+- Selecting a legend entry filters by that part's value, when the split field stands for a filter.
+- The **Other** part and the **Other** bar have no records.
+
 To undo it, select the same item again while it's the only chosen value, which sets that filter back to **All**; from the menu, that is **Stop filtering by**. You can also open the **Filters** panel, take out the value or select **Clear all**, and select **Apply**.
 
 | Chart | With a mouse | With a keyboard |
 |---|---|---|
 | [Bar](views.md#bar) or [Column](views.md#column) | Select a bar or column. | Move to a bar or column with Tab, then press Enter or Space. |
 | [Donut](views.md#donut) | Select a slice or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
+| [Split Bar or Column](views.md#split-bars-and-columns) | Select a part or a legend entry. | The parts in the chart can't be reached. Move to a legend entry with Tab, or select **Show as table** and move to a value, then press Enter or Space. |
 | [Line split by a dimension](views.md#line-split-by-a-dimension) | Select a line or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
 | [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
 | [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
@@ -128,8 +135,8 @@ The tooltip of a linked bar, column, slice, line, country or step ends with "Sel
 A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked to a filter, though some of them [show records](#show-the-records-behind-a-number):
 
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
-- a chart over time that isn't split, including a Bar or Column by date, tables, **Show as table** and Number tiles;
-- the **Other** and **(none)** items;
+- the items of a chart over time that isn't split, including a Bar or Column by date, tables, and Number tiles. In **Show as table**, only names and values that stand for something a filter offers are linked;
+- the **Other** and **(none)** items. A part of a split bar still filters by its bar's group, also when the part is **Other** or **(none)**;
 - an item the filter doesn't offer you, such as a country a developer's limit keeps from you. It still counts in the chart;
 - a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
 
@@ -157,9 +164,9 @@ The records are counted when the panel opens. So the numbers can differ from the
 
 When you may view all the records, there is no note. When you can view none of the data, **Show records** isn't offered.
 
-Select a number, a bar, a column, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
+Select a number, a bar, a column, a part of a split bar, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
 
-The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title.
+The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title. For a bar, column or part by date, the title names that period, such as "Nov 1 – 30, 2026", not the whole range.
 
 - It lists up to 500 records, the newest first. With more, and none left out for your permissions, it says "Showing the first 500 records in this selection. Choose a shorter range or filter the dashboard to see the others."
 - The panel shows 25 records a page. With more, page buttons under the table and a text such as "26–50 of 80" move you through them.
@@ -167,11 +174,11 @@ The panel is titled with the tile, the item and the range, such as "New contacts
 - Point at a cut-off long text to see it whole. A wide table scrolls sideways.
 - Times show in your time zone, while the range and the bars follow the server's days ([Change the date range](#change-the-date-range)).
 - The records follow the tile's settings and date, your filters and any limit on what you may see. They're read each time the panel opens, so they can be newer than a cached figure.
-- A point of a line lists its day, week or month, as far as that lies in the dashboard's range. So does a bar or column by date. The line itself, or its legend entry, lists the whole range.
+- A point of a line lists its day, week or month, as far as that lies in the dashboard's range. So does a bar, column or part by date. The line itself, or its legend entry, lists the whole range.
 
-With a keyboard, move with Tab to a number, bar, column, country or legend entry and press **Enter**. For one point of a line, select [**Show as table**](#see-a-charts-numbers-as-a-table), where each value is a button. In the menu, the arrow keys move between the choices. **Escape** closes the menu or the panel, and the focus goes back.
+With a keyboard, move with Tab to a number, bar, column, country or legend entry and press **Enter**. For one point of a line or one part of a split bar, select [**Show as table**](#see-a-charts-numbers-as-a-table), where each value that has records is a button. In the menu, the arrow keys move between the choices. **Escape** closes the menu or the panel, and the focus goes back.
 
-Records aren't offered in edit mode, on paper or in a PDF, in dashboard emails, in exports, to AIRA or to the MCP server. [Table](views.md#table) and [Rows](views.md#rows) tiles don't offer them either, and neither does an **Other** item.
+Records aren't offered in edit mode, on paper or in a PDF, in dashboard emails, in exports, to AIRA or to the MCP server. [Table](views.md#table) and [Rows](views.md#rows) tiles don't offer them either, and neither does an **Other** item. The legend of a split Bar or Column only filters.
 
 ## Read a map and a funnel
 
@@ -191,7 +198,7 @@ Every chart (Line, Bar, Column, Donut, Map and funnel) can show its data as a ta
 
 A map's table lists the countries by value, with the groups without a country last. A funnel's table has the columns **Step**, **Value**, **Of the first step** and **From the step before**, with "–" where the step compared with is 0.
 
-Where an item of the chart can be selected, its name in the table is a button too; in a chart over time, each value is one.
+Where an item of the chart can be selected, its name in the table is a button too; in a Line chart over time and a split Bar or Column, each value that can be selected is one. The table of a split chart has one column per part.
 
 The table is also what [Export CSV](exporting.md) writes for a chart.
 

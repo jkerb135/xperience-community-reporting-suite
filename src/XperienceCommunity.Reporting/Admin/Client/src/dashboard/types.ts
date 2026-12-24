@@ -152,6 +152,9 @@ export interface SaveDraftResult {
 /** What a number is compared with: what its `previousValue` is. */
 export type Comparison = "None" | "PreviousPeriod" | "LastYear" | "Target";
 
+/** How the parts of split bars or columns stand together. */
+export type Arrangement = "Clustered" | "Stacked";
+
 /** The result of a loaded tile, by shape. */
 export type ReportResult =
   | { readonly shape: "kpi"; readonly value: number; readonly previousValue: number | null; readonly comparison: Comparison; readonly format: ReportFormat; readonly lowerIsBetter?: boolean; readonly recordsKey?: string | null }
@@ -166,6 +169,21 @@ export type ReportResult =
     /** What a donut's slices are shares of; null when its values don't add up, and for other charts. */
     readonly total?: number | null;
     readonly filter?: string | null;
+  }
+  | {
+    readonly shape: "grouped";
+    readonly categories: readonly { readonly label: string; readonly filterValue?: string | null; readonly day?: string | null; readonly isOther?: boolean }[];
+    /** Each has one value per category, null where it has none, and one records key per category. */
+    readonly parts: readonly { readonly name: string; readonly values: readonly (number | null)[]; readonly filterValue?: string | null; readonly recordsKeys?: readonly (string | null)[] | null; readonly isOther?: boolean }[];
+    readonly format: ReportFormat;
+    readonly arrangement: Arrangement;
+    readonly display: "Bar" | "Column";
+    /** The period a category with a day stands for. */
+    readonly grain: Grain;
+    /** The filter of the categories. */
+    readonly filter?: string | null;
+    /** The filter of the parts. */
+    readonly partFilter?: string | null;
   }
   | { readonly shape: "table"; readonly columns: readonly { readonly header: string; readonly format: ReportFormat }[]; readonly rows: readonly (readonly Cell[])[] }
   | { readonly shape: "text"; readonly text: string }

@@ -2,11 +2,11 @@ import { Icon } from "@kentico/xperience-admin-components";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
 import { DataTable } from "./DataTable.tsx";
-import { axisText, change, dayText, formatValue, periodText } from "./format.ts";
+import { change, dayText, formatValue, periodText } from "./format.ts";
 import { colorOf } from "./palette.ts";
 import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
-import { periodEnd, periodOf, periodsBetween, rangeText } from "./range.ts";
-import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
+import { periodEnd, periodOf, rangeText } from "./range.ts";
+import { funnelSteps, leavesOut, placesOf, splitMap } from "./shapes.ts";
 import { text } from "./texts.ts";
 import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
@@ -75,7 +75,7 @@ const LegendEntry = ({ item, link, className, children }: {
   )
   : <span className={className}>{children}</span>;
 
-/** The legend of a Line chart: a swatch and name per series, wrapping as whole items; a series that can be selected is a button. */
+/** The legend of lines or of the parts of bars: a swatch and name per series, wrapping as whole items; a series that can be selected is a button. */
 const Legend = ({ items, partial, link }: {
   readonly items: readonly { readonly name: string; readonly color: string; readonly filterValue?: string | null; readonly recordsKey?: string | null }[];
   readonly partial: boolean;
@@ -155,21 +155,32 @@ const periodNotes = (grain: Grain, first: string | undefined, from: string) => {
 
 /** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, columns, a donut, a funnel, a map or a table. */
 export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo, onSelect }: TileBodyProps) => {
-  const filter = result.shape === "breakdown" || result.shape === "series" ? result.filter : null;
+  const filter = result.shape === "breakdown" || result.shape === "series" || result.shape === "grouped" ? result.filter : null;
   const filterLink = filter && onSelect ? linkTo(filter) : null;
-  const grain = result.shape === "series" ? result.grain : "Day";
-  const select = ({ label, filterValue, recordsKey, day }: Omit<ChartItem, "label"> & { readonly label: string | null }, at: Spot) => onSelect?.({
+  const grain = result.shape === "series" || result.shape === "breakdown" || result.shape === "grouped" ? result.grain : "Day";
+  /** Gives what selecting an item does when its value belongs to a filter; null for items without one. */
+  const selectFor = (tileLink: TileLink | null) => ({ label, filterValue, recordsKey, day }: Omit<ChartItem, "label"> & { readonly label: string | null }, at: Spot) => onSelect?.({
     label,
-    filter: filterLink && filterValue ? { link: filterLink, value: filterValue } : null,
+    filter: tileLink && filterValue ? { link: tileLink, value: filterValue } : null,
     recordsKey: recordsKey ?? null,
     ...(day === undefined ? { from, to } : periodOf(day, grain, from, to)),
   }, at);
-  const link: BodyLink | null = onSelect ? { filter: filterLink?.name ?? null, current: filterLink?.current, select } : null;
-  /** Gives what an item offers here: its filter only while the page offers that filter, and nothing where nothing can be selected. */
-  const offered = (item: Pick<ChartItem, "filterValue" | "recordsKey">) => ({ filterValue: filterLink ? item.filterValue : null, recordsKey: onSelect ? item.recordsKey : null });
+  const select = selectFor(filterLink);
+  const bodyLink = (tileLink: TileLink | null): BodyLink | null => onSelect ? { filter: tileLink?.name ?? null, current: tileLink?.current, select: selectFor(tileLink) } : null;
+  const link = bodyLink(filterLink);
+  /** Gives what an item offers here: its filter only while the page offers that filter, and nothing where nothing can be selected; and its period, if it is one. */
+  const offered = (item: Pick<ChartItem, "filterValue" | "recordsKey"> & { readonly day?: string | null }) =>
+    ({ filterValue: filterLink ? item.filterValue : null, recordsKey: onSelect ? item.recordsKey : null, day: item.day ?? undefined });
   /** Tells whether a chart's last period isn't complete: it is still going on, or the range ends within it. */
   const isPartial = (last: string | undefined, grain: Grain) => last !== undefined && (periodEnd(last, grain) >= today || periodEnd(last, grain) > to);
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
+  /** Says what the bars or columns of periods stand for, and which of them aren't complete; null for other bars. */
+  const barNotes = (rows: readonly { readonly day?: string | null }[], grain: Grain) => {
+    const [first, last] = [rows[0]?.day, rows[rows.length - 1]?.day];
+    return first && last ? [...periodNotes(grain, first, from), ...(isPartial(last, grain) ? [text("chart.partial.last")] : [])].join(" ") : null;
+  };
+  /** Says that the bars past the tile's top N are added up. */
+  const topNote = () => tile.view && <div className="rp-tfoot">{text("chart.top.other", { number: tile.view.topN, group: tile.view.groupBy ?? text("chart.top.group") })}</div>;
 
   if (result.shape === "kpi") {
     const isTarget = result.comparison === "Target";
@@ -252,6 +263,48 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
 
+  if (result.shape === "grouped") {
+    const partFilterLink = result.partFilter && onSelect ? linkTo(result.partFilter) : null;
+    const partLink = bodyLink(partFilterLink);
+    const valueText = format(result.format);
+    const places = placesOf(result.categories, result.grain);
+    const parts = result.parts.map((part, index) => ({
+      name: part.name,
+      color: colorOf(part, index),
+      filterValue: partFilterLink ? part.filterValue : null,
+      // One item per place on the axis. Selecting it filters by its bar; the legend filters by the part.
+      items: places.map((place) => ({
+        label: text("chart.part", { group: place.name, part: part.name }), value: part.values[place.index] ?? null,
+        ...offered({ filterValue: result.categories[place.index]?.filterValue, recordsKey: part.recordsKeys?.[place.index], day: result.categories[place.index]?.day }),
+      })),
+    }));
+    if (asTable) {
+      return (
+        <DataTable
+          title={tile.title}
+          headers={[{ text: tile.view?.groupBy ?? text("table.group"), numeric: false }, ...parts.map((part) => ({ text: part.name, numeric: true }))]}
+          rows={places.map((place, row) => ({ place, row })).filter(({ place }) => place.index >= 0).map(({ place, row }) => [
+            <LegendEntry key="label" item={{ label: place.name, ...offered({ filterValue: result.categories[place.index].filterValue }) }} link={link}>{place.name}</LegendEntry>,
+            // The keyboard's path to one part of a bar.
+            ...parts.map(({ items }, index) => items[row].value === null ? "–" : <LegendEntry key={index} item={items[row]} link={link}>{valueText(items[row].value)}</LegendEntry>),
+          ])}
+        />
+      );
+    }
+    const footnote = barNotes(result.categories, result.grain);
+    const names = parts.map((part) => part.name).join(", ");
+    return (
+      <>
+        <Chart still={printing} format={valueText} link={link}
+          data={{ kind: "grouped", parts, labels: places.map((place) => place.label), isVertical: result.display === "Column", isStacked: result.arrangement === "Stacked", isDated: Boolean(result.categories[0]?.day) }}
+          summary={result.display === "Column" ? text("chart.column.split", { title: tile.title, parts: names }) : text("chart.bar.split", { title: tile.title, parts: names })} />
+        <Legend items={parts} partial={false} link={partLink} />
+        {footnote && <div className="rp-tfoot">{footnote}</div>}
+        {result.categories.some((category) => category.isOther) && topNote()}
+      </>
+    );
+  }
+
   const isBars = result.display === "Bar" || result.display === "Column";
   // Bars of one measure over time share a color; a cycling palette would suggest that the periods differ in kind.
   const parts = result.rows.map((row, index) => ({
@@ -324,18 +377,15 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
   const folded = result.rows.some((row) => row.isOther);
-  const [first, last] = [result.rows[0]?.day, result.rows[result.rows.length - 1]?.day];
-  const categories = first && last
-    ? periodsBetween(first, last, result.grain).map((day) => ({ label: axisText(Date.parse(day), result.grain), part: periodText(day, result.grain) }))
-    : parts.map((part) => ({ label: part.label, part: part.label }));
-  const footnote = first && last ? [...periodNotes(result.grain, first, from), ...(isPartial(last, result.grain) ? [text("chart.partial.last")] : [])].join(" ") : null;
+  const categories = placesOf(result.rows, result.grain).map((place) => ({ label: place.label, part: place.name }));
+  const footnote = barNotes(result.rows, result.grain);
   const isColumn = result.display === "Column";
   return (
     <>
       <Chart still={printing} data={{ kind: isColumn ? "column" : "bar", parts, categories }} format={valueText} link={link}
         summary={isColumn ? text("chart.column.summary", { title: tile.title, values: listed }) : text("chart.bar.summary", { title: tile.title, values: listed })} />
       {footnote && <div className="rp-tfoot">{footnote}</div>}
-      {folded && tile.view && <div className="rp-tfoot">{text("chart.top.other", { number: tile.view.topN, group: tile.view.groupBy ?? text("chart.top.group") })}</div>}
+      {folded && topNote()}
     </>
   );
 };

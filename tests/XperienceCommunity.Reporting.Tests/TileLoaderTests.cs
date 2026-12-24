@@ -275,6 +275,10 @@ public class TileLoaderTests
     [InlineData("funnel of 8 steps", true)]
     [InlineData("funnel of 9 steps", false)]
     [InlineData("funnel with a negative step", false)]
+    [InlineData("50 split columns", true)]
+    [InlineData("51 split columns", false)]
+    [InlineData("split column without a value for each part", false)]
+    [InlineData("7 parts", false)]
     [InlineData("10 columns", true)]
     [InlineData("11 columns", false)]
     [InlineData("500 table rows", true)]
@@ -298,6 +302,10 @@ public class TileLoaderTests
             "funnel of 8 steps" => Breakdown(8, BreakdownDisplay.Funnel),
             "funnel of 9 steps" => Breakdown(9, BreakdownDisplay.Funnel),
             "funnel with a negative step" => new BreakdownResult([new ReportBreakdownRow("Visited", 5), new ReportBreakdownRow("Bought", -1)], ReportFormat.Number, BreakdownDisplay.Funnel),
+            "50 split columns" => Split(50, 6),
+            "51 split columns" => Split(51, 6),
+            "split column without a value for each part" => new GroupedResult([new("A"), new("B")], [new("P", [1])], ReportFormat.Number),
+            "7 parts" => Split(1, 7),
             "10 columns" => Table(10, 1),
             "11 columns" => Table(11, 1),
             "500 table rows" => Table(1, 500),
@@ -313,6 +321,9 @@ public class TileLoaderTests
 
         static BreakdownResult Breakdown(int rows, BreakdownDisplay display = BreakdownDisplay.Bar) =>
             new(Enumerable.Range(0, rows).Select(index => new ReportBreakdownRow($"R{index}", index)).ToList(), ReportFormat.Number, display);
+
+        static GroupedResult Split(int categories, int parts) => new([.. Enumerable.Range(0, categories).Select(index => new ReportCategory($"C{index}"))],
+            [.. Enumerable.Range(0, parts).Select(index => new ReportPart($"P{index}", new decimal?[categories]))], ReportFormat.Number);
 
         static TableResult Table(int columns, int rows) => new(
             Enumerable.Range(0, columns).Select(index => new ReportTableColumn($"C{index}", ReportFormat.Number)).ToList(),
@@ -433,20 +444,28 @@ public class TileLoaderTests
     // Bug: someone selects the bar of a form in a workspace they can't view, which sets a filter value they aren't offered, and every tile that
     // reads the filter fails. The second load of the same tile comes from the cache, which holds one result for everyone.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_chart_item_links_only_to_a_value_the_person_can_choose(bool line)
+    [InlineData("bars")]
+    [InlineData("lines")]
+    [InlineData("columns that are split")]
+    [InlineData("parts of columns")]
+    public async Task A_chart_item_links_only_to_a_value_the_person_can_choose(string shape)
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
         harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30));
-        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(line
-            ? new SeriesResult([new("Web", [], "web"), new("Team", [], "team")], ReportFormat.Number) { Filter = "Tests.Channel" }
-            : new BreakdownResult([new("Web", 3, "web"), new("Team", 2, "team")], ReportFormat.Number) { Filter = "Tests.Channel" });
+        harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(shape switch
+        {
+            "lines" => new SeriesResult([new("Web", [], "web"), new("Team", [], "team")], ReportFormat.Number) { Filter = "Tests.Channel" },
+            "columns that are split" => new GroupedResult([new("Web", "web"), new("Team", "team")], [new("Part", [3, 2])], ReportFormat.Number) { Filter = "Tests.Channel" },
+            "parts of columns" => new GroupedResult([new("Column")], [new("Web", [3], "web"), new("Team", [2], "team")], ReportFormat.Number) { PartFilter = "Tests.Channel" },
+            _ => new BreakdownResult([new("Web", 3, "web"), new("Team", 2, "team")], ReportFormat.Number) { Filter = "Tests.Channel" },
+        });
         async Task<string> Links(int[] viewable) => (await harness.Load(viewable: viewable)).Result switch
         {
             BreakdownResult breakdown => string.Join("|", breakdown.Rows.Select(row => $"{row.Label}={row.FilterValue}")),
             SeriesResult series => string.Join("|", series.Series.Select(item => $"{item.Name}={item.FilterValue}")),
+            GroupedResult { Filter: not null } grouped => string.Join("|", grouped.Categories.Select(item => $"{item.Label}={item.FilterValue}")),
+            GroupedResult grouped => string.Join("|", grouped.Parts.Select(item => $"{item.Name}={item.FilterValue}")),
             _ => throw new InvalidOperationException("Not a chart."),
         };
 

@@ -164,6 +164,12 @@ public class SqlExecutionTests
         queries.AddRange(schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).Select(field => new ReportQuery(context, ReportQueryKind.Aggregate,
             [.. new[] { field, field.Link(), field.Country() }.OfType<ReportField>().Select(group => new ReportGrouping(group.Identifier, null))],
             measures, [], new(measures[0], true), 10)));
+
+        // The most fields a tile groups by: bars and their parts, each with the hidden grouping of its filter.
+        queries.Add(new(context, ReportQueryKind.Aggregate,
+            [.. schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).OrderBy(field => field.Link() is null).Take(2)
+                .SelectMany(field => new[] { field, field.Link() }).OfType<ReportField>().Select(group => new ReportGrouping(group.Identifier, null))],
+            measures, [], null, 10));
         if (schema.HasRows)
         {
             var columns = await source.GetRowColumns(settings, CancellationToken.None);

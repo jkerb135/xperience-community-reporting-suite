@@ -8,7 +8,7 @@ internal static class ResultTables
 {
     /// <summary>
     /// Turns a result into columns and rows: a figure with the one it is compared with, a line chart with a row per day, week or month, groups with
-    /// their values, or the table itself. Days are <see cref="DateOnly"/> cells; a point a line doesn't have is null.
+    /// their values or with a column per part, or the table itself. Days are <see cref="DateOnly"/> cells; a point a line doesn't have is null.
     /// </summary>
     /// <param name="tile">The tile, for its title and view.</param>
     /// <param name="result">The loaded result.</param>
@@ -17,6 +17,7 @@ internal static class ResultTables
     public static TableResult? From(StoredTile tile, ReportResult result, ReportComponentRegistration component)
     {
         var view = tile.Kind == ReportComponentKind.DataSource && ReportViews.TryRead(tile.View, out var read) ? read : null;
+        string GroupHeader() => component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? ReportingText.Get("results.group");
         switch (result)
         {
             case KpiResult { PreviousValue: { } previous } number:
@@ -41,8 +42,13 @@ internal static class ResultTables
 
             case BreakdownResult groups:
                 return new(
-                    [new(component.Schema?.Find(view?.GroupBy.FirstOrDefault())?.DisplayName ?? ReportingText.Get("results.group"), ReportFormat.Text), new(ReportingText.Get("results.value"), groups.Format)],
+                    [new(GroupHeader(), ReportFormat.Text), new(ReportingText.Get("results.value"), groups.Format)],
                     [.. groups.Rows.Select(row => (IReadOnlyList<object?>)[row.Day is { } day ? day : row.Label, row.Value])]);
+
+            case GroupedResult bars:
+                return new(
+                    [new(GroupHeader(), ReportFormat.Text), .. bars.Parts.Select(part => new ReportTableColumn(part.Name, bars.Format))],
+                    [.. bars.Categories.Select((category, index) => (IReadOnlyList<object?>)[category.Day is { } day ? day : category.Label, .. bars.Parts.Select(part => (object?)part.Values[index])])]);
 
             default:
                 return result as TableResult;

@@ -23,7 +23,7 @@ public abstract class ReportWidget<TProperties> : ReportWidget
     /// <param name="properties">The tile's settings.</param>
     /// <param name="cancellationToken">Canceled when the tile's load times out or the request ends.</param>
     /// <returns>
-    /// A <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>, <see cref="TableResult"/> or <see cref="TextResult"/>, or
+    /// A <see cref="KpiResult"/>, <see cref="SeriesResult"/>, <see cref="BreakdownResult"/>, <see cref="GroupedResult"/>, <see cref="TableResult"/> or <see cref="TextResult"/>, or
     /// <see cref="ReportResult.Empty"/> when there is no data. A result over its shape's limits shows as an error, not truncated.
     /// </returns>
     public abstract Task<ReportResult> Load(ReportContext context, TProperties properties, CancellationToken cancellationToken);

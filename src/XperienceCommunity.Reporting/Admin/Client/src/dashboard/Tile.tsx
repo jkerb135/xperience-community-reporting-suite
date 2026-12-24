@@ -70,7 +70,7 @@ export const Tile = (props: TileProps) => {
   const headingId = `rp-tile-${tile.id}`;
   const descriptionId = `rp-tile-description-${tile.id}`;
   const result = load?.status === "done" ? load.result : null;
-  const isChart = result?.shape === "series" || result?.shape === "breakdown";
+  const isChart = result?.shape === "series" || result?.shape === "breakdown" || result?.shape === "grouped";
   const needsConfiguration = load?.status === "done" && load.answer.state === "NeedsConfiguration";
 
   const body = (): ReactNode => {

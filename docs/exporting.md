@@ -22,7 +22,7 @@ You can export every tile that shows data, which leaves out a [text](building-a-
 | View | The file holds |
 |---|---|
 | Number | The figure, and what the tile compares it with: the column **Previous period**, **Same period last year** or **Target**. |
-| Line, Bar, Column, Donut, Map, Funnel | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. A Bar, Column or Donut by date writes each period's first day, such as `2026-11-01` for November. |
+| Line, Bar, Column, Donut, Map, Funnel | The numbers of [Show as table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), not the picture. A Bar, Column or Donut by date writes each period's first day, such as `2026-11-01` for November. A [split Bar or Column](views.md#split-bars-and-columns) writes one row per bar and one column per part, empty where a part has no value. |
 | Table, Rows | Every row for the range and filters, not only the first ones the tile shows. A tile of a [custom widget](custom-widgets.md) exports the rows it shows. |
 
 - Column headers are the names you see on the tile, such as "Country" and "New contacts".

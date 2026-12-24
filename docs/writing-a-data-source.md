@@ -512,7 +512,7 @@ The library calls `Describe` while `AddXperienceReporting` runs, on an instance 
 
 ### Measures that can't be added up
 
-Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. `CountDistinct` and `Average` set it for you. For such a measure the library never shows an **Other** group or line, which it would have to compute by adding.
+Pass `additive: false` for a measure whose values can't be summed across groups: distinct counts, averages, rates. Two groups' unique visitors can share a visitor; adding their counts counts that visitor twice. `CountDistinct` and `Average` set it for you. For such a measure the library never shows an **Other** group, line or part, which it would have to compute by adding.
 
 `zeroWhenEmpty` says what the measure is when there is no data. By default it is the same as `additive`:
 
@@ -643,7 +643,7 @@ The sample passes the tile's grouping, sort and limit on to the service, and the
 |---|---|
 | `Context` | The range (`From`, `To`), the date the tile follows (`Date`), the previous period, the chosen values of the filters the data source declared (a list per filter; keep data that matches any of them), and whether Customer Data Platform is on ([Report context](report-context.md)). |
 | `Kind` | `ReportQueryKind.Aggregate` for measures, or `ReportQueryKind.Rows` for detail rows. |
-| `GroupBy` | 0 to 2 `ReportGrouping`s: the `Identifier` of a dimension or of the date the tile follows, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). Empty for rows. |
+| `GroupBy` | 0 to 4 `ReportGrouping`s: the `Identifier` of a field, and for a date the `Grain` (`ReportGrain.Day`, `Week` or `Month`). A tile groups by at most 2 fields. A field linked to a filter brings a grouping of its filter values, and a map one of country codes. Only row and SQL data sources have these two, so your own `Query` gets at most 2. Empty for rows. |
 | `Measures` | 1 to 6 measure identifiers. Empty for rows. |
 | `Columns` | The row column identifiers. Empty for aggregates. |
 | `Selection` | For the records behind a number, the values the rows must have ([Detail rows](detail-rows.md#data-sources-that-answer-queries-themselves)). Empty otherwise. |
@@ -668,12 +668,13 @@ A row source gets these queries too, and the library answers them.
 | Number | Aggregate, no grouping, the one measure, limit 1. Compared with the previous period or the same period last year, a second query with the same view over that period. A target sends no second query. |
 | Line | Aggregate, grouped by the date the tile follows at the tile's grain, its measures, sorted by date ascending, limit: the days in the range. |
 | Line split by a dimension | Aggregate, grouped by that date and the split dimension, one measure, no sort, limit 50,001. The library keeps the top 5 groups and adds the rest up as **Other**. For a measure that isn't additive, a second query without the date, sorted by the measure descending, limit 5, gives the 5 groups. |
-| Bar or Column by the date the tile follows | Aggregate, grouped by that date at the tile's grain, one measure, sorted by date ascending, limit: the days in the range, as a Line. No query is sent when the range has more than 50 periods. |
+| Bar or Column by the date the tile follows, without a split | Aggregate, grouped by that date at the tile's grain, one measure, sorted by date ascending, limit: the days in the range, as a Line. No query is sent when the range has more than 50 periods. |
+| Split Bar or Column | Aggregate, grouped by the field (the date at the tile's grain) and the split dimension, one measure, no sort, limit 50,001. For a measure that isn't additive, a second query grouped by the split dimension, sorted by the measure descending, limit 5, gives the 5 parts; unless grouped by the date, a third one grouped by the field, limit **Top N**, ranks the bars. No query is sent when the range has more than 50 periods. |
 | Other Bar and Column, and Donut | Aggregate, grouped by one field, one measure, sorted by the measure descending, limit: the tile's **Top N**; or 50,001 when **Other** is on for an additive measure, because the library needs every group to add up the rest. A Donut of an additive measure without **Other** sends a second query without grouping, limit 1, for its total when the first returns as many groups as **Top N**. |
 | Table | Aggregate, grouped by 0 to 2 fields, 1 to 6 measures, sorted by the tile's choice (the first measure, descending, by default), limit: the tile's **Top N**. |
 | Rows | Rows, every column from `GetRowColumns`, sorted by the tile's sort column when it still exists, limit: the tile's **Top N**. |
 
-The library checks the view against the description before every query, so a query never names a field the data source didn't declare. An answer of more than 50,000 groups for a split Line or a Bar, Column or Donut with **Other** is refused rather than folded wrongly.
+The library checks the view against the description before every query, so a query never names a field the data source didn't declare. An answer of more than 50,000 groups for a split Line, Bar or Column, or for a Bar, Column or Donut with **Other**, is refused rather than folded wrongly.
 
 ### Related pages
 

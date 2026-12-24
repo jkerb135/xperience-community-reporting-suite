@@ -41,7 +41,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             EmptyReportResult empty => new(tile.Title, empty.Message) { Notes = empty.Hint is { } hint ? [hint] : [] },
             KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
             TextResult text => new(tile.Title, text.Text) { IsProse = true },
-            SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: IsInDateOrder(outcome.Result)),
+            SeriesResult or BreakdownResult or GroupedResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: IsInDateOrder(outcome.Result)),
 
             // The email stays in the site's email queue, where people without access to the dashboard can read it. So it never holds detail
             // rows, nor the table of a widget, which doesn't say whether it lists totals or people.
@@ -54,7 +54,8 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     /// <param name="result">The result.</param>
     /// <returns>True for a line, and for bars and columns of dates; a donut of dates starts with its largest slice.</returns>
     private static bool IsInDateOrder(ReportResult? result) =>
-        result is SeriesResult or BreakdownResult { Display: BreakdownDisplay.Bar or BreakdownDisplay.Column, Rows: [{ Day: not null }, ..] };
+        result is SeriesResult or BreakdownResult { Display: BreakdownDisplay.Bar or BreakdownDisplay.Column, Rows: [{ Day: not null }, ..] }
+            or GroupedResult { Categories: [{ Day: not null }, ..] };
 
     /// <summary>Shows the first or last rows of a table, and says when it has more.</summary>
     /// <param name="title">The tile's title.</param>

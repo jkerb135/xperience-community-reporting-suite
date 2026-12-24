@@ -47,9 +47,12 @@ Each application instance has its own cache. The cache isn't cleared when data c
 | Lines of a Line chart | 6 (`SeriesResult.MaxSeries`) | | The result is refused. |
 | Groups of a Bar, Column or Donut | 5 to 50 including **Other** (`BreakdownResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
 | Periods of a Bar or Column by date | 50 (`BreakdownResult.MaxRows`) | | The tile shows [a message](tile-messages.md#too-many-periods-for-a-chart); no query runs. |
+| Parts of a split Bar or Column | The 5 largest values, plus **Other** for a measure that adds up | | The rest is in **Other**, or left out. |
+| Bars and parts of a widget's `GroupedResult` | 1 to 50 bars (`GroupedResult.MaxCategories`), 1 to 6 parts (`GroupedResult.MaxParts`) | | The result is refused. |
 | Rows of a Map | 300 (`BreakdownResult.MaxMapRows`) | | The tile shows an error. |
 | Steps of a funnel | 2 to 8 (`BreakdownResult.MinFunnelSteps`, `MaxFunnelSteps`) | | The result is refused. |
 | Groups added up into **Other** | 50,000 | | The tile shows an error: narrow the range or turn **Other** off. |
+| Combinations of bar and part a split Bar or Column reads | 50,000 | | The tile shows an error: narrow the range or remove the split. |
 | Table columns | 10 (`TableResult.MaxColumns`) | | The result is refused. |
 | Table and Rows rows | 1 to 500 (`TableResult.MaxRows`) | | The view can't be saved; a larger result is refused. |
 | Characters of a text | 1 to 10,000 (`TextResult.MaxLength`), not only white space | | A **Text** tile can't be applied with more; a widget's result is refused. |

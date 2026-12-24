@@ -290,6 +290,34 @@ public class RecordsTests
         Assert.Equal(["ann"], Buyers(await harness.Load(applications: Allowed, recordsKey: key, from: LoaderHarness.Today)));
     }
 
+    // Bugs: a part of a column lists the records of the whole column or of the part in every column, a month lists days outside the range, or "Other"
+    // lists the records of one group.
+    [Theory]
+    [InlineData("Product", "Channel", 5)]
+    [InlineData("At", "Channel", 5)]
+    [InlineData("At", "Product", 5)]
+    public async Task A_part_of_a_column_lists_the_records_it_counts(string groupBy, string splitBy, int topN)
+    {
+        using var harness = Site($$"""{"kind":"Column","measures":["Sales"],"groupBy":["{{groupBy}}"],"splitBy":"{{splitBy}}","grain":"Month","topN":{{topN}},"other":true}""",
+            [.. from day in Enumerable.Range(0, 20) from product in Enumerable.Range(0, 1 + (day % 7))
+                select new Sale(today.AddDays(-day), $"P{product}", Buyer: $"{day}-{product}", Channel: product % 3 == 0 ? null : $"c{product}")]);
+
+        var result = Assert.IsType<GroupedResult>((await harness.Load(applications: Allowed)).Result);
+
+        foreach (var (part, index) in result.Parts.SelectMany(part => Enumerable.Range(0, result.Categories.Count).Select(index => (part, index))))
+        {
+            string? key = part.RecordsKeys![index];
+            Assert.Equal(part.IsOther || result.Categories[index].IsOther || part.Values[index] is null or 0, key is null);
+            if (key is not null)
+            {
+                Assert.Equal((int)part.Values[index]!, Buyers(await harness.Load(applications: Allowed, recordsKey: key)).Distinct().Count());
+            }
+        }
+
+        // Someone who may not list records doesn't get the keys.
+        Assert.All(Assert.IsType<GroupedResult>((await harness.Load(applications: [])).Result).Parts, part => Assert.Null(part.RecordsKeys));
+    }
+
     // Bug: a key changed in the browser reads a field the tile doesn't show, or fails the request with a server error.
     [Theory]
     [InlineData("""{"Country":"DE"}""")]

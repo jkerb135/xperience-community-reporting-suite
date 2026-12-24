@@ -424,38 +424,50 @@ internal sealed partial class TileLoader(
     private async Task<ReportResult> Offered(ReportResult result, IReadOnlyList<ReportFilterRegistration> read, StoredDashboard? dashboard, StoredView? view,
         ReportFilterContext context, CancellationToken cancellationToken)
     {
-        string? filter = result switch
+        // The values the person can set the filter to with a click; null when a click can't set it.
+        async Task<HashSet<string>?> Settable(string? filter)
         {
-            BreakdownResult breakdown => breakdown.Filter,
-            SeriesResult series => series.Filter,
-            _ => null,
-        };
-        if (filter is null)
-        {
-            return result;
+            var registration = filter is null ? null : read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
+            var rule = filter is null ? null : view?.FindFilter(filter);
+            return registration is not null && dashboard?.Hides(filter!) == false && rule?.Mode != ViewFilterMode.Locked
+                ? await Choosable(registration, rule, context, cancellationToken)
+                : null;
         }
 
-        var registration = read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
-        var rule = view?.FindFilter(filter);
-        var values = registration is not null && dashboard?.Hides(filter) == false && rule?.Mode != ViewFilterMode.Locked
-            ? await Choosable(registration, rule, context, cancellationToken)
-            : null;
-        string? Usable(string? value) => value is not null && values?.Contains(value) == true ? value : null;
-        return result switch
+        static string? Usable(string? value, HashSet<string>? values) => value is not null && values?.Contains(value) == true ? value : null;
+
+        switch (result)
         {
-            BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { FilterValue = Usable(row.FilterValue) })], breakdown.Format, breakdown.Display)
-            {
-                Total = breakdown.Total,
-                Grain = breakdown.Grain,
-                Filter = values is null ? null : filter,
-            },
-            SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { FilterValue = Usable(line.FilterValue) })], series.Format)
-            {
-                Grain = series.Grain,
-                Filter = values is null ? null : filter,
-            },
-            _ => result,
-        };
+            case BreakdownResult { Filter: { } filter } breakdown:
+                var values = await Settable(filter);
+                return new BreakdownResult([.. breakdown.Rows.Select(row => row with { FilterValue = Usable(row.FilterValue, values) })], breakdown.Format, breakdown.Display)
+                {
+                    Total = breakdown.Total,
+                    Grain = breakdown.Grain,
+                    Filter = values is null ? null : filter,
+                };
+
+            case SeriesResult { Filter: { } filter } series:
+                var ofLines = await Settable(filter);
+                return new SeriesResult([.. series.Series.Select(line => line with { FilterValue = Usable(line.FilterValue, ofLines) })], series.Format)
+                {
+                    Grain = series.Grain,
+                    Filter = ofLines is null ? null : filter,
+                };
+
+            case GroupedResult grouped when (grouped.Filter ?? grouped.PartFilter) is not null:
+                var (ofCategories, ofParts) = (await Settable(grouped.Filter), await Settable(grouped.PartFilter));
+                return new GroupedResult([.. grouped.Categories.Select(category => category with { FilterValue = Usable(category.FilterValue, ofCategories) })],
+                    [.. grouped.Parts.Select(part => part with { FilterValue = Usable(part.FilterValue, ofParts) })], grouped.Format, grouped.Arrangement, grouped.Display)
+                {
+                    Grain = grouped.Grain,
+                    Filter = ofCategories is null ? null : grouped.Filter,
+                    PartFilter = ofParts is null ? null : grouped.PartFilter,
+                };
+
+            default:
+                return result;
+        }
     }
 
     /// <summary>Lists the values a person can choose in a filter: those it offers them and those their view opens with.</summary>
@@ -475,6 +487,7 @@ internal sealed partial class TileLoader(
         KpiResult number => number.RecordsKey is not null,
         BreakdownResult breakdown => breakdown.Rows.Any(row => row.RecordsKey is not null),
         SeriesResult series => series.Series.Any(line => line.RecordsKey is not null),
+        GroupedResult grouped => grouped.Parts.Any(part => part.RecordsKeys?.Any(key => key is not null) == true),
         _ => false,
     };
 
@@ -491,6 +504,12 @@ internal sealed partial class TileLoader(
             Filter = breakdown.Filter,
         },
         SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { RecordsKey = null })], series.Format) { Grain = series.Grain, Filter = series.Filter },
+        GroupedResult grouped => new GroupedResult(grouped.Categories, [.. grouped.Parts.Select(part => part with { RecordsKeys = null })], grouped.Format, grouped.Arrangement, grouped.Display)
+        {
+            Grain = grouped.Grain,
+            Filter = grouped.Filter,
+            PartFilter = grouped.PartFilter,
+        },
         _ => result,
     };
 
