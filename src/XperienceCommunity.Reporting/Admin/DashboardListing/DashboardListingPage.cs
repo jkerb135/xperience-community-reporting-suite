@@ -21,20 +21,25 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardListing;
 
-/// <summary>Lists the dashboards the user can open; a row opens the dashboard, and editors create, rename, move and delete dashboards here.</summary>
+/// <summary>Lists the dashboards the user can open; a row opens the dashboard, and editors create, rename, move, reset and delete dashboards here.</summary>
 /// <param name="access">Reads the dashboards the user can open.</param>
 /// <param name="dashboards">Saves a moved dashboard.</param>
 /// <param name="permissions">Tells whether the user may edit dashboards.</param>
 /// <param name="links">Builds the path of a row's settings page.</param>
+/// <param name="systemDashboards">Tells which dashboards come with the site's code, and resets them.</param>
 [UIEvaluatePermission(SystemPermissions.VIEW)]
 [UIBreadcrumbs(false)]
-internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<DashboardInfo> dashboards, IUIPermissionEvaluator permissions, IPageLinkGenerator links) : ListingPage
+internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider<DashboardInfo> dashboards, IUIPermissionEvaluator permissions, IPageLinkGenerator links,
+    SystemDashboards systemDashboards) : ListingPage
 {
     /// <summary>The number of tiles of each dashboard the user can open, by the dashboard's ID.</summary>
     private Dictionary<int, int> tileCounts = [];
 
     /// <summary>The IDs of the dashboards the user can see the whole of; only those can be changed or copied.</summary>
     private HashSet<int> whole = [];
+
+    /// <summary>The IDs of the dashboards that come with the site's code; those can't be deleted.</summary>
+    private HashSet<int> system = [];
 
     /// <summary>Gets or sets the switcher's workspace ID, from the URL.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(DashboardsWorkspacePage))]
@@ -51,10 +56,17 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
             .ToList();
         tileCounts = listed.ToDictionary(item => item.Dashboard.Id, item => item.TileCount);
         whole = [.. listed.Where(item => item.IsWhole).Select(item => item.Dashboard.Id)];
+        system = [.. listed.Where(item => systemDashboards.Contains(item.Dashboard.CodeName)).Select(item => item.Dashboard.Id)];
         PageConfiguration.QueryModifiers.AddModifier(query => query.WhereIn(nameof(DashboardInfo.DashboardID), tileCounts.Keys));
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(DashboardInfo.DashboardID), visible: false)
             .AddColumn(nameof(DashboardInfo.DashboardDisplayName), ReportingText.Get("listing.name"), searchable: true, defaultSortDirection: SortTypeEnum.Asc, minWidth: 30);
+
+        if (system.Count > 0)
+        {
+            PageConfiguration.ColumnConfigurations.AddColumn(nameof(DashboardInfo.DashboardName), ReportingText.Get("listing.type"), sortable: false,
+                formatter: (_, row) => IsSystem(row) ? ReportingText.Get("listing.type.system") : string.Empty);
+        }
 
         // The number includes tiles that are hidden from the user, so only editors, who see those in edit mode, get it.
         if ((await permissions.Evaluate(SystemPermissions.UPDATE)).Succeeded)
@@ -93,7 +105,25 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
                 return Task.CompletedTask;
             },
         });
-        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), ReportingText.Get("listing.delete"), DisableForViewers, ReportingText.Get("listing.delete"));
+        PageConfiguration.TableActions.AddCommand(new AddCommandParameters(nameof(Reset), ReportingText.Get("listing.reset"))
+        {
+            Icon = Icons.RotateLeft,
+            Title = ReportingText.Get("listing.reset"),
+            ActionStateEvaluator = (action, row, _) =>
+            {
+                DisableForViewers(action, row);
+                action.Visible = IsSystem(row);
+                action.ConfirmationConfiguration = new ConfirmationConfiguration
+                {
+                    Title = ReportingText.Get("listing.reset.title"),
+                    Detail = ReportingText.Get("listing.reset.detail"),
+                    Button = ReportingText.Get("listing.reset"),
+                    Destructive = true,
+                };
+                return Task.CompletedTask;
+            },
+        });
+        PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), ReportingText.Get("listing.delete"), DisableDelete, ReportingText.Get("listing.delete"));
         await base.ConfigurePage();
     }
 
@@ -109,6 +139,24 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
         }
     }
 
+    /// <summary>Turns off a row's delete action when the user can see only a view of the dashboard, or it comes with the site's code. The command checks it again.</summary>
+    /// <param name="action">The action in this row.</param>
+    /// <param name="row">The dashboard's values.</param>
+    private void DisableDelete(ActionConfiguration action, IDataContainer row)
+    {
+        DisableForViewers(action, row);
+        if (IsSystem(row))
+        {
+            action.Disabled = true;
+            action.Title = ReportingText.Get("listing.system");
+        }
+    }
+
+    /// <summary>Tells whether a row's dashboard comes with the site's code.</summary>
+    /// <param name="row">The dashboard's values.</param>
+    /// <returns>True when it does.</returns>
+    private bool IsSystem(IDataContainer row) => system.Contains((int)row[nameof(DashboardInfo.DashboardID)]);
+
     /// <summary>Opens a dashboard's settings page.</summary>
     /// <param name="id">The dashboard's ID.</param>
     /// <returns>A response that navigates to the settings page.</returns>
@@ -116,13 +164,40 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
     public Task<INavigateResponse> Edit(int id) =>
         Task.FromResult(NavigateTo(links.GetPath<DashboardEditPage>(new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId }, { typeof(DashboardSectionPage), id } })));
 
-    /// <summary>Deletes a dashboard the user can see the whole of; Kentico deletes its tiles with it, as they are its child objects.</summary>
+    /// <summary>
+    /// Deletes a dashboard the user can see the whole of, unless it comes with the site's code; Kentico deletes its tiles with it, as they are its
+    /// child objects.
+    /// </summary>
     /// <param name="id">The dashboard's ID.</param>
-    /// <returns>The row action result that reloads the listing.</returns>
+    /// <returns>The row action result that reloads the listing; an error message for a dashboard that comes with the site's code.</returns>
     [PageCommand(Permission = SystemPermissions.DELETE)]
-    public override async Task<ICommandResponse<RowActionResult>> Delete(int id) =>
+    public override async Task<ICommandResponse<RowActionResult>> Delete(int id)
+    {
+        var dashboard = await access.FindWhole(id, CancellationToken.None);
+        if (dashboard is not null && systemDashboards.Contains(dashboard.CodeName))
+        {
+            return ResponseFrom(new RowActionResult(reload: false)).AddErrorMessage(ReportingText.Get("listing.system"));
+        }
+
         // No object has the ID 0, so a dashboard the user can't see the whole of gets the answer of a missing one.
-        await base.Delete(await access.FindWhole(id, CancellationToken.None) is null ? 0 : id);
+        return await base.Delete(dashboard is null ? 0 : id);
+    }
+
+    /// <summary>Puts back the name, default range and tiles of a dashboard that comes with the site's code. Writes to the database.</summary>
+    /// <param name="id">The dashboard's ID.</param>
+    /// <returns>The response; the list loads again after a reset.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<RowActionResult>> Reset(int id)
+    {
+        if (await access.FindWhole(id, CancellationToken.None) is not { } dashboard)
+        {
+            return ResponseFrom(new RowActionResult(reload: true)).AddErrorMessage(DashboardAccess.MissingMessage);
+        }
+
+        return await systemDashboards.Reset(dashboard.CodeName, CancellationToken.None)
+            ? ResponseFrom(new RowActionResult(reload: true)).AddSuccessMessage(ReportingText.Get("listing.reset.done"))
+            : ResponseFrom(new RowActionResult(reload: false)).AddErrorMessage(ReportingText.Get("listing.reset.failed"));
+    }
 
     /// <summary>Moves a dashboard to another workspace, or shares it. Writes to the database.</summary>
     /// <param name="id">The dashboard's ID.</param>

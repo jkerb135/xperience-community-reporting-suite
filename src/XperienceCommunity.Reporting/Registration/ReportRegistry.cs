@@ -11,11 +11,12 @@ using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Registration;
 
-/// <summary>The registered data sources, widgets and filters, read once from the assembly attributes of discoverable assemblies.</summary>
+/// <summary>The registered data sources, widgets, filters and system dashboards, read once from the assembly attributes of discoverable assemblies.</summary>
 internal sealed class ReportRegistry
 {
     private readonly Dictionary<string, ReportComponentRegistration> components = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ReportFilterRegistration> filters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SystemDashboardRegistration> systemDashboards = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Reads and validates the registrations of the assemblies marked <see cref="AssemblyDiscoverableAttribute"/>; other assemblies are ignored.
@@ -65,9 +66,24 @@ internal sealed class ReportRegistry
             }
         }
 
+        foreach (var attribute in discoverable.SelectMany(Read<ISystemDashboardAttribute>))
+        {
+            int problems = errors.Count;
+            if (DashboardProvisioner.FindCodeNameProblem(attribute.CodeName) is { } problem)
+            {
+                errors.Add($"{attribute.DashboardType.FullName}: {problem}");
+            }
+
+            CheckConcrete(attribute.CodeName, attribute.DashboardType, "system dashboard", errors);
+            if (errors.Count == problems && !systemDashboards.TryAdd(attribute.CodeName, new(attribute.CodeName, attribute.DashboardType)))
+            {
+                errors.Add($"{attribute.CodeName}: the system dashboard is registered more than once.");
+            }
+        }
+
         if (errors.Count > 0)
         {
-            throw new InvalidOperationException($"Report data source, extender, widget and filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
+            throw new InvalidOperationException($"Report data source, extender, widget, filter and system dashboard registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
         }
     }
 
@@ -76,6 +92,14 @@ internal sealed class ReportRegistry
 
     /// <summary>Gets the registered filters.</summary>
     public IReadOnlyCollection<ReportFilterRegistration> Filters => filters.Values;
+
+    /// <summary>Gets the registered system dashboards.</summary>
+    public IReadOnlyCollection<SystemDashboardRegistration> SystemDashboards => systemDashboards.Values;
+
+    /// <summary>Finds a system dashboard by code name, ignoring case.</summary>
+    /// <param name="codeName">The code name.</param>
+    /// <returns>The registration, or null when no system dashboard is registered under it.</returns>
+    public SystemDashboardRegistration? FindSystemDashboard(string codeName) => systemDashboards.GetValueOrDefault(codeName);
 
     /// <summary>Finds a data source or widget by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example one a tile stores.</param>
@@ -428,6 +452,16 @@ internal sealed class ReportRegistry
             errors.Add($"{identifier}: the {kind} display name is empty.");
         }
 
+        CheckConcrete(identifier, type, kind, errors);
+    }
+
+    /// <summary>Checks that dependency injection can create a registered type.</summary>
+    /// <param name="identifier">The registered identifier.</param>
+    /// <param name="type">The registered type.</param>
+    /// <param name="kind">What it is, for the message.</param>
+    /// <param name="errors">Receives one sentence when it can't.</param>
+    private static void CheckConcrete(string identifier, Type type, string kind, List<string> errors)
+    {
         // The attribute's type constraint guarantees the base class; dependency injection still can't create an abstract or open generic type.
         if (type.IsAbstract || type.ContainsGenericParameters)
         {
