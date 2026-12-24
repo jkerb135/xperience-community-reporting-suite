@@ -156,7 +156,7 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 
 | **Arrange as** | What you see | Use it to |
 |---|---|---|
-| **Side by side** (the default) | One bar per part, next to each other | Compare the parts |
+| **Side by side** (the default) | One bar per part, next to each other. A part without a value there takes no room | Compare the parts |
 | **Stacked** | The parts on top of each other in one bar | Compare the totals |
 | **Stacked to 100%** | Each part as its share of its bar's total, on an axis from 0 to 100% | Compare what the bars are made of |
 
@@ -179,6 +179,7 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 - A stacked bar shows its total at its end, when there is room. No totals show when any value in the chart is below 0.
 - A bar stacked to 100% shows no total. A bar whose total is 0 stays empty.
 - Side-by-side bars show their values only when there is room.
+- A part too small to see is drawn about 3 pixels long. In a stack, its largest part gives up that length, so the bar still ends at its total. In a stack too short for that, small parts can stay hard to see. The tooltip and [**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) always have the exact values.
 - The tooltip always has the value. Stacked to 100%, it adds the share, such as "11 (73.3%)".
 
 ![Share of each status by month as columns stacked to 100%, with a tooltip giving the value and share of one part](assets/images/views/column-stacked-100.png)

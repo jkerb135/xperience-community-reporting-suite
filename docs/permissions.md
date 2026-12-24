@@ -125,21 +125,21 @@ A tile shows when the person can see the dashboard or the view it is on, and has
 
 When people can open a dashboard but a tile needs a permission a developer declared that they don't have, everyone who can edit it sees a warning bar with their number: "Some tiles are hidden from 3 users who can open this dashboard, because these tiles need a permission they don't have." With one person it says "1 user".
 
-![The warning bar above a dashboard with the View users button](assets/images/permissions/missing-access.png)
+![The warning bar above a dashboard, with both messages and the View issues button](assets/images/permissions/missing-access.png)
 
-Select **View users** to open the **Users who don't see every tile** panel. It lists each user, the tiles hidden from them, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
+Select **View issues** to open the **Access issues** panel. Under **Users who don't see every tile** it lists each user, the tiles hidden from them, and the permission they are missing. Grant it in **Role management**, or leave it if they shouldn't see that data.
 
-- The **View users** button appears only for people who can open the **Users** application. Other editors see the number, and the line "Someone who can open the Users application can see who."
+- The **View issues** button appears only for people who can open the **Users** application. Other editors see the number, and the line "Someone who can open the Users application can see who."
 - Administrators see every tile, and people without the application's **View** permission can't open the dashboard, so neither is counted. People who can't view the dashboard's workspace aren't counted either.
 - The warning is updated when a tile is added, removed or saved. After changing a role, reload the dashboard.
 
 ## See who sees totals of data they can't view
 
-Totals are the same for everyone, so people can see figures that count data they can't view themselves. Everyone who can edit the dashboard sees a second warning bar with their number: "3 users who can open this dashboard see totals of data they can't view, such as forms in another workspace." With one person it says "1 user".
+Totals are the same for everyone, so people can see figures that count data they can't view themselves. Everyone who can edit the dashboard sees their number in the same warning bar: "3 users who can open this dashboard see totals of data they can't view, such as forms in another workspace." With one person it says "1 user".
 
-Select **View users** to open the **Users who see totals of data they can't view** panel. It lists each user and the tiles concerned. If they shouldn't see these totals, change who can see the dashboard on its **General** page, or give them a view whose filter is locked to the data they work with ([Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
+Select **View issues**. Under **Users who see totals of data they can't view**, the panel lists each user and the tiles concerned. If they shouldn't see these totals, change who can see the dashboard on its **General** page, or give them a view whose filter is locked to the data they work with ([Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
 
-- As with the warning above, **View users** appears only for people who can open the **Users** application, and administrators aren't counted.
+- As with the warning above, **View issues** appears only for people who can open the **Users** application, and administrators aren't counted.
 - Only the workspaces and channels that a tile's data source or widget names in `GetWorkspaces` count. Of the data sources that come with the library, **Form submissions** and **Content items** name them ([Known limitations](known-limitations.md#permissions)). The **Marketing data** permission doesn't count.
 - A view that locks a filter, a tile with a fixed filter value, and a developer's [limit](filters.md#limit-what-a-person-may-see) count only the data that is left. So a view locked to forms that its people can view gives no warning. A view that **Opens with chosen values** doesn't help, because people can change them.
 - A tile the person can't see at all isn't counted here.

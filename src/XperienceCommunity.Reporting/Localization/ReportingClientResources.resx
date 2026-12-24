@@ -18,11 +18,14 @@
   <data name="xperiencecommunity.reporting.access.headline" xml:space="preserve">
     <value>Users who don't see every tile</value>
   </data>
+  <data name="xperiencecommunity.reporting.access.issues" xml:space="preserve">
+    <value>Access issues</value>
+  </data>
   <data name="xperiencecommunity.reporting.access.missing" xml:space="preserve">
     <value>Missing: {{permission}}</value>
   </data>
-  <data name="xperiencecommunity.reporting.access.viewusers" xml:space="preserve">
-    <value>View users</value>
+  <data name="xperiencecommunity.reporting.access.viewissues" xml:space="preserve">
+    <value>View issues</value>
   </data>
   <data name="xperiencecommunity.reporting.access.warning_one" xml:space="preserve">
     <value>Some tiles are hidden from {{count}} user who can open this dashboard, because these tiles need a permission they don't have.</value>

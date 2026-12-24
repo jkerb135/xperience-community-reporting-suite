@@ -4,6 +4,7 @@ import * as am5percent from "@amcharts/amcharts5/percent";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import { axisLabelLocation, axisText, formatValue, withShare } from "./format.ts";
 import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
+import { centerBars, CLUSTER_SHARE, visibleParts } from "./splitBars.ts";
 import type { Arrangement, Grain } from "./types.ts";
 
 /** One line of a Line chart, with what selecting it or one of its points offers; the last segment is dashed when its period isn't complete. */
@@ -379,15 +380,16 @@ export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertica
   const { root, chart, axes, space, names, place } = barChart(element, labels.map((label, index) => ({ label, part: String(index) })), isVertical, isDated, hasNegative, format, still, isShares);
   if (!isStacked) {
     // Leaves a gap between the bars of one place and those of the next.
-    names.setAll({ cellStartLocation: 0.1, cellEndLocation: 0.9 });
+    names.setAll({ cellStartLocation: (1 - CLUSTER_SHARE) / 2, cellEndLocation: (1 + CLUSTER_SHARE) / 2 });
   }
+  const { most, shifts } = centerBars(parts.map((part) => part.items.map((item) => item.value)));
   const totals = labels.map((_, index) => parts.reduce((sum, part) => sum + (part.items[index].value ?? 0), 0));
   const texts = (isStacked ? totals : parts.flatMap((part) => part.items.map((item) => item.value ?? 0))).map(format);
   const valueLabels: am5.Label[] = [];
   /** Hides the values when they would run into each other: the bars of a place share its space unless they are stacked. */
   const fit = () => {
     const needed = isVertical ? widest(texts) : 12;
-    valueLabels.forEach((label) => label.set("forceHidden", needed > space() / (isStacked ? 1 : parts.length * 1.2)));
+    valueLabels.forEach((label) => label.set("forceHidden", needed > space() / (isStacked ? 1 : most * 1.2)));
   };
   const addValue = (value: number | null | undefined) => {
     if (value === null || value === undefined) {
@@ -396,16 +398,19 @@ export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertica
     const label = valueLabel(root, value, isVertical, format);
     valueLabels.push(label);
     fit();
-    return am5.Bullet.new(root, { ...(isVertical ? { locationY: 1 } : { locationX: 1 }), sprite: label });
+    return am5.Bullet.new(root, { ...(isVertical ? { locationX: 0.5, locationY: 1 } : { locationX: 1, locationY: 0.5 }), sprite: label });
   };
   const keyed = <T extends object>(items: readonly T[]) => items.map((item, index) => ({ ...item, place: String(index) }));
-  const drawnValue = isShares ? "share" : "value";
-  const placed = { ...axes, ...(isVertical ? { categoryXField: "place", valueYField: drawnValue } : { categoryYField: "place", valueXField: drawnValue }) };
+  const placed = { ...axes, ...(isVertical ? { categoryXField: "place", valueYField: "drawn" } : { categoryYField: "place", valueXField: "drawn" }) };
+  // Side by side, amCharts gives every place a slot for every part, so a bar's width is a share of such a slot: more than all of it when no place has all parts.
+  const thickness = am5.percent(isStacked ? 70 : 90 * parts.length / most);
   const paper = resolve(element, "var(--color-paper-background)");
-  const drawn = parts.map((part) => {
-    const series = chart.series.push(am5xy.ColumnSeries.new(root, { ...placed, stacked: isStacked, clustered: !isStacked, fill: resolve(element, part.color) } as am5xy.IColumnSeriesSettings));
+  // A position on the series, which the theme sets, would win over the position of each bar.
+  const position = isStacked ? {} : { [isVertical ? "locationX" : "locationY"]: undefined };
+  const drawnSeries = parts.map((part) => {
+    const series = chart.series.push(am5xy.ColumnSeries.new(root, { ...placed, ...position, stacked: isStacked, clustered: !isStacked, fill: resolve(element, part.color) } as am5xy.IColumnSeriesSettings));
     series.columns.template.setAll({
-      ...(isVertical ? { width: am5.percent(isStacked ? 70 : 90), maxWidth: 80 } : { height: am5.percent(isStacked ? 70 : 90) }),
+      ...(isVertical ? { width: thickness, maxWidth: 80 } : { height: thickness }),
       ...(isStacked ? { stroke: paper, strokeWidth: 1 } : { strokeOpacity: 0 }), tooltipText: "",
     });
     series.columns.template.adapters.add("cursorOverStyle", (style, target) => {
@@ -416,16 +421,42 @@ export const drawGroupedBars = (element: HTMLElement, { parts, labels, isVertica
     if (!isStacked) {
       series.bullets.push((_, __, dataItem) => addValue((dataItem.dataContext as { readonly value: number | null }).value));
     }
-    return { series, items: keyed(part.items) };
+    return series;
   });
   // The end of a stack with values below 0 isn't its total, and every stack of shares ends at 100%.
   const ends = isStacked && !isShares && !hasNegative ? chart.series.push(am5xy.LineSeries.new(root, placed as am5xy.ILineSeriesSettings)) : null;
   ends?.strokes.template.set("forceHidden", true);
   ends?.bullets.push((_, __, dataItem) => addValue((dataItem.dataContext as { readonly value: number }).value));
   place(fit);
-  // Every series has an item for every place, because amCharts stacks items by their number.
-  drawn.forEach(({ series, items }) => series.data.setAll(items));
-  ends?.data.setAll(keyed(totals.map((value) => ({ value }))));
+  const sizes = parts.map((part) => part.items.map((item) => (isShares ? item.share : item.value) ?? null));
+  const ofPlaces = labels.map((_, index) => sizes.map((values) => values[index]));
+  /** The range of values the axis has to show, a little more for the room it leaves at the end. */
+  const range = isShares ? 1 : 1.2 * [1, -1].reduce((sum, side) => sum + Math.max(0, ...ofPlaces.map((values) => {
+    const own = values.map((value) => Math.max(0, side * (value ?? 0)));
+    return isStacked ? own.reduce((total, value) => total + value, 0) : Math.max(0, ...own);
+  })), 0);
+  // The outline of a stacked part covers a pixel of it.
+  const leastPixels = isStacked ? 4 : 3;
+  let last = "";
+  /** Gives the series their data, with values too small to see drawn larger; labels and tooltips keep the exact values. */
+  const draw = () => {
+    const length = isVertical ? chart.plotContainer.height() : chart.plotContainer.width();
+    const drawn = ofPlaces.map((values) => visibleParts(values, length > 0 ? leastPixels * range / length : 0, isStacked));
+    if (JSON.stringify(drawn) === last) {
+      return;
+    }
+    last = JSON.stringify(drawn);
+    valueLabels.length = 0;
+    // Every series has an item for every place, because amCharts stacks items by their number.
+    drawnSeries.forEach((series, part) => series.data.setAll(keyed(parts[part].items.map((item, index) => ({ ...item, drawn: drawn[index][part] })))));
+    if (!isStacked) {
+      drawnSeries.forEach((series, part) => series.dataItems.forEach((item, index) => item.set(isVertical ? "locationX" : "locationY", 0.5 + shifts[part][index])));
+    }
+    ends?.data.setAll(keyed(totals.map((value) => ({ value, drawn: value }))));
+  };
+  // What is too small to see depends on the chart's size.
+  chart.plotContainer.onPrivate(isVertical ? "height" : "width", draw);
+  draw();
   return () => root.dispose();
 };
 

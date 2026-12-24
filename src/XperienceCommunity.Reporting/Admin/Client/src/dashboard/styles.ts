@@ -115,19 +115,26 @@ export const STYLES = `
 .rp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:64px 24px;text-align:center;background:var(--color-paper-background);border-radius:16px}
 .rp-empty strong{font-size:16px}
 /* missing access */
-.rp-draft{display:flex;gap:8px}
-.rp-access-open{flex:none;white-space:nowrap}
+.rp-bar-actions{flex:none;display:flex;gap:8px;margin-left:auto;padding-left:16px;white-space:nowrap}
+.rp-bar-actions button{background:var(--color-paper-background)}
+.rp-bar-actions button:hover{background:linear-gradient(var(--color-hover),var(--color-hover)),var(--color-paper-background)}
+.rp-issues{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 .rp-access{display:flex;flex-direction:column;gap:20px;outline:none;font-size:14px;line-height:20px}
 .rp-records{min-width:0;height:100%}
 .rp-records-note{flex:none;display:flex;flex-direction:column;gap:20px}
 .rp-records-list{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
 .rp-records-table{flex:1 1 auto;min-height:240px}
-.rp-records-table [role="cell"],.rp-records-table [role="columnheader"]{padding:0 10px;min-width:max-content}
-.rp-records-table [role="cell"]>div{flex:none;max-width:320px}
+/* Kentico's table writes its own min-width on each cell, which would let columns shrink until they cut their text instead of scrolling sideways. */
+.rp-records-table [role="cell"],.rp-records-table [role="columnheader"]{padding:0 10px;min-width:max-content!important}
+.rp-records-table [role="cell"]>div{flex:none;max-width:400px}
 .rp-records-table [data-column-name^="number-"]{justify-content:flex-end;font-variant-numeric:tabular-nums}
 .rp-records-pages{flex:none;padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;color:var(--color-text-low-emphasis)}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}
 .rp-access h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:700;overflow-wrap:anywhere}
+.rp-access h4{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
+.rp-access-issue{display:flex;flex-direction:column;gap:16px}
+.rp-access-issue h3{margin:0;font-size:16px}
+.rp-access-issue+.rp-access-issue{padding-top:20px;border-top:1px solid var(--color-divider-default)}
 .rp-access ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
 .rp-access li{border-left:3px solid var(--color-warning-background-high-emphasis);padding-left:12px;overflow-wrap:anywhere}
 .rp-access b{display:block;font-weight:500}
