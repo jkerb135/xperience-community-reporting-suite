@@ -111,16 +111,18 @@ internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bo
 /// <param name="Identifier">The filter's identifier.</param>
 /// <param name="DisplayName">Its label.</param>
 /// <param name="Options">Its choices, without "All".</param>
-/// <param name="Rule">What the view shown does with it; null when it is open.</param>
+/// <param name="Rule">What the view shown, or the dashboard, sets for it; null when it opens at "All".</param>
 /// <param name="IsHidden">Whether nobody can filter the dashboard by it, so that only a lock has an effect.</param>
 /// <param name="ByItemOnly">Whether the dashboard doesn't have it, so that only selecting a chart item sets it; it then comes without choices.</param>
+/// <param name="HasDashboardValues">Whether the dashboard opens with values of it, also when the view shown has a rule of its own.</param>
 internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false,
-    bool ByItemOnly = false);
+    bool ByItemOnly = false, bool HasDashboardValues = false);
 
-/// <summary>What the view shown does with a filter.</summary>
+/// <summary>What the view shown, or the dashboard, sets for a filter.</summary>
 /// <param name="IsLocked">True when nobody can choose other values in the view; false when it only opens with these.</param>
-/// <param name="Values">The view's values the user may see, with their labels; empty when they may see none.</param>
-internal sealed record DashboardFilterRule(bool IsLocked, IReadOnlyList<ReportFilterOption> Values);
+/// <param name="Values">The values the user may see, with their labels; empty when they may see none.</param>
+/// <param name="IsOfDashboard">Whether the dashboard opens with the values, so they are the same on every view without a rule for the filter.</param>
+internal sealed record DashboardFilterRule(bool IsLocked, IReadOnlyList<ReportFilterOption> Values, bool IsOfDashboard);
 
 /// <summary>A view's rule for a filter, as the panel changes it.</summary>
 internal sealed class ViewFilterArguments
@@ -128,7 +130,7 @@ internal sealed class ViewFilterArguments
     /// <summary>Gets or sets what the view does with the filter: the name of a <see cref="Loading.ViewFilterMode"/>.</summary>
     public string? Mode { get; set; }
 
-    /// <summary>Gets or sets the filter's values; none when the view leaves it out.</summary>
+    /// <summary>Gets or sets the filter's values; none when the view leaves it out or opens with all of them.</summary>
     public List<string> Values { get; set; } = [];
 }
 
@@ -143,7 +145,9 @@ internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters, IR
 /// <param name="Chosen">The identifiers of those it has, in their order.</param>
 /// <param name="ByAnyItem">Whether selecting any chart item filters the dashboard.</param>
 /// <param name="TileCount">How many tiles the dashboard has.</param>
-internal sealed record ManagedFilterList(IReadOnlyList<ManagedFilter> Filters, IReadOnlyList<string> Chosen, bool ByAnyItem, int TileCount);
+/// <param name="Values">The values the dashboard opens with, by the identifier of a filter it has.</param>
+internal sealed record ManagedFilterList(IReadOnlyList<ManagedFilter> Filters, IReadOnlyList<string> Chosen, bool ByAnyItem, int TileCount,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Values);
 
 /// <summary>A filter a dashboard has or can have.</summary>
 /// <param name="Identifier">The filter's identifier.</param>
@@ -164,6 +168,20 @@ internal sealed class SaveFiltersArguments
 
     /// <summary>Gets or sets whether selecting any chart item filters the dashboard.</summary>
     public bool ByAnyItem { get; set; }
+
+    /// <summary>Gets or sets the values the dashboard opens with, by filter identifier; a filter without values opens at "All". Null keeps those there are.</summary>
+    public Dictionary<string, string[]>? Values { get; set; }
+}
+
+/// <summary>A filter with the values the dashboard can open with.</summary>
+/// <param name="Filter">The filter; null when the dashboard can't have it.</param>
+internal sealed record FilterValueList(DashboardFilter? Filter);
+
+/// <summary>Names a filter.</summary>
+internal sealed class FilterArguments
+{
+    /// <summary>Gets or sets the filter's identifier.</summary>
+    public string Filter { get; set; } = string.Empty;
 }
 
 /// <summary>A ready-made tile, data source or widget the picker offers.</summary>

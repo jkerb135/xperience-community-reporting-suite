@@ -15,11 +15,14 @@ internal enum ViewFilterMode
 
     /// <summary>The view doesn't have the filter: nobody can filter it by that, also not by selecting a chart item.</summary>
     Excluded,
+
+    /// <summary>The view opens at "All" although the dashboard opens with values; its people can choose some.</summary>
+    All,
 }
 
-/// <summary>A view's rule for one dashboard filter. A filter without a rule is open and starts at "All".</summary>
+/// <summary>A view's rule for one dashboard filter. A filter without a rule is open and starts as the dashboard does: with the dashboard's values, or at "All".</summary>
 /// <param name="Mode">What the view does with the values.</param>
-/// <param name="Values">The filter's values: none for <see cref="ViewFilterMode.Excluded"/>, at least one otherwise.</param>
+/// <param name="Values">The filter's values: none for <see cref="ViewFilterMode.Excluded"/> and <see cref="ViewFilterMode.All"/>, at least one otherwise.</param>
 internal sealed record ViewFilterRule([property: JsonPropertyName("mode")] ViewFilterMode Mode, [property: JsonPropertyName("values")] IReadOnlyList<string> Values);
 
 /// <summary>What a tile does with a dashboard filter instead of following it.</summary>
@@ -71,9 +74,21 @@ internal static class FilterRules
         dashboard?.Follows(identifier) != false && view?.FindFilter(identifier)?.Mode != ViewFilterMode.Excluded;
 
     /// <summary>
+    /// Finds what sets a filter besides the person and the tile: the view's rule, or for a filter the view has no rule for, the values the dashboard opens with.
+    /// </summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <param name="dashboard">The dashboard; null when it is gone.</param>
+    /// <param name="view">The view; null for the whole dashboard.</param>
+    /// <returns>The rule, the dashboard's values as a preset; null when the filter opens at "All".</returns>
+    public static ViewFilterRule? Find(string identifier, StoredDashboard? dashboard, StoredView? view) =>
+        view?.FindFilter(identifier) is { } rule ? (rule.Mode == ViewFilterMode.All ? null : rule)
+        : dashboard?.FindValues(identifier) is { } values ? new ViewFilterRule(ViewFilterMode.Preset, values)
+        : null;
+
+    /// <summary>
     /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard doesn't have or the tile ignores; a tile with
     /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a filter nobody can filter the dashboard or the view by is at "All", and what the person
-    /// chose comes before the view's preset. What the person is limited to isn't applied here.
+    /// chose comes before the view's preset, which comes before the values the dashboard opens with. What the person is limited to isn't applied here.
     /// </summary>
     /// <param name="identifier">The filter's identifier.</param>
     /// <param name="chosen">The chosen values by filter identifier: an empty list for "All", nothing for a filter the person left as it was.</param>
@@ -84,7 +99,7 @@ internal static class FilterRules
     public static (IReadOnlyList<string>? Values, bool IsChosen) Apply(string identifier, IReadOnlyDictionary<string, IReadOnlyList<string>> chosen,
         StoredDashboard? dashboard, StoredView? view, StoredTile? tile = null)
     {
-        var rule = view?.FindFilter(identifier);
+        var rule = Find(identifier, dashboard, view);
         var own = tile?.FindFilter(identifier);
         if (rule?.Mode == ViewFilterMode.Locked)
         {

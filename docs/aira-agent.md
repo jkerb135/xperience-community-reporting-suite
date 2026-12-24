@@ -135,7 +135,7 @@ Open the new dashboard and check it: change or remove tiles as on any other ([Bu
 
 ## Limits
 
-- It can't choose filters. It reads a tile as the view you see it on opens: a view's [locked values and the values it opens with](dashboard-views.md#filters-in-a-view) apply, and so do a tile's [ignored filters and fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and your [limits](filters.md#limit-what-a-person-may-see). The answer says which values narrow the numbers. Other filters are at **All**.
+- It can't choose filters. It reads a tile as the view you see it on opens: a view's [locked values and the values it opens with](dashboard-views.md#filters-in-a-view) apply, the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with) apply where the view leaves the filter open, and so do a tile's [ignored filters and fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and your [limits](filters.md#limit-what-a-person-may-see). The answer says which values narrow the numbers. Other filters are at **All**.
 - It lists at most 50 dashboards, and creates at most 12 tiles.
 - Text in your data, such as a form's name, is passed to the AI, which is told not to follow instructions in it. That isn't a guarantee, which is why creating needs your approval and nothing can be changed or deleted.
 - The links it gives always use `/admin`.

@@ -1,20 +1,15 @@
 import { useState, type Ref } from "react";
 import { Button, ButtonColor, Icon, NameToggleButtons } from "@kentico/xperience-admin-components";
 import { CustomRange } from "./CustomRange.tsx";
-import { FiltersPanel } from "./FiltersPanel.tsx";
-import { lengthOf, presetState, previousPeriod, rangeText, stepRange, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { lengthOf, presetState, previousPeriod, rangeText, stepRange, type ViewState } from "./range.ts";
 import { text } from "./texts.ts";
-import type { DashboardFilter } from "./types.ts";
 
 interface FilterBarProps {
   readonly state: ViewState;
   readonly today: string;
   readonly maxRangeDays: number;
-  readonly filters: readonly DashboardFilter[];
   /** A new range; every tile reloads. */
   readonly onRange: (state: ViewState) => void;
-  /** The filters' new values in use by identifier ("All" is left out); the tiles that read a changed filter reload. */
-  readonly onFilters: (values: FilterValues) => void;
   /** Prints the dashboard; null hides the Print button. */
   readonly onPrint: (() => void) | null;
   /** The Print button, which gets the focus back after printing. */
@@ -23,14 +18,9 @@ interface FilterBarProps {
 
 const PRESETS = [7, 30, 90] as const;
 
-/** The dashboard's filter bar: range presets and Custom, stepping, the comparison period, a Filter button that opens the filters side panel, and Print. */
-export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilters, onPrint, printButton }: FilterBarProps) => {
+/** The dashboard's filter bar: range presets and Custom, stepping, the comparison period, and Print. The filters have the round button at the end of the page. */
+export const FilterBar = ({ state, today, maxRangeDays, onRange, onPrint, printButton }: FilterBarProps) => {
   const [custom, setCustom] = useState(state.preset === "custom");
-  const [draft, setDraft] = useState<FilterValues | undefined>(undefined);
-  const inUse = valuesInUse(state.filters, filters);
-  // The panel can't choose values of a filter that only chart items set.
-  const listed = filters.filter((filter) => !filter.byItemOnly);
-  const chosen = listed.filter((filter) => inUse[filter.identifier]).length;
   const days = lengthOf(state.from, state.to);
   const previous = previousPeriod(state);
   const back = stepRange(state, -1, today);
@@ -60,25 +50,11 @@ export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilt
         </button>
       </div>
       <span className="rp-cmp">{text("range.compared", { range: rangeText(previous.from, previous.to) })}</span>
-      {(listed.length > 0 || onPrint) && (
+      {onPrint && (
         <div className="rp-ftoggle">
-          {onPrint && <Button label={text("print.button")} icon="xp-printer" color={ButtonColor.Secondary} onClick={onPrint} ref={printButton} />}
-          {/* The label counts the filters in use, so a closed panel still shows that the dashboard is filtered. */}
-          {listed.length > 0 && <Button label={chosen > 0 ? text("filters.button.chosen", { number: chosen }) : text("filters.button")} icon="xp-funnel" color={ButtonColor.Secondary}
-            aria-expanded={draft !== undefined} onClick={() => setDraft(inUse)} />}
+          <Button label={text("print.button")} icon="xp-printer" color={ButtonColor.Secondary} onClick={onPrint} ref={printButton} />
         </div>
       )}
-      <FiltersPanel
-        filters={listed}
-        draft={draft}
-        onChange={setDraft}
-        onClose={(apply) => {
-          if (apply && draft) {
-            onFilters(draft);
-          }
-          setDraft(undefined);
-        }}
-      />
     </div>
   );
 };

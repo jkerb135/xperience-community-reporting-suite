@@ -78,10 +78,11 @@ public class DashboardFilterListTests
     /// <param name="harness">The harness.</param>
     /// <param name="filters">The filters.</param>
     /// <param name="byAnyItem">Whether any chart item is to filter.</param>
+    /// <param name="values">The values the dashboard is to open with; null keeps those there are.</param>
     /// <returns>Why they were refused; null when the editor's unsaved changes have them.</returns>
-    private static async Task<string?> Apply(LoaderHarness harness, string[] filters, bool byAnyItem = false)
+    private static async Task<string?> Apply(LoaderHarness harness, string[] filters, bool byAnyItem = false, Dictionary<string, string[]>? values = null)
     {
-        var answer = await OnPage(harness, page => page.SaveFilters(new SaveFiltersArguments { Filters = filters, ByAnyItem = byAnyItem }, CancellationToken.None));
+        var answer = await OnPage(harness, page => page.SaveFilters(new SaveFiltersArguments { Filters = filters, ByAnyItem = byAnyItem, Values = values }, CancellationToken.None));
         Assert.Equal(answer.Saved, answer.Message is null);
         return answer.Message;
     }
@@ -265,6 +266,131 @@ public class DashboardFilterListTests
 
         Assert.Equal([5m, 1m], [await Number(harness, 1, france, viewId: 1), await Number(harness, 2, france, viewId: 1)]);
         Assert.Equal(1m, await Number(harness, 1, france));
+    }
+
+    // Bugs: the dashboard opens at All, nobody can choose anything else, or its values reach a view that has a rule of its own.
+    [Theory]
+    [InlineData(null, null, 2)]
+    [InlineData(null, "FR", 1)]
+    [InlineData(null, "", 5)]
+    [InlineData(null, "gone", 0)]
+    [InlineData("Open", null, 2)]
+    [InlineData("Preset", null, 1)]
+    [InlineData("Locked", "gone", 1)]
+    [InlineData("All", null, 5)]
+    [InlineData("All", "FR", 1)]
+    [InlineData("Excluded", null, 5)]
+    public async Task A_dashboard_opens_with_its_values_until_a_view_or_person_sets_others(string? view, string? chosen, int expected)
+    {
+        Dictionary<string, ViewFilterRule>? rules = view is null or "Open" ? null
+            : new() { [Country] = new(Enum.Parse<ViewFilterMode>(view), view is "Preset" or "Locked" ? ["FR"] : []) };
+        using var harness = With([Country], rules: rules);
+
+        // A value nobody is offered anymore can still be chosen again, because the dashboard opens with it.
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { FilterValues = new Dictionary<string, IReadOnlyList<string>> { ["tests.country"] = chosen == "gone" ? ["gone"] : ["DE"] } };
+        Dictionary<string, IReadOnlyList<string>> choice = chosen is null ? [] : new() { [Country] = chosen.Split(',', StringSplitOptions.RemoveEmptyEntries) };
+
+        Assert.Equal(expected, await Number(harness, 1, choice, view is null ? null : 1));
+    }
+
+    // Bug: a tile that ignores the filter is narrowed, or the page keeps numbers from before the dashboard opened with other values.
+    [Fact]
+    public async Task Values_of_the_dashboard_leave_a_tile_with_its_own_rule_alone_and_reload_the_others()
+    {
+        using var harness = With([Country]);
+        var tiles = await harness.Tiles.List(1, CancellationToken.None);
+        string ignore = FilterRules.Write(new Dictionary<string, TileFilterRule> { [Country] = new(TileFilterMode.Ignore, []) })!;
+        await harness.Tiles.ReplaceTiles(1, [.. tiles.Select(saved => saved.Placement.TileId == 2 ? saved with { Filters = ignore } : saved)], [], CancellationToken.None);
+        string before = (await Listed(harness, draft: false)).Tiles.Single(tile => tile.Id == 1).Version;
+
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { FilterValues = new Dictionary<string, IReadOnlyList<string>> { [Country] = ["DE"] } };
+
+        Assert.Equal([2m, 2m], [await Number(harness, 1), await Number(harness, 2)]);
+        Assert.NotEqual(before, (await Listed(harness, draft: false)).Tiles.Single(tile => tile.Id == 1).Version);
+    }
+
+    // Bugs: values reach readers before Save, are lost when a filter is added from a tile, stay behind when their filter is removed, or a value that doesn't
+    // exist is stored; or the panel doesn't show them.
+    [Fact]
+    public async Task An_editor_sets_the_values_a_dashboard_opens_with()
+    {
+        using var harness = With([Country]);
+
+        Assert.NotNull(await Apply(harness, [Country], values: new() { [Country] = ["XX"] }));
+        Assert.Null(await Apply(harness, [Country], values: new() { [Country] = ["FR", "DE"], [Product] = ["Tea"] }));
+
+        Assert.Null(Assert.Single((await Listed(harness, draft: false)).Filters).Rule);
+        var rule = Assert.Single((await Listed(harness, draft: true)).Filters).Rule!;
+        Assert.Equal((false, true, "Germany|FR"), (rule.IsLocked, rule.IsOfDashboard, string.Join('|', rule.Values.Select(value => value.Label))));
+        Assert.Null(await Apply(harness, [Country, Product]));
+        Assert.Equal([Country], (await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Values.Keys);
+        var choices = (await OnPage(harness, page => page.ListFilterValues(new FilterArguments { Filter = Country }, CancellationToken.None))).Filter!;
+        Assert.Contains(choices.Options, option => option.Value == "FR");
+
+        Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Saved);
+        Assert.Equal(["DE", "FR"], harness.Tiles.Dashboards[0].FindValues(Country)!);
+        Assert.Null(await Apply(harness, [Product]));
+        Assert.Empty((await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Values);
+    }
+
+    // Bug: applying the panel without a change starts unsaved changes, so an editor is warned about nothing.
+    [Fact]
+    public async Task Applying_the_same_values_changes_nothing()
+    {
+        using var harness = With([Country]);
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { FilterValues = new Dictionary<string, IReadOnlyList<string>> { [Country] = ["DE", "FR"] } };
+
+        Assert.Null(await Apply(harness, [Country], values: new() { [Country] = ["FR", "DE"] }));
+
+        Assert.Null((await Listed(harness, draft: true)).DraftSince);
+    }
+
+    // Bug: an email is filtered by what the dashboard opens with and doesn't say so.
+    [Fact]
+    public async Task An_email_names_the_values_the_dashboard_opens_with()
+    {
+        using var harness = With([Country]);
+        harness.Sales.Sales = [.. Enumerable.Repeat(new Sale(new(2026, 6, 14), "Tea", Country: "DE"), 41), new(new(2026, 6, 14), "Tea", Country: "FR")];
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { FilterValues = new Dictionary<string, IReadOnlyList<string>> { [Country] = ["DE"] } };
+        EmailReportTests.Subscribe(harness, 1, [SystemPermissions.VIEW, "Tests.Secret", "Tests.Returns"], filters: []);
+
+        await harness.SendDue();
+
+        string text = Assert.Single(harness.Emails.Queue).PlainTextBody;
+        Assert.Contains("41", text, StringComparison.Ordinal);
+        Assert.Contains("Sale country: Germany", text, StringComparison.Ordinal);
+    }
+
+    // Bugs: values set in code are lost on the way to the dashboard or back to code, one for a filter the dashboard doesn't have is stored, or replacing the
+    // dashboard drops an editor's.
+    [Fact]
+    public async Task A_definition_and_an_assistant_can_set_the_values_a_dashboard_opens_with()
+    {
+        using var harness = new LoaderHarness();
+        using var scope = harness.Services.CreateScope();
+        var provisioner = scope.ServiceProvider.GetRequiredService<DashboardProvisioner>();
+        var assistant = scope.ServiceProvider.GetRequiredService<ReportingAssistantFunctions>();
+        static DashboardDefinition Define(params string[] filters) => new("Tests.Shop", "Shop", [])
+        {
+            Filters = filters,
+            FilterValues = new Dictionary<string, IReadOnlyList<string>> { [Country] = ["FR", "DE"] },
+        };
+
+        Assert.Contains(Country, (await Assert.ThrowsAsync<ArgumentException>(() => provisioner.Ensure(Define(Channel), CancellationToken.None))).Message, StringComparison.Ordinal);
+        await provisioner.Ensure(Define(Country), CancellationToken.None);
+        Assert.Contains($"FilterValues = new Dictionary<string, IReadOnlyList<string>> {{ [\"{Country}\"] = [\"DE\", \"FR\"] }}", (await assistant.GetCode("Tests.Shop", CancellationToken.None))!.Code, StringComparison.Ordinal);
+
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with
+        {
+            Filters = [Country, Channel],
+            FilterValues = new Dictionary<string, IReadOnlyList<string>> { [Channel] = ["web"], [Country] = ["US"] },
+        };
+        var read = (await assistant.GetDashboard("Tests.Shop", CancellationToken.None))!;
+        Assert.Null((await assistant.Save(read, replace: true, CancellationToken.None)).Problems);
+        Assert.Equal(["US"], harness.Tiles.Dashboards[0].FindValues(Country)!);
+        await provisioner.Replace(Define(Country), CancellationToken.None);
+        Assert.Equal(["DE", "FR"], harness.Tiles.Dashboards[0].FindValues(Country)!);
+        Assert.Equal(["web"], harness.Tiles.Dashboards[0].FindValues(Channel)!);
     }
 
     // Bug: an email ignores an added filter its reader saved, or doesn't say that its numbers are filtered.

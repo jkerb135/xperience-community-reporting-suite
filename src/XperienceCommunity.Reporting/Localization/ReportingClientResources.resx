@@ -234,6 +234,12 @@
   <data name="xperiencecommunity.reporting.filters.clear" xml:space="preserve">
     <value>Clear all</value>
   </data>
+  <data name="xperiencecommunity.reporting.filters.empty" xml:space="preserve">
+    <value>There are no filters for the tiles you see here.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.filters.empty.editor" xml:space="preserve">
+    <value>There are no filters for the tiles you see here. To add one, select Edit dashboard and then the same round button.</value>
+  </data>
   <data name="xperiencecommunity.reporting.filters.gone" xml:space="preserve">
     <value>{{value}} (no longer available)</value>
   </data>
@@ -307,7 +313,7 @@
     <value>Selecting a bar, slice or line filters the other tiles by it, even when this dashboard doesn't have that filter. The filter shows under Applied filters, where people can clear it. When this is off, only the filters above can be set that way.</value>
   </data>
   <data name="xperiencecommunity.reporting.managefilters.explanation" xml:space="preserve">
-    <value>People can choose values of these filters on this dashboard. Everyone sees your changes after you save the dashboard.</value>
+    <value>People can choose values of these filters on this dashboard. It opens with the values you choose here. Everyone sees your changes after you save the dashboard.</value>
   </data>
   <data name="xperiencecommunity.reporting.managefilters.failed" xml:space="preserve">
     <value>The filters couldn't be changed. Try again.</value>
@@ -332,6 +338,15 @@
   </data>
   <data name="xperiencecommunity.reporting.managefilters.usedby_other" xml:space="preserve">
     <value>Used by {{number}} of {{count}} tiles: {{tiles}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.values" xml:space="preserve">
+    <value>{{filter}} opens with</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.values.failed" xml:space="preserve">
+    <value>The values of this filter couldn't be loaded. Close this panel and try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.values.loading" xml:space="preserve">
+    <value>Loading the values…</value>
   </data>
   <data name="xperiencecommunity.reporting.number.down" xml:space="preserve">
     <value>down</value>
@@ -571,7 +586,7 @@
     <value>Filters</value>
   </data>
   <data name="xperiencecommunity.reporting.subscriptions.filters.none" xml:space="preserve">
-    <value>All, or what the reader's view opens with</value>
+    <value>All, or what the dashboard or the reader's view opens with</value>
   </data>
   <data name="xperiencecommunity.reporting.subscriptions.goesto" xml:space="preserve">
     <value>Goes to {{address}}.</value>
@@ -876,6 +891,12 @@
   <data name="xperiencecommunity.reporting.views.explanation" xml:space="preserve">
     <value>A view shows the tiles you choose, in an arrangement of its own.</value>
   </data>
+  <data name="xperiencecommunity.reporting.views.filter.all" xml:space="preserve">
+    <value>Opens with all values</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.all.explanation" xml:space="preserve">
+    <value>This view opens at All, although the dashboard opens with chosen values. People can choose values.</value>
+  </data>
   <data name="xperiencecommunity.reporting.views.filter.excluded" xml:space="preserve">
     <value>Not in this view</value>
   </data>
@@ -896,6 +917,9 @@
   </data>
   <data name="xperiencecommunity.reporting.views.filter.open" xml:space="preserve">
     <value>Open</value>
+  </data>
+  <data name="xperiencecommunity.reporting.views.filter.open.explanation" xml:space="preserve">
+    <value>This view opens with the values of the dashboard: {{values}}. People can choose other values.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.filter.preset" xml:space="preserve">
     <value>Opens with chosen values</value>

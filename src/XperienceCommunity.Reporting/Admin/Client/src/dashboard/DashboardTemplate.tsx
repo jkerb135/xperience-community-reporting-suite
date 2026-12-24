@@ -11,6 +11,7 @@ import { ItemMenu } from "./ItemMenu.tsx";
 import type { Spot } from "./links.ts";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
 import { missingFilters } from "./managedFilters.ts";
+import { FiltersPanel } from "./FiltersPanel.tsx";
 import { ManageFiltersPanel } from "./ManageFiltersPanel.tsx";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
@@ -25,7 +26,7 @@ import { rulesInUse } from "./viewFilters.ts";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
 import { appliedFilters } from "./choices.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, ManagedFilterList, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList, ViewFilterList, ViewFilters } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, FilterValueList, LoadTileResult, ManagedFilterList, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList, ViewFilterList, ViewFilters } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -187,6 +188,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [saveMenu, setSaveMenu] = useState(false);
   const [filterCount, setFilterCount] = useState(initial.filterCount);
   const [managing, setManaging] = useState(false);
+  // The working copy of the values in use while the panel that chooses them is open.
+  const [choosing, setChoosing] = useState<FilterValues | undefined>(undefined);
   // The filters the dashboard could get for a tile, offered where its button is; null while closed.
   const [filterMenu, setFilterMenu] = useState<{ tile: DashboardTile; at: Spot; list: ManagedFilterList } | null>(null);
   // The last chart item selected per filter, whose name the server doesn't send for a filter that only items set; kept in the tab like the choices.
@@ -446,15 +449,17 @@ export const DashboardTemplate = (props: DashboardProperties) => {
    * @param before The filters it had.
    * @param chosen The identifiers of the filters it gets.
    * @param byAnyItem Whether selecting any chart item filters it.
+   * @param values The values it opens with by filter identifier.
    * @returns Why they were refused; null when the draft has them.
    */
-  const saveFilterList = async (before: ManagedFilterList, chosen: readonly string[], byAnyItem: boolean): Promise<string | null> => {
-    const answer = await executeCommand<ChangeResult, object>("SaveFilters", { filters: chosen, byAnyItem }).catch(() => undefined);
+  const saveFilterList = async (before: ManagedFilterList, chosen: readonly string[], byAnyItem: boolean, values: FilterValues): Promise<string | null> => {
+    const answer = await executeCommand<ChangeResult, object>("SaveFilters", { filters: chosen, byAnyItem, values }).catch(() => undefined);
     if (!answer?.saved) {
       return answer?.message ?? text("managefilters.failed");
     }
-    // Nobody could change or clear what was chosen in a filter that is gone, so its values go with it.
-    const cleared = before.chosen.filter((id) => !chosen.includes(id) && viewRef.current.filters[id]);
+    // Nobody could change or clear what was chosen in a filter that is gone, so its values go with it. A filter with other values to open with shows those.
+    const cleared = [...before.chosen.filter((id) => !chosen.includes(id)), ...chosen.filter((id) => JSON.stringify(before.values[id] ?? []) !== JSON.stringify(values[id] ?? []))]
+      .filter((id) => viewRef.current.filters[id]);
     if (cleared.length > 0) {
       applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !cleared.includes(id))) }, []);
     }
@@ -481,14 +486,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (!answer?.viewId) {
       return answer?.message ?? text("managefilters.failed");
     }
-    closeManaging();
+    closeFilters();
     await viewChanged(answer.viewId, text("managefilters.applied"));
     return null;
   };
 
-  /** Closes the panel of the filters and returns the focus to its button. */
-  const closeManaging = () => {
+  /** Closes the panel of the filters, in either mode, and returns the focus to its button. */
+  const closeFilters = () => {
     setManaging(false);
+    setChoosing(undefined);
     focusInPlace(() => document.querySelector<HTMLElement>(".rp-manage button"));
   };
 
@@ -858,9 +864,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
 
   const inUse = valuesInUse(view.filters, filters);
   const shownView = views.find((item) => item.id === dashboardView);
-  // On a view, the button counts the filters it does something with.
-  const managed = shownView ? Object.keys(shownView.filters ?? {}).length : filterCount;
-  const manageLabel = shownView ? text("viewfilters.button") : text("managefilters.button");
+  // The panel can't choose values of a filter that only chart items set.
+  const listed = filters.filter((filter) => !filter.byItemOnly);
+  // The round button counts the filters in use, or in edit mode those the dashboard has or the view does something with.
+  const filterNumber = !editing ? listed.filter((filter) => inUse[filter.identifier]).length : shownView ? Object.keys(shownView.filters ?? {}).length : filterCount;
+  const filterLabel = !editing ? text("filters.button") : shownView ? text("viewfilters.button") : text("managefilters.button");
+  const filterNumberLabel = !editing ? text("filters.button.chosen", { number: filterNumber })
+    : shownView ? text("viewfilters.button.chosen", { number: filterNumber }) : text("managefilters.button.chosen", { number: filterNumber });
 
   /**
    * Gives what selecting a chart item does for a filter: sets it to the item alone, or back to All when only that item is chosen.
@@ -1038,11 +1048,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         state={view}
         today={today}
         maxRangeDays={props.maxRangeDays}
-        filters={filters}
         onRange={(next) => applyView(next, tiles)}
         onPrint={editing ? null : startPrinting}
         printButton={printButton}
-        onFilters={chooseFilters}
       />
       <AppliedFilters filters={filters} inUse={inUse} onFilters={chooseFilters} onSave={props.canUpdate ? () => void saveAsView() : null} />
       {movable && (
@@ -1127,12 +1135,12 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         </button>
       )}
       {/* Last on the page, so at its end the button stands below the tiles; before that it stays in view over them. */}
-      {editing && ready && (
+      {ready && (
         <div className="rp-manage">
-          <button type="button" disabled={leaving?.busy} title={manageLabel}
-            aria-label={managed === 0 ? manageLabel : shownView ? text("viewfilters.button.chosen", { number: managed }) : text("managefilters.button.chosen", { number: managed })} onClick={() => setManaging(true)}>
+          <button type="button" disabled={leaving?.busy} title={filterLabel} aria-haspopup="dialog"
+            aria-label={filterNumber === 0 ? filterLabel : filterNumberLabel} onClick={() => editing ? setManaging(true) : setChoosing(inUse)}>
             <Icon name="xp-funnel" />
-            {managed > 0 && <span aria-hidden="true">{managed}</span>}
+            {filterNumber > 0 && <span aria-hidden="true">{filterNumber}</span>}
           </button>
         </div>
       )}
@@ -1211,7 +1219,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
               run: () => {
                 const { list, tile } = filterMenu;
                 setFilterMenu(null);
-                void saveFilterList(list, [...list.chosen, filter.identifier], list.byAnyItem).then((refused) => {
+                void saveFilterList(list, [...list.chosen, filter.identifier], list.byAnyItem, list.values).then((refused) => {
                   setProblem(refused);
                   focusAddFilter(tile);
                 });
@@ -1226,12 +1234,20 @@ export const DashboardTemplate = (props: DashboardProperties) => {
             },
           ]} />
       )}
-      <ViewFiltersPanel isOpen={managing && shownView !== undefined} name={shownView?.name ?? ""} onLoad={readViewFilters} onApply={saveViewFilters} onClose={closeManaging} />
-      <ManageFiltersPanel isOpen={managing && !shownView} onLoad={readFilterList} onClose={closeManaging}
-        onApply={async (list, chosen, byAnyItem) => {
-          const refused = await saveFilterList(list, chosen, byAnyItem);
+      <FiltersPanel filters={listed} canUpdate={props.canUpdate} draft={editing ? undefined : choosing} onChange={setChoosing}
+        onClose={(apply) => {
+          if (apply && choosing) {
+            chooseFilters(choosing);
+          }
+          closeFilters();
+        }} />
+      <ViewFiltersPanel isOpen={managing && shownView !== undefined} name={shownView?.name ?? ""} onLoad={readViewFilters} onApply={saveViewFilters} onClose={closeFilters} />
+      <ManageFiltersPanel isOpen={managing && !shownView} onLoad={readFilterList} onClose={closeFilters}
+        onLoadValues={(filter) => executeCommand<FilterValueList, object>("ListFilterValues", { filter }).then((answer) => answer?.filter ?? undefined).catch(() => undefined)}
+        onApply={async (list, chosen, byAnyItem, values) => {
+          const refused = await saveFilterList(list, chosen, byAnyItem, values);
           if (refused === null) {
-            closeManaging();
+            closeFilters();
           }
           return refused;
         }} />

@@ -302,13 +302,22 @@ internal sealed partial class DashboardPage(
     public async Task<ICommandResponse<ManagedFilterList>> ListFilters(CancellationToken cancellationToken) =>
         ResponseFrom(await filterList.List(DashboardId, await CanUpdate(cancellationToken), Has, cancellationToken));
 
-    /// <summary>Changes in the user's draft which filters the dashboard has, and whether selecting any chart item filters it.</summary>
+    /// <summary>Changes in the user's draft which filters the dashboard has, the values it opens with, and whether selecting any chart item filters it.</summary>
     /// <param name="arguments">The filters.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>Whether they were changed, or why not.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<ChangeResult>> SaveFilters(SaveFiltersArguments arguments, CancellationToken cancellationToken) =>
-        Changed(await filterList.Save(DashboardId, await CanUpdate(cancellationToken), arguments.Filters ?? [], arguments.ByAnyItem, Has, cancellationToken));
+        Changed(await filterList.Save(DashboardId, await CanUpdate(cancellationToken), arguments, Has, (await Editor(cancellationToken)).FilterContext, cancellationToken));
+
+    /// <summary>Lists the values of a filter that the dashboard can open with, for the user.</summary>
+    /// <param name="arguments">The filter.</param>
+    /// <param name="cancellationToken">Canceled when the request ends.</param>
+    /// <returns>The filter with its choices; empty when the dashboard can't have it, or without the permission to edit.</returns>
+    [PageCommand(Permission = SystemPermissions.UPDATE)]
+    public async Task<ICommandResponse<FilterValueList>> ListFilterValues(FilterArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(new FilterValueList(await filterList.FindSelectable(DashboardId, await CanUpdate(cancellationToken), arguments.Filter, Has, cancellationToken) is { } dashboard
+            ? await filters.Find(arguments.Filter, dashboard, (await Editor(cancellationToken)).FilterContext, cancellationToken) : null));
 
     /// <summary>Deletes a view from the user's draft.</summary>
     /// <param name="arguments">The view.</param>
@@ -506,10 +515,10 @@ internal sealed partial class DashboardPage(
                 read.GroupBy.Count > 0 ? schema.Find(read.GroupBy[0])?.DisplayName : null);
         }
 
-        // The view's rules and which filters people can use are part of the version, because the client keeps the data of tiles whose version stays the same
+        // What the view or dashboard sets and which filters people can use are part of the version, because the client keeps the data of tiles whose version stays the same
         // when it opens another view or the dashboard gets another list of filters.
         var filters = tileFilters.Of(tile, dashboard);
-        var rules = filters.Select(filter => new { Rule = shownOn?.FindFilter(filter.Identifier), Follows = FilterRules.Follows(filter.Identifier, dashboard, shownOn) }).ToList();
+        var rules = filters.Select(filter => new { Rule = FilterRules.Find(filter.Identifier, dashboard, shownOn), Follows = FilterRules.Follows(filter.Identifier, dashboard, shownOn) }).ToList();
         string version = tile.LastModified.ToString("O", CultureInfo.InvariantCulture)
             + (rules.Count == 0 ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,

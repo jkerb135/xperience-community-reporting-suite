@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Loading;
@@ -14,8 +16,9 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="customerDataPlatform">Tells which data sources work on this site.</param>
 /// <param name="options">Tells which data sources are included on this site.</param>
+/// <param name="choices">Checks the values the dashboard opens with.</param>
 internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry registry, TileFilters tileFilters, CustomerDataPlatformDetector customerDataPlatform,
-    IOptions<ReportingOptions> options)
+    IOptions<ReportingOptions> options, FilterChoices choices)
 {
     /// <summary>Lists the filters the dashboard has and those it can have, as the user is editing it.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
@@ -27,7 +30,7 @@ internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry regi
     {
         if (!canUpdate || await drafts.FindDashboard(dashboardId, cancellationToken) is not { } dashboard)
         {
-            return new ManagedFilterList([], [], false, 0);
+            return new ManagedFilterList([], [], false, 0, FilterList.NoValues);
         }
 
         var (tiles, _) = await drafts.Read(dashboardId, cancellationToken);
@@ -37,20 +40,32 @@ internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry regi
         ManagedFilter[] all = [.. known.OrderByDescending(filter => filter.UsedBy.Count > 0).ThenBy(filter => filter.DisplayName, StringComparer.CurrentCultureIgnoreCase), .. gone];
 
         // The browser compares identifiers letter by letter, and a stored one may differ in case from the registered one.
-        return new ManagedFilterList(all, [.. dashboard.Filters.Select(filter => all.First(item => Same(item.Identifier, filter)).Identifier).Distinct()],
-            dashboard.FiltersByAnyItem, tiles.Count);
+        string[] chosen = [.. dashboard.Filters.Select(filter => all.First(item => Same(item.Identifier, filter)).Identifier).Distinct()];
+        return new ManagedFilterList(all, chosen, dashboard.FiltersByAnyItem, tiles.Count,
+            chosen.Where(filter => dashboard.FindValues(filter) is not null).ToDictionary(filter => filter, filter => dashboard.FindValues(filter)!));
     }
+
+    /// <summary>Finds the dashboard, as the user is editing it, when it has a filter or can have it.</summary>
+    /// <param name="dashboardId">The dashboard in the page's URL.</param>
+    /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
+    /// <param name="filter">The filter's identifier, from the client.</param>
+    /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The dashboard; null when it can't have the filter, or for someone who may not edit it.</returns>
+    public async Task<StoredDashboard?> FindSelectable(int dashboardId, bool canUpdate, string filter, Func<string, Task<bool>> hasPermission, CancellationToken cancellationToken) =>
+        canUpdate && await drafts.FindDashboard(dashboardId, cancellationToken) is { } dashboard
+        && (await Selectable(dashboard, (await drafts.Read(dashboardId, cancellationToken)).Tiles, hasPermission)).Any(item => Same(item.Identifier, filter)) ? dashboard : null;
 
     /// <summary>Changes the filters of the user's draft.</summary>
     /// <param name="dashboardId">The dashboard in the page's URL.</param>
     /// <param name="canUpdate">Whether the user may edit the dashboard.</param>
-    /// <param name="filters">The identifiers of the filters, in their order, from the client.</param>
-    /// <param name="byAnyItem">Whether selecting any chart item filters the dashboard.</param>
+    /// <param name="wanted">The filters, from the client.</param>
     /// <param name="hasPermission">Tells whether the user has a permission of the dashboards application.</param>
+    /// <param name="person">The user. A value they can't choose is refused, unless the dashboard already opens with it.</param>
     /// <param name="cancellationToken">Cancels the reads and the write.</param>
     /// <returns>Why it was refused; null when the draft has the filters.</returns>
-    public async Task<string?> Save(int dashboardId, bool canUpdate, IReadOnlyList<string> filters, bool byAnyItem, Func<string, Task<bool>> hasPermission,
-        CancellationToken cancellationToken)
+    public async Task<string?> Save(int dashboardId, bool canUpdate, SaveFiltersArguments wanted, Func<string, Task<bool>> hasPermission,
+        ReportFilterContext person, CancellationToken cancellationToken)
     {
         if (!canUpdate)
         {
@@ -62,20 +77,67 @@ internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry regi
             return DashboardAccess.MissingMessage;
         }
 
-        var wanted = new FilterList([.. filters.Distinct(StringComparer.OrdinalIgnoreCase)], byAnyItem);
+        var chosen = new FilterList([.. (wanted.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase)], wanted.ByAnyItem);
         var (tiles, _) = await drafts.Read(dashboardId, cancellationToken);
-        if (await FindProblem(dashboard, wanted, tiles, await drafts.ReadViews(dashboardId, cancellationToken), hasPermission) is { } problem)
+        if (await FindProblem(dashboard, chosen, tiles, await drafts.ReadViews(dashboardId, cancellationToken), hasPermission) is { } problem)
         {
             return problem;
         }
 
-        // Applying without a change must not start a draft.
-        if (byAnyItem != dashboard.FiltersByAnyItem || !wanted.Identifiers.SequenceEqual(dashboard.Filters))
+        var (values, valueProblem) = await ReadValues(dashboard, chosen.Identifiers, wanted.Values, person, cancellationToken);
+        if (valueProblem is not null)
         {
-            await drafts.ChangeFilters(dashboardId, wanted, cancellationToken);
+            return valueProblem;
+        }
+
+        // Applying without a change must not start a draft.
+        chosen = chosen with { Values = values };
+        if (JsonSerializer.Serialize(chosen) != JsonSerializer.Serialize(dashboard.FilterList))
+        {
+            await drafts.ChangeFilters(dashboardId, chosen, cancellationToken);
         }
 
         return null;
+    }
+
+    /// <summary>Checks the values the dashboard is to open with.</summary>
+    /// <param name="dashboard">The dashboard with the values it had before.</param>
+    /// <param name="filters">The filters it is to have; values of any other filter are dropped.</param>
+    /// <param name="wanted">The values by filter identifier, from the client; null keeps those there are.</param>
+    /// <param name="person">The user.</param>
+    /// <param name="cancellationToken">Cancels reading the filters' options.</param>
+    /// <returns>The values by filter identifier, always in the same order, or why they were refused.</returns>
+    private async Task<(IReadOnlyDictionary<string, IReadOnlyList<string>> Values, string? Problem)> ReadValues(StoredDashboard dashboard, IReadOnlyList<string> filters,
+        Dictionary<string, string[]>? wanted, ReportFilterContext person, CancellationToken cancellationToken)
+    {
+        var read = new SortedDictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (string identifier in filters)
+        {
+            var before = dashboard.FindValues(identifier);
+            var values = wanted is null ? before ?? [] : FilterChoices.InOrder(wanted.FirstOrDefault(item => Same(item.Key, identifier)).Value ?? []);
+            if (values.Count == 0)
+            {
+                continue;
+            }
+
+            // Values the dashboard has stay, also those of a filter that no longer exists, so that it isn't silently opened when the filter is registered again.
+            if (before is null || !values.SequenceEqual(before))
+            {
+                if (registry.FindFilter(identifier, dashboard) is not { } filter)
+                {
+                    return (read, ReportingText.Get("views.filtergone"));
+                }
+
+                if (await choices.FindProblem(filter, values, before, person, cancellationToken) is { } problem)
+                {
+                    return (read, problem);
+                }
+            }
+
+            read[identifier] = values;
+        }
+
+        return (read, null);
     }
 
     /// <summary>
@@ -105,7 +167,7 @@ internal sealed class FilterCommands(DashboardDrafts drafts, ReportRegistry regi
         string Name(string filter) => registry.FindFilter(filter, dashboard)?.DisplayName ?? filter;
         foreach (string removed in dashboard.Filters.Except(chosen.Identifiers, StringComparer.OrdinalIgnoreCase))
         {
-            if (views.FirstOrDefault(view => view.FindFilter(removed) is { Mode: not ViewFilterMode.Excluded }) is { } view)
+            if (views.FirstOrDefault(view => view.FindFilter(removed) is { Mode: ViewFilterMode.Preset or ViewFilterMode.Locked }) is { } view)
             {
                 return ReportingText.Get("managefilters.usedbyview", Name(removed), view.Name);
             }

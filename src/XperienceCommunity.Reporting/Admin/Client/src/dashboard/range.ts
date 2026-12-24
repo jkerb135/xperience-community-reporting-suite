@@ -197,7 +197,7 @@ export const readState = (saved: string | null, today: string, maxDays: number, 
 };
 
 /**
- * The values each offered filter has now: those the view locks, those chosen, or those the view opens with.
+ * The values each offered filter has now: those the view locks, those chosen, or those the view or the dashboard opens with.
  * @param chosen The chosen values.
  * @param filters The filters the page offers.
  * @returns The values in use by filter identifier; a filter on "All" is absent.
@@ -232,14 +232,15 @@ export const choicesFor = (wanted: FilterValues, filters: readonly DashboardFilt
 };
 
 /**
- * The choices that don't carry over to another view: those for a filter it opens with values of its own, or with a value it doesn't offer.
+ * The choices that don't carry over to another view: those for a filter it opens with values of its own, or with a value it doesn't offer. A choice over the
+ * values the dashboard opens with stays.
  * @param chosen The choices so far.
  * @param filters The filters of the view being opened.
  * @returns The identifiers of the filters whose choice goes.
  */
 export const droppedOnOpen = (chosen: FilterValues, filters: readonly DashboardFilter[]) =>
   filters.filter(({ identifier, rule, options }) => chosen[identifier] && !rule?.isLocked
-    && (rule || chosen[identifier]!.some((value) => !options.some((option) => option.value === value)))).map((filter) => filter.identifier);
+    && ((rule && !rule.isOfDashboard) || chosen[identifier]!.some((value) => ![...options, ...rule?.values ?? []].some((option) => option.value === value)))).map((filter) => filter.identifier);
 
 /**
  * The filter values after a chart item was selected: its value alone, or "All" when only that was in use. Other filters keep their values.

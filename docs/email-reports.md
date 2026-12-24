@@ -17,7 +17,7 @@ Every dashboard has a **Subscriptions** page in the menu on the right when your 
 1. Open the dashboard and select **Subscriptions** in the menu on the right, then **Add subscription**.
 2. If you see **Who gets it**, choose **Me** in it. The field appears only for people who can subscribe others.
 3. Choose **How often**, the **Day** for a weekly email, and the **Time**.
-4. Choose filter values, if the dashboard has filters. Each filter is a field you [choose several values in](reading-a-dashboard.md#choose-several-values-from-a-list); choose nothing for **All**, or for what [the view you start on](dashboard-views.md#filters-in-a-view) opens with.
+4. Choose filter values, if the dashboard has filters. Each filter is a field you [choose several values in](reading-a-dashboard.md#choose-several-values-from-a-list); choose nothing for **All**, or for what [the dashboard](dashboards.md#values-the-dashboard-opens-with) or [the view you start on](dashboard-views.md#filters-in-a-view) opens with.
 5. Select **Save**.
 
 ![The Add subscription panel with Me chosen under Who gets it, then frequency, day, time and a filter field](assets/images/email-reports/add-subscription.png)
@@ -63,7 +63,7 @@ This needs the **Manage subscriptions** permission ([Permissions](permissions.md
 
 ## What the email shows
 
-The email starts with the dashboard's name, the days it covers and the filters in use, with every value: those you chose, and those your view locks or opens with. A value your view only opens with isn't named when every tile ignores that filter or has fixed values for it. The **Subscriptions** list names the ones you chose. The tiles follow in reading order. They are those of the saved dashboard, and only the tiles of the view the subscriber starts on, in its order ([Views of a dashboard](dashboard-views.md)). Changes an editor hasn't saved yet aren't in any email. A subscriber who can see nothing of the dashboard gets nothing ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
+The email starts with the dashboard's name, the days it covers and the filters in use, with every value: those you chose, those your view locks or opens with, and those the dashboard opens with. A value the view or the dashboard only opens with isn't named when every tile ignores that filter or has fixed values for it. The **Subscriptions** list names the ones you chose. The tiles follow in reading order. They are those of the saved dashboard, and only the tiles of the view the subscriber starts on, in its order ([Views of a dashboard](dashboard-views.md)). Changes an editor hasn't saved yet aren't in any email. A subscriber who can see nothing of the dashboard gets nothing ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
 
 | Tile | In the email |
 |---|---|
@@ -81,7 +81,7 @@ The email starts with the dashboard's name, the days it covers and the filters i
 - "(no longer available)" among a filter's values means a value you chose doesn't exist anymore, or you may no longer choose it, for example a country a developer's limit keeps from you. Tiles that use the filter show a message instead of figures. Select **Change**, uncheck the value marked "(no longer available)" and select **Save**.
 - A tile that [ignores a filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) says so under it, as on the dashboard: "Not filtered by Country." for an ignored filter named at the top, and "Always filtered by Country: Germany." for fixed values.
 - A filter that an editor [removed from the dashboard](dashboards.md#remove-a-filter) isn't named at the top, and nothing you chose for it narrows any figures. A view that sets the filter still does. A tile's fixed values still apply.
-- Your figures follow [the filter settings of the view](dashboard-views.md#filters-in-a-view) you start on. What the subscription saved replaces the values the view opens with, not the values it locks. A filter that the view leaves out isn't applied, also when the subscription saved values for it. The subscription panel still lists a filter that the view locks or leaves out, but what you choose there has no effect. A subscription can't choose **All** over values the view opens with: choosing nothing gives the view's values.
+- Your figures follow [the filter settings of the view](dashboard-views.md#filters-in-a-view) you start on. What the subscription saved replaces the values the view or the [dashboard opens with](dashboards.md#values-the-dashboard-opens-with), not the values a view locks. A filter that the view leaves out isn't applied, also when the subscription saved values for it. The subscription panel still lists a filter that the view locks or leaves out, but what you choose there has no effect. A subscription can't choose **All** over values the view or the dashboard opens with: choosing nothing gives those values.
 - "None available to you" among a filter's values means you may see none of the values your view sets.
 - If you lose access to the dashboard, the emails stop.
 

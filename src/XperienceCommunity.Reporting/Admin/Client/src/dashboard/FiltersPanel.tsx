@@ -6,7 +6,10 @@ import { text } from "./texts.ts";
 import type { DashboardFilter } from "./types.ts";
 
 interface FiltersPanelProps {
+  /** The filters whose values can be chosen; without any, the panel says so. */
   readonly filters: readonly DashboardFilter[];
+  /** Whether the user can edit the dashboard, and so is told how it gets filters. */
+  readonly canUpdate: boolean;
   /** The panel's working copy of the values in use by filter identifier; undefined while the panel is closed. */
   readonly draft: FilterValues | undefined;
   readonly onChange: (draft: FilterValues) => void;
@@ -46,14 +49,14 @@ export const FilterChoices = ({ filter, values, onChange, none = text("filters.a
 };
 
 /** The dashboard's Filters side panel: the choices of each registered filter, edited as a draft and applied together. */
-export const FiltersPanel = ({ filters, draft, onChange, onClose }: FiltersPanelProps) => (
+export const FiltersPanel = ({ filters, canUpdate, draft, onChange, onClose }: FiltersPanelProps) => (
   <SidePanel
     headline={text("filters.headline")}
     size={SidePanelSize.Stackable}
     isVisible={draft !== undefined}
     tooltips={{ close: text("common.close") }}
     onClose={() => onClose(false)}
-    footer={
+    footer={filters.length === 0 ? undefined : (
       <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
         <Button label={text("filters.clear")} icon="xp-times-circle" color={ButtonColor.Secondary} onClick={() => onChange({})} />
         <Inline spacingX={Spacing.S}>
@@ -61,11 +64,12 @@ export const FiltersPanel = ({ filters, draft, onChange, onClose }: FiltersPanel
           <Button label={text("common.apply")} color={ButtonColor.Primary} onClick={() => onClose(true)} />
         </Inline>
       </div>
-    }
+    )}
   >
     {draft && (
       <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
         <Stack spacing={Spacing.XL}>
+          {filters.length === 0 && <div><p>{canUpdate ? text("filters.empty.editor") : text("filters.empty")}</p></div>}
           {filters.map((filter) => <FilterChoices key={filter.identifier} filter={filter} values={draft} onChange={onChange} />)}
         </Stack>
       </div>

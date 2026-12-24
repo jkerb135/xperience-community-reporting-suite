@@ -121,7 +121,7 @@ Before your code runs, the library has already refused the following, with a mes
 - A range that ends after today in the server's time zone is refused with "The range ends after today."
 - A range longer than `MaxRangeDays` is refused with "The range is longer than 366 days."
 - A range whose previous period would start before the first day the calendar holds is refused with "The range starts too early to compare it with a previous period."
-- A chosen filter value that is neither one of the filter's options nor one the view opens with is refused with "A filter value is not one of the filter's options." The values of a view and a tile's fixed values aren't checked.
+- A chosen filter value that is neither one of the filter's options nor one the view or the dashboard opens with is refused with "A filter value is not one of the filter's options." The values of a view, those the dashboard opens with and a tile's fixed values aren't checked.
 
 ## The comparison query
 

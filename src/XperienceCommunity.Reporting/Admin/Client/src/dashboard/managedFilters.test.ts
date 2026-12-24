@@ -10,7 +10,7 @@ const LIST: ManagedFilterList = {
     { identifier: "status", displayName: "Status", usedBy: [{ id: -1, title: "Orders" }] },
     { identifier: "team", displayName: "Team", usedBy: [] },
   ],
-  chosen: ["country"], byAnyItem: true, tileCount: 5,
+  chosen: ["country"], byAnyItem: true, tileCount: 5, values: {},
 };
 
 // Bug: an editor isn't told that a filter does nothing yet, or which tiles it changes.

@@ -7,7 +7,7 @@ import type { DashboardFilter } from "./types.ts";
 const option = (value: string) => ({ value, label: `Option ${value}` });
 const options = ["1", "2", "3"].map(option);
 const filter = (ruleValues?: readonly string[]): DashboardFilter =>
-  ({ identifier: "country", displayName: "Country", options, isHidden: false, byItemOnly: false, rule: ruleValues ? { isLocked: false, values: ruleValues.map(option) } : null });
+  ({ identifier: "country", displayName: "Country", options, isHidden: false, byItemOnly: false, hasDashboardValues: false, rule: ruleValues ? { isLocked: false, values: ruleValues.map(option), isOfDashboard: false } : null });
 
 // Bug: choosing the same values in another order counts as a change and loads every tile again.
 test("the chosen values follow the order of the options, however they were chosen", () => assert.deepEqual(chosenAfter(options, ["3"], ["3", "1"]), ["1", "3"]));
@@ -27,7 +27,7 @@ test("the values a view opens with are listed once, with their label", () => ass
 
 // Bugs: the bar shows a filter on "All", shows values instead of their labels, or offers to take out what the view locks.
 test("the applied filters are those with a value, by label, and tell which are locked", () => {
-  const locked: DashboardFilter = { ...filter(["2"]), identifier: "channel", displayName: "Channel", rule: { isLocked: true, values: [option("2")] } };
+  const locked: DashboardFilter = { ...filter(["2"]), identifier: "channel", displayName: "Channel", rule: { isLocked: true, values: [option("2")], isOfDashboard: false } };
   assert.deepEqual(appliedFilters([filter(), { ...filter(), identifier: "form" }, locked], { country: ["1", "3"], channel: ["2"], gone: ["4"] }), [
     { identifier: "country", name: "Country", labels: ["Option 1", "Option 3"], isLocked: false },
     { identifier: "channel", name: "Channel", labels: ["Option 2"], isLocked: true },

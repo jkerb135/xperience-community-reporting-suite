@@ -16,6 +16,12 @@ internal sealed record AssistantDashboard(string CodeName, string DisplayName, i
 {
     /// <summary>Gets the identifiers of the filters people can choose on it. When saved, a replaced dashboard keeps its filters besides these; null adds none.</summary>
     public IReadOnlyList<string>? Filters { get; init; }
+
+    /// <summary>
+    /// Gets the values the dashboard opens with, by the identifier of one of its filters. When saved, a replaced dashboard keeps the values of the filters that
+    /// aren't here; null changes none.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>>? FilterValues { get; init; }
 }
 
 /// <summary>One tile as an assistant reads and saves it.</summary>

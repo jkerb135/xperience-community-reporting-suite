@@ -13,7 +13,7 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 ## Edit mode
 
 1. Open the dashboard.
-2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Save**, which has a drop-down, an **Add tile** strip appears below the last tile, the free cells of the grid are drawn as dashed squares, and the round button **Manage filters** appears at the bottom left.
+2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Save**, which has a drop-down, an **Add tile** strip appears below the last tile, the free cells of the grid are drawn as dashed squares, and the round button at the bottom left, which is called **Filter** outside edit mode, becomes **Manage filters**.
 3. Make your changes.
 4. Select **Save** to publish them, or **Revert to published** in its drop-down to discard them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 

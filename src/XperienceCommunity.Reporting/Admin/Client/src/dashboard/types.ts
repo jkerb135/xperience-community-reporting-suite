@@ -1,3 +1,5 @@
+import type { FilterValues } from "./range.ts";
+
 /** The period each point of a chart over time stands for. */
 export type Grain = "Day" | "Week" | "Month";
 
@@ -50,7 +52,14 @@ export interface DashboardFilter {
   readonly displayName: string;
   readonly options: readonly FilterOption[];
   /** What the view shown does with it; null when it is open. */
-  readonly rule: { readonly isLocked: boolean; readonly values: readonly FilterOption[] } | null;
+  readonly rule: {
+    readonly isLocked: boolean;
+    readonly values: readonly FilterOption[];
+    /** The dashboard opens with the values, not the view, so they are the same on every view without a rule for the filter. */
+    readonly isOfDashboard: boolean;
+  } | null;
+  /** The dashboard opens with values of it, also when the view shown has a rule of its own. */
+  readonly hasDashboardValues: boolean;
   /** Nobody can filter the dashboard by it, so only a lock has an effect; only listed where the rules of a view are set, or under a lock. */
   readonly isHidden: boolean;
   /** The dashboard doesn't have it, so only selecting a chart item sets it; it comes without choices. */
@@ -74,6 +83,14 @@ export interface ManagedFilterList {
   /** Whether selecting any chart item filters the dashboard. */
   readonly byAnyItem: boolean;
   readonly tileCount: number;
+  /** The values the dashboard opens with, by filter identifier; a filter without any opens at "All". */
+  readonly values: FilterValues;
+}
+
+/** The ListFilterValues command's answer. */
+export interface FilterValueList {
+  /** The filter with its choices; null when the dashboard can't have it. */
+  readonly filter: DashboardFilter | null;
 }
 
 /** One value of a filter. */
@@ -82,10 +99,10 @@ export interface FilterOption {
   readonly label: string;
 }
 
-/** What a view does with a filter that isn't open: opens with values, shows only them, or doesn't have the filter. */
-export type ViewFilterMode = "Preset" | "Locked" | "Excluded";
+/** What a view does with a filter that isn't open: opens with values, shows only them, doesn't have the filter, or opens with all values although the dashboard opens with some. */
+export type ViewFilterMode = "Preset" | "Locked" | "Excluded" | "All";
 
-/** A view's rules by filter identifier. A filter without one is open; only one the view leaves out has no values. */
+/** A view's rules by filter identifier. A filter without one is open; only one the view leaves out, or opens with all values, has none here. */
 export type ViewFilters = Readonly<Record<string, { readonly mode: ViewFilterMode; readonly values: readonly string[] }>>;
 
 /** The ListViewFilters command's answer: a view's rules with the user's changes. */

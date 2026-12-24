@@ -50,7 +50,7 @@ The view goes to your own unsaved copy, like any change in edit mode. It exists 
 While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) has **Save as view** for people with **Update**. It enters edit mode and opens the **New view** panel, which is already filled in:
 
 - **Tiles:** The tiles you see on the dashboard or view you are on are chosen.
-- **Filters:** Each filter in use is set to **Opens with chosen values**, with the values in use. A filter that the current view locks is set to **Locked to chosen values**, and one that the current view leaves out stays left out. The panel names the filters in one line, for example "The view starts with the filters in use: Country: Germany."
+- **Filters:** Each filter in use is set to **Opens with chosen values**, with the values in use. A filter that the current view locks is set to **Locked to chosen values**, and one that the current view leaves out stays left out. A filter that you cleared, but that the dashboard [opens with values of](dashboards.md#values-the-dashboard-opens-with), is set to **Opens with all values**. The panel names the filters in one line, for example "The view starts with the filters in use: Country: Germany."
 
 Enter a **Name**, change the tiles if you like, select **Apply**, then **Save**. To change what the view does with its filters, for example to lock it to the values, select the link **Apply and set what the view does with its filters** instead of **Apply**. It applies the view and opens the panel [Filters of the view](#filters-in-a-view). If you have unsaved changes, they open with edit mode, and **Save** publishes them too.
 
@@ -90,7 +90,8 @@ A section offers these choices:
 
 | Choice | What the view does |
 |---|---|
-| **Open** (default) | The view sets nothing. People choose for themselves, starting at **All**. |
+| **Open** (default) | The view sets nothing. People choose for themselves, starting with the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with), or at **All** when it has none. |
+| **Opens with all values** | The view starts at **All**, although the dashboard opens with values. People can choose some. The panel offers this only for a filter that the dashboard opens with values of. |
 | **Opens with chosen values** | The view starts with your values. People can choose others, or **All**. |
 | **Locked to chosen values** | The view shows only your values. Nobody can choose others in this view, also not an editor. |
 | **Not in this view** | The view doesn't have the filter. The **Filters** panel doesn't offer it, and selecting a chart item doesn't set it. The tiles show all values, as with **All**, unless a tile has fixed values of its own. The other views and the whole dashboard keep the filter. |
@@ -98,17 +99,17 @@ A section offers these choices:
 For **Opens with chosen values** and **Locked to chosen values**, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
 - You don't need **Manage access** for this. Anyone who can edit the dashboard can also change or remove a lock.
-- A filter on the dashboard's list that a view sets can't be removed from the list until the view stops setting it. **Not in this view** doesn't prevent that. If the filter comes back to the list later, the view still leaves it out.
+- A filter on the dashboard's list that a view sets can't be removed from the list until the view stops setting it. **Not in this view** and **Opens with all values** don't prevent that. If the filter comes back to the list later, the view still leaves it out.
 - To set a filter that isn't on the dashboard's list, choose it under **Add filter to this view**. It lists the other filters that the dashboard's tiles read, and starts the filter as **Locked to chosen values**. A lock works in this view although the dashboard doesn't have the filter, which suits a view for one team. The field is shown only while there is such a filter.
 - When **Filter by any chart item** is off, a filter that isn't on the dashboard's list has the note "This dashboard doesn't have the filter. Only a lock has an effect.", and the panel offers only **Open** and **Locked to chosen values** for it.
 - When a view opens with values of a filter that isn't on the dashboard's list, the **Filters** panel offers that filter in this view, so people can change the values.
-- The whole dashboard has no such settings. While **Whole dashboard** is chosen, the round button is called **Manage filters** and opens the [dashboard's list](dashboards.md#choose-the-filters).
+- The whole dashboard can't lock a filter. While **Whole dashboard** is chosen, the round button is called **Manage filters** and opens the [dashboard's list](dashboards.md#choose-the-filters), where you can also choose the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with). Outside edit mode, the button is called **Filter**, and everyone [chooses values](reading-a-dashboard.md#filter-the-whole-dashboard) with it.
 - The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
 - A tile with its own [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) doesn't follow what a view opens with. A lock still reaches it. So a filter that every tile ignores or fixes is still listed here, though the **Filters** panel offers it only in a view that locks it.
 
 ### What people see
 
-- With **Opens with chosen values**, the values are chosen in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
+- With **Opens with chosen values**, the values are chosen in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay, also choices over the values the dashboard opens with.
 - With **Locked to chosen values**, the panel shows the values as text with "Set by this view.", with no field to change them, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
 - With **Not in this view**, people see no sign of the filter. What they chose for it elsewhere on the dashboard is kept and counts again when they open another view. The library ignores a value that is sent to the server for this view in another way.
 - A filter that isn't on the dashboard's list is still named in the views that lock it, because the lock narrows the numbers.
@@ -125,7 +126,8 @@ For each filter, the library goes through these rules in order and uses the firs
 3. The filter is **All** when the view leaves it out, or when it isn't on the dashboard's list and **Filter by any chart item** is off.
 4. Otherwise, what the reader chose counts, including **All**. In an email, that is what the subscription saved, for filters on the dashboard's list.
 5. Then come the values the view opens with.
-6. When none of these applies, the filter is **All**.
+6. For a filter that the view leaves **Open**, and on the whole dashboard, the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with) come next. A view set to **Opens with all values** skips them.
+7. When none of these applies, the filter is **All**.
 
 Last, a developer's [limit](filters.md#limit-what-a-person-may-see) keeps only the values the reader may see. If none is left, the tile says [None of this data is available to you](tile-messages.md#none-of-this-data-is-available-to-you). It never falls back to **All**.
 

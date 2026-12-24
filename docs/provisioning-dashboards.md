@@ -70,6 +70,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `DefaultRangeDays` | 30 | It is the date range the dashboard opens with, which is 7, 30 or 90 days. |
 | `Workspace` | null | It is the code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
 | `Filters` | empty | These are the identifiers of the [filters](dashboards.md#choose-the-filters) people can choose on the dashboard, in the order the panel offers them, such as `Filters = [ReportingFilters.Country, ReportingFilters.OrderStatus]`. Each is a registered filter, or one a data source offers with `OffersFilter`. One that no tile reads is shown once a tile does. |
+| `FilterValues` | empty | These are the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with), by the identifier of a filter that is in `Filters`, such as `FilterValues = new Dictionary<string, IReadOnlyList<string>> { [ReportingFilters.OrderStatus] = ["Pending"] }`. Use the values as the filter stores them, which can differ from the names people see. They aren't checked against the filter's choices, and a value that doesn't exist matches nothing. A filter without values opens at **All**. |
 | `FilterByAnyItem` | true | It says whether selecting a chart item filters the other tiles also by a filter that isn't in `Filters` ([Filter by any chart item](dashboards.md#filter-by-any-chart-item)). |
 | `IsRestricted` | false | It says whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
 
@@ -207,6 +208,7 @@ A reset puts back the name, default range and tiles of the definition. Changes p
 | Who can see it | `IsRestricted` applies only when the dashboard is created. |
 | Email subscriptions | They are not part of the definition. |
 | Filters people added | They stay, besides those in the definition's `Filters`. |
+| Values the dashboard opens with | The values in the definition's `FilterValues` replace those of the same filters. For a filter that isn't in `FilterValues`, the values people chose stay. |
 | Filter by any chart item | `FilterByAnyItem` applies only when the dashboard is created. |
 | Views | A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist. |
 
