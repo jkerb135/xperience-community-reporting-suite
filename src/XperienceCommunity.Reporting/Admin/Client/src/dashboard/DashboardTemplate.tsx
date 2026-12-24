@@ -13,14 +13,14 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, rollOver, selectLinked, stateKey, valuesInUse, withSelected, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readSelected, readState, rollOver, selectLinked, stateKey, valuesInUse, withSelected, type FilterValues, type ViewState } from "./range.ts";
 import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, FilterOption, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -180,9 +180,11 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [viewPanel, setViewPanel] = useState<DashboardView | null | undefined>(undefined);
   const [viewStart, setViewStart] = useState<ViewStart | null>(null);
   const [saveMenu, setSaveMenu] = useState(false);
-  const [filters, setFilters] = useState(initial.filters);
-  // The last chart item selected per filter, whose name the server doesn't send for a filter that only items set.
-  const selectedItems = useRef<Record<string, FilterOption>>({});
+  // The last chart item selected per filter, whose name the server doesn't send for a filter that only items set; kept in the tab like the choices.
+  const selectedKey = `${stateKey(props.dashboardId)}:selected`;
+  const [savedItems] = useState(() => readSelected(sessionStorage.getItem(selectedKey)));
+  const selectedItems = useRef(savedItems);
+  const [filters, setFilters] = useState(() => withSelected(initial.filters, savedItems));
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
   const saved = useRef<readonly Place[]>(layout);
@@ -193,7 +195,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const todayRef = useRef(today);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), today, props.maxRangeDays,
-      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
+      Object.fromEntries(filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
     ?? presetState(props.defaultRangeDays, today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
@@ -778,6 +780,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
         name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined,
         select: (value, label) => {
           selectedItems.current = { ...selectedItems.current, [identifier]: { value, label } };
+          sessionStorage.setItem(selectedKey, JSON.stringify(selectedItems.current));
           setFilters(withSelected(filters, selectedItems.current));
           chooseFilters(selectLinked(inUse, identifier, value));
         },

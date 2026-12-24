@@ -113,7 +113,7 @@ Some charts are linked to a filter: select a bar, a column, a slice, a line, a c
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country or show records](assets/images/reading-a-dashboard/chart-link.png)
 
-A dashboard can let you filter by a chart item even when its **Filters** panel doesn't have that filter. You clear such a filter under **Applied filters**, or by selecting the item again. It is also cleared when you reload the page.
+A dashboard can let you filter by a chart item even when its **Filters** panel doesn't have that filter. You clear such a filter under **Applied filters**, or by selecting the item again.
 
 When an item can also [show its records](#show-the-records-behind-a-number), selecting it opens a menu first: choose **Filter by** and the filter's name.
 

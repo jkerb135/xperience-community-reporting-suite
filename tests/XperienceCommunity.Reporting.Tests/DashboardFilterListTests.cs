@@ -309,8 +309,8 @@ public class DashboardFilterListTests
         Assert.Contains(named ?? string.Empty, problem ?? string.Empty, StringComparison.Ordinal);
     }
 
-    // Bugs: General misses a filter of a saved tile, or of a data source nobody made a tile of yet, doesn't tell them apart, or names one of data the
-    // editor may not use.
+    // Bugs: General misses a filter of a saved tile, or of a data source nobody made a tile of yet, doesn't tell them apart, also two of one name,
+    // or names one of data the editor may not use.
     [Fact]
     public async Task General_offers_the_filters_of_the_tiles_and_marks_the_others()
     {
@@ -323,6 +323,7 @@ public class DashboardFilterListTests
         Assert.Equal([Channel, Country, Product], offered.Where(filter => filter.IsUsed).Select(filter => filter.Identifier).Order());
         Assert.Contains(offered, filter => filter is { Identifier: "Tests.Region", IsUsed: false });
         Assert.Equal(offered.Count, offered.DistinctBy(filter => filter.Identifier).Count());
+        Assert.Equal(offered.Count, offered.DistinctBy(filter => filter.DisplayName).Count());
         harness.Permissions.Denied.Add("Tests.Secret");
         Assert.DoesNotContain(await page.Offered(harness.Tiles.Dashboards[0]), filter => filter.Identifier == "Tests.Region");
     }

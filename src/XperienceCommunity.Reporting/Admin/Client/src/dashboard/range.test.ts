@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, periodsBetween, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse, withSelected } from "./range.ts";
+import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, periodsBetween, presetState, previousPeriod, rangeProblem, readSelected, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse, withSelected } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const today = "2026-12-20";
@@ -41,12 +41,14 @@ for (const [name, filters, wanted, expected] of [
   test(`choices to send: ${name}`, () => assert.deepEqual(choicesFor(wanted, filters, { channel: ["1"] }), expected));
 }
 
-// Bugs: a filter only chart items set shows a stored ID instead of a name, or is dropped as unknown whenever the tiles are read again.
+// Bugs: a filter only chart items set shows a stored ID instead of a name, is dropped as unknown whenever the tiles are read again, or broken data in the tab keeps the page from opening.
 test("a filter that only chart items set is named after the selected item and stays while the view stays", () => {
   const [country1] = country(null);
   const filters = withSelected([{ ...country1!, options: [], byItemOnly: true }], { country: { value: "5", label: "Germany" } });
   assert.deepEqual(filterTexts({ country: ["5"] }, filters), ["Country: Germany"]);
   assert.deepEqual(droppedOnOpen({ country: ["5"] }, filters), []);
+  assert.deepEqual(withSelected(filters, readSelected(JSON.stringify({ country: { value: "6", label: "France" }, state: 5 }))), withSelected(filters, { country: { value: "6", label: "France" } }));
+  assert.deepEqual([readSelected(null), readSelected("{"), readSelected("null")], [{}, {}, {}]);
   assert.deepEqual(withSelected(country(null), { country: { value: "5", label: "Germany" } }), country(null));
 });
 

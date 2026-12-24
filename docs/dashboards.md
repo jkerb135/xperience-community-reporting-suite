@@ -102,7 +102,9 @@ Each dashboard has one list of filters: the fields its readers can narrow the nu
 3. Decide whether to leave **Filter by any chart item** selected ([Filter by any chart item](#filter-by-any-chart-item)).
 4. Save.
 
-The field lists the filters that the dashboard's saved tiles use first. After them come the filters of the other data sources and widgets you may use, marked "(no tile uses it yet)". You can add one of those before you add its tile: readers don't see it until a saved tile uses it.
+![The Filters field of the General page with the filters Order status and Country, and the selected checkbox Filter by any chart item below it](assets/images/dashboards/filters.png)
+
+The field lists the filters that the dashboard's saved tiles use first. After them come the filters of the other data sources and widgets you may use, marked "(no tile uses it yet)". You can add one of those before you add its tile: readers don't see it until a saved tile uses it. When two filters have the same name, for example one of the library and one that a developer wrote, the field shows each filter's identifier in brackets after its name.
 
 The **New dashboard** form doesn't have these fields. Create the dashboard first, then open its **General** page.
 

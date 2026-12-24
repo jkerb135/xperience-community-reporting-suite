@@ -203,7 +203,7 @@ internal abstract class DashboardSettingsPageBase(
     /// widgets the user may use, so that filters can be set up before the tiles.
     /// </summary>
     /// <param name="dashboard">The dashboard.</param>
-    /// <returns>Each filter once. Reads the dashboard's tiles.</returns>
+    /// <returns>Each filter once, with its identifier in the name when another one has the same name. Reads the dashboard's tiles.</returns>
     protected async Task<IReadOnlyList<SelectableFilter>> Selectable(StoredDashboard dashboard)
     {
         var used = (await tiles.List(dashboard.Id, CancellationToken.None)).SelectMany(tile => tileFilters.Of(tile, dashboard)).ToList();
@@ -212,7 +212,11 @@ internal abstract class DashboardSettingsPageBase(
             .Concat(usable.Where(component => options.Value.IsIncluded(component.Identifier)).SelectMany(component => component.FiltersOn(dashboard)));
         return [.. used.Select(filter => (Filter: filter, IsUsed: true)).Concat(others.Select(filter => (Filter: filter, IsUsed: false)))
             .DistinctBy(item => item.Filter.Identifier, StringComparer.OrdinalIgnoreCase)
-            .Select(item => new SelectableFilter(item.Filter.Identifier, item.Filter.DisplayName, item.IsUsed))];
+            .GroupBy(item => item.Filter.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+
+            // Two filters of one name, for example the library's and the site's own, can only be told apart by their identifiers.
+            .SelectMany(named => named.Select(item => new SelectableFilter(item.Filter.Identifier,
+                named.Count() > 1 ? $"{item.Filter.DisplayName} [{item.Filter.Identifier}]" : item.Filter.DisplayName, item.IsUsed)))];
     }
 
     /// <summary>

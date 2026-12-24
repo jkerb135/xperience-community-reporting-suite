@@ -263,6 +263,20 @@ export const withSelected = (filters: readonly DashboardFilter[], selected: Read
   filters.map((filter) => filter.byItemOnly && selected[filter.identifier] ? { ...filter, options: [selected[filter.identifier]!] } : filter);
 
 /**
+ * Reads the values of selected chart items saved in this tab.
+ * @param saved The saved JSON, or null.
+ * @returns The value with its name by filter identifier; none when the text can't be read.
+ */
+export const readSelected = (saved: string | null): Readonly<Record<string, FilterOption>> => {
+  try {
+    return Object.fromEntries(Object.entries(JSON.parse(saved ?? "{}") as Record<string, FilterOption>)
+      .filter(([, item]) => typeof item?.value === "string" && typeof item.label === "string"));
+  } catch {
+    return {};
+  }
+};
+
+/**
  * Names the filter values in use.
  * @param values The values by filter identifier.
  * @param filters The filters the dashboard offers; values of any other, such as a hidden one, aren't used and aren't named.
