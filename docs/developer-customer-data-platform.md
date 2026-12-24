@@ -14,12 +14,12 @@ Support sites with and without Kentico's Customer Data Platform from the same co
 
 The library reads Kentico's `CustomerDataPlatformOptions.Enabled` on every tile load and every **Add tile** dialog. The site turns Customer Data Platform on with Kentico's own configuration; the library has no option for it.
 
-With Customer Data Platform on:
+Turning Customer Data Platform on changes the data that your queries read:
 
-- people are **profiles**, each linked to its contacts through `OM_ProfileReference`;
-- activities still point at contacts;
-- contacts from before it was turned on have no profile;
-- some data isn't recorded, such as custom activities and email marketing.
+- People are **profiles**, and each profile is linked to its contacts through the `OM_ProfileReference` table.
+- Activities still point at contacts, so a query that counts profiles has to join that table.
+- Contacts from before Customer Data Platform was turned on have no profile.
+- Xperience doesn't record some data in this mode, such as custom activities and email marketing.
 
 ## Name it for each mode
 
@@ -127,9 +127,9 @@ Set `Availability` for data that doesn't exist in one of the modes:
 
 | `ReportAvailability` | The data source or widget |
 |---|---|
-| `Always` (default) | Works in both modes. |
-| `WithoutCustomerDataPlatform` | Is hidden from the **Add tile** dialog while Customer Data Platform is on. |
-| `WithCustomerDataPlatform` | Is hidden from the **Add tile** dialog while it's off. |
+| `Always` (default) | The data source or widget works in both modes. |
+| `WithoutCustomerDataPlatform` | It is hidden from the **Add tile** dialog while Customer Data Platform is on. |
+| `WithCustomerDataPlatform` | It is hidden from the **Add tile** dialog while Customer Data Platform is off. |
 
 In the other mode, an existing tile shows "Not available with this site's marketing setup." and runs no query. This check comes before the permission check and the cache ([Tile messages](tile-messages.md#not-available-with-this-sites-marketing-setup)).
 

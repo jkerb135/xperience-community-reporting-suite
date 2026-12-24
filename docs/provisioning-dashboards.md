@@ -61,27 +61,27 @@ The library creates its tables when the application starts, so call `Ensure` aft
 
 | Member | Default | Meaning |
 |---|---|---|
-| `CodeName` | | Identifies the dashboard. A valid code name, at most 200 characters, unique among dashboards. |
-| `DisplayName` | | The name in the **Dashboards** application, at most 200 characters. |
-| `Tiles` | | The tiles, in any order. May be empty. |
-| `DefaultRangeDays` | 30 | The date range the dashboard opens with: 7, 30 or 90 days. |
-| `Workspace` | null | The code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
-| `AddedFilters` | empty | Identifiers of [extra filters](dashboards.md#add-extra-filters) to add, as an editor does on **General**, such as `AddedFilters = [ReportingFilters.OrderStatus]`. Each must be one a data source offers with `OffersFilter`. A tile's `Filters` can name one only when it is here. |
-| `IsRestricted` | false | Whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
+| `CodeName` | | It identifies the dashboard. It must be a valid code name of at most 200 characters, unique among dashboards. |
+| `DisplayName` | | It is the name in the **Dashboards** application and has at most 200 characters. |
+| `Tiles` | | These are the tiles, in any order. The list may be empty. |
+| `DefaultRangeDays` | 30 | It is the date range the dashboard opens with, which is 7, 30 or 90 days. |
+| `Workspace` | null | It is the code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
+| `AddedFilters` | empty | These are the identifiers of [extra filters](dashboards.md#add-extra-filters) to add, as an editor does on **General**, such as `AddedFilters = [ReportingFilters.OrderStatus]`. Each must be one a data source offers with `OffersFilter`. A tile's `Filters` can name one only when it is here. |
+| `IsRestricted` | false | It says whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
 
 `TileDefinition`:
 
 | Member | Default | Meaning |
 |---|---|---|
-| `ComponentIdentifier` | | The identifier the data source or custom widget is registered under. |
-| `Title` | | The tile's title, at most 200 characters. |
-| `Description` | null | Plain text under the title, at most 200 characters, for what the title can't say: what counts, and what doesn't. |
-| `X`, `Y` | | The column and row of the top left corner, from 0. The grid has 12 columns. |
-| `Width`, `Height` | | The size in columns and rows, at least the registration's `MinWidth` and `MinHeight`, at most 12 columns and 24 rows. |
-| `View` | null | How a data source tile shows its data. Without one, the tile says "Configure this tile" until a marketer picks a view. Leave it null for a custom widget. |
-| `Properties` | null | An instance of the data source's [settings class](data-source-settings.md) or the [widget's properties class](custom-widgets.md). Null uses its defaults. |
-| `ExtenderProperties` | empty | The settings of the data source's [extenders](extending-data-sources.md#add-settings): at most one instance of each of their settings classes. An extender without one here uses its defaults. |
-| `Filters` | empty | What the tile does with [dashboard filters](filters.md) instead of following them: an `IReadOnlyDictionary<string, TileFilter>` keyed by filter identifier. |
+| `ComponentIdentifier` | | It is the identifier that the data source or custom widget is registered under. |
+| `Title` | | It is the tile's title and has at most 200 characters. |
+| `Description` | null | It is plain text under the title, at most 200 characters, for what the title can't say, such as what counts and what doesn't. |
+| `X`, `Y` | | These are the column and row of the top left corner, counted from 0. The grid has 12 columns. |
+| `Width`, `Height` | | These are the size in columns and rows, at least the registration's `MinWidth` and `MinHeight`, at most 12 columns and 24 rows. |
+| `View` | null | It says how a data source tile shows its data. Without one, the tile says "Configure this tile" until a marketer picks a view. Leave it null for a custom widget. |
+| `Properties` | null | It is an instance of the data source's [settings class](data-source-settings.md) or the [widget's properties class](custom-widgets.md). Null uses the class's defaults. |
+| `ExtenderProperties` | empty | These are the settings of the data source's [extenders](extending-data-sources.md#add-settings), with at most one instance of each of their settings classes. An extender without one here uses its defaults. |
+| `Filters` | empty | It says what the tile does with [dashboard filters](filters.md) instead of following them. It is an `IReadOnlyDictionary<string, TileFilter>` keyed by filter identifier. |
 
 A `TileFilter` is `TileFilter.Ignored`, which shows all data, or `TileFilter.Fixed(params string[] values)`, which always uses those values. For example, `Filters = new Dictionary<string, TileFilter> { [ReportingFilters.Country] = TileFilter.Ignored }` keeps a total beside filtered tiles. Fixed values are the `Value`s of the filter's options, often IDs, which differ between databases; `Ensure` doesn't check that they exist. A view's lock and a person's limit still apply ([what the tile then shows](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
 
@@ -104,7 +104,7 @@ Settings hold what the form control stores, not what it shows. A drop-down store
 | `Bar(groupBy, measure, topN, other, grain, splitBy, arrangement)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day`, `splitBy`: null, `arrangement`: `ReportArrangement.Clustered` |
 | `Column(groupBy, measure, topN, other, grain, splitBy, arrangement)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day`, `splitBy`: null, `arrangement`: `ReportArrangement.Clustered` |
 | `Donut(groupBy, measure, topN, other, grain)` | `topN`: 10, `other`: false, `grain`: `ReportGrain.Day` |
-| `Map(groupBy, measure)` | None. `groupBy` is a dimension the data source shows on a map. |
+| `Map(groupBy, measure)` | It has no defaults. `groupBy` is a dimension that the data source shows on a map. |
 | `Table(groupBy, measures, sortBy, sortDescending, topN, grain)` | `sortBy`: the first measure, `sortDescending`: true, `topN`: 10, `grain`: `ReportGrain.Day` |
 | `Rows(sortBy, sortDescending, topN)` | `sortBy`: the data source's own order, `sortDescending`: true, `topN`: 50 |
 
@@ -118,8 +118,8 @@ A view follows the data source's time dimension. Two methods on a view change th
 
 | Method | The view follows |
 |---|---|
-| `ByDate(date)` | A date the data source declares with `AdditionalDate`, such as `ReportView.Number("NewContacts").ByDate("Changed")`. To group by date, name the same identifier, such as `ReportView.Bar("Changed", "NewContacts").ByDate("Changed")`. |
-| `ForAllDates()` | No date: `ReportView.Number("NewContacts").ForAllDates()`. Only an SQL data source, or one without a time dimension, offers it. |
+| `ByDate(date)` | It follows a date that the data source declares with `AdditionalDate`, such as `ReportView.Number("NewContacts").ByDate("Changed")`. To group by date, name the same identifier, such as `ReportView.Bar("Changed", "NewContacts").ByDate("Changed")`. |
+| `ForAllDates()` | It follows no date, as in `ReportView.Number("NewContacts").ForAllDates()`. Only an SQL data source, or one without a time dimension, offers it. |
 
 `Changed` is the **Last change** date that the example site's [extender](extending-data-sources.md#add-a-column-and-a-condition-to-contacts) adds to **Contacts**.
 
@@ -127,29 +127,29 @@ The row columns a Rows view can sort by come from the data source when the tile 
 
 ## When the dashboard already exists
 
-`Ensure` returns a `DashboardProvisionResult` with the `DashboardId` and whether the dashboard was `Created`. When a dashboard already has the code name, ignoring case, nothing is written and `Created` is false: a marketer may have changed the dashboard since. This makes it safe to call on every deployment, and it means:
+`Ensure` returns a `DashboardProvisionResult` with the `DashboardId` and whether the dashboard was `Created`. When a dashboard already has the code name, ignoring case, nothing is written and `Created` is false: a marketer may have changed the dashboard since. This makes it safe to call on every deployment, and it has these consequences:
 
-- a definition you change in code doesn't change dashboards that exist; delete the dashboard in the admin to get the new version, or use a new code name (a [system dashboard](#system-dashboards) can't be deleted; it has **Reset to original** instead);
-- a dashboard somebody deleted is created again by the next call;
-- mistakes in the rest of the definition aren't reported while the dashboard exists.
+- A definition you change in code doesn't change dashboards that exist. To get the new version, delete the dashboard in the admin or use a new code name. A [system dashboard](#system-dashboards) can't be deleted, so it has **Reset to original** instead.
+- The next call creates a dashboard again after somebody deleted it.
+- `Ensure` doesn't report mistakes in the rest of the definition while the dashboard exists.
 
 When two application instances call `Ensure` for the same new dashboard at the same moment, one creates it and the other fails on the unique code name; its next call finds the dashboard.
 
 ## Errors
 
-`Ensure` checks the whole definition first, by the rules the dashboard editor uses. A mistake throws `ArgumentException` and nothing is written. The message names the dashboard, and the tile by its title. These are refused:
+`Ensure` checks the whole definition first, by the rules the dashboard editor uses. A mistake throws `ArgumentException` and nothing is written. The message names the dashboard, and the tile by its title. `Ensure` refuses the following mistakes.
 
-- a code name that isn't valid, or an empty or too long display name or title;
-- a default range other than 7, 30 or 90 days;
-- a workspace that doesn't exist on the site;
-- a data source or custom widget that isn't registered;
-- an entry in `AddedFilters` that no data source offers, or that is a registered filter, which tiles read without being added;
-- a view the data source can't show, such as an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows, and any view on a custom widget;
-- a Bar or Column split by something other than a dimension, or by the field it groups by, or stacked, also to 100%, with an average, rate or unique count;
-- `Properties` of a type other than the component's own class;
-- an instance in `ExtenderProperties` that isn't of a settings class of one of the data source's extenders, or a second instance of one class;
-- a rule in `Filters` for a filter the data source or widget neither declares nor offers, for an offered filter that isn't in `AddedFilters`, or `TileFilter.Fixed` without values;
-- tiles that overlap, lie outside the grid or are smaller than the component allows.
+- The code name isn't valid, or the display name or a title is empty or too long.
+- The default range is other than 7, 30 or 90 days.
+- The workspace doesn't exist on the site.
+- A data source or custom widget isn't registered.
+- An entry in `AddedFilters` isn't offered by any data source, or it is a registered filter, which tiles read without being added.
+- The data source can't show a view, for example because of an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows. A view on a custom widget is refused too.
+- A Bar or Column is split by something other than a dimension, or by the field it groups by. It is also refused when it is stacked, also to 100%, with an average, rate or unique count.
+- `Properties` has a type other than the component's own class.
+- An instance in `ExtenderProperties` isn't of a settings class of one of the data source's extenders, or it is a second instance of one class.
+- A rule in `Filters` names a filter that the data source or widget neither declares nor offers, or an offered filter that isn't in `AddedFilters`. `TileFilter.Fixed` without values is refused too.
+- Tiles overlap, lie outside the grid or are smaller than the component allows.
 
 A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).
 
@@ -198,10 +198,10 @@ A reset puts back the name, default range and tiles of the definition. Changes p
 
 | Stays as people left it | Details |
 |---|---|
-| Workspace | Also when the definition names another one. |
+| Workspace | The workspace stays also when the definition names another one. |
 | Who can see it | `IsRestricted` applies only when the dashboard is created. |
-| Hidden filters, email subscriptions | Not part of the definition. |
-| Extra filters people added | Stay, besides those in the definition's `AddedFilters`. |
+| Hidden filters, email subscriptions | They are not part of the definition. |
+| Extra filters people added | They stay, besides those in the definition's `AddedFilters`. |
 | Views | A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist. |
 
 Because the title identifies a tile, renaming a tile in your definition takes it out of the views that showed it when someone resets.
@@ -210,9 +210,9 @@ Because the title identifies a tile, renaming a tile in your definition takes it
 
 | | `Ensure` | System dashboard |
 |---|---|---|
-| Who creates it | Your code, when you call it | The library, at every start |
+| Who creates it | Your code creates it when you call it. | The library creates it at every start. |
 | Can people delete it in the admin | Yes | No |
-| Getting a changed definition | Delete the dashboard and call `Ensure` again, or use a new code name | **Reset to original** |
+| Getting a changed definition | Delete the dashboard and call `Ensure` again, or use a new code name. | Someone selects **Reset to original**. |
 
 Use a system dashboard when every installation should have it, such as a dashboard that ships with a package. Use `Ensure` for a starting point that people may throw away, sample data, or a one-time migration, and when your code decides at run time which dashboards to create.
 

@@ -31,13 +31,13 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
 
    | Field | What it does |
    |---|---|
-   | **Name** | Required. Names must be different within a dashboard. |
-   | **Tiles** | The tiles the view shows. Choose at least one. |
-   | **Filter configuration** | A section for each filter, whose heading says what is set: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
-   | **Who can see this** | **Everyone with View** (the default) or **Only these roles and users**. Shown with **Manage access**, until the view is saved. Then you choose it on [General](#choose-who-can-see-it). |
-   | **Roles** | Everyone in these roles can see the view. Shown with **Only these roles and users**. |
-   | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. Shown with **Only these roles and users**. |
-   | **Order** | Where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. Shown when there is more than one view. |
+   | **Name** | You must enter a name, and names must be different within a dashboard. |
+   | **Tiles** | This field sets which tiles the view shows. Choose at least one. |
+   | **Filter configuration** | This part has a section for each filter, whose heading says what is set: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
+   | **Who can see this** | Choose **Everyone with View** (the default) or **Only these roles and users**. The panel shows this field to people with **Manage access** until the view is saved. After that, you choose it on [General](#choose-who-can-see-it). |
+   | **Roles** | Everyone in these roles can see the view. The field appears when you choose **Only these roles and users**. |
+   | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. The field appears when you choose **Only these roles and users**. |
+   | **Order** | This field sets where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. The field is shown when there is more than one view. |
 
 4. Select **Apply**. **Apply** stays unavailable until the view has a name, a tile, and a value for every filter that isn't **Open**.
 5. Select **Save** in the header when you are done.
@@ -48,10 +48,10 @@ The view goes to your own unsaved copy, like any change in edit mode. It exists 
 
 ### Save the filters you're using as a view
 
-While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) has **Save as view** for people with **Update**. It enters edit mode and opens the **New view** panel, filled in with:
+While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) has **Save as view** for people with **Update**. It enters edit mode and opens the **New view** panel, which is already filled in:
 
-- **Tiles:** the tiles you see on the dashboard or view you are on.
-- A choice for each filter in use: **Opens with chosen values**, with the values in use. A filter that the current view locks is **Locked to chosen values**.
+- **Tiles:** The tiles you see on the dashboard or view you are on are chosen.
+- Each filter in use is set to **Opens with chosen values**, with the values in use. A filter that the current view locks is set to **Locked to chosen values**.
 
 Enter a **Name**, change what you like, select **Apply**, then **Save**. If you have unsaved changes, they open with edit mode, and **Save** publishes them too.
 
@@ -81,9 +81,9 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 
 | Choice | What the view does |
 |---|---|
-| **Open** (default) | Sets nothing. People choose for themselves, starting at **All**. |
-| **Opens with chosen values** | Starts with your values. People can choose others, or **All**. |
-| **Locked to chosen values** | Shows only your values. Nobody can choose others in this view, also not an editor. |
+| **Open** (default) | The view sets nothing. People choose for themselves, starting at **All**. |
+| **Opens with chosen values** | The view starts with your values. People can choose others, or **All**. |
+| **Locked to chosen values** | The view shows only your values. Nobody can choose others in this view, also not an editor. |
 
 For the last two, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
@@ -105,14 +105,14 @@ For the last two, a field appears under the choices: [choose at least one](readi
 
 ### Which value wins
 
-For each filter, the first of these that applies counts:
+For each filter, the library goes through these rules in order and uses the first one that applies:
 
-1. The view's locked values, also when the dashboard hides the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
-2. The tile's [own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values): its fixed values, or **All** when it ignores the filter.
-3. **All**, when the dashboard hides the filter.
-4. What the reader chose, including **All**. In an email, that is what the subscription saved.
-5. The values the view opens with.
-6. **All**.
+1. The view's locked values count first, also when the dashboard hides the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
+2. Next comes the tile's [own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values): its fixed values, or **All** when it ignores the filter.
+3. The filter is **All** when the dashboard hides it.
+4. Otherwise, what the reader chose counts, including **All**. In an email, that is what the subscription saved.
+5. Then come the values the view opens with.
+6. When none of these applies, the filter is **All**.
 
 Last, a developer's [limit](filters.md#limit-what-a-person-may-see) keeps only the values the reader may see. If none is left, the tile says [None of this data is available to you](tile-messages.md#none-of-this-data-is-available-to-you). It never falls back to **All**.
 
@@ -134,8 +134,8 @@ The whole dashboard and every view each have one setting, **Who can see this**:
 
 | Choice | Who sees it |
 |---|---|
-| **Everyone with View** (default for a new view) | Everyone with the **View** permission of the **Dashboards** application. If the dashboard belongs to a workspace, they also need access to that workspace: **View** in the **Content hub** or **Forms** application there. |
-| **Only these roles and users** (default for a new dashboard) | The roles and users you choose, and administrators. Workspace access doesn't matter for them. They still need **View** for **Dashboards**. |
+| **Everyone with View** (default for a new view) | Everyone with the **View** permission of the **Dashboards** application can see it. If the dashboard belongs to a workspace, they also need access to that workspace: **View** in the **Content hub** or **Forms** application there. |
+| **Only these roles and users** (default for a new dashboard) | The roles and users you choose can see it, and so can administrators. Workspace access doesn't matter for them. They still need **View** for **Dashboards**. |
 
 **Only these roles and users** with nobody chosen means administrators only.
 
@@ -143,9 +143,9 @@ A dashboard made in the admin, also one you ask [AIRA](aira-agent.md#create-a-da
 
 Some dashboards start for administrators only, until someone chooses people on **General**:
 
-- the [first dashboard](dashboards.md#the-first-dashboard), when the library creates it;
-- a dashboard made by the [MCP server](mcp-server.md);
-- a dashboard created in code with [`IsRestricted`](provisioning-dashboards.md) set to true. Without it, a dashboard created in code is for **Everyone with View**.
+- The library creates the [first dashboard](dashboards.md#the-first-dashboard) this way.
+- A dashboard made by the [MCP server](mcp-server.md) starts this way.
+- A dashboard created in code starts this way when [`IsRestricted`](provisioning-dashboards.md) is set to true. Without it, a dashboard created in code is for **Everyone with View**.
 
 A new view starts as **Everyone with View**, when you have **Manage access**. That includes people who can't see the whole dashboard, so choose the view's people before you save it.
 
@@ -200,8 +200,8 @@ For example, one master dashboard can serve two audiences:
 
 | Report | What it is | Who can see it |
 |---|---|---|
-| **Marketing overview - All Data** | The whole dashboard | **Only these roles and users**: only the people who may know all totals |
-| **Marketing Report - Coffee Sample List** | A view of the same dashboard, with the **Form** filter locked to the **Coffee Sample List** form | **Only these roles and users**: the roles that work with that form |
+| **Marketing overview - All Data** | This report is the whole dashboard. | Choose **Only these roles and users**, with only the people who may know all totals. |
+| **Marketing Report - Coffee Sample List** | This report is a view of the same dashboard, with the **Form** filter locked to the **Coffee Sample List** form. | Choose **Only these roles and users**, with the roles that work with that form. |
 
 1. Name the dashboard **Marketing overview - All Data**, and [choose who can see it](#choose-who-can-see-it).
 2. [Make a view](#make-a-view) called **Marketing Report - Coffee Sample List**. Choose the tiles that read the **Form** filter.
@@ -221,7 +221,7 @@ If a role or a user is deleted, the people who were listed lose what only that l
 - **Warnings for editors.** "Some tiles are hidden from N users" counts only tiles with a permission a developer declared, and only for the people who can see them ([Permissions › See who can't view a dashboard's tiles](permissions.md#see-who-cant-view-a-dashboards-tiles)). A second warning counts the people who see [totals of data they can't view](permissions.md#see-who-sees-totals-of-data-they-cant-view).
 - **Tables.** Views are stored in the `XperienceReporting_View` table and are deleted with the dashboard. Their filter settings are in its `ViewFilters` column, and each tile's [own filter rules](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) in the `TileFilters` column of `XperienceReporting_Tile`. The site adds both columns when it starts.
 - **Clone.** A [copy of the dashboard](dashboards.md#clone-a-dashboard) gets the views with their filter settings.
-- **Continuous integration.** Views, their tiles and filter settings, and the choice **Only these roles and users**, move between environments, their people don't. Filter values move as stored, such as a country's or a channel's ID ([Deployment](deployment.md#what-to-check-after-the-move)). A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
+- **Continuous integration.** Views, their tiles and filter settings, and the choice **Only these roles and users**, move between environments, but their people don't. Filter values move as stored, such as a country's or a channel's ID ([Deployment](deployment.md#what-to-check-after-the-move)). A restricted dashboard or view arrives for administrators only, so choose roles and users again on each environment ([Deployment](deployment.md)).
 - **AIRA.** It lists what the person can see, and refuses to copy a tile whose data the person couldn't see on their own ([Asking AIRA about dashboards](aira-agent.md)).
 - **MCP server and C# export.** They don't show or create views, and the code for a restricted dashboard doesn't say who can see it, so it creates one for administrators only. Replacing a dashboard through the MCP server keeps its views. A tile stays in them when its data source and title are the same ([Building dashboards with a coding agent](mcp-server.md)).
 

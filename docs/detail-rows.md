@@ -42,9 +42,9 @@ public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(OrdersSettings s
 
 | Member | Meaning |
 |---|---|
-| `Identifier` | For an [SQL data source](sql-data-sources.md), a column name of the tables in `From`. For a row source, one declared with `Column`. For any other data source, the identifier your `Query` receives in `query.Columns`. |
-| `DisplayName` | The column header on the tile and in the export. |
-| `Format` | How values show; `ReportFormat.Text` for text, dates and times. |
+| `Identifier` | For an [SQL data source](sql-data-sources.md), it is a column name of the tables in `From`. For a row source, it is a column declared with `Column`. For any other data source, it is the identifier your `Query` receives in `query.Columns`. |
+| `DisplayName` | This is the column header on the tile and in the export. |
+| `Format` | It sets how values show. Use `ReportFormat.Text` for text, dates and times. |
 
 Return a date or time as a `DateTime` or `DateOnly`, not as text you formatted:
 
@@ -83,19 +83,19 @@ public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(FormEntriesSetti
 
 ## Offer the records behind a number
 
-Let people open the records a figure counts ([Reading a dashboard › Show the records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number)). It takes two things:
+Let people open the records a figure counts ([Reading a dashboard › Show the records behind a number](reading-a-dashboard.md#show-the-records-behind-a-number)). Two things make this possible:
 
-1. Detail rows: `Rows()`, or [`RecordsOnly()`](#personal-data-only-as-records), with their columns as above.
-2. `[RecordsPermission]` on the data source class, naming who may see them.
+1. The data source declares detail rows with `Rows()` or [`RecordsOnly()`](#personal-data-only-as-records), and gives their columns as described above.
+2. The data source class has `[RecordsPermission]`, which names who may see the records.
 
 The attribute covers the Rows view, its export and the records behind a number. Without it, a data source with `RecordsOnly()` offers its records to nobody, not even administrators, and one with a Rows view doesn't start. The example site's **Orders** source has `[RecordsPermission(OrdersApplication.IDENTIFIER)]` ([SQL data sources](sql-data-sources.md#declare-the-expressions)).
 
 | Member of `RecordsPermissionAttribute` | Meaning |
 |---|---|
-| The constructor argument | The identifier of an application of Kentico or of your own, such as `OrdersApplication.IDENTIFIER`. People need the permission in that application. For one whose permissions are given per workspace, such as Forms, they need it in every workspace of it that `GetWorkspaces` names. For one Kentico creates for each channel (`EmailChannelApplication.IDENTIFIER`, `WebPagesApplication.IDENTIFIER` or `HeadlessChannelApplication.IDENTIFIER`), they need it in every channel that `GetWorkspaces` names, or, when it names no channel, in every channel of that type; for website channels, with access to all pages. |
+| The constructor argument | It is the identifier of an application of Kentico or of your own, such as `OrdersApplication.IDENTIFIER`. People need the permission in that application. For one whose permissions are given per workspace, such as Forms, they need it in every workspace of it that `GetWorkspaces` names. For one Kentico creates for each channel (`EmailChannelApplication.IDENTIFIER`, `WebPagesApplication.IDENTIFIER` or `HeadlessChannelApplication.IDENTIFIER`), they need it in every channel that `GetWorkspaces` names, or, when it names no channel, in every channel of that type; for website channels, with access to all pages. |
 | No argument | Only the workspaces and channels `GetWorkspaces` names count. The class must override `GetWorkspaces`, and when it returns none, nobody can see the records. |
-| `Permission` | The permission's name. `SystemPermissions.VIEW` by default, or any other the application declares. |
-| `Availability` | `ReportAvailability.Always` by default. `WithoutCustomerDataPlatform` or `WithCustomerDataPlatform` makes the attribute count only on such a site. When none of a class's attributes counts, nobody can see the records. |
+| `Permission` | It is the permission's name. The default is `SystemPermissions.VIEW`, and you can name any other permission the application declares. |
+| `Availability` | The default is `ReportAvailability.Always`. `WithoutCustomerDataPlatform` or `WithCustomerDataPlatform` makes the attribute count only on such a site. When none of a class's attributes counts, nobody can see the records. |
 
 Repeat the attribute to ask for several permissions; all of them are needed. A derived class doesn't inherit it. Whatever it names, people also need **View** in every workspace and channel that `GetWorkspaces` returns, unless the data source [says which one each row belongs to](#filter-records-by-workspace-or-channel). An application that isn't registered logs a warning at startup, and nobody can see the records ([Troubleshooting](troubleshooting.md#records-problems)). Name the applications Kentico creates for each channel by the identifiers in the table, not by those of one channel.
 
@@ -124,9 +124,9 @@ The library has to know which workspaces and channels the tile reads:
 - `InChannel` needs `GetWorkspaces` too, or a channel application in `[RecordsPermission]`: `EmailChannelApplication.IDENTIFIER`, `WebPagesApplication.IDENTIFIER` or `HeadlessChannelApplication.IDENTIFIER`. When `GetWorkspaces` names no channel, the application stands for every channel of its type.
 - Call `InWorkspace` once for each application, and `InChannel` once. A missing override or a second call stops the site at startup ([Troubleshooting](troubleshooting.md#records-problems)). An [extender](extending-data-sources.md) can't call either.
 
-What a person gets, in the Rows view, behind a number and in an export:
+The same rules decide what a person gets in the Rows view, behind a number and in an export:
 
-- The records of each workspace and channel where they can view everything (**View** in the workspace; for a website channel, also all of its pages) and have the permissions of `[RecordsPermission]`.
+- They get the records of each workspace and channel where they can view everything and have the permissions of `[RecordsPermission]`. Viewing everything means **View** in the workspace, and for a website channel also all of its pages.
 - A row is included when its workspace or its channel is one of those.
 - A row that belongs to none of the declared workspaces and channels shows only to people who can view them all.
 - Someone who can view none of them is refused.
@@ -140,7 +140,7 @@ Data sources that [answer queries themselves](#data-sources-that-answer-queries-
 
 For SQL data sources and row sources, the library narrows the records to what was selected. A source with `Rows()` needs `[RecordsPermission]`, so this applies to every such source. A source that [answers queries itself](writing-a-data-source.md#answer-the-query) must do it in `Query` and say so with `AppliesSelection()` in `Describe`, or the site doesn't start.
 
-- `query.Selection` lists conditions as `ReportSelectedValue(Identifier, Value)`. Keep only rows where every dimension `Identifier` has that value. It is empty for a whole number.
+- `query.Selection` lists conditions as `ReportSelectedValue(Identifier, Value)`. Keep only rows where every dimension `Identifier` has that value. It is empty for a figure that isn't grouped, such as that of a Number tile.
 - `Value` is the raw value as text in the invariant culture, not its label; null means rows without a value. It comes from the browser, so pass it on only as a parameter.
 - A selected day, week or month arrives as the range in `query.Context`, not in `Selection`.
 - The query is a Rows query without a `Sort`. Return the newest rows first, at most `query.Limit`.

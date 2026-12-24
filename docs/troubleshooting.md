@@ -116,7 +116,7 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |
 | `{identifier}: Describe threw ArgumentException: ...` about a class, column, alias or join | Fix the typed declaration ([SQL data sources › Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). |
 | `{identifier}: Describe threw NullReferenceException: Object reference not set to an instance of an object.` | `Describe` used an injected service or field. It runs on an instance without its constructor; use only the builder and static data. |
-| `{identifier}: Describe threw {Exception}: {message}` | Any other exception from `Describe`. |
+| `{identifier}: Describe threw {Exception}: {message}` | This message reports any other exception from `Describe`; fix the cause that `{message}` names. |
 
 ### Records problems
 
@@ -152,7 +152,7 @@ An application that isn't registered doesn't stop the site. It logs the warning 
 
 ### A data source is missing, with no error
 
-If a data source isn't in the **Add tile** dialog:
+If a data source isn't in the **Add tile** dialog, check the following causes.
 
 - **A developer excluded it.** Check the calls to [`Exclude`](getting-started.md#leave-data-sources-and-widgets-out) in `AddXperienceReporting`.
 - **The store, email or member tiles are missing.** **Orders**, **Products sold**, **Emails** and **Members** are off until a developer calls `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()` or `IncludeMembers()` in `AddXperienceReporting`. Kentico's `UseCommerce()` doesn't switch the store data sources on. Tiles already on a dashboard keep working ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
@@ -167,7 +167,7 @@ A tile that fails shows "This tile couldn't load" to everyone. The details are i
 | Event | Level | Message | Cause |
 |---|---|---|---|
 | `LOAD_FAILED` (10) | Error | `Report component {Identifier} failed to load tile {TileId}.` with the exception | Your `Query` or `Load` threw, or the library refused the query's answer. The exception says which. |
-| `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | Longer than `TileTimeout` ([Caching and limits](caching-and-limits.md)). |
+| `LOAD_TIMED_OUT` (11) | Warning | `Report component {Identifier} didn't load tile {TileId} within {Timeout}.` | The tile took longer than `TileTimeout` to load ([Caching and limits](caching-and-limits.md)). |
 | `RESULT_REFUSED` (12) | Error | `Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}` | The result broke a [limit](custom-widgets.md#result-shapes-and-their-limits). |
 | `NOT_CONFIGURED` (13) | Warning | `Tile {TileId} of report component {Identifier} didn't load, because its settings aren't valid for the user or its view no longer fits.` | Logged when the reader can't edit the dashboard and sees "This tile can't be shown"; an editor sees [Configure this tile](tile-messages.md#configure-this-tile) instead. |
 
@@ -181,12 +181,12 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `The data source answered with columns or rows other than those requested.` | Return exactly `query.ResultColumns`, in order, at most `query.Limit` rows, one value per column ([Writing a data source › Answer the query](writing-a-data-source.md#answer-the-query)). |
 | `A measure value of the data source is not a number.` | Return numbers, or null, for measures. |
 | `A time dimension value of the data source is not a date.` | Return `DateOnly`, `DateTime` or `DateTimeOffset` for the time dimension and additional dates, also from a row source's `date` function. |
-| `The data source has more than 50000 groups to fold into "Other"; narrow the range, turn "Other" off or remove the split.` | Shorter range, a dimension with fewer values, or **Other** off. A [split Bar or Column](views.md#split-bars-and-columns) reads every combination of bar and part, so there remove the split or shorten the range. |
-| `The data source has more than 300 groups to show on a map.` | A shorter range, or a dimension with one group per country. |
+| `The data source has more than 50000 groups to fold into "Other"; narrow the range, turn "Other" off or remove the split.` | Choose a shorter range or a dimension with fewer values, or turn **Other** off. A [split Bar or Column](views.md#split-bars-and-columns) reads every combination of bar and part, so there remove the split or shorten the range. |
+| `The data source has more than 300 groups to show on a map.` | Choose a shorter range, or use a dimension with one group per country. |
 | `The description of the rows isn't valid: ...` | A widget's `ReportData.From` got a description without a measure or with another problem; the message lists them, worded as in [Description problems](#description-problems). Fix the declarations ([Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata)). |
 | `The query names a field the data source doesn't describe as ...` | An SQL data source received a query for a field it didn't describe. Usually a stale tile; the library refuses such views before the query, so report it. |
 | `The query names a grouping the data source doesn't describe.` (or `a measure`, `a column`) | A row source received a query for a field it didn't describe, or its `GetRowColumns` returned a column that `Describe` didn't declare with `Column`. |
-| `The query sorts by a column it doesn't return.` | As above. |
+| `The query sorts by a column it doesn't return.` | The cause and the fix are the same as in the row above. |
 
 ### Problems in `RESULT_REFUSED`
 
@@ -198,8 +198,8 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `The result has no format.` / `Text format is for table columns only.` | Give a number, percent, duration or currency format. |
 | `A series result needs 1 to 6 series.` | Return 1 to 6 series. |
 | `A series has no name, no points, or more points than the range has days.` | Name each series; at most one point per day. |
-| `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | 50 rows or fewer, each labeled. |
-| `A map holds at most 300 rows.` | 300 rows or fewer. |
+| `A breakdown result holds at most 50 rows.` / `A breakdown row has no label.` | Return 50 rows or fewer, and label each one. |
+| `A map holds at most 300 rows.` | Return 300 rows or fewer. |
 | `A map row's country code is not two letters A to Z.` | Set `CountryCode` to two capital letters, or null. |
 | `A funnel has 2 to 8 steps.` | Return 2 to 8 rows. |
 | `A funnel step's value is negative.` | Return 0 or more for every step. |
@@ -210,9 +210,9 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A grouped result's display is not Bar or Column.` | Pass `BreakdownDisplay.Bar` or `Column`. |
 | `A grouped result's arrangement is not Clustered, Stacked or Stacked100.` | Pass a defined `ReportArrangement` value. |
 | `A grouped result stacked to 100% has values below 0, which have no share of a total.` | Return values of 0 or more, or use `ReportArrangement.Stacked` or `Clustered`. |
-| `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns of its own fails this. |
-| `A table result holds at most 500 rows.` | 500 rows or fewer. |
-| `A table row doesn't have one cell per column.` | One cell per column in every row. |
+| `A table result needs 1 to 10 columns, each with a header and a format.` | Return 1 to 10 columns. A Rows view of a data source with more than 10 row columns of its own fails this. |
+| `A table result holds at most 500 rows.` | Return 500 rows or fewer. |
+| `A table row doesn't have one cell per column.` | Give every row one cell per column. |
 | `A cell of column {n} doesn't match the column's format.` | Strings, `DateTime` or `DateOnly` values in text columns; `int`, `long`, `decimal` or finite `double` in the others. |
 
 ### All log events
@@ -227,7 +227,7 @@ Every event the library and its optional packages log, with its category. Event 
 | `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
 | `COUNT_FAILED` (14) | Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | Counting the records behind a number failed, so the records panel doesn't say how many you can't view. |
 | `MISSING_ACCESS_FAILED` (20) | Warning | `XperienceCommunity.Reporting.Admin.Dashboard.DashboardPage` | Finding who misses access on a dashboard failed, so the warnings about them aren't shown. |
-| `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | [Emailed reports](email-reports-setup.md#when-no-email-arrives). |
+| `EMAIL_REPORT_FAILED` (30), `EMAIL_REPORT_EMPTY` (31), `EMAIL_REPORT_NO_LINK` (32) | Error, Error, Warning | `XperienceCommunity.Reporting.EmailReports.EmailReportSender` | Sending an [emailed report](email-reports-setup.md#when-no-email-arrives) failed, the person may see none of its tiles or none of them loaded, or the email has no link. |
 | `TILE_EXPORTED` (40), `TILE_EXPORT_REFUSED` (41) | Information | `XperienceCommunity.Reporting.Export.TileExporter` | A tile was exported, or an export was refused ([Permissions](permissions.md)). |
 | `AIRA_DASHBOARD_CREATED` (50) | Information | `XperienceCommunity.Reporting.Aira.DashboardAnalystFunctions` | A dashboard was created through [AIRA](aira-agent.md). |
 | `AIRA_AGENT_FAILED` (51) | Error | `XperienceCommunity.Reporting.Aira.DashboardAnalystAgent` | The dashboard analyst couldn't be created, so AIRA answers without it. |

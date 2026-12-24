@@ -27,11 +27,11 @@ The dashboard opens with its default range, set by whoever created it ([Dashboar
 
 ![The calendar of the custom range with a first and a last day](assets/images/reading-a-dashboard/custom-range.png)
 
-A range that starts after it ends, goes past today or is longer than the maximum isn't applied, and a message under the field says why. A custom range:
+A range that starts after it ends, goes past today or is longer than the maximum isn't applied, and a message under the field says why. A custom range has these limits:
 
-- can't end after today;
-- can be at most 366 days long, unless a developer set another limit;
-- can't start so early that the previous period of the same length would start before the year 1.
+- It can't end after today.
+- It can be at most 366 days long, unless a developer set another limit.
+- It can't start so early that the previous period of the same length would start before the year 1.
 
 Days follow the clock of the server Xperience runs on, not your own time zone: a day starts at midnight there. If you work in another time zone, events near midnight can count on the day before or after.
 
@@ -134,13 +134,13 @@ To undo it, select the same item again while it's the only chosen value, which s
 
 The tooltip of a linked bar, column, slice, line, country or step ends with "Select to filter by" and the filter's name, followed by "or show records" when it has both, as does the accessible name of a bar, a column or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
 
-A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked to a filter, though some of them [show records](#show-the-records-behind-a-number):
+A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). In the following cases nothing is linked to a filter, though some of these items [show records](#show-the-records-behind-a-number):
 
-- a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
-- the items of a chart over time that isn't split, including a Bar or Column by date, tables, and Number tiles. In **Show as table**, only names and values that stand for something a filter offers are linked;
-- the **Other** and **(none)** items. A part of a split bar still filters by its bar's group, also when the part is **Other** or **(none)**;
-- an item the filter doesn't offer you, such as a country a developer's limit keeps from you. It still counts in the chart;
-- a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
+- No chart is linked while you're in edit mode, on a printed dashboard or its PDF, or in a dashboard email.
+- The items of a chart over time that isn't split, including a Bar or Column by date, aren't linked, and neither are tables and Number tiles. In **Show as table**, only names and values that stand for something a filter offers are linked.
+- The **Other** and **(none)** items aren't linked. A part of a split bar still filters by its bar's group, also when the part is **Other** or **(none)**.
+- An item the filter doesn't offer you isn't linked, such as a country a developer's limit keeps from you. It still counts in the chart.
+- A chart isn't linked when the dashboard doesn't offer its filter for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
 
 ### Not filtered by
 
@@ -160,9 +160,9 @@ Some data sources list only the records of the workspaces or channels you can vi
 
 | The list | What the panel says |
 |---|---|
-| Holds all the records you can view | **Showing 2 of 100 records**: "You don't have permission to view the other 98. The total on the dashboard counts all of them." |
-| Is cut off at 500 | **Showing the first 500 of the 800 records you can view**: "You don't have permission to view another 200. The total on the dashboard counts all of them." Below it: "Choose a shorter range or filter the dashboard to see the others you can view." |
-| Is empty, because you can view none of the selected records | **You can't view these records**: "You don't have permission to view any of the 33 records. The total on the dashboard counts all of them." |
+| The list holds all the records you can view. | **Showing 2 of 100 records**: "You don't have permission to view the other 98. The total on the dashboard counts all of them." |
+| The list is cut off at 500. | **Showing the first 500 of the 800 records you can view**: "You don't have permission to view another 200. The total on the dashboard counts all of them." Below it: "Choose a shorter range or filter the dashboard to see the others you can view." |
+| The list is empty, because you can view none of the selected records. | **You can't view these records**: "You don't have permission to view any of the 33 records. The total on the dashboard counts all of them." |
 
 The records are counted when the panel opens. So the numbers can differ from the tile's figure, which may be cached, or count something other than records, such as unique people. If counting fails or takes too long, the panel shows the list under the heading **Filtered by your permissions**: "This list shows only the records your permissions let you see. It may not match the total, which counts every record."
 
@@ -226,11 +226,11 @@ If a dashboard seems to lack a tile a colleague has, ask an administrator whethe
 
 ## On a small screen
 
-When the dashboard is narrower than 900 pixels, the menus beside it not counted, for example on a tablet or in a narrow window:
+When the dashboard is narrower than 900 pixels, the menus beside it not counted, for example on a tablet or in a narrow window, it changes as follows:
 
-- tiles are shown in one column, in reading order: left to right, then top to bottom;
-- a note says "Tiles are shown in one column. To move or resize tiles, use a wider window.";
-- tiles can't be moved or resized, but adding, properties, export and remove still work.
+- Tiles are shown in one column, in reading order: left to right, then top to bottom.
+- A note says "Tiles are shown in one column. To move or resize tiles, use a wider window."
+- Tiles can't be moved or resized, but adding, properties, export and remove still work.
 
 ![The dashboard on a phone-sized screen with its tiles in one column](assets/images/reading-a-dashboard/small-screen.png)
 

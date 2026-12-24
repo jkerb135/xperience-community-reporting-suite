@@ -16,9 +16,9 @@ Dashboards and their tiles are objects that Xperience's continuous integration s
 
 | Object type | Holds |
 |---|---|
-| `xperiencereporting.dashboard` | A dashboard: its code name, name, default range, hidden filters and workspace |
-| `xperiencereporting.tile` | A tile, as a child of its dashboard: its data source or widget, title, position, size, view, settings and filter rules |
-| `xperiencereporting.view` | A [view of the dashboard](dashboard-views.md), as a child of it: its name, order, tiles, their arrangement and filter settings. Not the roles and users it is for |
+| `xperiencereporting.dashboard` | Each object is one dashboard, with its code name, name, default range, hidden filters and workspace. |
+| `xperiencereporting.tile` | Each object is one tile, stored as a child of its dashboard, with its data source or widget, title, position, size, view, settings and filter rules. |
+| `xperiencereporting.view` | Each object is one [view of a dashboard](dashboard-views.md), stored as a child of the dashboard, with its name, order, tiles, their arrangement and filter settings. It doesn't hold the roles and users that the view is for. |
 
 1. On the environment where the dashboard was built, with continuous integration turned on, the dashboard and its tiles are written to the repository folder (`App_Data/CIRepository` by default) as soon as they're saved with **Save**. Unsaved changes in edit mode aren't written, and the drafts that hold them aren't part of continuous integration. To write the whole database at once, run `dotnet run --no-build --kxp-ci-store` in the project folder.
 2. Commit the files under `xperiencereporting.dashboard`, `xperiencereporting.tile` and `xperiencereporting.view` with the rest of your changes.

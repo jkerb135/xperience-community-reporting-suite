@@ -22,27 +22,27 @@ A data source offers its fields in three kinds, and the fields of each view only
 
 | Kind | What it is | Examples |
 |---|---|---|
-| Measure | A number that can be added up or counted | New contacts, Submissions, Revenue |
-| Dimension | Something to group by | Country, Activity type, Form |
-| Date | The date the range filters on; a tile follows one, or none | Created, Submitted, Logged |
+| Measure | A measure is a number that can be added up or counted. | New contacts, Submissions, Revenue |
+| Dimension | A dimension is something to group by. | Country, Activity type, Form |
+| Date | This is the date the range filters on. A tile follows one date, or none. | Created, Submitted, Logged |
 
 ### Which views a data source offers
 
 | View | Needs |
 |---|---|
-| Number, Table | A measure. Every data source has at least one. |
-| Line | A date |
-| Bar, Column, Donut | A dimension or a date |
-| Map | A dimension that holds countries |
-| Rows | Detail rows, if the data source offers them |
+| Number, Table | These views need a measure. Every data source has at least one. |
+| Line | This view needs a date. |
+| Bar, Column, Donut | These views need a dimension or a date. |
+| Map | This view needs a dimension that holds countries. |
+| Rows | This view needs detail rows, which only some data sources offer. |
 
 ## Pick the date
 
-A data source can offer more than one date, such as the day a contact was created and the day it was last changed. The **Date** field then appears in the tile's properties, above the view's own fields. It holds:
+A data source can offer more than one date, such as the day a contact was created and the day it was last changed. The **Date** field then appears in the tile's properties, above the view's own fields. It offers these choices:
 
-- the data source's usual date, which a tile follows unless you choose otherwise;
-- each other date the data source offers;
-- **None (all dates)**, where the data source can ignore the range: an SQL data source, or a source that has no usual date.
+- The data source's usual date is the one a tile follows unless you choose otherwise.
+- Each other date the data source offers is listed too.
+- **None (all dates)** is offered where the data source can ignore the range: an SQL data source, or a source that has no usual date.
 
 The field shows only when there is something to choose. The date you pick is the tile's only date: the dashboard's range filters on it, and **Line** and grouping by date use it. When a data source has several dates, **Group by** and **Sort** list them as one field named **Date**, which stands for the date you picked.
 
@@ -52,13 +52,13 @@ If a developer removes the date a tile follows, the tile asks to be [configured]
 
 ## Number
 
-One measure as a big figure for the whole range.
+The Number view shows one measure as a big figure for the whole range.
 
 | Field | Meaning |
 |---|---|
-| **Measure** | The measure to show. Required. |
-| **Compare with** | What the tile shows under the figure: **None** (the default), **Previous period**, **Same period last year** or **Target** ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
-| **Target per month** or **Target** | The number to reach, greater than 0. It shows when **Compare with** is **Target** and a measure is chosen. |
+| **Measure** | Choose the measure to show. This field is required. |
+| **Compare with** | This field sets what the tile shows under the figure: **None** (the default), **Previous period**, **Same period last year** or **Target** ([Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period)). |
+| **Target per month** or **Target** | Type the number to reach, which must be greater than 0. The field shows when **Compare with** is **Target** and a measure is chosen. |
 
 A range with no data shows 0. An average of nothing, such as the average order value of a range without orders, shows "No data for this range" instead. A tile has no comparison when the other period has nothing to average.
 
@@ -72,8 +72,8 @@ The measure decides which field you get:
 
 | Measure | Field | What the figure is measured against |
 |---|---|---|
-| Values that add up over time, such as counts and sums | **Target per month** | The range's share of the target, by days, month by month |
-| Averages, rates and unique counts | **Target** | The number you type, whatever the range |
+| Values that add up over time, such as counts and sums | **Target per month** | The figure is measured against the range's share of the target, counted by days, month by month. |
+| Averages, rates and unique counts | **Target** | The figure is measured against the number you type, whatever the range. |
 
 With 3,000 per month, 7 days of a month with 30 days are measured against 700, and April 16 to May 31 against 4,500 (1,500 for April and 3,000 for May). A range that includes today counts today and is measured against its whole share.
 
@@ -81,13 +81,13 @@ Type 25 for 25%, and seconds for a duration.
 
 ## Line
 
-Measures over time, one line per measure.
+The Line view shows measures over time, with one line per measure.
 
 | Field | Meaning |
 |---|---|
-| **Measures** | 1 to 6 measures; each gets a line. Required. |
-| **Split by** | Leave at **None** for one line per measure. To split one measure into groups, see [Line split by a dimension](#line-split-by-a-dimension). |
-| **Grain** | **Day**, **Week** or **Month**: one point per day, per week or per month. |
+| **Measures** | Choose 1 to 6 measures, and each gets a line. This field is required. |
+| **Split by** | Leave this field at **None** for one line per measure. To split one measure into groups, see [Line split by a dimension](#line-split-by-a-dimension). |
+| **Grain** | Choose **Day**, **Week** or **Month** to get one point per day, per week or per month. |
 
 - Weeks start on Monday, and each point sits on its week's Monday. Months start on the first day of the month.
 - A week or month that the range only partly covers is a partial point; the line to the last one is dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
@@ -98,13 +98,13 @@ Measures over time, one line per measure.
 
 ## Line split by a dimension
 
-One measure over time, as one line per group of a dimension: activities by type, submissions by form.
+A split Line shows one measure over time, as one line per group of a dimension, such as activities by type or submissions by form.
 
 | Field | Meaning |
 |---|---|
-| **Measures** | Exactly one measure. |
-| **Split by** | The dimension to split by. |
-| **Grain** | **Day**, **Week** or **Month**, as in [Line](#line). |
+| **Measures** | Choose exactly one measure. |
+| **Split by** | Choose the dimension to split by. |
+| **Grain** | Choose **Day**, **Week** or **Month**, as in [Line](#line). |
 
 - The 5 groups with the largest value over the whole range get a line each: the total for measures that add up, such as a count of orders, and the range's own value for averages, rates and unique counts. A group whose total is small doesn't get a line for peaking on one day.
 - Every other group is added up into one line called **Other**.
@@ -115,17 +115,17 @@ One measure over time, as one line per group of a dimension: activities by type,
 
 ## Bar
 
-One measure by one field, as horizontal bars from largest to smallest. Grouped by the date, the bars are [in date order](#bars-and-columns-by-date).
+The Bar view shows one measure by one field, as horizontal bars from largest to smallest. Grouped by the date, the bars are [in date order](#bars-and-columns-by-date).
 
 | Field | Meaning |
 |---|---|
-| **Group by** | The dimension or the date to make bars of. Required. |
-| **Grain** | Appears when you group by the date: a bar per day, week or month. |
-| **Measure** | The measure the bars show. Required. |
-| **Top N** | How many of the largest groups get a bar: 5 to 50. |
-| **Group the rest as "Other"** | Adds one more bar, **Other**, with the total of every group past the top N. |
-| **Split by** | Leave at **None** for one value per bar. To cut every bar into parts, see [Split bars and columns](#split-bars-and-columns). |
-| **Arrange as** | **Side by side** (the default), **Stacked** or **Stacked to 100%**. It shows only when **Split by** is set and the measure adds up. |
+| **Group by** | Choose the dimension or the date to make bars of. This field is required. |
+| **Grain** | This field appears when you group by the date, and gives a bar per day, week or month. |
+| **Measure** | Choose the measure the bars show. This field is required. |
+| **Top N** | This field sets how many of the largest groups get a bar, from 5 to 50. |
+| **Group the rest as "Other"** | This option adds one more bar, **Other**, with the total of every group past the top N. |
+| **Split by** | Leave this field at **None** for one value per bar. To cut every bar into parts, see [Split bars and columns](#split-bars-and-columns). |
+| **Arrange as** | Choose **Side by side** (the default), **Stacked** or **Stacked to 100%**. The field shows only when **Split by** is set and the measure adds up. |
 
 - **Other** counts toward the limit of 50 bars, so with **Other** on, **Top N** can be at most 49.
 - **Other** appears only when there are more groups than **Top N**, and never for measures that can't be added up across groups.
@@ -144,7 +144,7 @@ Group a Bar or [Column](#column) by the date the tile follows to compare days, w
 
 ## Column
 
-The same fields and rules as [Bar](#bar), drawn as vertical columns. Grouped by the date, it follows [the date rules](#bars-and-columns-by-date).
+The Column view has the same fields and rules as [Bar](#bar), and draws vertical columns. Grouped by the date, it follows [the date rules](#bars-and-columns-by-date).
 
 When the columns are narrow, names are slanted and long ones are cut off; dates skip some labels instead. Values that don't fit are left out. The tooltip and [**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) have them.
 
@@ -156,9 +156,9 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 
 | **Arrange as** | What you see | Use it to |
 |---|---|---|
-| **Side by side** (the default) | One bar per part, next to each other. A part without a value there takes no room | Compare the parts |
-| **Stacked** | The parts on top of each other in one bar | Compare the totals |
-| **Stacked to 100%** | Each part as its share of its bar's total, on an axis from 0 to 100% | Compare what the bars are made of |
+| **Side by side** (the default) | You see one bar per part, next to each other. A part without a value there takes no room. | Use it to compare the parts. |
+| **Stacked** | You see the parts on top of each other in one bar. | Use it to compare the totals. |
+| **Stacked to 100%** | You see each part as its share of its bar's total, on an axis from 0 to 100%. | Use it to compare what the bars are made of. |
 
 ![Orders by month and status as stacked columns with a total on each and a legend](assets/images/views/column-split.png)
 
@@ -192,7 +192,7 @@ To filter the dashboard or list records from a part, see [Reading a dashboard](r
 
 ## Donut
 
-The same **Group by**, **Grain**, **Measure**, **Top N** and **Other** fields as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut. Grouped by the date, a Donut still shows the largest periods first, with **Top N** and **Other**.
+The Donut view has the same **Group by**, **Grain**, **Measure**, **Top N** and **Other** fields as [Bar](#bar), and draws a donut. Each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut. Grouped by the date, a Donut still shows the largest periods first, with **Top N** and **Other**.
 
 - The total in the center and the shares count every group, also those past **Top N**. When **Other** is off and groups were left out, a line under the donut says so; the ring itself shows only the groups in the legend.
 - Averages, rates and unique counts show no total and no shares, because the values of separate groups don't add up to a whole. A [Bar](#bar) usually suits them better.
@@ -201,12 +201,12 @@ The same **Group by**, **Grain**, **Measure**, **Top N** and **Other** fields as
 
 ## Map
 
-One measure by a dimension that holds countries, drawn as a world map. Each country is shaded from light to dark purple by its value, with a scale under the map; countries without a value are light gray. Point at a country to see its name, and its value if it has one. The map doesn't pan or zoom.
+The Map view shows one measure by a dimension that holds countries, drawn as a world map. Each country is shaded from light to dark purple by its value, with a scale under the map; countries without a value are light gray. Point at a country to see its name, and its value if it has one. The map doesn't pan or zoom.
 
 | Field | Meaning |
 |---|---|
-| **Countries** | The dimension that holds countries. Required. Only such dimensions are listed. |
-| **Measure** | The measure that shades the countries. Required. |
+| **Countries** | Choose the dimension that holds countries. This field is required, and it lists only such dimensions. |
+| **Measure** | Choose the measure that shades the countries. This field is required. |
 
 - Every country is shown: there is no **Top N** and no **Other**. A map holds at most 300 rows; with more groups, the tile shows an error.
 - What can't be shaded is listed under the map after **Not on the map:**. That is groups without a two-letter country code, and codes the world map doesn't have.
@@ -217,14 +217,14 @@ One measure by a dimension that holds countries, drawn as a world map. Each coun
 
 ## Table
 
-Measures grouped by up to two fields, as a table you can read and sort.
+The Table view shows measures grouped by up to two fields, as a table you can read and sort.
 
 | Field | Meaning |
 |---|---|
-| **Group by** | 0, 1 or 2 fields. With none, the table has one row of totals. Grouping by the date shows **Grain**. |
-| **Measures** | 1 to 6 measures; each is a column. Required. |
-| **Sort** | The column to sort by, and **Ascending** or **Descending**. Without a choice, the table sorts by the first measure, largest first. |
-| **Top N** | How many rows to show: 1 to 500. |
+| **Group by** | Choose 0, 1 or 2 fields. With none, the table has one row of totals. Grouping by the date shows **Grain**. |
+| **Measures** | Choose 1 to 6 measures, and each is a column. This field is required. |
+| **Sort** | Choose the column to sort by, and **Ascending** or **Descending**. Without a choice, the table sorts by the first measure, largest first. |
+| **Top N** | This field sets how many rows to show, from 1 to 500. |
 
 Grouping columns come first, then the measures in the order you picked them. A date column shows the first day of each day, week or month.
 
@@ -232,12 +232,12 @@ Grouping columns come first, then the measures in the order you picked them. A d
 
 ## Rows
 
-The data source's detail rows, one row per record: for **Form submissions**, one row per submission with the form's fields.
+The Rows view shows the data source's detail rows, one row per record. For **Form submissions**, that is one row per submission, with the form's fields.
 
 | Field | Meaning |
 |---|---|
-| **Sort** | The column to sort by, and the direction. |
-| **Top N** | How many rows to show on screen: 1 to 500. [Export CSV](exporting.md) includes every row, up to the export limit. |
+| **Sort** | Choose the column to sort by, and the direction. |
+| **Top N** | This field sets how many rows to show on screen, from 1 to 500. [Export CSV](exporting.md) includes every row, up to the export limit. |
 
 - The columns are set by the data source, sometimes by its settings: the chosen form's fields, for example. You don't pick them.
 - A tile shows at most 10 columns of the data source, and 5 that a developer added to it.

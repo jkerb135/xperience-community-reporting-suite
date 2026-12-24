@@ -10,19 +10,19 @@
 
 ## Description
 
-Report dashboards in the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application.
+This library adds report dashboards to the Xperience by Kentico administration. Developers define **data sources** in C#: what can be measured, what it can be grouped by, and who may see it. Marketers build **dashboards** from them in the **Dashboards** application.
 
-- **Dashboards**: dashboards of tiles, shared or kept to one workspace, on a 12-column grid, arranged by drag and drop or with the keyboard.
-- **Views**: a number compared with the previous period, the same period last year or a target, lines by day, week or month, bars and columns (also split into side-by-side, stacked or 100% stacked parts), donuts, world maps, tables and detail rows, plus funnels from custom widgets and tiles of plain text.
-- **Ready-made tiles**: 29 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them are on a **Marketing overview** dashboard that the library creates. Add your own in code.
-- **Ready-made data sources**: contacts, activities, form submissions and content items, and, switched on in code, orders and products sold, emails and members, for the tiles people build themselves.
-- **Data sources of your own**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
-- **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.
-- **Filters and date ranges**: dashboard-wide filters you register, preset and custom ranges.
-- **Dashboards by email**: people subscribe to a dashboard and get its figures every day, week or month. Off by default.
-- **Permissions**: whoever can see a dashboard sees the figures of its saved tiles, the same totals as everyone else. A new dashboard made in the admin is for its creator and administrators until someone shares it. Single records always need a permission of their own. A permission you declare on a data source or widget of your own is checked on every load. The data sources that come with the library need **Marketing data** only to add or change a tile, not to view it. See [Permissions](https://jkerb135.github.io/xperience-community-reporting-suite/permissions).
-- **Customer Data Platform**: works with and without it.
-- **AIRA** (experimental, not released yet): a separate package to ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
+- **Dashboards**: Each dashboard is a set of tiles on a 12-column grid. It is shared or kept to one workspace, and you arrange its tiles by drag and drop or with the keyboard.
+- **Views**: A tile can show a number compared with the previous period, the same period last year or a target, lines by day, week or month, bars and columns (also split into side-by-side, stacked or 100% stacked parts), donuts, world maps, tables or detail rows. Custom widgets add funnels, and text tiles show plain text.
+- **Ready-made tiles**: The library has 29 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them are on a **Marketing overview** dashboard that the library creates. You can add your own in code.
+- **Ready-made data sources**: People build their own tiles from contacts, activities, form submissions and content items. A developer can also switch on orders, products sold, emails and members in code.
+- **Data sources of your own**: You can declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
+- **Settings with Kentico's controls**: The administration's form components draw the settings of each tile, with their validation rules and visibility conditions.
+- **Filters and date ranges**: The filters you register apply to the whole dashboard, and people choose a preset or custom date range.
+- **Dashboards by email**: People subscribe to a dashboard and get its figures every day, week or month. The feature is off by default.
+- **Permissions**: Whoever can see a dashboard sees the figures of its saved tiles, the same totals as everyone else. A new dashboard made in the admin is for its creator and administrators until someone shares it. Single records always need a permission of their own. A permission you declare on a data source or widget of your own is checked on every load. The data sources that come with the library need **Marketing data** only to add or change a tile, not to view it. See [Permissions](https://jkerb135.github.io/xperience-community-reporting-suite/permissions).
+- **Customer Data Platform**: The library works on sites with and without it.
+- **AIRA** (experimental, not released yet): A separate package lets you ask the AIRA chat about your dashboards. It relies on internal parts of Xperience. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
 
 ## Overview
 
@@ -55,7 +55,7 @@ The list marks a **System** dashboard, one that comes with the site's code. It c
 > [!NOTE]
 > The first preview is tentatively planned for the first quarter (Q1) of 2027. The date may change.
 
-Built and tested with 32.0.2. The library uses some of Kentico's internal APIs, which any Xperience update can change, so test an update before you deploy it. See [Known limitations](https://jkerb135.github.io/xperience-community-reporting-suite/known-limitations#xperience-versions).
+The library is built and tested with Xperience 32.0.2. The library uses some of Kentico's internal APIs, which any Xperience update can change, so test an update before you deploy it. See [Known limitations](https://jkerb135.github.io/xperience-community-reporting-suite/known-limitations#xperience-versions).
 
 ### Dependencies
 

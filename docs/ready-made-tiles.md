@@ -42,17 +42,17 @@ Call it where you register the library: `AddXperienceReporting(options => option
 
 | Part | Required | Meaning |
 |---|---|---|
-| `Identifier` | Yes | A code name of its own among ready-made tiles |
-| `Group` | Yes | The heading in the dialog. Tiles with the same group are listed together, in the order of the list |
-| `Title` | Yes | The name in the dialog and the title of the new tile |
-| `ComponentIdentifier` | Yes | The data source or custom widget |
-| `CustomerDataPlatformTitle` | No | The title while [Customer Data Platform](developer-customer-data-platform.md) is on |
-| `Description` | No | Shown in the dialog and under the tile's title |
-| `IconName` | No | The icon in the dialog; the data source's or widget's icon by default |
-| `View` | For a data source | How the tile shows its data, written as in [Provisioning dashboards](provisioning-dashboards.md) |
-| `Properties` | No | An instance of the settings class of the data source, or of the properties class of the widget |
-| `ExtenderProperties` | No | The settings of the data source's [extenders](extending-data-sources.md#add-settings), at most one instance of each of their settings classes; extenders without one use their defaults |
-| `Width`, `Height` | No | The size in grid cells; the default size of the data source or widget by default |
+| `Identifier` | Yes | It is a code name that no other ready-made tile has. |
+| `Group` | Yes | It is the heading in the dialog. Tiles with the same group are listed together, in the order of the list. |
+| `Title` | Yes | It is the name in the dialog and the title of the new tile. |
+| `ComponentIdentifier` | Yes | It names the data source or custom widget. |
+| `CustomerDataPlatformTitle` | No | It is the title while [Customer Data Platform](developer-customer-data-platform.md) is on. |
+| `Description` | No | It is shown in the dialog and under the tile's title. |
+| `IconName` | No | It is the icon in the dialog. By default, it is the data source's or widget's icon. |
+| `View` | For a data source | It says how the tile shows its data. Write it as in [Provisioning dashboards](provisioning-dashboards.md). |
+| `Properties` | No | It is an instance of the settings class of the data source, or of the properties class of the widget. |
+| `ExtenderProperties` | No | These are the settings of the data source's [extenders](extending-data-sources.md#add-settings), with at most one instance of each of their settings classes. Extenders without one use their defaults. |
+| `Width`, `Height` | No | These are the size in grid cells. By default, the tile has the default size of the data source or widget. |
 
 `Group`, `Title`, `CustomerDataPlatformTitle` and `Description` can be [translated](translating.md#translate-the-names-you-register).
 

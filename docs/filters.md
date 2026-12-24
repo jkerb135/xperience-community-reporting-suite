@@ -88,8 +88,8 @@ Emails, the **Subscriptions** list and the header of a printed dashboard name ev
 
 | Member | Returns |
 |---|---|
-| `int UserId` | The person's user ID (`UserInfo.UserID`). |
-| `Task<bool> CanView(ReportWorkspace workspace)` | `true` when the person may view an application's data in the workspace. |
+| `int UserId` | It returns the person's user ID (`UserInfo.UserID`). |
+| `Task<bool> CanView(ReportWorkspace workspace)` | It returns `true` when the person may view an application's data in the workspace. |
 
 To offer only what the person may view, ask `CanView` for each workspace your choices come from and leave out those that answer `false`. A filter of your own that lists values from Content hub, for example, asks once for each workspace those values come from, with the application that owns the data and the workspace's ID, then offers the values of the workspaces that answered `true`.
 
@@ -107,9 +107,9 @@ Override `GetWorkspaces` when the data of your filter's values belongs to worksp
 
 | Member of `ReportFilter` | Returns |
 |---|---|
-| `Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken)` | The choices. Required. |
-| `Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | The values a person may see. Null, the default, for no limit. |
-| `Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken)` | The workspaces and channels the data of these values belongs to, a channel as a `ReportChannel`. None by default. |
+| `Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken)` | It returns the choices. Your filter must override it. |
+| `Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | It returns the values a person may see. Null, the default, means no limit. |
+| `Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken)` | It returns the workspaces and channels that the data of these values belongs to, with a channel as a `ReportChannel`. By default it returns none. |
 
 - `values` are choices your filter gave. Some may no longer exist.
 - When you name none, every workspace and channel the tile reads counts in the warning.
@@ -162,7 +162,7 @@ public sealed class TeamCountryFilter(IInfoProvider<CountryInfo> countries, IInf
 
 | Member | Returns |
 |---|---|
-| `virtual Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | The filter's `Value`s the person may see. `null`, the default, is no limit. An empty list hides the data. |
+| `virtual Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)` | It returns the filter's `Value`s that the person may see. `null`, the default, is no limit. An empty list hides the data. |
 
 Limits are opt-in: a filter that doesn't override the method limits nobody, and the library's filters don't override it. Administrators aren't exempt: your code decides about them too.
 
@@ -215,9 +215,9 @@ An editor who has a tile of the data source finds the filter under **Extra filte
 
 | Call, right after a `Dimension` | Where |
 |---|---|
-| `OffersFilter(filter, valueSql, displayName)` | An SQL data source or an extender; `valueSql` is a column or expression. |
-| `OffersFilter<TInfo>(filter, column, displayName)` | The same, with a property of an Info class, such as `c => c.ContactCity`. |
-| `OffersFilter(filter, filterValue, displayName)` | A row source; `filterValue` reads the value from a row. |
+| `OffersFilter(filter, valueSql, displayName)` | Use it in an SQL data source or an extender. `valueSql` is a column or expression. |
+| `OffersFilter<TInfo>(filter, column, displayName)` | Use it in the same places with a property of an Info class, such as `c => c.ContactCity`. |
+| `OffersFilter(filter, filterValue, displayName)` | Use it in a row source. `filterValue` reads the value from a row. |
 
 - `filter` is the filter's identifier: a code name of your own, not that of a registered filter. Data sources that offer the same identifier share one filter. The same name with different identifiers gives two filters.
 - The value is what queries compare, such as a code name. The dimension's own value is the label. "(none)" stands for rows whose value is NULL or empty.
@@ -298,8 +298,8 @@ On an SQL data source, `FilterBy` has two forms, both on `SqlReportDataSourceBui
 
 | Method | What the values are compared with |
 |---|---|
-| `FilterBy<TInfo>(filter, column)` | A property of an Info class declared with `From`, `Join` or `LeftJoin`, such as `c => c.ContactCountryID`. |
-| `FilterBy(filter, sql)` | A column or SQL expression, such as `"c.ContactCountryID"`. |
+| `FilterBy<TInfo>(filter, column)` | The values are compared with a property of an Info class that you declared with `From`, `Join` or `LeftJoin`, such as `c => c.ContactCountryID`. |
+| `FilterBy(filter, sql)` | The values are compared with a column or SQL expression, such as `"c.ContactCountryID"`. |
 
 The filter's `Value`s must be what the column or expression holds. Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`, and an SQL data source that registers a filter but has neither a `FilterBy` for it nor its own `Where` ([Troubleshooting › Description problems](troubleshooting.md#description-problems)).
 
@@ -311,8 +311,8 @@ The second check has a limit. Once a data source overrides `Where`, even only fo
 
 | Method | What it keeps |
 |---|---|
-| `FilterBy(filter, value)` | Rows whose value, as text, equals one of the chosen values, ignoring case. A row where it is null is left out while the filter has a value. |
-| `FilterBy(filter, matches)` | Rows your rule matches with the chosen values, for example a row with several tags. |
+| `FilterBy(filter, value)` | It keeps the rows whose value, as text, equals one of the chosen values, ignoring case. A row where it is null is left out while the filter has a value. |
+| `FilterBy(filter, matches)` | It keeps the rows that your rule matches with the chosen values, for example a row with several tags. |
 
 Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`. It can't tell whether a row source whose registration names a filter applies it, because `Load` may do it, so a filter with no `FilterBy` starts fine. Give each filter a `FilterBy` or handle it in `Load`; otherwise its tiles look filtered and show everything.
 
@@ -322,17 +322,17 @@ A data source with settings can declare a filter that only some of its tiles can
 
 | Member | Returns |
 |---|---|
-| `virtual bool ReadsFilter(string filterIdentifier, TSettings settings)` | Whether a tile with these settings reads the declared filter. `true` by default. |
+| `virtual bool ReadsFilter(string filterIdentifier, TSettings settings)` | It returns whether a tile with these settings reads the declared filter. The default is `true`. |
 
 The **Activities** data source declares **Form**, but only form submissions belong to a form. Its override returns `filterIdentifier != ReportingFilters.Form || string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)`.
 
-For a filter a tile doesn't read:
+When a tile doesn't read a filter, the following applies:
 
-- the value isn't in `ReportContext.Filters`;
-- the value isn't part of the tile's cache key;
-- the tile says "Not filtered by" and the filter's name while the filter is set;
-- the filter isn't offered on a dashboard where no tile reads it;
-- a tile's rule to ignore the filter or fix its values has no effect.
+- The value isn't in `ReportContext.Filters`.
+- The value isn't part of the tile's cache key.
+- The tile says "Not filtered by" and the filter's name while the filter is set.
+- The filter isn't offered on a dashboard where no tile reads it.
+- A tile's rule to ignore the filter or fix its values has no effect.
 
 Custom widgets read every filter their registration names.
 
@@ -346,15 +346,15 @@ What you can rely on:
 
 | Case | `Filters` |
 |---|---|
-| The filter is at **All** | Has no entry for it, unless the person is [limited](#limit-what-a-person-may-see). |
-| The [view](dashboard-views.md#filters-in-a-view) locks the filter, or opens with values and the reader chose none | Has the view's values, less those a limit doesn't allow. The list is empty only when the limit allows none of them, and then your code isn't asked. They aren't checked against `GetOptions`, so a value can be one that no longer exists. |
-| The filter is at **All** and the person is limited | Has a list of at least one value: what `GetAllowedValues` returned, each once, in ordinal order. |
-| The reader selects one or more values | Has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
-| A filter you didn't name in `Filters` | Never has an entry, even when it's selected on the dashboard. |
-| A filter `ReadsFilter` returns `false` for | Has no entry for it. |
-| A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | As for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
-| A filter the tile has fixed values for | Has the tile's values, less those a limit doesn't allow, and under a view's lock only those in both. When none remains, your code isn't asked. They aren't checked against `GetOptions`. |
-| A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, the same as for **All**: no entry, or the allowed values of a limited person. A view's lock still applies. |
+| The filter is at **All** | It has no entry for the filter, unless the person is [limited](#limit-what-a-person-may-see). |
+| The [view](dashboard-views.md#filters-in-a-view) locks the filter, or opens with values and the reader chose none | It has the view's values, less those a limit doesn't allow. The list is empty only when the limit allows none of them, and then your code isn't asked. They aren't checked against `GetOptions`, so a value can be one that no longer exists. |
+| The filter is at **All** and the person is limited | It has a list of at least one value, which is what `GetAllowedValues` returned, each once, in ordinal order. |
+| The reader selects one or more values | It has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| A filter you didn't name in `Filters` | It never has an entry, even when the filter is selected on the dashboard. |
+| A filter `ReadsFilter` returns `false` for | It has no entry for the filter. |
+| A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | It is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |
+| A filter the tile has fixed values for | It has the tile's values, less those a limit doesn't allow, and under a view's lock only those in both. When none remains, your code isn't asked. They aren't checked against `GetOptions`. |
+| A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, it is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |
 
 Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.
 

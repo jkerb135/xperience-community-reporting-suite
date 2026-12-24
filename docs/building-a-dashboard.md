@@ -29,10 +29,10 @@ In edit mode a tile at rest looks as it does when reading the dashboard. Point a
 
 | Part of the bar | What it does |
 |---|---|
-| Drag grip (⋮) and title | Drag to move the tile |
-| **Properties** (cogwheel) | Opens the tile's properties panel |
-| **Export CSV** (down arrow) | Exports the tile's data ([Exporting](exporting.md)). A [text tile](#add-a-text) has none |
-| **Remove** (bin) | Removes the tile |
+| Drag grip (⋮) and title | Drag this part to move the tile. |
+| **Properties** (cogwheel) | This button opens the tile's properties panel. |
+| **Export CSV** (down arrow) | This button exports the tile's data ([Exporting](exporting.md)). A [text tile](#add-a-text) doesn't have it. |
+| **Remove** (bin) | This button removes the tile. |
 
 ![Edit mode with the bar of the Submissions by form tile, white icons on purple](assets/images/building-a-dashboard/edit-mode.png)
 
@@ -52,9 +52,9 @@ For people who don't see a tile, a row left empty closes up. An empty space besi
 
 1. In edit mode, select **Add tile**, the dashed strip below the last tile. On an empty dashboard the button is in the middle of the page. The **Add tile** dialog opens.
 2. Find what you want to show. Finished tiles come first:
-   - **Audience**, **Website**, **Forms**, **Store**, **Email**, **Members**, **Content** and any headings your developers added: ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
-   - **Widgets**: [**Text**](#add-a-text), for words of your own, and tiles your developers programmed for something special, such as a funnel. They have no view to choose.
-   - **Build your own**: data you can show in any view that fits it. Choose one when no finished tile shows what you need.
+   - **Audience**, **Website**, **Forms**, **Store**, **Email**, **Members**, **Content** and any headings your developers added: These headings hold ready-made tiles. They show data as soon as you add them, and you can change them afterward like any other tile.
+   - **Widgets**: This heading holds [**Text**](#add-a-text), for words of your own, and tiles your developers programmed for something special, such as a funnel. These tiles have no view to choose.
+   - **Build your own**: This heading holds data that you can show in any view that fits it. Choose one when no finished tile shows what you need.
 
    Type in **Search** to narrow the cards by name, description and heading.
 3. Select a card, then **Add tile**.
@@ -80,9 +80,9 @@ Say what a dashboard is for, or how to read a figure, on the dashboard itself.
 
 | Field | What it is |
 |---|---|
-| **Title** | The tile's heading. Required; it starts as "Text". |
-| **Description** | Optional text under the title, up to 200 characters. |
-| **Text** | What the tile shows. Required, up to 10,000 characters. |
+| **Title** | This is the tile's heading. It is required and starts as "Text". |
+| **Description** | You can add text of up to 200 characters, which shows under the title. |
+| **Text** | This is what the tile shows. It is required and holds up to 10,000 characters. |
 
 - **Plain text.** Line breaks are kept. There are no links or formatting, and HTML shows as typed.
 - **Long texts.** A text longer than its tile scrolls. In [print and PDF](dashboards.md#print-a-dashboard) the tile grows to show all of it, and an [email](email-reports.md#what-the-email-shows) holds the whole text.
@@ -99,13 +99,13 @@ The properties panel opens on the right when you select **Properties** on a tile
 
 For a data source tile the panel asks, in this order:
 
-1. **Title**: the tile's heading. Required.
-2. **Description**: optional text under the title, up to 200 characters. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
-3. **Date**: the date the dashboard's range filters on, or **None (all dates)** ([Views › Pick the date](views.md#pick-the-date)). It appears only when the data source gives you a choice.
-4. **View**: how the tile shows the data. Only the views this data source supports are offered; [**Map**](views.md#map) appears for data sources that have countries.
-5. The fields of the chosen view, such as **Measure**, **Group by**, **Split by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
-6. The data source's own settings, under a heading with the data source's name, if it has any.
-7. **Filter configuration**: what the tile does with each [dashboard filter](#keep-a-tile-out-of-a-filter-or-fix-its-values) it reads, if there are any.
+1. **Title**: This is the tile's heading, and it is required.
+2. **Description**: You can add text of up to 200 characters, which shows under the title. Use it for what the title can't say, such as who counts as an active contact. The tile shows up to two lines; hover over the text to read the rest.
+3. **Date**: Choose the date the dashboard's range filters on, or **None (all dates)** ([Views › Pick the date](views.md#pick-the-date)). It appears only when the data source gives you a choice.
+4. **View**: Choose how the tile shows the data. Only the views this data source supports are offered; [**Map**](views.md#map) appears for data sources that have countries.
+5. The fields of the chosen view come next, such as **Measure**, **Group by**, **Split by** or **Grain**. Fields the view doesn't use are hidden. [Views](views.md) lists each view's fields.
+6. If the data source has settings of its own, they follow under a heading with the data source's name.
+7. **Filter configuration**: If the tile reads any [dashboard filter](#keep-a-tile-out-of-a-filter-or-fix-its-values), you choose here what the tile does with each one.
 
 For a custom widget the panel asks for the **Title** and **Description**, then the widget's own properties, and then **Filter configuration** if the widget has filters; there's no **View**. A [text tile](#add-a-text) is a widget with one property, **Text**.
 
@@ -123,9 +123,9 @@ What each setting means is up to the data source. Its label and tooltip are the 
 
 Fields are checked as you fill them in. A field that fails shows a message in red below it, and **Apply** stays unavailable until every field is valid. The server checks all of them again when you select **Apply**; if it finds a problem, the panel stays open and nothing is saved. For example:
 
-- "Choose a form." under the **Form** of the example site's **Form leads** tile left empty;
-- "Enter the smallest grand total to count." under an empty **Minimum grand total** of an **Orders** tile;
-- "Enter a grand total of 1 or more." under a **Minimum grand total** of 0.
+- "Choose a form." shows under the **Form** field of the example site's **Form leads** tile when you leave it empty.
+- "Enter the smallest grand total to count." shows under an empty **Minimum grand total** of an **Orders** tile.
+- "Enter a grand total of 1 or more." shows under a **Minimum grand total** of 0.
 
 ![The message Enter the smallest grand total to count under an empty Minimum grand total field](assets/images/building-a-dashboard/validation-messages.png)
 
@@ -141,9 +141,9 @@ A tile normally follows the dashboard's [filters](reading-a-dashboard.md#filter-
 
 | Choice | What the tile does | In the list behind its [information icon](reading-a-dashboard.md#not-filtered-by) |
 |---|---|---|
-| **Follow the dashboard** (default) | Uses what people choose in the filter. | Nothing |
-| **Ignore this filter** | Shows all data, whatever people choose. | **Not filtered by Country**, while the filter is in use |
-| **Always use chosen values** | Uses the values you choose, whatever people choose. | **Always filtered by Country: Germany**, always |
+| **Follow the dashboard** (default) | The tile uses what people choose in the filter. | Nothing |
+| **Ignore this filter** | The tile shows all data, whatever people choose. | **Not filtered by Country**, while the filter is in use |
+| **Always use chosen values** | The tile uses the values you choose, whatever people choose. | **Always filtered by Country: Germany**, always |
 
 For example:
 
@@ -200,10 +200,10 @@ The tile leaves your unsaved copy at once, and the live dashboard when you save,
 
 ## Save or cancel your changes
 
-In edit mode **Save** is in the header row. Its drop-down has **New view** ([Views of a dashboard](dashboard-views.md#make-a-view)) and one of:
+In edit mode **Save** is in the header row. Its drop-down has **New view** ([Views of a dashboard](dashboard-views.md#make-a-view)) and one of these two choices:
 
-- **Revert to published**, when you have unsaved changes. It asks "Discard your changes?" and explains that the dashboard goes back to how it was last saved and that this can't be undone. Choose **Discard**, or **Keep them** to go on editing.
-- **Cancel**, when you have none. It leaves edit mode at once.
+- **Revert to published** is offered when you have unsaved changes. It asks "Discard your changes?" and explains that the dashboard goes back to how it was last saved and that this can't be undone. Choose **Discard**, or **Keep them** to go on editing.
+- **Cancel** is offered when you have no unsaved changes. It leaves edit mode at once.
 
 What happens to your changes:
 

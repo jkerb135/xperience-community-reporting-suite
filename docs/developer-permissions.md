@@ -29,9 +29,9 @@ Set `Permission` on the registration. The **Orders** data source requires the **
 
 | Value | Who can use the data source or widget |
 |---|---|
-| Not set | Roles with the application's **View** permission (`SystemPermissions.VIEW`), so everyone who can open a dashboard. |
-| `ReportingPermissions.MarketingData` | Roles with **Marketing data**, the permission the data sources that come with the library require. Use it for data of the same sensitivity. |
-| A permission of your own | Roles with that permission ([Custom permissions](#custom-permissions)). |
+| Not set | Roles with the application's **View** permission (`SystemPermissions.VIEW`) can use it, so everyone who can open a dashboard can. |
+| `ReportingPermissions.MarketingData` | Roles with **Marketing data** can use it. The data sources that come with the library require this permission, so use it for data of the same sensitivity. |
+| A permission of your own | Roles with that permission can use it ([Custom permissions](#custom-permissions)). |
 
 The permissions the application declares, as constants of `ReportingPermissions` and Kentico's `SystemPermissions`:
 
@@ -58,12 +58,12 @@ A permission you declare always applies when someone views a tile, except **Mark
 
 | Where | Check |
 |---|---|
-| **Add tile** dialog | Lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
+| **Add tile** dialog | The dialog lists only data sources and widgets whose permission the user has, and which work with the site's marketing setup. Adding another one by sending its identifier is refused. |
 | Opening a dashboard | A tile whose permission (not **Marketing data**) the user lacks isn't sent at all. A tile whose data source or widget is no longer registered is sent, because its permission is unknown. |
 | Every tile load | The permission is checked before the cache, so a cached result another user loaded is never returned to a user without the permission. |
 | Saving a dashboard | The author can view every workspace a new or changed tile reads from ([Workspaces](#workspaces)), and has **Marketing data** for the library's data sources. |
-| Export | The **Export** permission, then everything a tile load checks, and for a Rows tile the checks for single records. The query always runs again; the cache is neither read nor written. |
-| Single records (Rows tile, its export, **Show records**) | Every `[RecordsPermission]` of the class, and **View** in every workspace and channel named. With [`InWorkspace` or `InChannel`](detail-rows.md#filter-records-by-workspace-or-channel), at least one of those declared, and only its records. Checked on every request. A Rows tile's result is cached for each set of visible workspaces and channels; **Show records** and exports use no cache. |
+| Export | The library checks the **Export** permission, then everything a tile load checks, and for a Rows tile the checks for single records. The query always runs again; the cache is neither read nor written. |
+| Single records (Rows tile, its export, **Show records**) | The library checks every `[RecordsPermission]` of the class, and **View** in every workspace and channel named. With [`InWorkspace` or `InChannel`](detail-rows.md#filter-records-by-workspace-or-channel), a person needs **View** in at least one of those declared and gets only its records. These checks run on every request. A Rows tile's result is cached for each set of visible workspaces and channels; **Show records** and exports use no cache. |
 
 Users with the **Administrator** privilege level have every permission.
 
