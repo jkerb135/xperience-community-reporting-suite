@@ -122,8 +122,9 @@ export const STYLES = `
 .rp-records-note{flex:none;display:flex;flex-direction:column;gap:20px}
 .rp-records-list{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
 .rp-records-table{flex:1 1 auto;min-height:240px}
-.rp-records-table [role="cell"],.rp-records-table [role="columnheader"]{padding:0 10px;min-width:max-content}
-.rp-records-table [role="cell"]>div{flex:none;max-width:320px}
+/* Kentico's table writes its own min-width on each cell, which would let columns shrink until they cut their text instead of scrolling sideways. */
+.rp-records-table [role="cell"],.rp-records-table [role="columnheader"]{padding:0 10px;min-width:max-content!important}
+.rp-records-table [role="cell"]>div{flex:none;max-width:400px}
 .rp-records-table [data-column-name^="number-"]{justify-content:flex-end;font-variant-numeric:tabular-nums}
 .rp-records-pages{flex:none;padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;color:var(--color-text-low-emphasis)}
 .rp-access p{margin:0;color:var(--color-text-low-emphasis)}
