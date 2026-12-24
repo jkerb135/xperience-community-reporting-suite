@@ -58,7 +58,7 @@ internal sealed record ReportComponentRegistration(
     /// <summary>Gets what people need to list the records behind its numbers; empty when nobody can.</summary>
     public IReadOnlyList<RecordsPermissionAttribute> Records { get; init; } = [];
 
-    /// <summary>Gets the filters its dimensions offer, which a tile reads only on a dashboard that added them.</summary>
+    /// <summary>Gets the filters its dimensions offer, whose choices come from the tiles of a dashboard.</summary>
     public IReadOnlyList<ReportFilterRegistration> OfferedFilters { get; init; } = [];
 
     /// <summary>Gets whether its tiles show the same whatever the range and filters are, so they don't name the filters they ignore.</summary>
@@ -79,11 +79,11 @@ internal sealed record ReportComponentRegistration(
     public async Task<bool> IsUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission) =>
         IsAvailable(customerDataPlatform) && await hasPermission(Permission);
 
-    /// <summary>Lists the filters its tiles can read on a dashboard: those it declares, then those the dashboard added of the ones its dimensions offer.</summary>
-    /// <param name="dashboard">The dashboard; null for none, which adds no filter.</param>
+    /// <summary>Lists the filters its tiles can read on a dashboard: those it declares, then those its dimensions offer, also ones the dashboard doesn't have.</summary>
+    /// <param name="dashboard">The dashboard; null for none, which leaves out those that dimensions offer.</param>
     /// <returns>The filters.</returns>
     public IReadOnlyList<ReportFilterRegistration> FiltersOn(StoredDashboard? dashboard) => dashboard is null ? Filters
-        : [.. Filters, .. OfferedFilters.Where(filter => dashboard.Adds(filter.Identifier)).Select(filter => filter with { DashboardId = dashboard.Id })];
+        : [.. Filters, .. OfferedFilters.Select(filter => filter with { DashboardId = dashboard.Id })];
 
     /// <summary>Creates its extenders for a load.</summary>
     /// <param name="services">The request's scope.</param>

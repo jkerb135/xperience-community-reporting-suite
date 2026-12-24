@@ -18,10 +18,17 @@ public sealed record DashboardDefinition(string CodeName, string DisplayName, IR
     public string? Workspace { get; init; }
 
     /// <summary>
-    /// Gets the identifiers of filters to add to the dashboard, as an editor does under Extra filters on its General page. Each must be one that a
-    /// dimension of a data source offers with <c>OffersFilter</c>. The filters that data sources and widgets declare are there without it.
+    /// Gets the identifiers of the filters people can choose on the dashboard, in the order they are offered; none by default. Each is a registered
+    /// filter, such as <see cref="ReportingFilters.Country"/>, or one that a dimension of a data source offers with <c>OffersFilter</c>. One that no tile
+    /// reads is shown once a tile does.
     /// </summary>
-    public IReadOnlyList<string> AddedFilters { get; init; } = [];
+    public IReadOnlyList<string> Filters { get; init; } = [];
+
+    /// <summary>
+    /// Gets whether selecting a chart item filters the other tiles also by a filter the dashboard doesn't have. True by default; false lets only
+    /// <see cref="Filters"/> filter it.
+    /// </summary>
+    public bool FilterByAnyItem { get; init; } = true;
 
     /// <summary>
     /// Gets whether only administrators can see the new dashboard, until someone chooses roles and users on its General page. False, the default,

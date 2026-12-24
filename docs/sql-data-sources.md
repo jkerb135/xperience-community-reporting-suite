@@ -200,13 +200,13 @@ The dimension gives the label, the country's name; `LinksTo` gives the value the
 - The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and the data source must narrow by it, with [`FilterBy`](#narrow-by-a-filter) or in `Where`, as for any filter.
 - The query groups by the label and the value. A group whose value is NULL has no link.
 - Groups with the same label and different values, such as two forms with one name, stay apart: each gets its value added in parentheses, for example "Contact Us (ContactUs2)".
-- The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
+- The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [doesn't have it](dashboards.md#choose-the-filters) and **Filter by any chart item** is off, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
 
 A [row source](writing-a-data-source.md#describe-the-fields) declares links too, with `LinksTo(filter, filterValue)` and a function that reads the value from a row. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
 
 ## Offer a filter that editors add
 
-`.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")` lets editors add **Team** to the dashboards that want it, under [**Extra filters**](dashboards.md#add-extra-filters). It needs no filter class, no `FilterBy` and no `Filters` in the registration. The typed form is `OffersFilter<TInfo>(filter, column, displayName)`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one, and [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) has the rules.
+`.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")` lets editors add **Team** to the dashboards that want it, under [**Filters**](dashboards.md#choose-the-filters) on the **General** page. It needs no filter class, no `FilterBy` and no `Filters` in the registration. The typed form is `OffersFilter<TInfo>(filter, column, displayName)`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one, and [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) has the rules.
 
 ## Show a dimension on a map
 

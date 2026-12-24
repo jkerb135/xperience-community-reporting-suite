@@ -5,6 +5,8 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
@@ -30,10 +32,12 @@ namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 /// <param name="links">Builds the new dashboard's path.</param>
 /// <param name="tiles">Reads and saves what belongs to a dashboard.</param>
 /// <param name="tileFilters">Tells which filters a tile reads; not used when creating.</param>
-/// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
-/// <param name="registry">Names hidden filters; not used when creating.</param>
+/// <param name="activeDashboard">Tells the form's selector which filters the dashboard can have; not used when creating.</param>
+/// <param name="registry">The registered data sources and filters; not used when creating.</param>
 /// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
-/// <param name="permissions">Evaluates the permission to choose who can see it.</param>
+/// <param name="permissions">Evaluates the permission to choose who can see it, and those of data sources.</param>
+/// <param name="customerDataPlatform">Tells which data sources work on this site.</param>
+/// <param name="options">Tells which data sources are included on this site.</param>
 [UIEvaluatePermission(SystemPermissions.CREATE)]
 internal sealed class DashboardCreatePage(
     IFormItemCollectionProvider formItems,
@@ -46,7 +50,10 @@ internal sealed class DashboardCreatePage(
     ActiveDashboardContext activeDashboard,
     ReportRegistry registry,
     AccessFields accessFields,
-    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions)
+    IUIPermissionEvaluator permissions,
+    CustomerDataPlatformDetector customerDataPlatform,
+    IOptions<ReportingOptions> options) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions,
+        customerDataPlatform, options)
 {
     /// <inheritdoc />
     protected override int? DashboardId => null;

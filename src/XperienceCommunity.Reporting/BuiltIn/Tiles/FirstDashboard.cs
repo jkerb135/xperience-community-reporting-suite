@@ -31,6 +31,7 @@ internal sealed class FirstDashboard(CustomerDataPlatformDetector customerDataPl
             Place(BuiltInTiles.TopPages, 6, 4, 6, 5),
         ])
         {
+            Filters = [ReportingFilters.Country, ReportingFilters.State, ReportingFilters.Channel, ReportingFilters.Form],
             IsRestricted = true,
         };
     }

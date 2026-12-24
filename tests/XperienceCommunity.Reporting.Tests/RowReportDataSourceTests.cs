@@ -36,6 +36,7 @@ public class RowReportDataSourceTests
     {
         using var harness = new LoaderHarness();
         harness.Applications = RecordsTests.Allowed;
+        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { Filters = ["Tests.Channel"], FiltersByAnyItem = false });
         harness.Tiles.AddSource(1, view, "Tests.Sales");
         harness.Sales.Sales =
         [
@@ -336,6 +337,7 @@ public class RowReportDataSourceTests
     {
         using var harness = new LoaderHarness();
         harness.Applications = RecordsTests.Allowed;
+        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { Filters = ["Tests.Channel"], FiltersByAnyItem = false });
         harness.Tiles.AddSource(1, view, "Tests.Sales");
         var today = LoaderHarness.Today.ToDateTime(TimeOnly.MinValue);
         harness.Sales.Sales =

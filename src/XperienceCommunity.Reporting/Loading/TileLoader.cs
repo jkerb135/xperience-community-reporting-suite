@@ -175,6 +175,9 @@ internal sealed partial class TileLoader(
                 return TileOutcome.Loaded(ReportResult.Empty(ReportingText.Get("results.noaccess")));
             }
 
+            // The others count as plain dimensions, so their charts aren't split by values nobody can choose.
+            var followed = read.Select(filter => filter.Identifier).Where(filter => dashboard?.Follows(filter) == true || selected.ContainsKey(filter)).ToList();
+
             // Not keyed by user: the visibility check above already ran for this user, and the values and records they are limited to are in the key.
             var key = new TileCacheKey(
                 component.Identifier,
@@ -182,7 +185,7 @@ internal sealed partial class TileLoader(
                 component.Kind == ReportComponentKind.DataSource ? tile.View! : string.Empty,
                 from,
                 to,
-                JsonSerializer.Serialize(read.Select(filter => new { filter.Identifier, Values = selected.GetValueOrDefault(filter.Identifier) })),
+                JsonSerializer.Serialize(followed.Select(filter => new { Identifier = filter, Values = selected.GetValueOrDefault(filter) })),
                 withCustomerDataPlatform,
                 CultureInfo.CurrentUICulture.Name,
                 records.Key);
@@ -200,7 +203,7 @@ internal sealed partial class TileLoader(
                 Extenders = component.CreateExtenders(services, settings),
                 VisiblePlaces = records.Visible,
             };
-            var schema = component.Schema?.InCurrency(options.Value.CurrencyCode).Offering(read.Select(filter => filter.Identifier));
+            var schema = component.Schema?.InCurrency(options.Value.CurrencyCode).Offering(followed);
             if (recordsKey is not null)
             {
                 var listed = await LoadRecords(instance, schema, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
@@ -409,8 +412,8 @@ internal sealed partial class TileLoader(
     private static partial void TimedOut(ILogger logger, string identifier, int tileId, TimeSpan timeout);
 
     /// <summary>
-    /// Keeps a result's links from chart items only while the dashboard offers their filter: the tile reads it, the dashboard doesn't hide it and
-    /// the view doesn't lock it. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
+    /// Keeps a result's links from chart items only while a click can set their filter: the tile reads it, people can filter the dashboard by
+    /// it and the view doesn't lock it. Otherwise a click would set a filter that changes nothing. A tile that ignores the filter keeps its links, because a
     /// click still filters the other tiles. An item whose value the person can't choose, such as a form of a workspace they can't view, loses its
     /// link, because every tile would refuse the value.
     /// </summary>
@@ -429,7 +432,7 @@ internal sealed partial class TileLoader(
         {
             var registration = filter is null ? null : read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
             var rule = filter is null ? null : view?.FindFilter(filter);
-            return registration is not null && dashboard?.Hides(filter!) == false && rule?.Mode != ViewFilterMode.Locked
+            return registration is not null && dashboard?.Follows(filter!) == true && rule?.Mode != ViewFilterMode.Locked
                 ? await Choosable(registration, rule, context, cancellationToken)
                 : null;
         }

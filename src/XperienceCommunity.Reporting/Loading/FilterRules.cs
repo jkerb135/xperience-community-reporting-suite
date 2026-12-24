@@ -60,8 +60,8 @@ internal static class FilterRules
         tile.FindFilter(identifier) is null || view?.FindFilter(identifier)?.Mode == ViewFilterMode.Locked;
 
     /// <summary>
-    /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard hides or the tile ignores; a tile with
-    /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a hidden filter is at "All", and what the person
+    /// Finds a filter's values. A view's lock comes before everything else, also for a filter the dashboard doesn't have or the tile ignores; a tile with
+    /// fixed values keeps those of them the lock has. Otherwise the tile's own rule applies, then a filter nobody can filter the dashboard by is at "All", and what the person
     /// chose comes before the view's preset. What the person is limited to isn't applied here.
     /// </summary>
     /// <param name="identifier">The filter's identifier.</param>
@@ -85,7 +85,7 @@ internal static class FilterRules
             return (own.Mode == TileFilterMode.Fixed ? own.Values : null, false);
         }
 
-        if (dashboard?.Hides(identifier) == true)
+        if (dashboard?.Follows(identifier) == false)
         {
             return (null, false);
         }

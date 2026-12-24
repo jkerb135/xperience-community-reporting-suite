@@ -51,8 +51,10 @@ export interface DashboardFilter {
   readonly options: readonly FilterOption[];
   /** What the view shown does with it; null when it is open. */
   readonly rule: { readonly isLocked: boolean; readonly values: readonly FilterOption[] } | null;
-  /** The dashboard hides it; only listed where the rules of a view are set. */
+  /** Nobody can filter the dashboard by it, so only a lock has an effect; only listed where the rules of a view are set, or under a lock. */
   readonly isHidden: boolean;
+  /** The dashboard doesn't have it, so only selecting a chart item sets it; it comes without choices. */
+  readonly byItemOnly: boolean;
 }
 
 /** One value of a filter. */

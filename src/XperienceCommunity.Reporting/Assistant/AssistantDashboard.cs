@@ -12,7 +12,11 @@ namespace XperienceCommunity.Reporting.Assistant;
 /// empty text shares the dashboard.
 /// </param>
 /// <param name="Tiles">The tiles.</param>
-internal sealed record AssistantDashboard(string CodeName, string DisplayName, int DefaultRangeDays, string? Workspace, IReadOnlyList<AssistantTile> Tiles);
+internal sealed record AssistantDashboard(string CodeName, string DisplayName, int DefaultRangeDays, string? Workspace, IReadOnlyList<AssistantTile> Tiles)
+{
+    /// <summary>Gets the identifiers of the filters people can choose on it. When saved, a replaced dashboard keeps its filters besides these; null adds none.</summary>
+    public IReadOnlyList<string>? Filters { get; init; }
+}
 
 /// <summary>One tile as an assistant reads and saves it.</summary>
 internal sealed record AssistantTile

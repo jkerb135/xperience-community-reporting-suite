@@ -190,7 +190,7 @@ Counts the people who registered on your website, by the day they registered. It
 
 ## Content items
 
-Counts the pages, reusable items, emails and headless items of your content as they are **now**. By default a tile ignores the date range and says "Not filtered by date range". The **Country**, **State**, **Channel** and **Form** filters don't apply either; [extra filters](#add-extra-filters) do.
+Counts the pages, reusable items, emails and headless items of your content as they are **now**. By default a tile ignores the date range and says "Not filtered by date range". The **Country**, **State**, **Channel** and **Form** filters don't apply either; the [filters for other fields](#filters-for-other-fields) do.
 
 To count by date, set the tile's [**Date**](views.md#pick-the-date) field:
 
@@ -273,7 +273,7 @@ The following figures match, because this library and Simple Stats read the same
 
 ## Filter by country, state, channel or form
 
-A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile has a **Filter** button ([Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard)), unless the dashboard [hides](dashboards.md#hide-filters) every filter its tiles read, or every tile [ignores them or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values):
+A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile can have these filters. An editor adds the ones its readers need on the dashboard's **General** page ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). This is what each filter does to the tiles of each data source:
 
 | | Country | State | Channel | Form |
 |---|---|---|---|---|
@@ -312,11 +312,11 @@ In these charts you can select a bar, column, slice, line or country on a map to
 | Emails (optional) | Channel | Channel |
 | Orders, Products sold (optional) | Country | Country |
 
-No other grouping is linked.
+The fields in the next section are linked too, on a dashboard that has their filter or lets people [filter by any chart item](dashboards.md#filter-by-any-chart-item). No other grouping is linked.
 
-## Add extra filters
+## Filters for other fields
 
-Besides the filters above, an editor can add these fields to a dashboard under [**Extra filters**](dashboards.md#add-extra-filters). The field is listed once a saved tile of the dashboard uses the data source.
+Besides the filters above, an editor can add these to a dashboard under [**Filters**](dashboards.md#choose-the-filters) on its **General** page. Their choices are the values in the data of the dashboard's tiles.
 
 | Filter | Data sources | Identifier |
 |---|---|---|

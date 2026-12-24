@@ -17,12 +17,12 @@ public class ViewFilterTests
 
     /// <summary>Dashboard 1 with tile 1, which reads the channel. Only the editor sees the whole of it; view 1 is for the seller, view 2 for user 9.</summary>
     /// <param name="rule">The rule of view 1 for the channel; null for none.</param>
-    /// <param name="hidden">Whether the dashboard hides the channel.</param>
+    /// <param name="hidden">Whether nobody can filter the dashboard by the channel.</param>
     /// <returns>The harness, with the seller signed in.</returns>
     private static LoaderHarness WithView(ViewFilterRule? rule, bool hidden = false)
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
-        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { Audience = new SheetAudience(true, [], [Editor]), HiddenFilters = hidden ? [Channel] : [] });
+        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { Audience = new SheetAudience(true, [], [Editor]), Filters = hidden ? [] : [Channel], FiltersByAnyItem = false });
         harness.Tiles.Add(1);
         harness.Tiles.Views[1] =
         [

@@ -80,8 +80,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
-            DashboardHiddenFilters = WriteList(dashboard.HiddenFilters),
-            DashboardAddedFilters = WriteList(dashboard.AddedFilters),
+            DashboardFilters = JsonSerializer.Serialize(dashboard.Filters),
+            DashboardFilterByAnyItem = dashboard.FiltersByAnyItem,
         };
         info.SetAudience(dashboard.Audience);
         if (info.DashboardName.Length == 0)
@@ -111,6 +111,29 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<(int DashboardId, IReadOnlyList<string> Hidden, IReadOnlyList<string> Added)>> ListWithoutFilterList(CancellationToken cancellationToken) =>
+        [.. (await dashboards.Get()
+            .WhereEmpty(nameof(DashboardInfo.DashboardFilters))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+
+            // Columns of earlier versions; a database that never had them gives nothing.
+            .Select(dashboard => (dashboard.DashboardID, Read<string>(dashboard.GetStringValue("DashboardHiddenFilters", string.Empty)),
+                Read<string>(dashboard.GetStringValue("DashboardAddedFilters", string.Empty))))];
+
+    /// <inheritdoc />
+    public async Task WriteFilterList(int dashboardId, IReadOnlyList<string> filters, CancellationToken cancellationToken)
+    {
+        // Read again: another server of a web farm may have been first, and somebody may have changed the filters since.
+        if (await dashboards.Get().WhereEquals(nameof(DashboardInfo.DashboardID), dashboardId).WhereEmpty(nameof(DashboardInfo.DashboardFilters)).TopN(1)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken) is { } rows && rows.FirstOrDefault() is { } dashboard)
+        {
+            dashboard.DashboardFilters = JsonSerializer.Serialize(filters);
+            dashboard.DashboardFilterByAnyItem = false;
+            await dashboards.SetAsync(dashboard, cancellationToken);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {
         Forget();
@@ -130,7 +153,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         info.DashboardDisplayName = dashboard.DisplayName;
         info.DashboardDefaultRangeDays = dashboard.DefaultRangeDays;
         info.DashboardWorkspaceID = dashboard.WorkspaceId ?? 0;
-        info.DashboardAddedFilters = WriteList(dashboard.AddedFilters);
+        info.DashboardFilters = JsonSerializer.Serialize(dashboard.Filters);
+        info.DashboardFilterByAnyItem = dashboard.FiltersByAnyItem;
 
         // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles alone.
         info.DashboardLastModified = DateTime.Now;
@@ -344,14 +368,9 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             dashboard.DashboardWorkspaceID is > 0 and var workspaceId ? workspaceId : null)
         {
             Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
-            HiddenFilters = Read<string>(dashboard.DashboardHiddenFilters),
-            AddedFilters = Read<string>(dashboard.DashboardAddedFilters),
+            Filters = Read<string>(dashboard.DashboardFilters),
+            FiltersByAnyItem = dashboard.DashboardFilterByAnyItem,
         };
-
-    /// <summary>Writes a list of identifiers to its column.</summary>
-    /// <param name="identifiers">The identifiers.</param>
-    /// <returns>The JSON; empty for none.</returns>
-    internal static string WriteList(IReadOnlyCollection<string> identifiers) => identifiers.Count == 0 ? string.Empty : JsonSerializer.Serialize(identifiers);
 
     /// <summary>Maps the view rows of one dashboard to what the library reads.</summary>
     /// <param name="rows">The view rows, in the order of the views.</param>

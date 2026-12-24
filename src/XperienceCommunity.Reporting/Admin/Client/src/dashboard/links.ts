@@ -5,6 +5,8 @@ export interface ChartItem {
   readonly label: string;
   /** The value of the chart's link filter that selecting the item sets; none for no link. */
   readonly filterValue?: string | null;
+  /** What the filter calls that value, when the label says more, as for a part of a bar. */
+  readonly filterLabel?: string;
   /** What the server finds the item's records by; none when the user can't list them. */
   readonly recordsKey?: string | null;
   /** The day a point of a line, or a bar by date, starts its period on; none for an item of the whole range. */

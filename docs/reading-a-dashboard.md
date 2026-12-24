@@ -71,7 +71,7 @@ A [Bar or Column by date](views.md#bars-and-columns-by-date) doesn't dash anythi
 
 ## Filter the whole dashboard
 
-When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **State**, **Channel** and **Form** come with the library ([Filter by country, state, channel or form](built-in-data-sources.md#filter-by-country-state-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
+When the dashboard has filters that at least one of its tiles follows, the bar shows a **Filter** button. **Country**, **State**, **Channel** and **Form** come with the library ([Filter by country, state, channel or form](built-in-data-sources.md#filter-by-country-state-channel-or-form)); developers can add others. An editor [chooses the filters](dashboards.md#choose-the-filters) of each dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button, but [selecting a chart item](#filter-by-selecting-a-chart-item) can still filter it.
 
 1. Select **Filter**. The **Filters** side panel opens with a field for each filter.
 2. Choose one or more values in a field ([Choose several values from a list](#choose-several-values-from-a-list)). **All** shows while nothing is chosen. To remove a filter, take out its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values as text with "Set by this view." and can't be changed.
@@ -109,9 +109,11 @@ With a keyboard, the arrow keys open the list and move in it, **Enter** chooses 
 
 ### Filter by selecting a chart item
 
-Some charts are linked to a filter: select a bar, a column, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
+Some charts are linked to a filter: select a bar, a column, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), and your other filters keep their values. The filter shows under [Applied filters](#applied-filters).
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country or show records](assets/images/reading-a-dashboard/chart-link.png)
+
+A dashboard can let you filter by a chart item even when its **Filters** panel doesn't have that filter. You clear such a filter under **Applied filters**, or by selecting the item again. It is also cleared when you reload the page.
 
 When an item can also [show its records](#show-the-records-behind-a-number), selecting it opens a menu first: choose **Filter by** and the filter's name.
 
@@ -140,7 +142,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 - The items of a chart over time that isn't split, including a Bar or Column by date, aren't linked, and neither are tables and Number tiles. In **Show as table**, only names and values that stand for something a filter offers are linked.
 - The **Other** and **(none)** items aren't linked. A part of a split bar still filters by its bar's group, also when the part is **Other** or **(none)**.
 - An item the filter doesn't offer you isn't linked, such as a country a developer's limit keeps from you. It still counts in the chart.
-- A chart isn't linked when the dashboard doesn't offer its filter for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
+- A chart isn't linked when its filter can't be set: the dashboard doesn't have the filter and an editor turned off [Filter by any chart item](dashboards.md#filter-by-any-chart-item), the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the filter reaches another tile: selecting an item filters the other tiles.
 
 ### Not filtered by
 

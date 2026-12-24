@@ -799,7 +799,7 @@
     <value>A view shows the tiles you choose, in an arrangement of its own.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.filter.hidden" xml:space="preserve">
-    <value>This dashboard hides the filter. Only a lock has an effect.</value>
+    <value>This dashboard doesn't have the filter. Only a lock has an effect.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.filter.locked" xml:space="preserve">
     <value>Locked to chosen values</value>

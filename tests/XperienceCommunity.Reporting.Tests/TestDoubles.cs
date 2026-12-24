@@ -70,6 +70,23 @@ internal sealed class FakeTiles : ITileStore
         Task.FromResult<IReadOnlyList<(StoredDashboard Dashboard, int TileCount)>>(
             [.. Dashboards.Select(dashboard => (dashboard, tiles.Values.Count(tile => tile.DashboardId == dashboard.Id)))]);
 
+    /// <summary>Gets the dashboards saved before a dashboard had one list of filters: the filters each hid and those added to it.</summary>
+    public Dictionary<int, (string[] Hidden, string[] Added)> WithoutFilterList { get; } = [];
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<(int DashboardId, IReadOnlyList<string> Hidden, IReadOnlyList<string> Added)>> ListWithoutFilterList(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<(int DashboardId, IReadOnlyList<string> Hidden, IReadOnlyList<string> Added)>>(
+            [.. WithoutFilterList.Select(old => (old.Key, (IReadOnlyList<string>)old.Value.Hidden, (IReadOnlyList<string>)old.Value.Added))]);
+
+    /// <inheritdoc />
+    public Task WriteFilterList(int dashboardId, IReadOnlyList<string> filters, CancellationToken cancellationToken)
+    {
+        int index = Dashboards.FindIndex(stored => stored.Id == dashboardId);
+        Dashboards[index] = Dashboards[index] with { Filters = filters, FiltersByAnyItem = false };
+        WithoutFilterList.Remove(dashboardId);
+        return Task.CompletedTask;
+    }
+
     /// <inheritdoc />
     public Task ReplaceDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, CancellationToken cancellationToken)
     {

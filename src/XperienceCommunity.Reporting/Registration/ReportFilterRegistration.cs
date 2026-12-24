@@ -9,6 +9,6 @@ internal sealed record ReportFilterRegistration(string Identifier, string Displa
     /// <summary>Gets the label of its choices, in the user's language.</summary>
     public string DisplayName { get => ReportingText.Resolve(field); init; } = DisplayName;
 
-    /// <summary>Gets the dashboard that added the filter, whose tiles give its choices; 0 for a registered filter.</summary>
+    /// <summary>Gets the dashboard whose tiles give the choices of a filter that a dimension offers; 0 for a registered filter.</summary>
     public int DashboardId { get; init; }
 }

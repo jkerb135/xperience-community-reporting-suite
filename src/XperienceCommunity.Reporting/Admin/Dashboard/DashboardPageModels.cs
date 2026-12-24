@@ -109,8 +109,10 @@ internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bo
 /// <param name="DisplayName">Its label.</param>
 /// <param name="Options">Its choices, without "All".</param>
 /// <param name="Rule">What the view shown does with it; null when it is open.</param>
-/// <param name="IsHidden">Whether the dashboard hides it; only listed for someone who sets the rules of a view.</param>
-internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false);
+/// <param name="IsHidden">Whether nobody can filter the dashboard by it, so that only a lock has an effect.</param>
+/// <param name="ByItemOnly">Whether the dashboard doesn't have it, so that only selecting a chart item sets it; it then comes without choices.</param>
+internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false,
+    bool ByItemOnly = false);
 
 /// <summary>What the view shown does with a filter.</summary>
 /// <param name="IsLocked">True when nobody can choose other values in the view; false when it only opens with these.</param>
@@ -128,7 +130,7 @@ internal sealed class ViewFilterArguments
 }
 
 /// <summary>The filters a view can have rules for.</summary>
-/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard hides.</param>
+/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard doesn't have.</param>
 internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters);
 
 /// <summary>A ready-made tile, data source or widget the picker offers.</summary>

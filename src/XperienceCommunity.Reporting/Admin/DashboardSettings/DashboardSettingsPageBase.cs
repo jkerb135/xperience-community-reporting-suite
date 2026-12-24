@@ -7,6 +7,8 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Data;
@@ -15,18 +17,20 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Creates or edits a dashboard's name, default range and who can see it, and on an existing dashboard its extra and hidden filters and who can see each view. A new dashboard belongs to the switcher's workspace. A new dashboard opens; an edited one stays on its settings.</summary>
+/// <summary>Creates or edits a dashboard's name, default range and who can see it, and on an existing dashboard its filters and who can see each view. A new dashboard belongs to the switcher's workspace. A new dashboard opens; an edited one stays on its settings.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves dashboards.</param>
 /// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the dashboard page's path.</param>
-/// <param name="tiles">Reads the dashboard's tiles, to check the extra and hidden filters.</param>
+/// <param name="tiles">Reads the dashboard's tiles, to check the filters.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
-/// <param name="activeDashboard">Tells the form's selectors which filters can be added and hidden.</param>
-/// <param name="registry">Names the filters the dashboard already has added or hides.</param>
+/// <param name="activeDashboard">Tells the form's selector which filters the dashboard can have.</param>
+/// <param name="registry">The registered data sources and filters.</param>
 /// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
-/// <param name="permissions">Evaluates the permission to choose who can see it.</param>
+/// <param name="permissions">Evaluates the permission to choose who can see it, and those of data sources.</param>
+/// <param name="customerDataPlatform">Tells which data sources work on this site.</param>
+/// <param name="options">Tells which data sources are included on this site.</param>
 internal abstract class DashboardSettingsPageBase(
     IFormItemCollectionProvider formItems,
     IFormDataBinder formData,
@@ -38,7 +42,9 @@ internal abstract class DashboardSettingsPageBase(
     ActiveDashboardContext activeDashboard,
     ReportRegistry registry,
     AccessFields accessFields,
-    IUIPermissionEvaluator permissions) : ModelEditPage<DashboardSettingsModel>(formItems, formData)
+    IUIPermissionEvaluator permissions,
+    CustomerDataPlatformDetector customerDataPlatform,
+    IOptions<ReportingOptions> options) : ModelEditPage<DashboardSettingsModel>(formItems, formData)
 {
     private DashboardSettingsModel? model;
 
@@ -55,30 +61,29 @@ internal abstract class DashboardSettingsPageBase(
         {
             Name = dashboard.DashboardDisplayName,
             DefaultRange = dashboard.DashboardDefaultRangeDays.ToString(CultureInfo.InvariantCulture),
-            AddedFilters = ReadFilters(dashboard.DashboardAddedFilters),
-            HiddenFilters = ReadFilters(dashboard.DashboardHiddenFilters),
+            Filters = dashboard.DashboardFilters.Length == 0 ? [] : JsonSerializer.Deserialize<List<string>>(dashboard.DashboardFilters) ?? [],
+            FilterByAnyItem = dashboard.DashboardFilterByAnyItem,
         }
         : new DashboardSettingsModel();
 
     /// <summary>
-    /// Builds the form. On the edit form, first tells the filter selectors which filters can be added and hidden (reads the dashboard's tiles);
-    /// the create form leaves those fields out, since a new dashboard has no tiles to read filters. The fields that tell who can see the dashboard and its
+    /// Builds the form. On the edit form, first tells the filter selector which filters the dashboard can have (reads the dashboard's tiles);
+    /// the create form leaves out the fields about filters, since a new dashboard starts without any. The fields that tell who can see the dashboard and its
     /// views come last, and only for a user who may choose that.
     /// </summary>
     /// <returns>The form items.</returns>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
     {
-        // Before the selectors are built: Kentico builds the form to show it and to route a selector's search to it.
+        // Before the selector is built: Kentico builds the form to show it and to route a selector's search to it.
         if (DashboardId is { } id && await tiles.FindDashboard(id, CancellationToken.None) is { } dashboard)
         {
-            activeDashboard.AddableFilters = await Addable(dashboard);
-            activeDashboard.HideableFilters = await Hideable(dashboard);
+            activeDashboard.Filters = await Selectable(dashboard);
         }
 
         var items = await base.GetFormItems();
         if (DashboardId is null)
         {
-            items = [.. items.Where(item => item is not IFormComponent { Name: nameof(DashboardSettingsModel.HiddenFilters) or nameof(DashboardSettingsModel.AddedFilters) })];
+            items = [.. items.Where(item => item is not IFormComponent { Name: nameof(DashboardSettingsModel.Filters) or nameof(DashboardSettingsModel.FilterByAnyItem) })];
         }
 
         if ((await permissions.Evaluate(ReportingPermissions.ManageAccess)).Succeeded)
@@ -135,23 +140,14 @@ internal abstract class DashboardSettingsPageBase(
                 return await Refuse(formItems, DashboardAccess.MissingMessage);
             }
 
-            var added = (model.AddedFilters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (await FindAddedProblem(stored, added) is { } problem)
+            var chosen = (model.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (await FindFilterProblem(stored, chosen, model.FilterByAnyItem) is { } problem)
             {
                 return await Refuse(formItems, problem);
             }
 
-            // A filter that is being taken away can't stay hidden.
-            var hideable = (await Hideable(stored with { AddedFilters = added })).Select(filter => filter.Identifier).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var hidden = (model.HiddenFilters ?? []).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Where(filter => !stored.Adds(filter) || added.Contains(filter, StringComparer.OrdinalIgnoreCase)).ToList();
-            if (hidden.FirstOrDefault(filter => !hideable.Contains(filter)) is { } unread)
-            {
-                return await Refuse(formItems, ReportingText.Get("settings.hiddenfilters.unread", unread));
-            }
-
-            dashboard.DashboardAddedFilters = TileStore.WriteList(added);
-            dashboard.DashboardHiddenFilters = TileStore.WriteList(hidden);
+            dashboard.DashboardFilters = JsonSerializer.Serialize(chosen);
+            dashboard.DashboardFilterByAnyItem = model.FilterByAnyItem;
         }
 
         // Empty for a user who may not choose who can see it, whose form has no such fields.
@@ -174,6 +170,8 @@ internal abstract class DashboardSettingsPageBase(
         if (DashboardId is null)
         {
             dashboard.DashboardWorkspaceID = WorkspaceId;
+            dashboard.DashboardFilters = "[]";
+            dashboard.DashboardFilterByAnyItem = true;
             // The code name names the dashboard's continuous integration file; Kentico makes it unique.
             dashboard.Generalized.EnsureCodeName();
         }
@@ -200,54 +198,63 @@ internal abstract class DashboardSettingsPageBase(
             : DashboardId is null ? await access.OnlyUser(CancellationToken.None)
             : null;
 
-    /// <summary>Reads a column that holds filters.</summary>
-    /// <param name="json">The column's value.</param>
-    /// <returns>The filter identifiers; none when the column is empty.</returns>
-    private static List<string> ReadFilters(string json) => json.Length == 0 ? [] : JsonSerializer.Deserialize<List<string>>(json) ?? [];
-
-    /// <summary>Lists the filters a dashboard can hide: those its saved tiles read, then those it already hides that still exist; one stays hideable after the tiles that read it are gone.</summary>
-    /// <param name="dashboard">The dashboard, with the filters added to it.</param>
-    /// <returns>Each filter once. Reads the dashboard's tiles.</returns>
-    private async Task<IReadOnlyList<ReportFilterRegistration>> Hideable(StoredDashboard dashboard) =>
-        [.. (await tiles.List(dashboard.Id, CancellationToken.None)).SelectMany(tile => tileFilters.Of(tile, dashboard))
-            .Concat(dashboard.HiddenFilters.Select(filter => registry.FindFilter(filter, dashboard)).OfType<ReportFilterRegistration>())
-            .DistinctBy(filter => filter.Identifier, StringComparer.OrdinalIgnoreCase)];
-
-    /// <summary>Lists the filters that can be added to a dashboard: those its saved tiles offer, then those already added that still exist.</summary>
+    /// <summary>
+    /// Lists the filters a dashboard can have: those its saved tiles read or offer, those it has that still exist, and those of the other data sources and
+    /// widgets the user may use, so that filters can be set up before the tiles.
+    /// </summary>
     /// <param name="dashboard">The dashboard.</param>
     /// <returns>Each filter once. Reads the dashboard's tiles.</returns>
-    protected async Task<IReadOnlyList<ReportFilterRegistration>> Addable(StoredDashboard dashboard) =>
-        [.. (await tiles.List(dashboard.Id, CancellationToken.None)).SelectMany(tileFilters.OfferedBy)
-            .Concat(dashboard.AddedFilters.Select(registry.FindOfferedFilter).OfType<ReportFilterRegistration>())
-            .DistinctBy(filter => filter.Identifier, StringComparer.OrdinalIgnoreCase)];
+    protected async Task<IReadOnlyList<SelectableFilter>> Selectable(StoredDashboard dashboard)
+    {
+        var used = (await tiles.List(dashboard.Id, CancellationToken.None)).SelectMany(tile => tileFilters.Of(tile, dashboard)).ToList();
+        var usable = await registry.ListUsable(customerDataPlatform.IsEnabled, async permission => (await permissions.Evaluate(permission)).Succeeded);
+        var others = dashboard.Filters.Select(filter => registry.FindFilter(filter, dashboard)).OfType<ReportFilterRegistration>()
+            .Concat(usable.Where(component => options.Value.IsIncluded(component.Identifier)).SelectMany(component => component.FiltersOn(dashboard)));
+        return [.. used.Select(filter => (Filter: filter, IsUsed: true)).Concat(others.Select(filter => (Filter: filter, IsUsed: false)))
+            .DistinctBy(item => item.Filter.Identifier, StringComparer.OrdinalIgnoreCase)
+            .Select(item => new SelectableFilter(item.Filter.Identifier, item.Filter.DisplayName, item.IsUsed))];
+    }
 
     /// <summary>
-    /// Says why a dashboard can't have the chosen extra filters: no tile offers one, or one that is taken away sets the numbers of a saved view or tile,
-    /// which would then show more without anyone noticing.
+    /// Says why a dashboard can't have the chosen filters: one doesn't exist or belongs to a data source the user may not use, one that is taken away has
+    /// values set by a saved view or tile, or a view opens with values that would no longer apply, so its numbers would change without anyone noticing.
     /// </summary>
     /// <param name="dashboard">The dashboard as it is saved.</param>
-    /// <param name="added">The filters chosen.</param>
+    /// <param name="chosen">The filters chosen.</param>
+    /// <param name="byAnyItem">Whether any chart item is to filter the dashboard.</param>
     /// <returns>The message; null when they can be saved. Reads the dashboard's tiles and views.</returns>
-    protected async Task<string?> FindAddedProblem(StoredDashboard dashboard, IReadOnlyList<string> added)
+    protected async Task<string?> FindFilterProblem(StoredDashboard dashboard, IReadOnlyList<string> chosen, bool byAnyItem)
     {
         // One that no longer exists may stay until the editor removes it.
-        var addable = (await Addable(dashboard)).Select(filter => filter.Identifier).Concat(dashboard.AddedFilters).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if (added.FirstOrDefault(filter => !addable.Contains(filter)) is { } unoffered)
+        var selectable = (await Selectable(dashboard)).Select(filter => filter.Identifier).Concat(dashboard.Filters).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (chosen.FirstOrDefault(filter => !selectable.Contains(filter)) is { } unoffered)
         {
-            return ReportingText.Get("settings.addedfilters.unoffered", unoffered);
+            return ReportingText.Get("settings.filters.unoffered", unoffered);
         }
 
-        foreach (string removed in dashboard.AddedFilters.Except(added, StringComparer.OrdinalIgnoreCase))
+        string Name(string filter) => registry.FindFilter(filter, dashboard)?.DisplayName ?? filter;
+        var views = await tiles.ListViews(dashboard.Id, CancellationToken.None);
+        foreach (string removed in dashboard.Filters.Except(chosen, StringComparer.OrdinalIgnoreCase))
         {
-            string name = registry.FindOfferedFilter(removed)?.DisplayName ?? removed;
-            if ((await tiles.ListViews(dashboard.Id, CancellationToken.None)).FirstOrDefault(view => view.FindFilter(removed) is not null) is { } view)
+            if (views.FirstOrDefault(view => view.FindFilter(removed) is not null) is { } view)
             {
-                return ReportingText.Get("settings.addedfilters.usedbyview", name, view.Name);
+                return ReportingText.Get("settings.filters.usedbyview", Name(removed), view.Name);
             }
 
             if ((await tiles.List(dashboard.Id, CancellationToken.None)).FirstOrDefault(tile => tile.FindFilter(removed)?.Mode == TileFilterMode.Fixed) is { } tile)
             {
-                return ReportingText.Get("settings.addedfilters.usedbytile", name, tile.Title);
+                return ReportingText.Get("settings.filters.usedbytile", Name(removed), tile.Title);
+            }
+        }
+
+        if (dashboard.FiltersByAnyItem && !byAnyItem)
+        {
+            foreach (var view in views)
+            {
+                if (view.Filters.FirstOrDefault(rule => rule.Value.Mode == ViewFilterMode.Preset && !chosen.Contains(rule.Key, StringComparer.OrdinalIgnoreCase)).Key is { } preset)
+                {
+                    return ReportingText.Get("settings.filterbyanyitem.usedbyview", Name(preset), view.Name);
+                }
             }
         }
 

@@ -108,6 +108,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
         services.AddScoped<SystemDashboards>();
+        services.AddScoped<FilterListConversion>();
         services.AddScoped<ReportingAssistantFunctions>();
         services.AddScoped<ISubscriptionStore, SubscriptionStore>();
         services.AddScoped<EmailReportSender>();

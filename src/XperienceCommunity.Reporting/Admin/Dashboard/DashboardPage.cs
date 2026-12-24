@@ -263,13 +263,14 @@ internal sealed partial class DashboardPage(
         return ResponseFrom(new SaveViewResult(viewId, problem));
     }
 
-    /// <summary>Lists the filters a view can have rules for: those any tile of the dashboard reads in the user's draft, also hidden ones.</summary>
+    /// <summary>Lists the filters a view can have rules for: those any tile of the dashboard reads in the user's draft, also ones the dashboard doesn't have.</summary>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>The filters with the values the user may choose; none without the permission to edit.</returns>
     [PageCommand(Permission = SystemPermissions.UPDATE)]
     public async Task<ICommandResponse<ViewFilterList>> ListViewFilters(CancellationToken cancellationToken) =>
         ResponseFrom(new ViewFilterList(await CanUpdate(cancellationToken)
-            ? await filters.List(DashboardId, (await drafts.Read(DashboardId, cancellationToken)).Tiles, await Viewer(), cancellationToken, withHidden: true)
+            ? await filters.List(DashboardId, (await drafts.Read(DashboardId, cancellationToken)).Tiles, await Viewer(), cancellationToken,
+                ruled: await drafts.ReadViews(DashboardId, cancellationToken))
             : []));
 
     /// <summary>Deletes a view from the user's draft.</summary>
@@ -434,7 +435,7 @@ internal sealed partial class DashboardPage(
     }
 
     /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
-    /// <param name="dashboard">Its dashboard, for the filters added to it; null when it is gone.</param>
+    /// <param name="dashboard">Its dashboard, which gives its filters their choices; null when it is gone.</param>
     /// <param name="tile">The tile.</param>
     /// <param name="place">Where the client shows it.</param>
     /// <param name="isHidden">Whether the user may not see its data.</param>

@@ -77,7 +77,7 @@ Select **Edit dashboard**, choose the view and select **View settings**. The pan
 
 ## Filters in a view
 
-A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. Under **Filter configuration**, the **New view** and **View settings** panels have a section for each filter that a tile of the dashboard reads. The heading of a section says what is set; select it to open or close the section:
+A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. Under **Filter configuration**, the **New view** and **View settings** panels have a section for each registered filter that a tile of the dashboard reads, such as **Country**, and for each other filter on the [dashboard's list](dashboards.md#choose-the-filters). While **Filter by any chart item** is selected for the dashboard, every filter its tiles offer has a section. The heading of a section says what is set; select it to open or close the section:
 
 | Choice | What the view does |
 |---|---|
@@ -88,8 +88,9 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 For the last two, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
 - You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
-- [Extra filters](dashboards.md#add-extra-filters) of the dashboard are listed like any other. One that a view sets can't be removed from the dashboard until the view stops setting it.
-- A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
+- A filter on the dashboard's list that a view sets can't be removed from the list until the view stops setting it.
+- When **Filter by any chart item** is off, a filter that isn't on the dashboard's list has the note "This dashboard doesn't have the filter. Only a lock has an effect."
+- When a view opens with values of a filter that isn't on the dashboard's list, the **Filters** panel offers that filter in this view, so people can change the values.
 - The whole dashboard has no filter settings of its own.
 - The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
 - A tile with its own [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) doesn't follow what a view opens with. A lock still reaches it. So a filter that every tile ignores or fixes is still listed here, though the **Filters** panel offers it only in a view that locks it.
@@ -98,7 +99,7 @@ For the last two, a field appears under the choices: [choose at least one](readi
 
 - With **Opens with chosen values**, the values are chosen in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
 - With **Locked to chosen values**, the panel shows the values as text with "Set by this view.", with no field to change them, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
-- A filter the dashboard hides is still named in the views that lock it, because the lock narrows the numbers.
+- A filter that isn't on the dashboard's list is still named in the views that lock it, because the lock narrows the numbers.
 - [Exports](exporting.md), printouts, [emails](email-reports.md#what-the-email-shows) and [AIRA](aira-agent.md) follow the same settings. An email uses the view its reader starts on.
 - The view's people see the names of its values, and their data, even when a filter of your developers wouldn't offer them those values. A developer's [limit](filters.md#limit-what-a-person-may-see) still applies.
 - If a value is deleted later, the view keeps it and it matches nothing. A view locked only to deleted values shows no data.
@@ -107,10 +108,10 @@ For the last two, a field appears under the choices: [choose at least one](readi
 
 For each filter, the library goes through these rules in order and uses the first one that applies:
 
-1. The view's locked values count first, also when the dashboard hides the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
+1. The view's locked values count first, also when the dashboard doesn't have the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
 2. Next comes the tile's [own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values): its fixed values, or **All** when it ignores the filter.
-3. The filter is **All** when the dashboard hides it.
-4. Otherwise, what the reader chose counts, including **All**. In an email, that is what the subscription saved.
+3. The filter is **All** when it isn't on the dashboard's list and **Filter by any chart item** is off.
+4. Otherwise, what the reader chose counts, including **All**. In an email, that is what the subscription saved, for filters on the dashboard's list.
 5. Then come the values the view opens with.
 6. When none of these applies, the filter is **All**.
 

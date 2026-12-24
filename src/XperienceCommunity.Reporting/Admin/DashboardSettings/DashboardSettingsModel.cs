@@ -18,15 +18,13 @@ internal sealed class DashboardSettingsModel
     [RequiredValidationRule]
     public string DefaultRange { get; set; } = "30";
 
-    /// <summary>Gets or sets the identifiers of the filters added to the dashboard, of those its tiles' data sources offer. Only on the edit form.</summary>
-    [GeneralSelectorComponent(typeof(AddedFilterOptions), Label = "{$xperiencecommunity.reporting.settings.addedfilters.label$}", Placeholder = "{$xperiencecommunity.reporting.settings.hiddenfilters.placeholder$}",
-        ExplanationText = "{$xperiencecommunity.reporting.settings.addedfilters.explanation$}",
+    /// <summary>Gets or sets the identifiers of the filters people can choose on the dashboard. Only on the edit form.</summary>
+    [GeneralSelectorComponent(typeof(FilterOptions), Label = "{$xperiencecommunity.reporting.settings.filters.label$}", Placeholder = "{$xperiencecommunity.reporting.settings.filters.placeholder$}",
+        ExplanationText = "{$xperiencecommunity.reporting.settings.filters.explanation$}",
         Order = 3)]
-    public IEnumerable<string> AddedFilters { get; set; } = [];
+    public IEnumerable<string> Filters { get; set; } = [];
 
-    /// <summary>Gets or sets the identifiers of the filters the dashboard doesn't offer; its tiles load as for "All". Only on the edit form.</summary>
-    [GeneralSelectorComponent(typeof(HiddenFilterOptions), Label = "{$xperiencecommunity.reporting.settings.hiddenfilters.label$}", Placeholder = "{$xperiencecommunity.reporting.settings.hiddenfilters.placeholder$}",
-        ExplanationText = "{$xperiencecommunity.reporting.settings.hiddenfilters.explanation$}",
-        Order = 4)]
-    public IEnumerable<string> HiddenFilters { get; set; } = [];
+    /// <summary>Gets or sets whether selecting a chart item filters the dashboard also by a filter it doesn't have. Only on the edit form; a new dashboard starts with it.</summary>
+    [CheckBoxComponent(Label = "{$xperiencecommunity.reporting.settings.filterbyanyitem.label$}", ExplanationText = "{$xperiencecommunity.reporting.settings.filterbyanyitem.explanation$}", Order = 4)]
+    public bool FilterByAnyItem { get; set; } = true;
 }

@@ -17,7 +17,7 @@ public abstract class ReportFilter
 
     /// <summary>
     /// Limits which of the filter's values one person may see, on every tile that reads the filter. Called on every load of such a tile, also
-    /// at "All" and when the dashboard hides the filter, and when the filter's choices are listed, which are narrowed to these values. When this
+    /// at "All" and when the dashboard doesn't have the filter, and when the filter's choices are listed, which are narrowed to these values. When this
     /// throws, nothing is shown: the tile gives an error, or the page that lists the choices doesn't open.
     /// </summary>
     /// <param name="context">Whom the limit is for.</param>

@@ -35,16 +35,17 @@ export interface TileLink {
   /**
    * Sets the filter to an item's value, or back to All when it already has it.
    * @param value The item's value.
+   * @param label The value's name.
    */
-  readonly select: (value: string) => void;
+  readonly select: (value: string, label: string) => void;
 }
 
 /** What was selected: a chart item or a number, and what it offers. */
 export interface TileChoice {
   /** The item's name; null for a number. */
   readonly label: string | null;
-  /** The filter and the value to set; null when the item doesn't filter. */
-  readonly filter: { readonly link: TileLink; readonly value: string } | null;
+  /** The filter, and the value to set with its name; null when the item doesn't filter. */
+  readonly filter: { readonly link: TileLink; readonly value: string; readonly label: string } | null;
   /** What the server finds the records by; null when there are none to show. */
   readonly recordsKey: string | null;
   /** The days the item covers: the tile's range, or a point's period in it. */
@@ -159,9 +160,9 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   const filterLink = filter && onSelect ? linkTo(filter) : null;
   const grain = result.shape === "series" || result.shape === "breakdown" || result.shape === "grouped" ? result.grain : "Day";
   /** Gives what selecting an item does when its value belongs to a filter; null for items without one. */
-  const selectFor = (tileLink: TileLink | null) => ({ label, filterValue, recordsKey, day }: Omit<ChartItem, "label"> & { readonly label: string | null }, at: Spot) => onSelect?.({
+  const selectFor = (tileLink: TileLink | null) => ({ label, filterValue, filterLabel, recordsKey, day }: Omit<ChartItem, "label"> & { readonly label: string | null }, at: Spot) => onSelect?.({
     label,
-    filter: tileLink && filterValue ? { link: tileLink, value: filterValue } : null,
+    filter: tileLink && filterValue ? { link: tileLink, value: filterValue, label: filterLabel ?? label ?? filterValue } : null,
     recordsKey: recordsKey ?? null,
     ...(day === undefined ? { from, to } : periodOf(day, grain, from, to)),
   }, at);
@@ -275,7 +276,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
       filterValue: partFilterLink ? part.filterValue : null,
       // One item per place on the axis. Selecting it filters by its bar; the legend filters by the part.
       items: places.map((place) => ({
-        label: text("chart.part", { group: place.name, part: part.name }), value: part.values[place.index] ?? null, share: shares?.[index][place.index],
+        label: text("chart.part", { group: place.name, part: part.name }), filterLabel: place.name, value: part.values[place.index] ?? null, share: shares?.[index][place.index],
         ...offered({ filterValue: result.categories[place.index]?.filterValue, recordsKey: part.recordsKeys?.[place.index], day: result.categories[place.index]?.day }),
       })),
     }));

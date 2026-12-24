@@ -154,7 +154,7 @@ Then select **Apply**, and **Save** in the header. **Always use chosen values** 
 
 - The list offers the values you may choose yourself. A value the tile already has stays when someone who isn't offered it applies the panel. One that no longer exists shows as its ID and "(no longer available)".
 - A view that [locks the filter](dashboard-views.md#filters-in-a-view) also narrows a tile that ignores it. A tile with fixed values then shows only the values that are in both. If there are none, it says "None of this data is available to you."
-- A dashboard that [hides](dashboards.md#hide-filters) the filter doesn't change a tile's fixed values.
+- Fixed values apply also when the filter isn't on the [dashboard's list](dashboards.md#choose-the-filters).
 - When every tile ignores a filter or has fixed values for it, the **Filters** panel doesn't offer it.
 - A tile's settings can leave out a filter its data source has, such as **Form** on an **Activities** tile that doesn't count only form submissions. That filter isn't listed. If you set it before you changed the tile's settings, it is kept, without effect.
 - None of this is a permission. Anyone with **Update** can change it, and people may see the other data elsewhere.

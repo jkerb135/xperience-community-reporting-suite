@@ -13,14 +13,14 @@ import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, plac
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, rollOver, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, rollOver, selectLinked, stateKey, valuesInUse, withSelected, type FilterValues, type ViewState } from "./range.ts";
 import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, FilterOption, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -181,6 +181,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [viewStart, setViewStart] = useState<ViewStart | null>(null);
   const [saveMenu, setSaveMenu] = useState(false);
   const [filters, setFilters] = useState(initial.filters);
+  // The last chart item selected per filter, whose name the server doesn't send for a filter that only items set.
+  const selectedItems = useRef<Record<string, FilterOption>>({});
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
   const saved = useRef<readonly Place[]>(layout);
@@ -347,12 +349,13 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setViews(answer.views);
     setWhole(answer.whole);
     const before = new Map(loaded.map((tile) => [tile.id, tile.version]));
-    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, answer.filters) : []);
+    const offered = withSelected(answer.filters, selectedItems.current);
+    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, offered) : []);
     if (reset.size > 0) {
       applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !reset.has(id))) }, []);
     }
     setTiles(answer.tiles);
-    setFilters(answer.filters);
+    setFilters(offered);
     setDraftSince(answer.draftSince);
     saved.current = answer.tiles.map(placeOf);
     setLayout(saved.current);
@@ -771,7 +774,14 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const filter = filters.find((item) => item.identifier === identifier);
     const chosen = inUse[identifier];
     return filter && !filter.rule?.isLocked
-      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(inUse, identifier, value)) }
+      ? {
+        name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined,
+        select: (value, label) => {
+          selectedItems.current = { ...selectedItems.current, [identifier]: { value, label } };
+          setFilters(withSelected(filters, selectedItems.current));
+          chooseFilters(selectLinked(inUse, identifier, value));
+        },
+      }
       : null;
   };
 
@@ -793,7 +803,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (choice.filter && choice.recordsKey) {
       setMenu({ tile, choice, at });
     } else if (choice.filter) {
-      choice.filter.link.select(choice.filter.value);
+      choice.filter.link.select(choice.filter.value, choice.filter.label);
     } else {
       showRecords(tile, choice);
     }
@@ -1072,7 +1082,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
                 : text("records.filter", { filter: menu.choice.filter!.link.name }),
               run: () => {
                 setMenu(null);
-                menu.choice.filter!.link.select(menu.choice.filter!.value);
+                menu.choice.filter!.link.select(menu.choice.filter!.value, menu.choice.filter!.label);
                 selected.current?.focus({ preventScroll: true });
               },
             },

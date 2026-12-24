@@ -155,20 +155,23 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         set => SetValue(nameof(DashboardUsers), value, string.Empty);
     }
 
-    /// <summary>Gets or sets the JSON array of the identifiers of the filters the dashboard doesn't offer; empty for none.</summary>
+    /// <summary>
+    /// Gets or sets the JSON array of the identifiers of the filters the dashboard has; "[]" for none. Empty text means that nobody chose: the site's
+    /// next start then writes the filters its tiles read.
+    /// </summary>
     [DatabaseField]
-    public virtual string DashboardHiddenFilters
+    public virtual string DashboardFilters
     {
-        get => GetStringValue(nameof(DashboardHiddenFilters), string.Empty);
-        set => SetValue(nameof(DashboardHiddenFilters), value, string.Empty);
+        get => GetStringValue(nameof(DashboardFilters), string.Empty);
+        set => SetValue(nameof(DashboardFilters), value, string.Empty);
     }
 
-    /// <summary>Gets or sets the JSON array of the identifiers of the filters editors added to the dashboard; empty for none.</summary>
+    /// <summary>Gets or sets whether selecting a chart item filters the dashboard also by a filter it doesn't have.</summary>
     [DatabaseField]
-    public virtual string DashboardAddedFilters
+    public virtual bool DashboardFilterByAnyItem
     {
-        get => GetStringValue(nameof(DashboardAddedFilters), string.Empty);
-        set => SetValue(nameof(DashboardAddedFilters), value, string.Empty);
+        get => GetBooleanValue(nameof(DashboardFilterByAnyItem), false);
+        set => SetValue(nameof(DashboardFilterByAnyItem), value);
     }
 
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>

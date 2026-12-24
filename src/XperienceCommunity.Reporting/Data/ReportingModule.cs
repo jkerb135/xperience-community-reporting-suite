@@ -35,8 +35,8 @@ internal sealed partial class ReportingModule : Module
     }
 
     /// <summary>
-    /// Runs the installer and creates the system dashboards that are missing; both write to the database. Logs a failure instead of throwing, so the
-    /// host still starts. Then warns of permissions that can't be granted.
+    /// Runs the installer, converts dashboards of earlier versions and creates the system dashboards that are missing; all write to the database. Logs a
+    /// failure instead of throwing, so the host still starts. Then warns of permissions that can't be granted.
     /// </summary>
     private void Install()
     {
@@ -52,6 +52,7 @@ internal sealed partial class ReportingModule : Module
 
             // The start-up event is synchronous, and nothing else runs on this thread yet.
             using var scope = services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<FilterListConversion>().Run(CancellationToken.None).GetAwaiter().GetResult();
             scope.ServiceProvider.GetRequiredService<SystemDashboards>().CreateMissing(CancellationToken.None).GetAwaiter().GetResult();
         }
         catch (Exception exception)

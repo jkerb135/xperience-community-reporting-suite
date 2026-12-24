@@ -96,6 +96,7 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
     /// <param name="defaultRangeDays">The date range, in days, the dashboard opens with.</param>
     /// <param name="replace">Whether an existing dashboard is replaced.</param>
     /// <param name="workspace">The code name of the workspace the dashboard belongs to.</param>
+    /// <param name="filters">The identifiers of the filters people can choose on it.</param>
     /// <param name="cancellationToken">Canceled when the request ends.</param>
     /// <returns>What was done, or every problem.</returns>
     [McpServerTool(Name = "save_dashboard", ReadOnly = false, Destructive = true, OpenWorld = false)]
@@ -115,9 +116,10 @@ internal sealed partial class ReportingTools(ReportingAssistantFunctions functio
         [Description("The date range, in days, the dashboard opens with: 7, 30 or 90.")] int defaultRangeDays = DashboardInfo.DefaultRangeDays,
         [Description("True to replace the dashboard that already has this code name.")] bool replace = false,
         [Description("Code name of a workspace, to let only people who can view it in Content hub or Forms open the dashboard. Left out: a replaced dashboard keeps its workspace, and a new one belongs to none. An empty text takes a replaced dashboard out of its workspace; do that only when the developer asks, because it opens the dashboard to more people.")] string? workspace = null,
+        [Description("Identifiers of the filters people can choose on the dashboard, of those list_components gives for its tiles' components. Left out: a new dashboard has none, though selecting a chart item still filters the other tiles. A replaced dashboard keeps its filters besides these.")] IReadOnlyList<string>? filters = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await functions.Save(new AssistantDashboard(codeName, displayName, defaultRangeDays, workspace, tiles), replace, cancellationToken);
+        var result = await functions.Save(new AssistantDashboard(codeName, displayName, defaultRangeDays, workspace, tiles) { Filters = filters }, replace, cancellationToken);
         Called(logger, "save_dashboard", codeName, result.Problems is null ? result.Status : $"{result.Status}, {result.Problems.Count} problems");
         return result;
     }

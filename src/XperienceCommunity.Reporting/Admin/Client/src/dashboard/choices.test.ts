@@ -7,7 +7,7 @@ import type { DashboardFilter } from "./types.ts";
 const option = (value: string) => ({ value, label: `Option ${value}` });
 const options = ["1", "2", "3"].map(option);
 const filter = (ruleValues?: readonly string[]): DashboardFilter =>
-  ({ identifier: "country", displayName: "Country", options, isHidden: false, rule: ruleValues ? { isLocked: false, values: ruleValues.map(option) } : null });
+  ({ identifier: "country", displayName: "Country", options, isHidden: false, byItemOnly: false, rule: ruleValues ? { isLocked: false, values: ruleValues.map(option) } : null });
 
 // Bug: choosing the same values in another order counts as a change and loads every tile again.
 test("the chosen values follow the order of the options, however they were chosen", () => assert.deepEqual(chosenAfter(options, ["3"], ["3", "1"]), ["1", "3"]));

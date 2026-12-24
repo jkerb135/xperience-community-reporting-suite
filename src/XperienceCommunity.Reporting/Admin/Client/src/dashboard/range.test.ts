@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, periodsBetween, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse } from "./range.ts";
+import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, periodsBetween, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse, withSelected } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const today = "2026-12-20";
@@ -27,7 +27,7 @@ test("selecting a chart item sets its filter, selecting it again sets it back to
 
 /** A filter with three countries and what the view does with it. */
 const country = (rule: DashboardFilter["rule"]): readonly DashboardFilter[] =>
-  [{ identifier: "country", displayName: "Country", options: ["de", "fr", "us"].map((value) => ({ value, label: value.toUpperCase() })), rule, isHidden: false }];
+  [{ identifier: "country", displayName: "Country", options: ["de", "fr", "us"].map((value) => ({ value, label: value.toUpperCase() })), rule, isHidden: false, byItemOnly: false }];
 const opensWith = (...values: string[]) => country({ isLocked: false, values: values.map((value) => ({ value, label: value.toUpperCase() })) });
 
 // Bug: "All" silently returns to what the view opens with, or the view's own values are sent as if the reader had chosen them.
@@ -40,6 +40,15 @@ for (const [name, filters, wanted, expected] of [
 ] as const) {
   test(`choices to send: ${name}`, () => assert.deepEqual(choicesFor(wanted, filters, { channel: ["1"] }), expected));
 }
+
+// Bugs: a filter only chart items set shows a stored ID instead of a name, or is dropped as unknown whenever the tiles are read again.
+test("a filter that only chart items set is named after the selected item and stays while the view stays", () => {
+  const [country1] = country(null);
+  const filters = withSelected([{ ...country1!, options: [], byItemOnly: true }], { country: { value: "5", label: "Germany" } });
+  assert.deepEqual(filterTexts({ country: ["5"] }, filters), ["Country: Germany"]);
+  assert.deepEqual(droppedOnOpen({ country: ["5"] }, filters), []);
+  assert.deepEqual(withSelected(country(null), { country: { value: "5", label: "Germany" } }), country(null));
+});
 
 // Bugs: a view doesn't open with its own values, or a value only the last view offered makes every tile an error.
 for (const [name, filters, value, expected] of [

@@ -70,12 +70,16 @@ The [dashboard analyst](aira-agent.md) is a separate package, because everything
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Labels and cells have no length limit.** The limits count series, points, rows and columns, not characters. Only a `TextResult` has one, 10,000 characters. Keep labels and cells short.
 
-## Extra filters
+## Choices of a filter
 
-- **A list has at most 1,000 values.** An [added filter](dashboards.md#add-extra-filters) keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
+These limits concern the filters whose choices are [read from the data](dashboards.md#the-choices-of-a-filter), such as **Order status**, and filters set by a chart item.
+
+- **A list has at most 1,000 values.** The list keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
 - **The first open after the cache expires reads the choices.** The queries run while the dashboard page opens, one filter after another, and all together may take as long as one tile (`TileTimeout`). When the time is up, the data sources not read yet have no values in the lists until a later open. A data source that fails has none either.
 - **Not every data source gives the values of all dates.** SQL data sources do. A row source or a data source that answers queries itself, when it has a date, gives those of the last `MaxRangeDays` days.
 - **Choices ignore view locks and other chosen filters.** A list can offer a value that leaves the tiles empty.
+- **A filter that only a chart item set is cleared when the page is reloaded.** The browser tab keeps the chosen values of the filters on the dashboard's list. A dashboard page doesn't read the choices of any other filter, because that would run a query for each of them every time the dashboard opens, so it can't check a kept value or name it. Add the filter to the dashboard to keep its values.
+- **Items of one name are split on a dashboard that filters by any chart item.** When two stored values have the same label, such as a country code and a name typed by hand, a chart shows an item for each, with the stored value in parentheses. Each item needs a value of its own to filter by. Turn off [Filter by any chart item](dashboards.md#filter-by-any-chart-item) and leave the filter off the list to add them up.
 
 ## Filters in views
 

@@ -119,6 +119,7 @@ internal sealed partial class EmailReportSender(
         }
 
         var period = schedule.Period(schedule.LastDue(timeProvider.GetLocalNow().DateTime));
+        filters = Of(dashboard, filters);
         return await Deliver(dashboard, user, period, filters, await Prepare(dashboard, user, filters, cancellationToken), EmailReportBody.Reason(null), LinkBase(), [], cancellationToken)
             ? null
             : ReportingText.Get("email.nothing");
@@ -142,10 +143,18 @@ internal sealed partial class EmailReportSender(
         }
 
         // Before the report is recorded as sent, so filters that can't be read now only delay it.
-        var content = await Prepare(dashboard, user, subscription.Filters, cancellationToken);
+        var filters = Of(dashboard, subscription.Filters);
+        var content = await Prepare(dashboard, user, filters, cancellationToken);
         return await subscriptions.TryClaim(subscription.Id, due, cancellationToken)
-            && await Deliver(dashboard, user, subscription.Schedule.Period(due), subscription.Filters, content, reason, link, failedTiles, cancellationToken);
+            && await Deliver(dashboard, user, subscription.Schedule.Period(due), filters, content, reason, link, failedTiles, cancellationToken);
     }
+
+    /// <summary>Leaves out the saved values of filters the dashboard doesn't have. Only selecting a chart item sets those, which an email's reader can't undo.</summary>
+    /// <param name="dashboard">The dashboard.</param>
+    /// <param name="filters">The filter values by filter identifier.</param>
+    /// <returns>The values that apply.</returns>
+    private static Dictionary<string, IReadOnlyList<string>> Of(StoredDashboard dashboard, IReadOnlyDictionary<string, IReadOnlyList<string>> filters) =>
+        filters.Where(filter => dashboard.Has(filter.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Reads a dashboard for a user who can get it by email.</summary>
     /// <param name="user">The user.</param>
@@ -159,7 +168,7 @@ internal sealed partial class EmailReportSender(
 
     /// <summary>
     /// Finds the view a user starts on with its tiles, and names the filters in use: those chosen for the report, and those the view locks or
-    /// opens with. Leaves out a filter the dashboard hides, unless the view locks it. A choice that is gone, or that the recipient may not
+    /// opens with. A choice that is gone, or that the recipient may not
     /// choose, is named as no longer available; the tiles that read it refuse to load.
     /// </summary>
     /// <param name="dashboard">The dashboard.</param>

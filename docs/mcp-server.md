@@ -117,9 +117,13 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 - The tools don't show or create views of a dashboard. Replacing a dashboard keeps its views; a tile stays in them when its data source and title are the same ([Views of a dashboard](dashboard-views.md)).
 - There is no tool to delete a dashboard. Delete it in the admin.
 
+### Filters of the dashboard
+
+`save_dashboard` takes the identifiers of the filters people can choose on the dashboard in `filters`, for example `["XperienceReporting.Country"]`, and `get_dashboard` gives them. `list_components` lists the identifiers that each data source and widget reads or offers. A new dashboard saved without `filters` has none, though selecting a chart item still filters the other tiles ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). A replaced dashboard keeps the filters it has, besides those the agent sends; remove one on its **General** page.
+
 ### Filter rules of a tile
 
-A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"Acme.Country": {"mode": "fixed", "values": ["5"]}}`. `list_components` lists the identifiers each data source and widget declares.
+A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"Acme.Country": {"mode": "fixed", "values": ["5"]}}`. A rule works also when the dashboard doesn't have the filter.
 
 | `mode` | The tile | `values` |
 |---|---|---|
