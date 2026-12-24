@@ -41,6 +41,9 @@ internal sealed class ReportSourceSchema
     /// <summary>Gets what tells which workspace or channel a row belongs to; empty when the source doesn't say.</summary>
     public IReadOnlyList<ReportPlaceField> Places { get; init; } = [];
 
+    /// <summary>Gets the detail columns extenders add after the source's own.</summary>
+    public IReadOnlyList<ReportRowColumn> RowColumns { get; init; } = [];
+
     /// <summary>Gets the filters the library applies itself, each with the SQL expression its values are compared with; null for other sources.</summary>
     public IReadOnlyList<(string Filter, string? Sql)> FilterColumns { get; }
 
@@ -94,17 +97,41 @@ internal sealed class ReportSourceSchema
         : Dates.Count == 1 ? ForDate(Dates[0].Identifier)!
         : With(ForDate(Dates[0].Identifier)!.Fields.Select(field => field.Kind == ReportFieldKind.Time ? field with { DisplayName = ReportingText.Get("tileproperties.date.group") } : field));
 
-    /// <summary>Fills in the site's currency in measures that show amounts of it.</summary>
+    /// <summary>Reads the columns of the detail rows: the source's own, then those of its extenders.</summary>
+    /// <param name="source">The data source described here. It may read the database.</param>
+    /// <param name="settings">The tile's settings; null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The columns.</returns>
+    /// <exception cref="InvalidOperationException">When an extender's column has the identifier of one of the source's own, which can depend on the settings.</exception>
+    public async Task<IReadOnlyList<ReportColumn>> ReadRowColumns(ReportDataSource source, object? settings, CancellationToken cancellationToken)
+    {
+        var own = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+        var both = RowColumns.FirstOrDefault(added => own.Any(column => string.Equals(column.Identifier, added.Column.Identifier, StringComparison.OrdinalIgnoreCase)));
+        return both is null
+            ? [.. own, .. RowColumns.Select(added => added.Column)]
+            : throw new InvalidOperationException($"An extender adds the row column '{both.Column.Identifier}', which the data source has too. Give the extender's column another identifier.");
+    }
+
+    /// <summary>Fills in the site's currency in measures and added detail columns that show amounts of it.</summary>
     /// <param name="currencyCode">The site's ISO 4217 code.</param>
     /// <returns>The description with formats ready to show.</returns>
     public ReportSourceSchema InCurrency(string? currencyCode) =>
-        With(all.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) }));
+        With(all.Select(field => field with { Format = field.Format?.InCurrency(currencyCode) }),
+            [.. RowColumns.Select(added => added with { Column = added.Column with { Format = added.Column.Format.InCurrency(currencyCode) } })]);
 
     /// <summary>Gives the same description with other fields.</summary>
     /// <param name="fields">The fields, with every date.</param>
+    /// <param name="rowColumns">The detail columns extenders add; null for the same ones.</param>
     /// <returns>The description.</returns>
-    private ReportSourceSchema With(IEnumerable<ReportField> fields) =>
-        new([.. fields], HasRows, sqlFrom, FilterColumns) { HasRecords = HasRecords, AppliesSelection = AppliesSelection, Places = Places, DeclaredEmptyHint = DeclaredEmptyHint };
+    private ReportSourceSchema With(IEnumerable<ReportField> fields, IReadOnlyList<ReportRowColumn>? rowColumns = null) =>
+        new([.. fields], HasRows, sqlFrom, FilterColumns)
+        {
+            HasRecords = HasRecords,
+            AppliesSelection = AppliesSelection,
+            Places = Places,
+            DeclaredEmptyHint = DeclaredEmptyHint,
+            RowColumns = rowColumns ?? RowColumns,
+        };
 
     /// <summary>Finds a field by identifier, ignoring case.</summary>
     /// <param name="identifier">The identifier, for example from a stored view.</param>

@@ -186,6 +186,9 @@
   <data name="xperiencecommunity.reporting.filters.noneavailable.inline" xml:space="preserve">
     <value>none available to you</value>
   </data>
+  <data name="xperiencecommunity.reporting.filters.state.displayname" xml:space="preserve">
+    <value>State</value>
+  </data>
   <data name="xperiencecommunity.reporting.filters.valuegone" xml:space="preserve">
     <value>A chosen value of the filter “{0}” no longer exists. Choose again.</value>
   </data>
@@ -525,6 +528,9 @@
   <data name="xperiencecommunity.reporting.sources.activities.settings.pages.label" xml:space="preserve">
     <value>Pages</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.activities.state" xml:space="preserve">
+    <value>State</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.activities.uniquecontacts" xml:space="preserve">
     <value>Unique contacts</value>
   </data>
@@ -535,7 +541,7 @@
     <value>Created</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.description" xml:space="preserve">
-    <value>People your site got to know, by the day they were first seen and their country.</value>
+    <value>People your site got to know, by the day they were first seen, their country and their state.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.displayname" xml:space="preserve">
     <value>Contacts</value>
@@ -554,6 +560,9 @@
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.profilesdisplayname" xml:space="preserve">
     <value>Profiles</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.contacts.state" xml:space="preserve">
+    <value>State</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.channel" xml:space="preserve">
     <value>Channel</value>

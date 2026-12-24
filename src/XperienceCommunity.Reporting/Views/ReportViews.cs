@@ -309,7 +309,7 @@ internal static class ReportViews
 
             case ReportViewKind.Rows:
             default:
-                var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+                var columns = await schema.ReadRowColumns(source, settings, cancellationToken);
 
                 // Row columns can change with the settings (a form's fields); a sort column that no longer exists leaves the rows unsorted.
                 var sortColumn = columns.FirstOrDefault(column => string.Equals(column.Identifier, view.SortBy, StringComparison.OrdinalIgnoreCase));
@@ -374,7 +374,7 @@ internal static class ReportViews
             context = context.ForPart(start, ReportGrains.BucketEnd(start, view.Grain));
         }
 
-        var columns = await source.GetRowColumnsWithSettings(settings, cancellationToken) ?? [];
+        var columns = await schema.ReadRowColumns(source, settings, cancellationToken);
         var query = new ReportQuery(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)], null, TableResult.MaxRows + 1)
         {
             Selection = selection,
@@ -442,7 +442,10 @@ internal static class ReportViews
 
         return new TableResult(
             [.. columns.Select(column => new ReportTableColumn(ReportingText.Resolve(column.DisplayName), column.Format))],
-            [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) => Cell(column, row[index], onlyDays[index]))])]);
+            [.. rows.Rows.Select(row => (IReadOnlyList<object?>)[.. columns.Select((column, index) => Cell(column, row[index], onlyDays[index]))])])
+        {
+            AddedColumns = schema.RowColumns.Count,
+        };
     }
 
     /// <summary>The result of a view whose source found no rows in the range and filters; a Number view of a count or a sum shows 0 instead.</summary>

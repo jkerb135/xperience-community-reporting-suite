@@ -387,7 +387,7 @@ internal sealed class TilePropertiesPage(
                 }
             }
 
-            return await source.GetRowColumnsWithSettings(settings, CancellationToken.None) ?? [];
+            return await component.Schema!.ReadRowColumns(source, settings, CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

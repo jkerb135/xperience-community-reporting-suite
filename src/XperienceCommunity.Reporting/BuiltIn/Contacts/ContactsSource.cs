@@ -15,7 +15,7 @@ using XperienceCommunity.Reporting.BuiltIn;
     Description = "{$xperiencecommunity.reporting.sources.contacts.description$}",
     IconName = Icons.Users,
     Permission = ReportingPermissions.MarketingData,
-    Filters = [ReportingFilters.Country],
+    Filters = [ReportingFilters.Country, ReportingFilters.State],
     AllowAssistant = true)]
 
 namespace XperienceCommunity.Reporting.BuiltIn;
@@ -29,16 +29,20 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Contacts";
 
-    /// <summary>Declares the creation date, the country and a count.</summary>
+    /// <summary>Declares the creation date, the country, the state and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .From<ContactInfo>("c")
         .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
+        .LeftJoin<ContactInfo, StateInfo>("st", c => c.ContactStateID, st => st.StateID)
         .TimeDimension<ContactInfo>("Created", "{$xperiencecommunity.reporting.sources.contacts.created$}", c => c.ContactCreated)
         .Dimension<CountryInfo>("Country", "{$xperiencecommunity.reporting.sources.contacts.country$}", co => co.CountryDisplayName)
         .LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
+        .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.contacts.state$}", st => st.StateDisplayName)
+        .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
+        .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
         .CountDistinct<ContactInfo>("NewContacts", "{$xperiencecommunity.reporting.sources.contacts.newcontacts$}", c => c.ContactID)
         .RecordsOnly();
 
@@ -54,6 +58,7 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
             new(nameof(ContactInfo.ContactLastName), "{$xperiencecommunity.reporting.sources.contacts.lastname$}", ReportFormat.Text),
             new(nameof(ContactInfo.ContactEmail), "{$xperiencecommunity.reporting.sources.contacts.email$}", ReportFormat.Text),
             new(nameof(CountryInfo.CountryDisplayName), "{$xperiencecommunity.reporting.sources.contacts.country$}", ReportFormat.Text),
+            new(nameof(StateInfo.StateDisplayName), "{$xperiencecommunity.reporting.sources.contacts.state$}", ReportFormat.Text),
         ]);
 
     /// <summary>

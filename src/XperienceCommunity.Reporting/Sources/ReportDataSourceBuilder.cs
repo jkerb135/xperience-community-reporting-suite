@@ -33,6 +33,9 @@ public sealed class ReportDataSourceBuilder
     /// <summary>Gets the filters the library applies itself, in declaration order, each with the SQL expression of an SQL source; a filter named twice is a problem.</summary>
     internal List<(string Filter, string? Sql)> FilterColumns { get; } = [];
 
+    /// <summary>Gets the detail columns extenders add, in the order they show.</summary>
+    internal List<ReportRowColumn> RowColumns { get; } = [];
+
     /// <summary>Gets or sets what a tile without data suggests instead of a longer range, as declared; null for that suggestion.</summary>
     internal string? EmptyHint { get; set; }
 
@@ -209,6 +212,26 @@ public sealed class ReportDataSourceBuilder
             problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once.");
         }
 
+        foreach (var duplicate in RowColumns.GroupBy(column => column.Column.Identifier ?? string.Empty, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            problems.Add($"the row column '{duplicate.Key}' is declared more than once.");
+        }
+
+        if (RowColumns.Any(column => string.IsNullOrWhiteSpace(column.Column.Identifier) || string.IsNullOrWhiteSpace(column.Column.DisplayName) || string.IsNullOrWhiteSpace(column.Sql)))
+        {
+            problems.Add("a row column has an empty identifier, display name or SQL expression.");
+        }
+
+        if (RowColumns.Count > TableResult.MaxAddedColumns)
+        {
+            problems.Add($"a data source can have at most {TableResult.MaxAddedColumns} row columns from its extenders.");
+        }
+
+        if (RowColumns.Count > 0 && !rows && !recordsOnly)
+        {
+            problems.Add("it adds a row column to a data source without detail rows.");
+        }
+
         foreach (var duplicate in Places.GroupBy(place => place.ApplicationType).Where(group => group.Count() > 1))
         {
             problems.Add(duplicate.Key is null ? "it calls InChannel more than once." : $"it calls InWorkspace for {duplicate.Key.Name} more than once.");
@@ -221,6 +244,7 @@ public sealed class ReportDataSourceBuilder
             HasRecords = rows || recordsOnly,
             AppliesSelection = appliesSelection,
             Places = Places,
+            RowColumns = RowColumns,
             DeclaredEmptyHint = EmptyHint,
         };
     }

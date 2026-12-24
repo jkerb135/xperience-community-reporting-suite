@@ -283,6 +283,8 @@ public class TileLoaderTests
     [InlineData("shares of a bar without a total", true)]
     [InlineData("10 columns", true)]
     [InlineData("11 columns", false)]
+    [InlineData("10 columns and 5 of extenders", true)]
+    [InlineData("11 columns and 1 of an extender", false)]
     [InlineData("500 table rows", true)]
     [InlineData("501 table rows", false)]
     public async Task A_result_over_its_shape_limits_is_an_error_not_truncated(string shape, bool loads)
@@ -312,6 +314,8 @@ public class TileLoaderTests
             "shares of a bar without a total" => new GroupedResult([new("A")], [new("P", [0]), new("Q", [null])], ReportFormat.Number, ReportArrangement.Stacked100),
             "10 columns" => Table(10, 1),
             "11 columns" => Table(11, 1),
+            "10 columns and 5 of extenders" => Table(15, 1, added: 5),
+            "11 columns and 1 of an extender" => Table(12, 1, added: 1),
             "500 table rows" => Table(1, 500),
             "501 table rows" => Table(1, 501),
             _ => throw new ArgumentOutOfRangeException(nameof(shape)),
@@ -329,9 +333,12 @@ public class TileLoaderTests
         static GroupedResult Split(int categories, int parts) => new([.. Enumerable.Range(0, categories).Select(index => new ReportCategory($"C{index}"))],
             [.. Enumerable.Range(0, parts).Select(index => new ReportPart($"P{index}", new decimal?[categories]))], ReportFormat.Number);
 
-        static TableResult Table(int columns, int rows) => new(
+        static TableResult Table(int columns, int rows, int added = 0) => new(
             Enumerable.Range(0, columns).Select(index => new ReportTableColumn($"C{index}", ReportFormat.Number)).ToList(),
-            Enumerable.Range(0, rows).Select(row => (IReadOnlyList<object?>)Enumerable.Range(0, columns).Select(column => (object?)column).ToList()).ToList());
+            Enumerable.Range(0, rows).Select(row => (IReadOnlyList<object?>)Enumerable.Range(0, columns).Select(column => (object?)column).ToList()).ToList())
+        {
+            AddedColumns = added,
+        };
     }
 
     // Bug: a filter value the user can't choose, such as a form in a workspace they can't view, still narrows their tile.

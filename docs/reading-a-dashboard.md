@@ -71,7 +71,7 @@ A [Bar or Column by date](views.md#bars-and-columns-by-date) doesn't dash anythi
 
 ## Filter the whole dashboard
 
-When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
+When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **State**, **Channel** and **Form** come with the library ([Filter by country, state, channel or form](built-in-data-sources.md#filter-by-country-state-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
 
 1. Select **Filter**. The **Filters** side panel opens with a field for each filter.
 2. Choose one or more values in a field ([Choose several values from a list](#choose-several-values-from-a-list)). **All** shows while nothing is chosen. To remove a filter, take out its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values as text with "Set by this view." and can't be changed.

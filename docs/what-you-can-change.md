@@ -18,6 +18,8 @@ Find the extension point for what you want to do, and see what the library keeps
 | Measure rows my code loads, such as from an API or a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | [Writing a data source](writing-a-data-source.md#write-a-row-source) |
 | Answer each query myself | `ReportDataSource` or `ReportDataSource<TSettings>` and its `Query` | [Writing a data source](writing-a-data-source.md#answer-the-query) |
 | Add fields, measures, joins, filters or conditions to an SQL data source someone else wrote | `SqlReportDataSourceExtender` or `SqlReportDataSourceExtender<TSettings>`, registered with `RegisterReportDataSourceExtender` | [Extending a data source](extending-data-sources.md) |
+| Add columns to the records of an SQL data source someone else wrote | `RowColumn` in an extender | [Extending a data source](extending-data-sources.md#add-columns-to-the-records) |
+| Group, split and filter by something of the site, such as a team or region | An extender with `Dimension`, `LinksTo` and `FilterBy`, and a `ReportFilter` | [Extending a data source](extending-data-sources.md#group-and-filter-by-something-of-your-own-marketing-teams) |
 | Let tiles list single records | `Rows`, `GetRowColumns` and `[RecordsPermission]` | [Detail rows](detail-rows.md) |
 | List the records behind a number | `[RecordsPermission]` with `Rows` or `RecordsOnly` | [Detail rows](detail-rows.md#offer-the-records-behind-a-number) |
 | Give people the records of their own workspaces or channels | `InWorkspace` and `InChannel` | [Detail rows](detail-rows.md#filter-records-by-workspace-or-channel) |
@@ -52,7 +54,7 @@ Find the extension point for what you want to do, and see what the library keeps
 | Add a filter to the Filters panel | `ReportFilter`, registered with `RegisterReportFilter` | [Filters](filters.md#register-a-filter) |
 | Make a data source or widget follow a filter | `Filters` on the registration, and `FilterBy` or `ReportContext.Filters` | [Filters](filters.md#apply-the-filter) |
 | Limit which values a person may see | Override `GetAllowedValues` | [Filters](filters.md#limit-what-a-person-may-see) |
-| Replace the library's **Country**, **Channel** or **Form** filter | A class derived from `CountryFilter`, `ChannelFilter` or `FormFilter`, registered under the same identifier | [Filters](filters.md#replace-a-filter-of-the-library) |
+| Replace the library's **Country**, **State**, **Channel** or **Form** filter | A class derived from `CountryFilter`, `StateFilter`, `ChannelFilter` or `FormFilter`, registered under the same identifier | [Filters](filters.md#replace-a-filter-of-the-library) |
 | Let some tiles of a data source leave a filter out | Override `ReadsFilter` | [Filters](filters.md#let-a-tile-leave-a-filter-out) |
 | Keep a tile in code out of a filter, or fix its values | `TileDefinition.Filters` | [Provisioning dashboards](provisioning-dashboards.md#define-and-create-a-dashboard) |
 

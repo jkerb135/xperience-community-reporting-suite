@@ -3,6 +3,8 @@ using CMS.Membership;
 using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Admin.DigitalMarketing.UIPages;
 
+using DancingGoat.Reporting.Docs;
+
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Tests;
 
@@ -31,6 +33,9 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
 [assembly: RegisterSystemDashboard<BrokenSystemDashboard>("Tests.BrokenSystem")]
 [assembly: RegisterSystemDashboard<ProbeSystemDashboard>("Tests.System")]
+
+// The team sample is compiled into the tests with its registrations, which name this filter.
+[assembly: RegisterReportFilter<RegionFilter>(MarketingTeams.TeamFilter, "Marketing team")]
 
 namespace XperienceCommunity.Reporting.Tests;
 
