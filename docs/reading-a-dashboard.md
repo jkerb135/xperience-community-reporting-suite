@@ -142,7 +142,7 @@ A chart is linked when what it's grouped or split by stands for a filter, for ex
 - The items of a chart over time that isn't split, including a Bar or Column by date, aren't linked, and neither are tables and Number tiles. In **Show as table**, only names and values that stand for something a filter offers are linked.
 - The **Other** and **(none)** items aren't linked. A part of a split bar still filters by its bar's group, also when the part is **Other** or **(none)**.
 - An item the filter doesn't offer you isn't linked, such as a country a developer's limit keeps from you. It still counts in the chart.
-- A chart isn't linked when its filter can't be set: the dashboard doesn't have the filter and an editor turned off [Filter by any chart item](dashboards.md#filter-by-any-chart-item), the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the filter reaches another tile: selecting an item filters the other tiles.
+- A chart isn't linked when its filter can't be set: the dashboard doesn't have the filter and an editor turned off [Filter by any chart item](dashboards.md#filter-by-any-chart-item), the view locks it or [leaves it out](dashboard-views.md#filters-in-a-view), or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the filter reaches another tile: selecting an item filters the other tiles.
 
 ### Not filtered by
 

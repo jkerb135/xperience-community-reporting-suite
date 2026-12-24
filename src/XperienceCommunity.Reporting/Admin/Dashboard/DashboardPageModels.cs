@@ -125,16 +125,18 @@ internal sealed record DashboardFilterRule(bool IsLocked, IReadOnlyList<ReportFi
 /// <summary>A view's rule for a filter, as the panel changes it.</summary>
 internal sealed class ViewFilterArguments
 {
-    /// <summary>Gets or sets whether the view shows only the values; false when it opens with them.</summary>
-    public bool IsLocked { get; set; }
+    /// <summary>Gets or sets what the view does with the filter: the name of a <see cref="Loading.ViewFilterMode"/>.</summary>
+    public string? Mode { get; set; }
 
-    /// <summary>Gets or sets the filter's values.</summary>
+    /// <summary>Gets or sets the filter's values; none when the view leaves it out.</summary>
     public List<string> Values { get; set; } = [];
 }
 
-/// <summary>The filters a view can have rules for.</summary>
-/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard doesn't have.</param>
-internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters);
+/// <summary>The filters a view can have rules for, and those it has, as an editor is changing them.</summary>
+/// <param name="Filters">The filters any tile of the dashboard reads or the view has a rule for, also those the dashboard doesn't have.</param>
+/// <param name="OfDashboard">The identifiers of those the dashboard has.</param>
+/// <param name="Rules">The view's rules by identifier; a filter without one is open.</param>
+internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters, IReadOnlyList<string> OfDashboard, IReadOnlyDictionary<string, ViewFilterArguments> Rules);
 
 /// <summary>The filters of a dashboard as an editor is changing them.</summary>
 /// <param name="Filters">Every filter it has or can have.</param>
@@ -241,6 +243,9 @@ internal sealed class SaveViewArguments : ViewArguments
 
     /// <summary>Gets or sets its rules by filter identifier; a filter that is missing is open.</summary>
     public Dictionary<string, ViewFilterArguments>? Filters { get; set; }
+
+    /// <summary>Gets or sets the ID of the view a new view takes its rules from, whose values are accepted also when the user isn't offered them; 0 for none.</summary>
+    public int StartedFrom { get; set; }
 
     /// <summary>Gets or sets its place among the views, from 0.</summary>
     public int? Position { get; set; }

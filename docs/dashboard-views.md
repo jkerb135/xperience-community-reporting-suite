@@ -33,13 +33,12 @@ A view is a named selection of the dashboard's tiles, with its own layout, its o
    |---|---|
    | **Name** | You must enter a name, and names must be different within a dashboard. |
    | **Tiles** | This field sets which tiles the view shows. Choose at least one. |
-   | **Filter configuration** | This part has a section for each filter, whose heading says what is set: **Open** (default), **Opens with chosen values** or **Locked to chosen values** ([Filters in a view](#filters-in-a-view)). |
    | **Who can see this** | Choose **Everyone with View** (the default) or **Only these roles and users**. The panel shows this field to people with **Manage access** until the view is saved. After that, you choose it on [General](#choose-who-can-see-it). |
    | **Roles** | Everyone in these roles can see the view. The field appears when you choose **Only these roles and users**. |
    | **Users** | These people can see the view. Administrators aren't listed, because they always see everything. The field appears when you choose **Only these roles and users**. |
    | **Order** | This field sets where the view comes in the list, such as "2 of 2". Someone listed on more than one view starts on the first of them. The field is shown when there is more than one view. |
 
-4. Select **Apply**. **Apply** stays unavailable until the view has a name, a tile, and a value for every filter that isn't **Open**.
+4. Select **Apply**. **Apply** stays unavailable until the view has a name and a tile. The page then shows the new view, where you can [choose what it does with each filter](#filters-in-a-view).
 5. Select **Save** in the header when you are done.
 
 The tiles you chose are packed without gaps, in the dashboard's reading order, and the page switches to the new view. Only someone with **Manage access** can choose who can see the view. A new view by someone with it starts as **Everyone with View**. Until someone with **Manage access** chooses, a view added without it can be seen only by administrators and people who can edit the dashboard, and the drop-down says "(editors only)" beside its name for editors. A view set to **Only these roles and users** with nobody chosen is the same.
@@ -51,9 +50,9 @@ The view goes to your own unsaved copy, like any change in edit mode. It exists 
 While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) has **Save as view** for people with **Update**. It enters edit mode and opens the **New view** panel, which is already filled in:
 
 - **Tiles:** The tiles you see on the dashboard or view you are on are chosen.
-- Each filter in use is set to **Opens with chosen values**, with the values in use. A filter that the current view locks is set to **Locked to chosen values**.
+- **Filters:** Each filter in use is set to **Opens with chosen values**, with the values in use. A filter that the current view locks is set to **Locked to chosen values**, and one that the current view leaves out stays left out. The panel names the filters in one line, for example "The view starts with the filters in use: Country: Germany."
 
-Enter a **Name**, change what you like, select **Apply**, then **Save**. If you have unsaved changes, they open with edit mode, and **Save** publishes them too.
+Enter a **Name**, change the tiles if you like, select **Apply**, then **Save**. To change what the view does with its filters, for example to lock it to the values, select the link **Apply and set what the view does with its filters** instead of **Apply**. It applies the view and opens the panel [Filters of the view](#filters-in-a-view). If you have unsaved changes, they open with edit mode, and **Save** publishes them too.
 
 ## Arrange a view
 
@@ -69,7 +68,7 @@ Move and resize them as usual ([Building a dashboard › Move and resize tiles w
 
 ## Change or delete a view
 
-Select **Edit dashboard**, choose the view and select **View settings**. The panel has the name, tiles, filters and order, with **Apply** and **Delete view**. For a saved view it says "Who can see this view is chosen on the dashboard's General page." For a view you haven't saved yet, it still has **Who can see this**.
+Select **Edit dashboard**, choose the view and select **View settings**. The panel has the name, tiles and order, with **Apply** and **Delete view**. For a saved view it says "Who can see this view is chosen on the dashboard's General page." For a view you haven't saved yet, it still has **Who can see this**. The filters of a view have [a panel of their own](#filters-in-a-view).
 
 - You can rename a view, choose its tiles and arrange it with **Update** alone.
 - **Manage access** is needed to change who can see it, and to delete a view that anyone but administrators can see.
@@ -77,21 +76,33 @@ Select **Edit dashboard**, choose the view and select **View settings**. The pan
 
 ## Filters in a view
 
-A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. Under **Filter configuration**, the **New view** and **View settings** panels have a section for each registered filter that a tile of the dashboard reads, such as **Country**, and for each other filter on the [dashboard's list](dashboards.md#choose-the-filters). While **Filter by any chart item** is selected for the dashboard, every filter its tiles offer has a section. The heading of a section says what is set; select it to open or close the section:
+A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole-dashboard) for its people, so the German team opens on Germany, or a view for one website channel shows only that channel. A new view starts with the filters on the [dashboard's list](dashboards.md#choose-the-filters), and leaves them all open. You need **Update** to change that:
+
+1. Select **Edit dashboard** and choose the view in the **View** drop-down.
+2. Select **Filters of this view**, the round purple button with a funnel at the bottom left of the dashboard. While a view is chosen, the number on it says how many filters the view sets or leaves out. The panel **Filters of the view**, with the name of the view, opens on the right.
+3. Open the section of a filter and choose what the view does with it. The panel has a section for each filter on the dashboard's list that one of the dashboard's tiles reads, and for each filter the view already does something with. The heading of a section says what is set.
+4. Select **Apply**. The panel closes, and the view shows the result at once. **Apply** stays unavailable while a filter that needs a value has none.
+5. Select **Save** in the header to give the change to everyone.
+
+![The panel Filters of the view Ohio: Order status opens with Pending, Country is not in this view, and the field Add filter to this view is below them](assets/images/dashboard-views/view-filters.png)
+
+A section offers these choices:
 
 | Choice | What the view does |
 |---|---|
 | **Open** (default) | The view sets nothing. People choose for themselves, starting at **All**. |
 | **Opens with chosen values** | The view starts with your values. People can choose others, or **All**. |
 | **Locked to chosen values** | The view shows only your values. Nobody can choose others in this view, also not an editor. |
+| **Not in this view** | The view doesn't have the filter. The **Filters** panel doesn't offer it, and selecting a chart item doesn't set it. The tiles show all values, as with **All**, unless a tile has fixed values of its own. The other views and the whole dashboard keep the filter. |
 
-For the last two, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
+For **Opens with chosen values** and **Locked to chosen values**, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
-- You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
-- A filter on the dashboard's list that a view sets can't be removed from the list until the view stops setting it.
-- When **Filter by any chart item** is off, a filter that isn't on the dashboard's list has the note "This dashboard doesn't have the filter. Only a lock has an effect."
+- You don't need **Manage access** for this. Anyone who can edit the dashboard can also change or remove a lock.
+- A filter on the dashboard's list that a view sets can't be removed from the list until the view stops setting it. **Not in this view** doesn't prevent that. If the filter comes back to the list later, the view still leaves it out.
+- To set a filter that isn't on the dashboard's list, choose it under **Add filter to this view**. It lists the other filters that the dashboard's tiles read, and starts the filter as **Locked to chosen values**. A lock works in this view although the dashboard doesn't have the filter, which suits a view for one team. The field is shown only while there is such a filter.
+- When **Filter by any chart item** is off, a filter that isn't on the dashboard's list has the note "This dashboard doesn't have the filter. Only a lock has an effect.", and the panel offers only **Open** and **Locked to chosen values** for it.
 - When a view opens with values of a filter that isn't on the dashboard's list, the **Filters** panel offers that filter in this view, so people can change the values.
-- The whole dashboard has no filter settings of its own.
+- The whole dashboard has no such settings. While **Whole dashboard** is chosen, the round button is called **Manage filters** and opens the [dashboard's list](dashboards.md#choose-the-filters).
 - The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
 - A tile with its own [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) doesn't follow what a view opens with. A lock still reaches it. So a filter that every tile ignores or fixes is still listed here, though the **Filters** panel offers it only in a view that locks it.
 
@@ -99,6 +110,7 @@ For the last two, a field appears under the choices: [choose at least one](readi
 
 - With **Opens with chosen values**, the values are chosen in the **Filters** panel and can be changed. When someone opens another view, their choices for the filters that view opens with are reset to the view's values, and a choice with a value the view doesn't offer them is dropped. Their other choices stay.
 - With **Locked to chosen values**, the panel shows the values as text with "Set by this view.", with no field to change them, and selecting a [chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) doesn't set that filter.
+- With **Not in this view**, people see no sign of the filter. What they chose for it elsewhere on the dashboard is kept and counts again when they open another view. The library ignores a value that is sent to the server for this view in another way.
 - A filter that isn't on the dashboard's list is still named in the views that lock it, because the lock narrows the numbers.
 - [Exports](exporting.md), printouts, [emails](email-reports.md#what-the-email-shows) and [AIRA](aira-agent.md) follow the same settings. An email uses the view its reader starts on.
 - The view's people see the names of its values, and their data, even when a filter of your developers wouldn't offer them those values. A developer's [limit](filters.md#limit-what-a-person-may-see) still applies.
@@ -110,7 +122,7 @@ For each filter, the library goes through these rules in order and uses the firs
 
 1. The view's locked values count first, also when the dashboard doesn't have the filter or the tile ignores it. A tile with fixed values uses only the values that are in both.
 2. Next comes the tile's [own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values): its fixed values, or **All** when it ignores the filter.
-3. The filter is **All** when it isn't on the dashboard's list and **Filter by any chart item** is off.
+3. The filter is **All** when the view leaves it out, or when it isn't on the dashboard's list and **Filter by any chart item** is off.
 4. Otherwise, what the reader chose counts, including **All**. In an email, that is what the subscription saved, for filters on the dashboard's list.
 5. Then come the values the view opens with.
 6. When none of these applies, the filter is **All**.
@@ -206,8 +218,8 @@ For example, one master dashboard can serve two audiences:
 
 1. Name the dashboard **Marketing overview - All Data**, and [choose who can see it](#choose-who-can-see-it).
 2. [Make a view](#make-a-view) called **Marketing Report - Coffee Sample List**. Choose the tiles that read the **Form** filter.
-3. Under **Filter configuration**, open **Form**, choose **Locked to chosen values**, and choose **Coffee Sample List**.
-4. Under **Who can see this**, choose **Only these roles and users** and the roles that work with that form. Select **Apply**, then **Save**.
+3. Under **Who can see this**, choose **Only these roles and users** and the roles that work with that form. Select **Apply**.
+4. Select [**Filters of this view**](#filters-in-a-view), the round button at the bottom left. Open **Form**, choose **Locked to chosen values**, and choose **Coffee Sample List**. If the dashboard's list doesn't have **Form**, choose it under **Add filter to this view** first. Select **Apply**, then **Save**.
 
 - Leave out tiles that don't read the **Form** filter, such as **Active contacts** and **New contacts by country**. A lock doesn't narrow them, so they would count everything.
 - An **Activities** tile reads the **Form** filter only when its activity type is Form submission.

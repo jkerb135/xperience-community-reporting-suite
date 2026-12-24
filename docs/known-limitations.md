@@ -85,10 +85,9 @@ These limits concern the filters whose choices are [read from the data](dashboar
 
 - **A view that locks a filter you are removing needs a second save.** You can remove a filter from the dashboard's list and [lock a view to it](dashboard-views.md#filters-in-a-view), because a lock works without the list. When you do both before you save, **Save** refuses with "The filter … can't be removed, because the view … sets it". The dashboard's draft holds only its first and its latest state, so the check can't tell this from a view that already depended on the filter. Save after you remove the filter, and then lock the view and save again.
 - **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing chosen for that filter uses them. Choose the values you want instead.
-- **The subscription panel doesn't show what the view sets.** It lists a locked filter as a field you can change, which has no effect.
+- **The subscription panel doesn't show what the view sets.** It lists a filter that the view locks or leaves out as a field you can change, which has no effect.
 - **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.
-- **An editor can see an ID instead of a name.** **View settings** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
-- **Save as view can't use a value you aren't offered.** It fills in the filters in use, including values your current view opens with or locks that the filter doesn't offer you. **Apply** then refuses them as no longer existing. Take them out, or ask someone who is offered them to save the view.
+- **An editor can see an ID instead of a name.** The panel **Filters of the view** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
 - **Filter values aren't translated between environments.** Continuous integration and deployment carry the values of a view and the fixed values of a tile as stored, and the ID of a country or a channel can differ on the target.
 
 ## Data sources

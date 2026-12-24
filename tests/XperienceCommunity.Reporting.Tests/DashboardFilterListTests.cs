@@ -251,6 +251,22 @@ public class DashboardFilterListTests
         Assert.Equal(2m, await Number(harness, 1, new() { [Country] = ["FR"] }, viewId: 1));
     }
 
+    // Bugs: a chart item or a request sent by hand still filters a view by a filter it leaves out, that also reaches the other views, or a tile loses its fixed values.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_view_without_a_filter_shows_all_values_but_those_a_tile_fixes(bool byAnyItem)
+    {
+        using var harness = With(byAnyItem ? [] : [Country], rules: new() { [Country] = new(ViewFilterMode.Excluded, []) }, byAnyItem: byAnyItem);
+        var tiles = await harness.Tiles.List(1, CancellationToken.None);
+        string rule = FilterRules.Write(new Dictionary<string, TileFilterRule> { [Country] = new(TileFilterMode.Fixed, ["DE"]) })!;
+        await harness.Tiles.ReplaceTiles(1, [.. tiles.Select(saved => saved.Placement.TileId == 2 ? saved with { Filters = rule } : saved)], [.. harness.Tiles.Views[1]], CancellationToken.None);
+        Dictionary<string, IReadOnlyList<string>> france = new() { [Country] = ["FR"] };
+
+        Assert.Equal([5m, 1m], [await Number(harness, 1, france, viewId: 1), await Number(harness, 2, france, viewId: 1)]);
+        Assert.Equal(1m, await Number(harness, 1, france));
+    }
+
     // Bug: an email ignores an added filter its reader saved, or doesn't say that its numbers are filtered.
     [Fact]
     public async Task An_email_applies_and_names_an_added_filter()
@@ -326,6 +342,7 @@ public class DashboardFilterListTests
     [InlineData("Locked", null, "", "Team")]
     [InlineData("Preset", null, "", "Team")]
     [InlineData("Locked", null, Country, null)]
+    [InlineData("Excluded", null, "", null)]
     [InlineData(null, "Fixed", "", "Tile 1")]
     [InlineData(null, "Ignore", "", null)]
     public async Task A_filter_that_is_in_use_can_not_be_taken_away(string? view, string? tile, string chosen, string? named)
@@ -453,7 +470,7 @@ public class DashboardFilterListTests
         Task<SaveViewResult> Lock(params string[] values) => OnPage(harness, page => page.SaveView(new SaveViewArguments
         {
             ViewId = 1,
-            Filters = values.Length == 0 ? [] : new() { [Country] = new ViewFilterArguments { IsLocked = true, Values = [.. values] } },
+            Filters = values.Length == 0 ? [] : new() { [Country] = new ViewFilterArguments { Mode = "Locked", Values = [.. values] } },
         }, CancellationToken.None));
 
         Assert.Equal(1, (await Lock("DE")).ViewId);
@@ -480,6 +497,7 @@ public class DashboardFilterListTests
 
         Assert.NotNull(await Apply(harness, []));
         Assert.Empty((await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Filters);
+        Assert.Empty((await OnPage(harness, page => page.ListViewFilters(new ViewArguments { ViewId = 1 }, CancellationToken.None))).Filters);
         Assert.Equal(0, (await Listed(harness, draft: true)).FilterCount);
 
         harness.Permissions.Denied.Remove(SystemPermissions.UPDATE);

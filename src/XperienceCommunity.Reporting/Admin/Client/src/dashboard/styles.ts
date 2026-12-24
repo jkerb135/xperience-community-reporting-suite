@@ -148,6 +148,9 @@ export const STYLES = `
 .rp-people legend{padding:0;margin-bottom:8px;font-size:14px;line-height:16px;color:var(--color-text-low-emphasis)}
 /* what a tile or a view does with each filter */
 .rp-access.rp-rules,.rp-rules{display:flex;flex-direction:column;gap:0}
+.rp-link{padding:0;border:0;background:none;color:var(--color-text-default-on-light);font:inherit;text-decoration:underline;cursor:pointer}
+.rp-link:disabled{opacity:.5;cursor:default}
+.rp-link:focus-visible{outline:2px solid var(--color-focus);outline-offset:2px}
 .rp-rule{border-top:1px solid var(--color-divider-default)}
 .rp-rule:last-child{border-bottom:1px solid var(--color-divider-default)}
 .rp-rule[open]{padding-bottom:20px}

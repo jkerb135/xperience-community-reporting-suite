@@ -94,7 +94,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices peopl
             return (0, ReportingText.Get("views.notile"));
         }
 
-        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, await drafts.FindDashboard(dashboardId, cancellationToken), person, cancellationToken);
+        var (filters, filterProblem) = await ReadFilters(request.Filters, existing ?? views.FirstOrDefault(view => request.Filters is not null && view.Id == request.StartedFrom), await drafts.FindDashboard(dashboardId, cancellationToken), person, cancellationToken);
         if (filterProblem is not null)
         {
             return (0, filterProblem);
@@ -121,9 +121,9 @@ internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices peopl
 
     /// <summary>Checks the filter rules the client sent.</summary>
     /// <param name="wanted">The rules; null keeps those of the view.</param>
-    /// <param name="existing">The view as it is; null for a new one.</param>
+    /// <param name="existing">The view as it is, or the one a new view takes its rules from; null for neither.</param>
     /// <param name="dashboard">The dashboard, for the filters added to it.</param>
-    /// <param name="person">The user. A value they can't choose is refused, unless the view already has it for that filter.</param>
+    /// <param name="person">The user. A value they can't choose is refused, unless that view already has it for that filter.</param>
     /// <param name="cancellationToken">Cancels reading the filters' options.</param>
     /// <returns>The rules by filter identifier, or why they were refused.</returns>
     private async Task<(IReadOnlyDictionary<string, ViewFilterRule> Rules, string? Problem)> ReadFilters(Dictionary<string, ViewFilterArguments>? wanted, StoredView? existing,
@@ -149,6 +149,17 @@ internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices peopl
                 return (rules, ReportingText.Get("views.filtergone"));
             }
 
+            if (!Enum.TryParse(rule.Mode, out ViewFilterMode mode) || !Enum.IsDefined(mode))
+            {
+                return (rules, ReportingText.Get("views.filterchoice", filter.DisplayName));
+            }
+
+            if (mode == ViewFilterMode.Excluded)
+            {
+                rules[filter.Identifier] = new ViewFilterRule(mode, []);
+                continue;
+            }
+
             var values = FilterChoices.InOrder(rule.Values ?? []);
             if (values.Count == 0)
             {
@@ -160,7 +171,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices peopl
                 return (rules, problem);
             }
 
-            rules[filter.Identifier] = new ViewFilterRule(rule.IsLocked ? ViewFilterMode.Locked : ViewFilterMode.Preset, values);
+            rules[filter.Identifier] = new ViewFilterRule(mode, values);
         }
 
         return (rules, null);

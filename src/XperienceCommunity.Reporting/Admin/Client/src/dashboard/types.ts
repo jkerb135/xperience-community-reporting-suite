@@ -82,8 +82,20 @@ export interface FilterOption {
   readonly label: string;
 }
 
-/** A view's rules by filter identifier: it opens with the values or, locked, shows only them. A filter without one is open. */
-export type ViewFilters = Readonly<Record<string, { readonly isLocked: boolean; readonly values: readonly string[] }>>;
+/** What a view does with a filter that isn't open: opens with values, shows only them, or doesn't have the filter. */
+export type ViewFilterMode = "Preset" | "Locked" | "Excluded";
+
+/** A view's rules by filter identifier. A filter without one is open; only one the view leaves out has no values. */
+export type ViewFilters = Readonly<Record<string, { readonly mode: ViewFilterMode; readonly values: readonly string[] }>>;
+
+/** The ListViewFilters command's answer: a view's rules with the user's changes. */
+export interface ViewFilterList {
+  /** The filters it can have rules for. */
+  readonly filters: readonly DashboardFilter[];
+  /** The identifiers of those the dashboard has. */
+  readonly ofDashboard: readonly string[];
+  readonly rules: ViewFilters;
+}
 
 /** The current day on the server. */
 export interface ServerDay {

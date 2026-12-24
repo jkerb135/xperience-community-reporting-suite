@@ -245,7 +245,7 @@ The tiles' saved views or settings no longer fit the data source: a field identi
 |---|---|---|
 | "With this choice you couldn't see the whole dashboard anymore, so you couldn't edit it. Add yourself or one of your roles first." | **General** or **New dashboard** | Add yourself or one of your roles to **Access to the whole dashboard**, or choose **Everyone with View** ([Choose who can see it](dashboard-views.md#choose-who-can-see-it)). |
 | "Who can see this dashboard or its views was changed since you started, and you don't have permission to choose that. Select Revert to published to go on from the saved dashboard." | **Save** in edit mode | Select **Revert to published** in the drop-down of **Save** and make your changes again, or ask someone with **Manage access**. |
-| "A chosen value of the filter “{name}” no longer exists. Choose again." | **Apply** in the **New view** or **View settings** panel | Take the value out. It also shows for a value the filter doesn't offer you, such as one [Save as view](dashboard-views.md#save-the-filters-youre-using-as-a-view) took from a view. |
+| "A chosen value of the filter “{name}” no longer exists. Choose again." | **Apply** in the panel **Filters of the view**, or in **New view** after [Save as view](dashboard-views.md#save-the-filters-youre-using-as-a-view) | Take the value out. In **New view**, close the panel, clear the filter under **Applied filters** and select **Save as view** again. The message also shows for a value that the filter doesn't offer you. |
 
 ### Related pages
 

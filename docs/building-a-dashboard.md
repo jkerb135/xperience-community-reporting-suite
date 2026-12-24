@@ -17,7 +17,7 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 3. Make your changes.
 4. Select **Save** to publish them, or **Revert to published** in its drop-down to discard them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 
-The drop-down of **Save** has **New view**, and **View settings** appears beside the **View** drop-down once you choose a view. They make arrangements of the dashboard for roles and users ([Views of a dashboard](dashboard-views.md)). While a view is chosen, you edit that view: **Remove** takes a tile out of the view only, and the **Add tile** strip reads **Choose tiles for this view**.
+The drop-down of **Save** has **New view**, and **View settings** appears beside the **View** drop-down once you choose a view. They make arrangements of the dashboard for roles and users ([Views of a dashboard](dashboard-views.md)). While a view is chosen, you edit that view: **Remove** takes a tile out of the view only, the **Add tile** strip reads **Choose tiles for this view**, and the round button at the bottom left opens the [filters of the view](dashboard-views.md#filters-in-a-view).
 
 ![The top of a dashboard in edit mode, with Save level with the breadcrumbs](assets/images/building-a-dashboard/edit-mode-header.png)
 

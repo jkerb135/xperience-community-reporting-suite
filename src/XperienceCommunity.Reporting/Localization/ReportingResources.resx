@@ -1374,6 +1374,10 @@
   <data name="xperiencecommunity.reporting.views.donut" xml:space="preserve">
     <value>Donut</value>
   </data>
+  <data name="xperiencecommunity.reporting.views.filterchoice" xml:space="preserve">
+    <value>Choose what this view does with the filter “{0}”.</value>
+    <comment>{0} is the name of the filter.</comment>
+  </data>
   <data name="xperiencecommunity.reporting.views.filtergone" xml:space="preserve">
     <value>One of the filters no longer exists. Close this panel and try again.</value>
   </data>
