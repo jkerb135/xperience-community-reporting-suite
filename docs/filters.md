@@ -243,7 +243,7 @@ Name the filter in the registration's `Filters`, as the **Orders** registration 
 [assembly: RegisterReportDataSource<OrdersSource>(
     "DancingGoat.Orders",
     "Orders",
-    Description = "Orders of the Dancing Goat store: count, revenue and customers.",
+    Description = "This data source reports the count, revenue and customers of the Dancing Goat store's orders.",
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],

@@ -31,7 +31,7 @@ A row source holds all the rows of a tile in memory, so prefer SQL for large Ken
 [assembly: RegisterReportDataSource<NewCustomersSource>(
     "DancingGoat.NewCustomers",
     "New customers",
-    Description = "Store customers by the day they were created, with or without a member account.",
+    Description = "This data source reports store customers by the day they were created, with or without a member account.",
     IconName = Icons.UserCheckbox)]
 ```
 
@@ -122,7 +122,7 @@ Content items are rows like any other. The example site's **Articles** source co
 [assembly: RegisterReportDataSource<ArticlesSource>(
     "DancingGoat.Articles",
     "Articles",
-    Description = "Published English articles by publish date, with or without a description for search engines.",
+    Description = "This data source reports published English articles by publish date, with or without a description for search engines.",
     IconName = Icons.Newspaper)]
 ```
 
@@ -191,7 +191,7 @@ The example site doesn't have the schema. Until you create it, a tile of this so
 [assembly: RegisterReportDataSource<ExpiringContentSource>(
     "DancingGoat.ExpiringContent",
     "Expiring content",
-    Description = "Published content whose expiry date has passed or is near, of every content type that has one.",
+    Description = "This data source reports published content whose expiry date has passed or is near, of every content type that has one.",
     IconName = Icons.Clock)]
 ```
 
@@ -340,7 +340,7 @@ The example site's **Website sessions** source reads sessions and page views by 
 [assembly: RegisterReportDataSource<WebsiteSessionsSource>(
     "DancingGoat.WebsiteSessions",
     "Website sessions",
-    Description = "Sessions and page views by channel, from the web analytics service.",
+    Description = "This data source reports sessions and page views by channel, from the web analytics service.",
     IconName = Icons.Graph,
     CacheMinutes = 15)]
 ```
@@ -476,7 +476,7 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName, date)` | The date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date range", unless they pick an additional date. |
+| `TimeDimension(identifier, displayName, date)` | This is the date the dashboard's range filters on. Marketers see it as the date to plot a [Line](views.md#line) on. | At most one. `date` returns a `DateOnly`, a `DateTime` in the server's time zone or a `DateTimeOffset`. A source without one ignores the range, and its tiles say "Not filtered by date range", unless they pick an additional date. |
 | `AdditionalDate(identifier, displayName, date)` | A date a tile can follow instead, picked in its [**Date**](views.md#pick-the-date) field. | Any number. `date` as for `TimeDimension`. No existing tile changes. A `Load` that asks another system for a range must ask by [`context.Date`](report-context.md#the-date-a-tile-follows). |
 | `Dimension(identifier, displayName, value, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`; `labels` is null by default. | Every row's value has the same type. Booleans show as "Yes" and "No". |
 | `Count(identifier, displayName)` | The number of rows. | Shown as a number. Additive. |
@@ -573,7 +573,7 @@ Advanced: derive from `ReportDataSource` (or `ReportDataSource<TSettings>` for [
 
 | Method | Declares | Rules |
 |---|---|---|
-| `TimeDimension(identifier, displayName)` | The date the dashboard's range filters on. | At most one. A source without one ignores the range, unless a tile picks an additional date. |
+| `TimeDimension(identifier, displayName)` | This is the date the dashboard's range filters on. | At most one. A source without one ignores the range, unless a tile picks an additional date. |
 | `AdditionalDate(identifier, displayName)` | A date a tile can follow instead. | Any number. No existing tile changes. `Query` must [filter on the date the tile picked](report-context.md#the-date-a-tile-follows). |
 | `Dimension(identifier, displayName, type, labels)` | A field to group by. `type` is `ReportDimensionType.Text` (default), `Number` or `Boolean`. | Any number. `labels` runs after the query, for every non-null value. |
 | `Measure(identifier, displayName, format, additive, zeroWhenEmpty)` | A number to show. `format` is `ReportFormat.Number`, `Percent` (0.25 shows as 25 %), `Duration` (seconds) or `Currency("USD")`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive` ([Measures that can't be added up](#measures-that-cant-be-added-up)). | At least one. Not `ReportFormat.Text`. |

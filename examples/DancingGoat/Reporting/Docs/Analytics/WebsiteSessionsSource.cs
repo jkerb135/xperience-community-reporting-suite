@@ -15,7 +15,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<WebsiteSessionsSource>(
     "DancingGoat.WebsiteSessions",
     "Website sessions",
-    Description = "Sessions and page views by channel, from the web analytics service.",
+    Description = "This data source reports sessions and page views by channel, from the web analytics service.",
     IconName = Icons.Graph,
     CacheMinutes = 15)]
 // docs:end website-sessions-registration

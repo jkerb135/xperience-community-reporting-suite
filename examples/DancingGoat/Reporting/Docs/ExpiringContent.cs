@@ -22,7 +22,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<ExpiringContentSource>(
     "DancingGoat.ExpiringContent",
     "Expiring content",
-    Description = "Published content whose expiry date has passed or is near, of every content type that has one.",
+    Description = "This data source reports published content whose expiry date has passed or is near, of every content type that has one.",
     IconName = Icons.Clock)]
 // docs:end expiring-content-registration
 

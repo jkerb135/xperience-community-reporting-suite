@@ -115,10 +115,10 @@
     <value>group</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.top.other" xml:space="preserve">
-    <value>Top {{number}} by {{group}}, the rest in Other.</value>
+    <value>This chart shows the top {{number}} by {{group}}. Other holds the rest.</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.top.total" xml:space="preserve">
-    <value>Top {{number}} by {{group}}. The total and shares count every group.</value>
+    <value>This tile shows the top {{number}} by {{group}}. The total and shares count every group.</value>
   </data>
   <data name="xperiencecommunity.reporting.common.apply" xml:space="preserve">
     <value>Apply</value>
@@ -769,7 +769,7 @@
     <value>Everyone with View</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.everyone.explanation" xml:space="preserve">
-    <value>Everyone with the View permission for Dashboards. If the dashboard belongs to a workspace, they need access to that workspace too.</value>
+    <value>Everyone with the View permission for Dashboards can see it. If the dashboard belongs to a workspace, they need access to that workspace too.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.nobody" xml:space="preserve">
     <value>Without roles or users, only administrators and people who can edit this dashboard can see this.</value>
@@ -778,7 +778,7 @@
     <value>Only these roles and users</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.restricted.explanation" xml:space="preserve">
-    <value>Administrators always can, so they aren't listed under Users.</value>
+    <value>Administrators can always see it, so they aren't listed under Users.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.audience.saved" xml:space="preserve">
     <value>Who can see this view is chosen on the dashboard's General page.</value>

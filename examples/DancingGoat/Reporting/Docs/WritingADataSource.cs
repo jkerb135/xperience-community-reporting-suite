@@ -19,7 +19,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<NewCustomersSource>(
     "DancingGoat.NewCustomers",
     "New customers",
-    Description = "Store customers by the day they were created, with or without a member account.",
+    Description = "This data source reports store customers by the day they were created, with or without a member account.",
     IconName = Icons.UserCheckbox)]
 // docs:end new-customers-registration
 

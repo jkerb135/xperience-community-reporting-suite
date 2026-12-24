@@ -29,7 +29,7 @@ With Customer Data Platform on:
     "DancingGoat.ActivePeople",
     "Active contacts",
     CustomerDataPlatformDisplayName = "Active profiles",
-    Description = "People with at least one activity in the range, compared with the previous period.",
+    Description = "This tile counts the people with at least one activity in the range, and compares them with the previous period.",
     IconName = Icons.Users)]
 ```
 
@@ -119,7 +119,7 @@ Set `Availability` for data that doesn't exist in one of the modes:
 [assembly: RegisterReportDataSource<CustomActivitiesSource>(
     "DancingGoat.CustomActivities",
     "Custom activities",
-    Description = "Activities of the site's custom activity types.",
+    Description = "This data source reports the activities of the site's custom activity types.",
     IconName = Icons.LogActivity,
     Availability = ReportAvailability.WithoutCustomerDataPlatform,
     AllowAssistant = true)]

@@ -18,7 +18,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<ArticlesSource>(
     "DancingGoat.Articles",
     "Articles",
-    Description = "Published English articles by publish date, with or without a description for search engines.",
+    Description = "This data source reports published English articles by publish date, with or without a description for search engines.",
     IconName = Icons.Newspaper)]
 // docs:end articles-registration
 

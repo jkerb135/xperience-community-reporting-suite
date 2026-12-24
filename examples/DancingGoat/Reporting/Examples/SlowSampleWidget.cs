@@ -14,7 +14,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<SlowSampleWidget>(
     "DancingGoat.SlowSample",
     "Slow sample",
-    Description = "Never finishes in time: shows how a tile that times out looks while the others load.",
+    Description = "This tile never finishes in time. It shows how a tile that times out looks while the others load.",
     IconName = Icons.Clock)]
 
 namespace DancingGoat.Reporting.Examples;

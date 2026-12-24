@@ -62,7 +62,7 @@ The analyst reads a tile only when the developer of its data source or widget al
 [assembly: RegisterReportDataSource<OrdersSource>(
     "DancingGoat.Orders",
     "Orders",
-    Description = "Orders of the Dancing Goat store: count, revenue and customers.",
+    Description = "This data source reports the count, revenue and customers of the Dancing Goat store's orders.",
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],
