@@ -157,6 +157,8 @@ You need **Manage access**, and **Update** to open the dashboard's **General** p
 3. Under **Who can see this**, choose **Everyone with View** or **Only these roles and users**. With the second, choose in the **Roles** and **Users** fields.
 4. Select **Save**.
 
+![The General page with Only these roles and users and the Dashboards viewer role under Access to the whole dashboard](assets/images/dashboard-views/access-on-general.png)
+
 The change applies at once. It isn't part of the dashboard's unsaved changes, so saving or reverting them never alters it.
 
 - A view you haven't saved yet has no section. Choose its people in the [New view panel](#make-a-view) or its **View settings**.
