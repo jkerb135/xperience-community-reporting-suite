@@ -154,7 +154,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices peopl
                 return (rules, ReportingText.Get("views.filterchoice", filter.DisplayName));
             }
 
-            if (mode == ViewFilterMode.Excluded)
+            if (mode is ViewFilterMode.Excluded or ViewFilterMode.All)
             {
                 rules[filter.Identifier] = new ViewFilterRule(mode, []);
                 continue;

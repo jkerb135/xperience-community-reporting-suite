@@ -121,6 +121,8 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 
 `save_dashboard` takes the identifiers of the filters people can choose on the dashboard in `filters`, for example `["XperienceReporting.Country"]`, and `get_dashboard` gives them. `list_components` lists the identifiers that each data source and widget reads or offers. A new dashboard saved without `filters` has none, though selecting a chart item still filters the other tiles ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). A replaced dashboard keeps the filters it has, besides those the agent sends; remove one in edit mode with **Manage filters** ([Dashboards › Remove a filter](dashboards.md#remove-a-filter)).
 
+`filterValues` holds the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with), by the identifier of a filter that is in `filters`, for example `"filterValues": {"XperienceReporting.Country": ["US"]}`. A filter that isn't in it opens at **All**. A replaced dashboard keeps the values of the filters the agent leaves out; clear them in edit mode with **Manage filters**. Values that don't exist aren't refused, but match nothing.
+
 ### Filter rules of a tile
 
 A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"Acme.Country": {"mode": "fixed", "values": ["5"]}}`. A rule works also when the dashboard doesn't have the filter.

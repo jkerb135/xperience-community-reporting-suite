@@ -42,6 +42,9 @@ internal sealed class DashboardCode
     private static readonly HashSet<Type> collectionTypes =
         [typeof(IEnumerable<>), typeof(ICollection<>), typeof(IList<>), typeof(IReadOnlyCollection<>), typeof(IReadOnlyList<>), typeof(List<>), typeof(HashSet<>)];
 
+    /// <summary>The comment above filter values that may be IDs.</summary>
+    private const string IdNote = "// The values may be IDs in the database this code came from. Look them up on the site instead.";
+
     /// <summary>The namespaces the file imports.</summary>
     private readonly HashSet<string> namespaces = [typeof(DashboardDefinition).Namespace!];
 
@@ -93,6 +96,12 @@ internal sealed class DashboardCode
         if (dashboard.Filters.Count > 0)
         {
             members.Add($"Filters = [{string.Join(", ", dashboard.Filters.Select(Text))}]");
+        }
+
+        if (dashboard.FilterValues.Count > 0)
+        {
+            string note = dashboard.FilterValues.Values.Any(MayBeIds) ? $"{IdNote}\n            " : string.Empty;
+            members.Add($"{note}FilterValues = new {code.Name(typeof(Dictionary<string, IReadOnlyList<string>>))} {{ {string.Join(", ", dashboard.FilterValues.Select(item => $"[{Text(item.Key)}] = [{string.Join(", ", item.Value.Select(Text))}]"))} }}");
         }
 
         if (!dashboard.FilterByAnyItem)
@@ -166,6 +175,11 @@ internal sealed class DashboardCode
         body.Append(CultureInfo.InvariantCulture, $"{Indent}}},\n");
     }
 
+    /// <summary>Tells whether filter values may be IDs, which differ between databases.</summary>
+    /// <param name="values">The values.</param>
+    /// <returns>True when one is a whole number.</returns>
+    private static bool MayBeIds(IReadOnlyList<string> values) => values.Any(value => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+
     /// <summary>Appends what a tile does with dashboard filters, one per line.</summary>
     /// <param name="body">Receives the lines.</param>
     /// <param name="filters">The rules by filter identifier.</param>
@@ -176,9 +190,9 @@ internal sealed class DashboardCode
         foreach (var (identifier, filter) in filters)
         {
             bool isFixed = filter.Rule.Mode == TileFilterMode.Fixed;
-            if (isFixed && filter.Rule.Values.Any(value => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _)))
+            if (isFixed && MayBeIds(filter.Rule.Values))
             {
-                body.Append(CultureInfo.InvariantCulture, $"{indent}    // The values may be IDs in the database this code came from. Look them up on the site instead.\n");
+                body.Append(CultureInfo.InvariantCulture, $"{indent}    {IdNote}\n");
             }
 
             string rule = isFixed ? $"{nameof(TileFilter.Fixed)}({string.Join(", ", filter.Rule.Values.Select(Text))})" : nameof(TileFilter.Ignored);

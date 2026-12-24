@@ -13,12 +13,23 @@ export const ruleOptions = (filter: DashboardFilter, mode: ViewFilterMode | "Ope
   // Nobody can filter the dashboard by a hidden one, so only a lock changes anything; the others are offered only while they are still set.
   const hidden = filter.isHidden ? text("views.filter.hidden") : undefined;
   return [
-    { value: "Open", label: text("views.filter.open"), explanation: hidden },
+    {
+      value: "Open", label: text("views.filter.open"),
+      explanation: hidden ?? (filter.rule ? text("views.filter.open.explanation", { values: filter.rule.values.map((option) => option.label).join(", ") }) : undefined),
+    },
+    ...(filter.hasDashboardValues || mode === "All" ? [{ value: "All", label: text("views.filter.all"), explanation: hidden ?? text("views.filter.all.explanation") }] : []),
     ...(!filter.isHidden || mode === "Preset" ? [{ value: "Preset", label: text("views.filter.preset"), explanation: hidden ?? text("views.filter.preset.explanation"), hasValues: true }] : []),
     { value: "Locked", label: text("views.filter.locked"), explanation: hidden ?? text("views.filter.locked.explanation"), hasValues: true },
     ...(!filter.isHidden || mode === "Excluded" ? [{ value: "Excluded", label: text("views.filter.excluded"), explanation: hidden ?? text("views.filter.excluded.explanation") }] : []),
   ];
 };
+
+/**
+ * Tells whether what a view does with a filter needs values.
+ * @param mode What it does.
+ * @returns True when it opens with chosen values or is locked to them.
+ */
+const needsValues = (mode: string) => mode === "Preset" || mode === "Locked";
 
 /**
  * Gives the rules after a filter's choice changed.
@@ -30,7 +41,7 @@ export const ruleOptions = (filter: DashboardFilter, mode: ViewFilterMode | "Ope
  */
 export const withRule = (rules: ViewFilters, identifier: string, chosen: string, values: readonly string[]): ViewFilters => {
   const { [identifier]: _, ...others } = rules;
-  return chosen === "Open" ? others : { ...others, [identifier]: { mode: chosen as ViewFilterMode, values: chosen === "Excluded" ? [] : values } };
+  return chosen === "Open" ? others : { ...others, [identifier]: { mode: chosen as ViewFilterMode, values: needsValues(chosen) ? values : [] } };
 };
 
 /**
@@ -38,16 +49,18 @@ export const withRule = (rules: ViewFilters, identifier: string, chosen: string,
  * @param rules The rules.
  * @returns False when one that opens with values, or is locked to them, has none.
  */
-export const areComplete = (rules: ViewFilters): boolean => Object.values(rules).every((rule) => rule.mode === "Excluded" || rule.values.length > 0);
+export const areComplete = (rules: ViewFilters): boolean => Object.values(rules).every((rule) => !needsValues(rule.mode) || rule.values.length > 0);
 
 /**
- * Gives the rules of a new view that shows what the page shows: the filters in use, and what the view shown leaves out.
+ * Gives the rules of a new view that shows what the page shows: the filters in use, what the view shown leaves out, and the filters at
+ * "All" that the dashboard opens with values of.
  * @param inUse The values in use by filter identifier.
  * @param filters The filters the page offers.
  * @param shown The rules of the view shown; null for the whole dashboard.
  * @returns The rules.
  */
 export const rulesInUse = (inUse: FilterValues, filters: readonly DashboardFilter[], shown: ViewFilters | null): ViewFilters => ({
+  ...Object.fromEntries(filters.filter((filter) => filter.hasDashboardValues && !inUse[filter.identifier]).map((filter) => [filter.identifier, { mode: "All" as const, values: [] }])),
   ...Object.fromEntries(Object.entries(shown ?? {}).filter(([, rule]) => rule.mode === "Excluded")),
   ...Object.fromEntries(Object.entries(inUse).map(([id, values]) =>
     [id, { mode: filters.find((filter) => filter.identifier === id)?.rule?.isLocked ? "Locked" as const : "Preset" as const, values }])),

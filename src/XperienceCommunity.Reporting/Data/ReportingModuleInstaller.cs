@@ -123,6 +123,7 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DashboardInfo.DashboardUsers), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardFilterByAnyItem), FieldDataType.Boolean, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardFilterValues), FieldDataType.LongText, allowEmpty: true);
         return form;
     }
 

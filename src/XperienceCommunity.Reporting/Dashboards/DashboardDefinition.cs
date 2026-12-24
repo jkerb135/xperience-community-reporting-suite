@@ -25,6 +25,13 @@ public sealed record DashboardDefinition(string CodeName, string DisplayName, IR
     public IReadOnlyList<string> Filters { get; init; } = [];
 
     /// <summary>
+    /// Gets the values the dashboard opens with, by the identifier of a filter in <see cref="Filters"/>, such as
+    /// <c>[ReportingFilters.Country] = ["DE"]</c>; none by default, so every filter opens at "All". People can choose other values, and a view's own setting for the
+    /// filter comes first. The values aren't checked against the filter's choices.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> FilterValues { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>
     /// Gets whether selecting a chart item filters the other tiles also by a filter the dashboard doesn't have. True by default; false lets only
     /// <see cref="Filters"/> filter it.
     /// </summary>

@@ -339,7 +339,7 @@ internal sealed partial class TileLoader(
 
     /// <summary>
     /// Works out the values of the filters a tile reads. What the user chose is checked against the options the filter offers them and the
-    /// view's preset. The values of the view and the tile aren't, because a dashboard shows its data to its people. Last, only the values the user is limited to
+    /// view's or dashboard's preset. The values of the view, the dashboard and the tile aren't, because a dashboard shows its data to its people. Last, only the values the user is limited to
     /// remain, if they are.
     /// </summary>
     /// <param name="tile">The tile.</param>
@@ -361,7 +361,7 @@ internal sealed partial class TileLoader(
         foreach (var filter in read)
         {
             var (values, isChosen) = FilterRules.Apply(filter.Identifier, filterValues, dashboard, view, tile);
-            if (isChosen && values is not null && !(await Choosable(filter, view?.FindFilter(filter.Identifier), context, cancellationToken)).IsSupersetOf(values))
+            if (isChosen && values is not null && !(await Choosable(filter, FilterRules.Find(filter.Identifier, dashboard, view), context, cancellationToken)).IsSupersetOf(values))
             {
                 return null;
             }
@@ -432,7 +432,7 @@ internal sealed partial class TileLoader(
         async Task<HashSet<string>?> Settable(string? filter)
         {
             var registration = filter is null ? null : read.FirstOrDefault(item => string.Equals(item.Identifier, filter, StringComparison.OrdinalIgnoreCase));
-            var rule = filter is null ? null : view?.FindFilter(filter);
+            var rule = filter is null ? null : FilterRules.Find(filter, dashboard, view);
             return registration is not null && dashboard is not null && FilterRules.Follows(filter!, dashboard, view) && rule?.Mode != ViewFilterMode.Locked
                 ? await Choosable(registration, rule, context, cancellationToken)
                 : null;
@@ -474,9 +474,9 @@ internal sealed partial class TileLoader(
         }
     }
 
-    /// <summary>Lists the values a person can choose in a filter: those it offers them and those their view opens with.</summary>
+    /// <summary>Lists the values a person can choose in a filter: those it offers them and those their view or the dashboard opens with.</summary>
     /// <param name="filter">The filter.</param>
-    /// <param name="rule">What the view sets for it; null for nothing.</param>
+    /// <param name="rule">What the view or the dashboard sets for it; null for nothing.</param>
     /// <param name="context">The person.</param>
     /// <param name="cancellationToken">Cancels reading the options.</param>
     /// <returns>The values.</returns>

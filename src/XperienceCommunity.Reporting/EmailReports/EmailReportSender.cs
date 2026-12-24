@@ -168,7 +168,7 @@ internal sealed partial class EmailReportSender(
 
     /// <summary>
     /// Finds the view a user starts on with its tiles, and names the filters in use: those chosen for the report, and those the view locks or
-    /// opens with. A choice that is gone, or that the recipient may not
+    /// opens with, or the dashboard opens with. A choice that is gone, or that the recipient may not
     /// choose, is named as no longer available; the tiles that read it refuse to load.
     /// </summary>
     /// <param name="dashboard">The dashboard.</param>
@@ -183,7 +183,7 @@ internal sealed partial class EmailReportSender(
         var context = viewer.FilterContext;
         var (tiles, sheets, viewId) = await visibility.Arrange(dashboard.Id, viewer, cancellationToken);
         var view = sheets.Views.FirstOrDefault(view => view.Id == viewId);
-        var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, dashboard, view)).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
+        var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, dashboard, view)).Select(filter => filter.Identifier).Where(identifier => FilterRules.Find(identifier, dashboard, view) is not null);
         var applied = new List<AppliedFilter>();
         foreach (string identifier in filters.Keys.Concat(ruled).Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -198,7 +198,7 @@ internal sealed partial class EmailReportSender(
                 : isChosen ? await choices.List(filter, context, cancellationToken)
                 : await choices.Name(filter, values, context, cancellationToken);
 
-            // Of the view's own values only those the reader may see are named, as only those are in the figures.
+            // Of the view's or dashboard's own values only those the reader may see are named, as only those are in the figures.
             var named = isChosen || filter is null ? values.Select(value => options.FirstOrDefault(option => option.Value == value)?.Label ?? FilterChoices.GoneLabel) : options.Select(option => option.Label);
             applied.Add(new AppliedFilter(identifier, filter?.DisplayName ?? identifier, string.Join(", ", named.DefaultIfEmpty(ReportingText.Get("filters.noneavailable")))));
         }

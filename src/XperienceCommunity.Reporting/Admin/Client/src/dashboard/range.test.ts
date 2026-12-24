@@ -27,8 +27,8 @@ test("selecting a chart item sets its filter, selecting it again sets it back to
 
 /** A filter with three countries and what the view does with it. */
 const country = (rule: DashboardFilter["rule"]): readonly DashboardFilter[] =>
-  [{ identifier: "country", displayName: "Country", options: ["de", "fr", "us"].map((value) => ({ value, label: value.toUpperCase() })), rule, isHidden: false, byItemOnly: false }];
-const opensWith = (...values: string[]) => country({ isLocked: false, values: values.map((value) => ({ value, label: value.toUpperCase() })) });
+  [{ identifier: "country", displayName: "Country", options: ["de", "fr", "us"].map((value) => ({ value, label: value.toUpperCase() })), rule, isHidden: false, byItemOnly: false, hasDashboardValues: false }];
+const opensWith = (...values: string[]) => country({ isLocked: false, values: values.map((value) => ({ value, label: value.toUpperCase() })), isOfDashboard: false });
 
 // Bug: "All" silently returns to what the view opens with, or the view's own values are sent as if the reader had chosen them.
 for (const [name, filters, wanted, expected] of [
@@ -57,14 +57,15 @@ for (const [name, filters, value, expected] of [
   ["a filter the view opens with values of its own", opensWith("de"), "us", ["country"]],
   ["a value the view doesn't offer", country(null), "gb", ["country"]],
   ["nothing the view offers", country(null), "us", []],
-  ["nothing under a lock", country({ isLocked: true, values: [] }), "us", []],
+  ["nothing the dashboard opens with, on every view", country({ isLocked: false, values: [{ value: "gb", label: "GB" }], isOfDashboard: true }), "us", []],
+  ["nothing under a lock", country({ isLocked: true, values: [], isOfDashboard: false }), "us", []],
 ] as const) {
   test(`opening a view drops ${name}`, () => assert.deepEqual(droppedOnOpen({ country: [value], channel: ["1"] }, filters), expected));
 }
 
 // Bugs: a locked filter shows the value chosen in another view, or changing another filter drops that choice.
 test("a lock hides the reader's choice in this view and keeps it for the others", () => {
-  const locked = country({ isLocked: true, values: [{ value: "gb", label: "United Kingdom" }] });
+  const locked = country({ isLocked: true, values: [{ value: "gb", label: "United Kingdom" }], isOfDashboard: false });
   const chosen = { country: ["us"] };
   assert.deepEqual(valuesInUse(chosen, locked), { country: ["gb"] });
   assert.deepEqual(filterTexts(valuesInUse(chosen, locked), locked), ["Country: United Kingdom"]);

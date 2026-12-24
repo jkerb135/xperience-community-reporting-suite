@@ -107,6 +107,7 @@ internal sealed class ReportingAssistantFunctions(
                 [.. (await store.List(dashboard.Id, cancellationToken)).Select(ToAssistant)])
             {
                 Filters = dashboard.Filters,
+                FilterValues = dashboard.FilterValues.Count == 0 ? null : dashboard.FilterValues,
             }
             : null;
 
@@ -155,13 +156,15 @@ internal sealed class ReportingAssistantFunctions(
             problems.AddRange(tileProblems.Select(problem => $"Tile {NameTile(index)}: {problem}"));
         }
 
+        bool IsUsable(string filter) => existing?.Has(filter) != true || registry.HasFilter(filter);
         var definition = new DashboardDefinition(dashboard.CodeName, dashboard.DisplayName, definitions)
         {
             DefaultRangeDays = dashboard.DefaultRangeDays,
             Workspace = dashboard.Workspace,
 
-            // One that the replaced dashboard already has may be gone by now, which isn't the assistant's mistake.
-            Filters = [.. (dashboard.Filters ?? []).Where(filter => existing?.Has(filter) != true || registry.HasFilter(filter))],
+            // One that the replaced dashboard already has may be gone by now, which isn't the assistant's mistake. It stays with its values.
+            Filters = [.. (dashboard.Filters ?? []).Where(IsUsable)],
+            FilterValues = (dashboard.FilterValues ?? FilterList.NoValues).Where(item => IsUsable(item.Key)).ToDictionary(),
 
             // Only for a new dashboard; replacing one keeps who can see it.
             IsRestricted = true,
@@ -283,6 +286,7 @@ internal sealed class ReportingAssistantFunctions(
             Workspace = await FindWorkspace(dashboard, cancellationToken),
             IsRestricted = dashboard.Audience.IsRestricted,
             Filters = [.. dashboard.Filters.Where(registry.HasFilter)],
+            FilterValues = dashboard.FilterValues.Where(item => registry.HasFilter(item.Key)).ToDictionary(),
             FilterByAnyItem = dashboard.FiltersByAnyItem,
         };
         problems.AddRange(dashboard.Filters.Except(result.Filters).Select(filter => $"The filter '{filter}' no longer exists, so it was left out."));

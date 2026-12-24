@@ -100,17 +100,34 @@ Each dashboard has one list of filters: the fields its readers can narrow the nu
 1. Open the dashboard and select **Edit dashboard**. If the dashboard has views, choose **Whole dashboard** under **View**.
 2. Select **Manage filters**, the round purple button with a funnel at the bottom left of the dashboard. It stays in view while you scroll, and the number on it says how many filters the dashboard has. The panel **Filters of this dashboard** opens.
 3. Under **Add filter**, choose a filter, and repeat this for each filter you need. The bin beside a filter removes it from the list. The **Filters** panel offers the filters to readers in the order you added them.
-4. Decide whether to leave **Filter by any chart item** selected ([Filter by any chart item](#filter-by-any-chart-item)).
-5. Select **Apply**. The panel closes, and you can try the filters on the dashboard at once.
-6. Select **Save** in the header to give the filters to everyone.
+4. If the dashboard should open with certain values of a filter, choose them in the field under it, for example **Country opens with** ([Values the dashboard opens with](#values-the-dashboard-opens-with)). Otherwise leave the field at **All**.
+5. Decide whether to leave **Filter by any chart item** selected ([Filter by any chart item](#filter-by-any-chart-item)).
+6. Select **Apply**. The panel closes, and the dashboard shows the result at once.
+7. Select **Save** in the header to give the filters to everyone.
 
-![The panel Filters of this dashboard with the filters Country and Order status, the tiles that use each one, the field Add filter and the selected checkbox Filter by any chart item](assets/images/dashboards/filters.png)
+![The panel Filters of this dashboard with the filters Order status, which opens with Pending, and Country, which opens with All, the tiles that use each one, the field Add filter and the selected checkbox Filter by any chart item](assets/images/dashboards/filters.png)
 
 Under each filter, the panel names the tiles it changes, for example "Used by 2 of 3 tiles: Orders by status, Orders by country". A tile that [ignores the filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it isn't counted, because the choice of a reader doesn't change it. Tiles that you added but haven't saved yet are counted. The list belongs to the whole dashboard. When a view is chosen under **View**, the round button opens the [filters of that view](dashboard-views.md#filters-in-a-view) instead, so choose **Whole dashboard** first to change the list.
 
 **Add filter** lists the filters that the dashboard's tiles use first. After them come the filters of the other data sources and widgets you may use, marked "(no tile uses it yet)". You can add one of those before you add its tile: the **Filters** panel doesn't offer it until a tile uses it. When two filters have the same name, for example one of the library and one that a developer wrote, the panel shows each filter's identifier in brackets after its name.
 
 The filters are part of your unsaved changes, like the tiles. Readers, email reports, AIRA and the MCP server keep the old list until you select **Save**, and **Revert to published** in the drop-down of **Save** undoes your changes to it. The list belongs to this dashboard only.
+
+Outside edit mode, the same round button is called **Filter** and opens the **Filters** panel, where everyone [chooses values for themselves](reading-a-dashboard.md#filter-the-whole-dashboard). So to try a filter as a reader does, leave edit mode first.
+
+### Values the dashboard opens with
+
+A dashboard can open with values already chosen, for example with the order status **Pending** for a team that follows up on open orders. Each filter in the panel **Filters of this dashboard** has a field for this, named after the filter, such as **Order status opens with**. Choose one or more values there, then select **Apply** and **Save**. While the field shows **All**, the filter starts without a value.
+
+- The values are only a start. Every reader sees them under [Applied filters](reading-a-dashboard.md#applied-filters), and can choose others or clear them. A reader's choice isn't saved on the dashboard.
+- The values apply to the whole dashboard and to every view that leaves the filter **Open**. A view can have values of its own, or [open with all values](dashboard-views.md#filters-in-a-view).
+- A tile that [ignores the filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it doesn't follow them.
+- [Emails](email-reports.md#what-the-email-shows) and [AIRA](aira-agent.md) use them too, and name them. In an email, values that the subscription saved come first.
+- The field offers the values that you can choose. A value that is deleted later stays in the field as "(no longer available)" and matches nothing, so take it out.
+- When you remove the filter from the list, its values go too.
+- They aren't a permission, because everyone can clear them. To show people only a part of the data, [lock a view](dashboard-views.md#a-lock-is-not-a-permission) or have a developer add a [limit](filters.md#limit-what-a-person-may-see).
+
+When you change the values of a filter, your own choice in it is reset, so that you see how the dashboard opens. Other readers who have the dashboard open keep what they chose until they clear it or close the browser tab.
 
 ### Add a filter from a tile
 
@@ -132,7 +149,7 @@ A filter on the list works in all these places:
 
 A tile whose data source doesn't read the filter isn't narrowed, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name. Data sources that use the same filter share it: **Order status** narrows both **Orders** and **Products sold** tiles.
 
-[Clone](#clone-a-dashboard) copies the list. A dashboard that is replaced through the MCP server keeps its filters. A dashboard [created in code](provisioning-dashboards.md#define-and-create-a-dashboard) has the filters its definition names, and one that AIRA creates starts without any.
+[Clone](#clone-a-dashboard) copies the list with the values the dashboard opens with. A dashboard that is replaced through the MCP server keeps its filters. A dashboard [created in code](provisioning-dashboards.md#define-and-create-a-dashboard) has the filters its definition names, and one that AIRA creates starts without any.
 
 ### Filter by any chart item
 
@@ -207,7 +224,7 @@ Changing who can see the copy, on its **General** page, needs **Update** and **M
 Anyone who can open a dashboard can print it or save it as a PDF.
 
 1. Open the dashboard, and choose the view, date range and filters you want on paper.
-2. Select **Print**, next to **Filter** at the right of the filter bar. A dashboard without filters has **Print** too.
+2. Select **Print** at the right of the filter bar. A dashboard without filters has **Print** too.
 3. Wait while **Preparing to print…** shows. The page waits until every tile has loaded, failed or found no data, for at most 30 seconds, after which it prints what has loaded. It then gives the charts a few seconds to draw and opens the browser's print dialog.
 4. Print, or choose **Save as PDF** in the dialog for a PDF file.
 

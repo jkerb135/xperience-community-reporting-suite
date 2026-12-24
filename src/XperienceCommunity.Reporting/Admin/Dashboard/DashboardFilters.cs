@@ -21,7 +21,7 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
     /// <param name="tiles">The tiles the person sees.</param>
     /// <param name="viewer">The person. A filter may offer them fewer options, by the workspaces they may view.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <param name="view">The view the person sees, whose rules the filters get; null for the whole dashboard, or to leave the rules out.</param>
+    /// <param name="view">The view the person sees, whose rules the filters get; null for the whole dashboard, whose filters get the values it opens with.</param>
     /// <param name="ruled">
     /// For someone who sets the rules of views, the views: also lists the filters the dashboard doesn't have, marked, those every tile ignores, and those the
     /// views have a rule for that no tile reads anymore or that no longer exist. Null for a reader.
@@ -48,24 +48,44 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
             .Where(filter => ruled is not null || FilterRules.Follows(filter.Identifier, dashboard, view) || view?.FindFilter(filter.Identifier)?.Mode == ViewFilterMode.Locked)
             .OrderBy(filter => order.GetValueOrDefault(filter.Identifier, int.MaxValue)))
         {
-            var rule = view?.FindFilter(filter.Identifier);
+            var rule = FilterRules.Find(filter.Identifier, dashboard, view);
             bool byItemOnly = ruled is null && rule is null && dashboard?.Has(filter.Identifier) == false;
             filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, byItemOnly ? [] : await choices.List(filter, context, cancellationToken),
-                rule is null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, await choices.Name(filter, rule.Values, context, cancellationToken)),
-                dashboard?.Follows(filter.Identifier) == false, byItemOnly));
+                rule is null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, await choices.Name(filter, rule.Values, context, cancellationToken), view?.FindFilter(filter.Identifier) is null),
+                dashboard?.Follows(filter.Identifier) == false, byItemOnly, dashboard?.FindValues(filter.Identifier) is not null));
         }
 
-        // A view can still set a filter that no longer exists, for example because the extender that offered it was removed. It narrows
+        // A view or the dashboard can still set a filter that no longer exists, for example because the extender that offered it was removed. It narrows
         // nothing then, so people are told instead of taking the numbers for filtered ones.
-        foreach (var (gone, rule) in (ruled ?? (view is null ? [] : [view])).SelectMany(item => item.Filters).DistinctBy(rule => rule.Key, StringComparer.OrdinalIgnoreCase)
-            .Where(rule => registry.FindFilter(rule.Key, dashboard) is null && (ruled is not null || rule.Value.Mode != ViewFilterMode.Excluded)))
+        var opensWith = ruled is null ? (dashboard?.FilterValues ?? FilterList.NoValues).Select(item => KeyValuePair.Create(item.Key, new ViewFilterRule(ViewFilterMode.Preset, item.Value))) : [];
+        foreach (var (gone, rule) in (ruled ?? (view is null ? [] : [view])).SelectMany(item => item.Filters).Concat(opensWith).DistinctBy(rule => rule.Key, StringComparer.OrdinalIgnoreCase)
+            .Where(rule => registry.FindFilter(rule.Key, dashboard) is null && (ruled is not null || rule.Value.Values.Count > 0)))
         {
             filters.Add(new DashboardFilter(gone, ReportingText.Get("filters.removed", registry.FindOfferedFilter(gone)?.DisplayName ?? gone), [],
-                ruled is not null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, [.. rule.Values.Select(value => new ReportFilterOption(value, FilterChoices.GoneLabel))]),
+                ruled is not null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, [.. rule.Values.Select(value => new ReportFilterOption(value, FilterChoices.GoneLabel))], view?.FindFilter(gone) is null),
                 dashboard?.Follows(gone) == false));
         }
 
         return filters;
+    }
+
+    /// <summary>Reads the choices of one filter, for someone who sets the values the dashboard opens with.</summary>
+    /// <param name="identifier">The filter's identifier.</param>
+    /// <param name="dashboard">The dashboard, with the values it opens with.</param>
+    /// <param name="person">The person, whose options are listed.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    /// <returns>The filter; null when it doesn't exist.</returns>
+    public async Task<DashboardFilter?> Find(string identifier, StoredDashboard dashboard, ReportFilterContext person, CancellationToken cancellationToken)
+    {
+        if (registry.FindFilter(identifier, dashboard) is not { } filter)
+        {
+            return null;
+        }
+
+        using var timeout = new CancellationTokenSource(options.Value.TileTimeout);
+        var context = person.Until(timeout.Token);
+        return new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, context, cancellationToken),
+            dashboard.FindValues(identifier) is { } values ? new DashboardFilterRule(false, await choices.Name(filter, values, context, cancellationToken), true) : null);
     }
 
     /// <summary>Lists the filters a tile reads that people can filter the dashboard by or that have a rule, for someone who sets what it does with them.</summary>
@@ -85,7 +105,7 @@ internal sealed class DashboardFilters(ReportRegistry registry, TileFilters tile
             // The person may not be offered a value the tile has, but gets its name when they may see its data, as on the tile. The browser shows
             // any other as it is stored.
             var named = (await choices.Name(filter, tile.FindFilter(filter.Identifier)?.Values ?? [], context, cancellationToken)).Where(option => option.Label != FilterChoices.GoneLabel);
-            filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, context, cancellationToken), new DashboardFilterRule(false, [.. named])));
+            filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, context, cancellationToken), new DashboardFilterRule(false, [.. named], false)));
         }
 
         return filters;

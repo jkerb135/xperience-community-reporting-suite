@@ -62,7 +62,8 @@ public sealed class DashboardProvisioner
     /// <summary>
     /// Creates the dashboard, or replaces the display name, default range, workspace and all tiles of the one that has its code name, in one
     /// transaction. Whatever a user changed on that dashboard is lost. A definition whose workspace is null, rather than empty, keeps the
-    /// workspace of the replaced dashboard, so that leaving it out never opens a dashboard to more people. The filters it has stay besides the definition's, and so does whether any chart item filters it.
+    /// workspace of the replaced dashboard, so that leaving it out never opens a dashboard to more people. The filters it has stay besides the definition's, with the values it opens with unless the definition
+    /// has others for the filter, and so does whether any chart item filters it.
     /// </summary>
     /// <param name="definition">The dashboard.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
@@ -88,6 +89,7 @@ public sealed class DashboardProvisioner
         {
             Filters = [.. dashboard.Filters.Union(existing.Filters, StringComparer.OrdinalIgnoreCase)],
             FiltersByAnyItem = existing.FiltersByAnyItem,
+            FilterValues = Sorted(dashboard.FilterValues.Concat(existing.FilterValues).DistinctBy(item => item.Key, StringComparer.OrdinalIgnoreCase)),
         };
         await store.ReplaceDashboard(definition.Workspace is null ? dashboard with { WorkspaceId = existing.WorkspaceId } : dashboard,
             [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
@@ -120,9 +122,17 @@ public sealed class DashboardProvisioner
         {
             Filters = (definition.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             FiltersByAnyItem = definition.FilterByAnyItem,
+            FilterValues = Sorted(definition.FilterValues ?? FilterList.NoValues),
             Audience = definition.IsRestricted ? new SheetAudience(true, [], definition.Users) : SheetAudience.Everyone,
         };
     }
+
+    /// <summary>Puts the values a dashboard opens with into the order the admin stores them in, so that equal ones compare equal.</summary>
+    /// <param name="values">The values by filter identifier, each filter once.</param>
+    /// <returns>The same values, sorted.</returns>
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> Sorted(IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> values) =>
+        values.ToDictionary(item => item.Key, item => FilterChoices.InOrder(item.Value)) is { Count: > 0 } any
+            ? new SortedDictionary<string, IReadOnlyList<string>>(any, StringComparer.OrdinalIgnoreCase) : FilterList.NoValues;
 
     /// <summary>Finds a workspace by its code name, ignoring case.</summary>
     /// <param name="workspaces">The workspaces of the site.</param>
@@ -159,6 +169,24 @@ public sealed class DashboardProvisioner
         foreach (string? filter in (definition.Filters ?? []).Where(filter => string.IsNullOrEmpty(filter) || !registry.HasFilter(filter)))
         {
             yield return $"No filter is registered as '{filter}', and no data source offers one.";
+        }
+
+        var opensWith = definition.FilterValues ?? FilterList.NoValues;
+        foreach (var (filter, values) in opensWith)
+        {
+            if (!(definition.Filters ?? []).Contains(filter, StringComparer.OrdinalIgnoreCase))
+            {
+                yield return $"The dashboard can't open with values of the filter '{filter}', because it isn't among its filters.";
+            }
+            else if (values is null || values.Count == 0 || values.Any(string.IsNullOrEmpty))
+            {
+                yield return $"The filter '{filter}' has no value, or an empty one, to open with. Leave the filter out of the values to open it at All.";
+            }
+        }
+
+        if (opensWith.Keys.GroupBy(filter => filter, StringComparer.OrdinalIgnoreCase).FirstOrDefault(same => same.Count() > 1) is { } twice)
+        {
+            yield return $"The filter '{twice.Key}' has values to open with twice.";
         }
 
         if (definition.Tiles is null || definition.Tiles.Any(tile => tile is null))

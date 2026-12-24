@@ -71,9 +71,9 @@ A [Bar or Column by date](views.md#bars-and-columns-by-date) doesn't dash anythi
 
 ## Filter the whole dashboard
 
-When the dashboard has filters that at least one of its tiles follows, the bar shows a **Filter** button. **Country**, **State**, **Channel** and **Form** come with the library ([Filter by country, state, channel or form](built-in-data-sources.md#filter-by-country-state-channel-or-form)); developers can add others. An editor [chooses the filters](dashboards.md#choose-the-filters) of each dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button, but [selecting a chart item](#filter-by-selecting-a-chart-item) can still filter it.
+The round purple button with a funnel at the bottom left of the dashboard, called **Filter**, opens the filters. It is there on every dashboard and stays in view while you scroll. **Country**, **State**, **Channel** and **Form** come with the library ([Filter by country, state, channel or form](built-in-data-sources.md#filter-by-country-state-channel-or-form)); developers can add others. An editor [chooses the filters](dashboards.md#choose-the-filters) of each dashboard, and can let it [open with values already chosen](dashboards.md#values-the-dashboard-opens-with). A [view](dashboard-views.md#filters-in-a-view) can do that too, or lock a filter to them. When no filter fits the tiles you see, the panel says "There are no filters for the tiles you see here.", but [selecting a chart item](#filter-by-selecting-a-chart-item) can still filter the dashboard.
 
-1. Select **Filter**. The **Filters** side panel opens with a field for each filter.
+1. Select **Filter**, the round button. The **Filters** side panel opens with a field for each filter.
 2. Choose one or more values in a field ([Choose several values from a list](#choose-several-values-from-a-list)). **All** shows while nothing is chosen. To remove a filter, take out its values; **Clear all** sets every filter to **All**. A filter your view locks shows its values as text with "Set by this view." and can't be changed.
 3. Select **Apply**. **Cancel** closes the panel without changing anything.
 
@@ -81,13 +81,15 @@ When the dashboard has filters that at least one of its tiles follows, the bar s
 
 A tile shows data that matches **any** chosen value of a filter. Different filters apply together (AND): two countries and one channel show what is from either country and also on that channel.
 
-The button counts the filters in use, not the chosen values, for example **Filter (1)**.
+The number on the button counts the filters in use, not the chosen values. A screen reader reads it as, for example, "Filter (1)".
+
+In edit mode, the same button manages the filters instead: which ones the [dashboard has](dashboards.md#choose-the-filters), or what the [chosen view](dashboard-views.md#filters-in-a-view) does with them. The values you chose before you started to edit stay in use, and you can clear them under **Applied filters**.
 
 Only the tiles that follow the filter reload; the others keep their data.
 
 ### Applied filters
 
-While any filter is in use, an **Applied filters:** bar shows under the date range, also for values a view opens with or locks. It has one tag for each filter, such as "Country: Albania (+1)": the first value, and how many more there are. Point at a tag to see all of them.
+While any filter is in use, an **Applied filters:** bar shows under the date range, also for values that the dashboard or a view opens with, or that a view locks. It has one tag for each filter, such as "Country: Albania (+1)": the first value, and how many more there are. Point at a tag to see all of them.
 
 ![The Applied filters bar with Clear all, Save as view and a tag each for Country and Channel](assets/images/reading-a-dashboard/applied-filters.png)
 
@@ -221,7 +223,7 @@ People who can edit the dashboard start on the whole dashboard, and the drop-dow
 A tile shows only to people who have the permission its data source or widget names. For everyone else it isn't on the page at all: not its data, not its title, not a message. You can't tell that a tile is missing. A Rows tile is different when only its records are kept from you: it shows, with "You don't have permission to see these records."
 
 - Rows left empty close up, so the tiles below move up. An empty space beside a tile you can see stays as it is.
-- A filter that no tile you can see follows isn't offered in **Filter**.
+- A filter that no tile you can see follows isn't offered in the **Filters** panel.
 - When no tile is left, the dashboard says "There are no tiles for you on this dashboard".
 
 If a dashboard seems to lack a tile a colleague has, ask an administrator whether your role has the permission ([Permissions › Data source permissions](permissions.md#data-source-permissions)). Editors see such tiles in edit mode as [Hidden from you](tile-messages.md#hidden-from-you).

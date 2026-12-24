@@ -80,9 +80,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
-            DashboardFilters = JsonSerializer.Serialize(dashboard.Filters),
-            DashboardFilterByAnyItem = dashboard.FiltersByAnyItem,
         };
+        Fill(info, dashboard.FilterList);
         info.SetAudience(dashboard.Audience);
         if (info.DashboardName.Length == 0)
         {
@@ -153,8 +152,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         info.DashboardDisplayName = dashboard.DisplayName;
         info.DashboardDefaultRangeDays = dashboard.DefaultRangeDays;
         info.DashboardWorkspaceID = dashboard.WorkspaceId ?? 0;
-        info.DashboardFilters = JsonSerializer.Serialize(dashboard.Filters);
-        info.DashboardFilterByAnyItem = dashboard.FiltersByAnyItem;
+        Fill(info, dashboard.FilterList);
 
         // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles alone.
         info.DashboardLastModified = DateTime.Now;
@@ -205,8 +203,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             dashboard.DashboardLastModified = DateTime.Now;
             if (filters is not null)
             {
-                dashboard.DashboardFilters = JsonSerializer.Serialize(filters.Identifiers);
-                dashboard.DashboardFilterByAnyItem = filters.ByAnyItem;
+                Fill(dashboard, filters);
             }
 
             await dashboards.SetAsync(dashboard, cancellationToken);
@@ -341,6 +338,16 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         row.TileFilters = tile.Filters;
     }
 
+    /// <summary>Copies a dashboard's filters to its row.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="filters">The filters.</param>
+    private static void Fill(DashboardInfo row, FilterList filters)
+    {
+        row.DashboardFilters = JsonSerializer.Serialize(filters.Identifiers);
+        row.DashboardFilterByAnyItem = filters.ByAnyItem;
+        row.DashboardFilterValues = filters.Values.Count == 0 ? string.Empty : JsonSerializer.Serialize(filters.Values);
+    }
+
     /// <summary>Copies a view to its row, with its tiles by GUID; who can see it is left as the row has it.</summary>
     /// <param name="row">The row.</param>
     /// <param name="order">The view's place among the dashboard's views, from 0.</param>
@@ -376,6 +383,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
             Filters = Read<string>(dashboard.DashboardFilters),
             FiltersByAnyItem = dashboard.DashboardFilterByAnyItem,
+            FilterValues = dashboard.DashboardFilterValues.Length == 0 ? FilterList.NoValues
+                : JsonSerializer.Deserialize<Dictionary<string, IReadOnlyList<string>>>(dashboard.DashboardFilterValues)!,
         };
 
     /// <summary>Maps the view rows of one dashboard to what the library reads.</summary>

@@ -174,6 +174,14 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         set => SetValue(nameof(DashboardFilterByAnyItem), value);
     }
 
+    /// <summary>Gets or sets the values the dashboard opens with, as a JSON object of arrays by filter identifier; empty when every filter opens at "All".</summary>
+    [DatabaseField]
+    public virtual string DashboardFilterValues
+    {
+        get => GetStringValue(nameof(DashboardFilterValues), string.Empty);
+        set => SetValue(nameof(DashboardFilterValues), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>
     [DatabaseField]
     public virtual DateTime DashboardLastModified

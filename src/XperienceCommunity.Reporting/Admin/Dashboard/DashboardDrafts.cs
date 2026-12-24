@@ -135,7 +135,7 @@ internal sealed class DashboardDrafts(ITileStore tiles, IDraftStore drafts, IAut
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The filters; null when the dashboard is gone.</returns>
     private async Task<FilterList?> SavedFilters(int dashboardId, CancellationToken cancellationToken) =>
-        await tiles.FindDashboard(dashboardId, cancellationToken) is { } dashboard ? new FilterList(dashboard.Filters, dashboard.FiltersByAnyItem) : null;
+        (await tiles.FindDashboard(dashboardId, cancellationToken))?.FilterList;
 
     /// <summary>Reads the user's draft. Who can see a saved view is what is saved now, which may have changed since the draft began.</summary>
     /// <param name="dashboardId">The dashboard.</param>

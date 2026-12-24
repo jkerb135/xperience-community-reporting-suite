@@ -22,7 +22,7 @@ Add a list of choices to the dashboard's **Filters** side panel, such as website
 - `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the label of the filter's choices in the Filters panel. It can be [translated](translating.md#translate-the-names-you-register).
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), and an editor [added the filter to the dashboard](dashboards.md#choose-the-filters). A view that sets the filter shows it also on a dashboard that doesn't have it. A dashboard created in code names its filters in `DashboardDefinition.Filters`. Without the filter, selecting a chart item can still set it, while the dashboard lets people [filter by any chart item](dashboards.md#filter-by-any-chart-item). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side. While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) names it and its values.
+The filter appears in a dashboard's Filters panel, opened by the round **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), and an editor [added the filter to the dashboard](dashboards.md#choose-the-filters). A view that sets the filter shows it also on a dashboard that doesn't have it. A dashboard created in code names its filters in `DashboardDefinition.Filters`, and the values it opens with in `DashboardDefinition.FilterValues`. Without the filter, selecting a chart item can still set it, while the dashboard lets people [filter by any chart item](dashboards.md#filter-by-any-chart-item). The dashboard can [open with values of it](dashboards.md#values-the-dashboard-opens-with), and a view can [open with others, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side. While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) names it and its values.
 
 ### Filters that come with the library
 
@@ -75,7 +75,7 @@ public sealed class PaymentMethodFilter(IInfoProvider<PaymentMethodInfo> payment
 
 The Filters panel and the subscription panel show each filter as a field to [choose several values from a list](reading-a-dashboard.md#choose-several-values-from-a-list). The [view panels](dashboard-views.md#filters-in-a-view) use the same field for the values a view opens with or locks.
 
-- The chosen values show as tags in the field. While nothing is chosen, the Filters panel shows **All**, and the subscription panel "All, or what the reader's view opens with".
+- The chosen values show as tags in the field. While nothing is chosen, the Filters panel shows **All**, and the subscription panel "All, or what the dashboard or the reader's view opens with".
 - People type to filter the list, however many choices there are.
 - Data that matches **any** chosen value of a filter is shown. Different filters combine with AND: two countries and one channel give the data of either country that is also on that channel.
 - Choosing nothing is the same as **All**: the filter narrows nothing.
@@ -99,7 +99,7 @@ A filter whose choices are the same for everyone ignores the context, as `Paymen
 
 To name the values a [view](dashboard-views.md#filters-in-a-view) sets, the library calls `GetOptions` with a context whose `CanView` answers `true` for every workspace, because the view shows its values to all its people. `UserId` is still that person's. A value `GetOptions` doesn't return is named "(no longer available)".
 
-A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the view they are on opens with it. The values of a view and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can take it out.
+A chosen value that isn't one of the person's choices is refused when a tile loads, even when the other chosen values are fine, unless the dashboard or the view they are on opens with it. The values of a view, those the dashboard opens with and a tile's fixed values aren't checked on load. In a scheduled email such a value is named "(no longer available)", and the tiles that read the filter show a message instead of figures. In the subscription panel it shows with "(no longer available)", so the person can take it out.
 
 ## Name the workspaces of values
 
@@ -177,7 +177,7 @@ The library calls `GetAllowedValues` on every load of a tile that reads the filt
 - At **All**, `ReportContext.Filters` holds the allowed values, so whatever applies the filter keeps only that data.
 - The limit applies also on a dashboard that [doesn't have the filter](dashboards.md#choose-the-filters).
 - The Filters panel and the subscription panel offer only the filter's options that are also allowed. A chosen value that isn't is refused when a tile loads.
-- Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, and of a tile's fixed values, only the allowed ones remain.
+- Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, of those the [dashboard opens with](dashboards.md#values-the-dashboard-opens-with), and of a tile's fixed values, only the allowed ones remain.
 - When none remains, or the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
 - Limited results are cached apart from unlimited ones, because the values are part of the cache key.
 
@@ -346,9 +346,9 @@ What you can rely on:
 | Case | `Filters` |
 |---|---|
 | The filter is at **All** | It has no entry for the filter, unless the person is [limited](#limit-what-a-person-may-see). |
-| The [view](dashboard-views.md#filters-in-a-view) locks the filter, or opens with values and the reader chose none | It has the view's values, less those a limit doesn't allow. The list is empty only when the limit allows none of them, and then your code isn't asked. They aren't checked against `GetOptions`, so a value can be one that no longer exists. |
+| The [view](dashboard-views.md#filters-in-a-view) locks the filter, or the view or [dashboard](dashboards.md#values-the-dashboard-opens-with) opens with values and the reader chose none | It has the view's or dashboard's values, less those a limit doesn't allow. The list is empty only when the limit allows none of them, and then your code isn't asked. They aren't checked against `GetOptions`, so a value can be one that no longer exists. |
 | The filter is at **All** and the person is limited | It has a list of at least one value, which is what `GetAllowedValues` returned, each once, in ordinal order. |
-| The reader selects one or more values | It has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
+| The reader selects one or more values | It has a list of at least one value, each once, in ordinal order. Each is one of the values `GetOptions` gave for that person, or one the view or the dashboard opens with, and allowed for them. The library refuses any other value before your code runs, and the tile shows "A filter value is not one of the filter's options." |
 | A filter you didn't name in `Filters` | It never has an entry, even when the filter is selected on the dashboard. |
 | A filter `ReadsFilter` returns `false` for | It has no entry for the filter. |
 | A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | It is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |

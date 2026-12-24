@@ -19,15 +19,30 @@ internal sealed record StoredDashboard(int Id, string CodeName, string DisplayNa
     /// </summary>
     public bool FiltersByAnyItem { get; init; } = true;
 
+    /// <summary>
+    /// Gets the values the dashboard opens with, by the identifier of a filter it has; a filter that is absent opens at "All". A view's own rule for the filter
+    /// comes first, and people can choose other values.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> FilterValues { get; init; } = Loading.FilterList.NoValues;
+
+    /// <summary>Gets everything about the dashboard's filters, as a draft keeps it.</summary>
+    public FilterList FilterList => new(Filters, FiltersByAnyItem) { Values = FilterValues };
+
     /// <summary>Gives the same dashboard with other filters.</summary>
     /// <param name="list">The filters.</param>
     /// <returns>The dashboard.</returns>
-    public StoredDashboard With(FilterList list) => this with { Filters = list.Identifiers, FiltersByAnyItem = list.ByAnyItem };
+    public StoredDashboard With(FilterList list) => this with { Filters = list.Identifiers, FiltersByAnyItem = list.ByAnyItem, FilterValues = list.Values };
 
     /// <summary>Tells whether the dashboard has a filter.</summary>
     /// <param name="filterIdentifier">The filter's identifier.</param>
     /// <returns>True when it is among <see cref="Filters"/>.</returns>
     public bool Has(string filterIdentifier) => Filters.Contains(filterIdentifier, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Finds the values the dashboard opens with in a filter.</summary>
+    /// <param name="filterIdentifier">The filter's identifier.</param>
+    /// <returns>At least one value; null when it opens at "All".</returns>
+    public IReadOnlyList<string>? FindValues(string filterIdentifier) =>
+        FilterValues.FirstOrDefault(values => string.Equals(values.Key, filterIdentifier, StringComparison.OrdinalIgnoreCase)).Value;
 
     /// <summary>Tells whether people can filter the dashboard by a filter: it has the filter, or any chart item filters it.</summary>
     /// <param name="filterIdentifier">The filter's identifier.</param>

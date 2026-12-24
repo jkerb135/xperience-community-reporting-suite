@@ -22,4 +22,11 @@ internal sealed record StoredDraft(IReadOnlyList<StoredTile> Original, IReadOnly
 /// <summary>The filters of a dashboard.</summary>
 /// <param name="Identifiers">What <see cref="StoredDashboard.Filters"/> holds.</param>
 /// <param name="ByAnyItem">What <see cref="StoredDashboard.FiltersByAnyItem"/> holds.</param>
-internal sealed record FilterList(IReadOnlyList<string> Identifiers, bool ByAnyItem);
+internal sealed record FilterList(IReadOnlyList<string> Identifiers, bool ByAnyItem)
+{
+    /// <summary>Gets what <see cref="StoredDashboard.FilterValues"/> holds; empty in a draft of an earlier version.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Values { get; init; } = NoValues;
+
+    /// <summary>Every filter opens at "All". One instance, so that two dashboards without values are equal.</summary>
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> NoValues = new Dictionary<string, IReadOnlyList<string>>();
+}

@@ -186,9 +186,11 @@ export const STYLES = `
 .rp-manage button:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
 .rp-manage button:disabled{opacity:.5;cursor:default}
 .rp-manage span{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border:1px solid var(--color-product);border-radius:10px;background:var(--color-paper-background);color:var(--color-product);font-size:12px;font-weight:700;line-height:18px;text-align:center}
+/* the admin has a bar at the bottom of a window this narrow, over the page */
+@media (max-width:599px){.rp-manage{bottom:64px}}
 .rp-access .rp-managed{gap:0;outline:none}
-.rp-access .rp-managed li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-left:0;border-bottom:1px solid var(--color-divider-default);color:var(--color-text-low-emphasis)}
-.rp-managed li>div{flex:1 1 auto;min-width:0}
+.rp-access .rp-managed li{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-left:0;border-bottom:1px solid var(--color-divider-default);color:var(--color-text-low-emphasis)}
+.rp-managed li>div{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-width:0}
 .rp-managed b{color:var(--color-text-default-on-light)}
 .rp-managed .rp-ib{flex:none;width:32px;height:32px}
 /* picker */

@@ -23,10 +23,10 @@ export const AppliedFilters = ({ filters, inUse, onFilters, onSave }: AppliedFil
     return null;
   }
 
-  /** Applies new values and moves the focus, whose button is gone: to the bar while it is there, otherwise to the Filter button, or without one to the first button of the filter bar. */
+  /** Applies new values and moves the focus, whose button is gone: to the bar while it is there, otherwise to the round filter button. */
   const apply = (values: FilterValues) => {
     onFilters(values);
-    requestAnimationFrame(() => (bar.current ?? document.querySelector<HTMLElement>(".rp-ftoggle [aria-expanded]") ?? document.querySelector<HTMLElement>(".rp-fbar button"))?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (bar.current ?? document.querySelector<HTMLElement>(".rp-manage button"))?.focus({ preventScroll: true }));
   };
   return (
     <div ref={bar} className="rp-applied" role="group" aria-label={text("filters.applied")} tabIndex={-1}>
