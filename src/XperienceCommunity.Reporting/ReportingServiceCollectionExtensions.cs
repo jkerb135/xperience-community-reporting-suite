@@ -96,11 +96,11 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardDrafts>();
         services.AddScoped<DashboardCommands>();
+        services.AddScoped<FilterCommands>();
         services.AddScoped<ViewCommands>();
         services.AddScoped<AudienceChoices>();
         services.AddScoped<AccessFields>();
         services.AddScoped<DashboardFilters>();
-        services.AddScoped<ActiveDashboardContext>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
 

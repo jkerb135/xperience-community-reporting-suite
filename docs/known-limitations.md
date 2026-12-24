@@ -83,6 +83,7 @@ These limits concern the filters whose choices are [read from the data](dashboar
 
 ## Filters in views
 
+- **A view that locks a filter you are removing needs a second save.** You can remove a filter from the dashboard's list and [lock a view to it](dashboard-views.md#filters-in-a-view), because a lock works without the list. When you do both before you save, **Save** refuses with "The filter … can't be removed, because the view … sets it". The dashboard's draft holds only its first and its latest state, so the check can't tell this from a view that already depended on the filter. Save after you remove the filter, and then lock the view and save again.
 - **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing chosen for that filter uses them. Choose the values you want instead.
 - **The subscription panel doesn't show what the view sets.** It lists a locked filter as a field you can change, which has no effect.
 - **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.

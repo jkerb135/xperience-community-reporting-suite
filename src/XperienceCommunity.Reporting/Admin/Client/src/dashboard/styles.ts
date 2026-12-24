@@ -3,7 +3,7 @@
  * few react-grid-layout and react-resizable rules the grid needs, so the bundle needs no CSS loader.
  */
 export const STYLES = `
-.rp-page{display:flex;flex-direction:column;gap:24px;color:var(--color-text-default-on-light);padding-bottom:40px}
+.rp-page{display:flex;flex-direction:column;gap:24px;color:var(--color-text-default-on-light);min-height:100%;box-sizing:border-box;padding-bottom:40px}
 .rp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .rp-head h1{margin:0;font-size:24px;line-height:32px;font-weight:700;flex:1 1 auto}
@@ -73,7 +73,7 @@ export const STYLES = `
 .rp-lgb:hover{text-decoration:underline}
 .rp-lgb:focus-visible{outline:2px solid var(--color-focus);outline-offset:1px}
 .rp-lgb[aria-pressed="true"]{font-weight:700}
-.rp-menu{position:fixed;z-index:1000;display:flex;flex-direction:column;min-width:160px;max-width:320px;padding:4px;border-radius:8px;background:var(--color-paper-background);box-shadow:0 2px 12px rgba(0,0,0,.25);outline:none}
+.rp-menu{position:fixed;z-index:1000;display:flex;flex-direction:column;min-width:160px;max-width:320px;max-height:calc(100vh - 16px);overflow-y:auto;box-sizing:border-box;padding:4px;border-radius:8px;background:var(--color-paper-background);box-shadow:0 2px 12px rgba(0,0,0,.25);outline:none}
 .rp-menu button{font:inherit;font-size:14px;line-height:20px;color:var(--color-text-default-on-light);background:none;border:0;border-radius:6px;padding:8px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .rp-menu button:hover{background:var(--color-divider-default)}
 .rp-menu button:focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
@@ -176,6 +176,18 @@ export const STYLES = `
 .rp-ms-chosen{color:var(--color-product);font-weight:500}
 .rp-ms-check{flex:none;width:16px;font-size:16px}
 .rp-ms-empty{padding:12px 16px;color:var(--color-text-low-emphasis)}
+/* the filters of the dashboard */
+.rp-manage{position:sticky;bottom:24px;z-index:4;align-self:flex-start;margin-top:auto}
+.rp-manage button{position:relative;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--color-product);color:var(--color-text-default-on-dark);box-shadow:0 4px 12px rgba(38,38,38,.3);font:inherit;font-size:20px;cursor:pointer}
+.rp-manage button:hover{background-image:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.16))}
+.rp-manage button:focus-visible{outline:2px solid var(--color-focus);outline-offset:3px}
+.rp-manage button:disabled{opacity:.5;cursor:default}
+.rp-manage span{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border:1px solid var(--color-product);border-radius:10px;background:var(--color-paper-background);color:var(--color-product);font-size:12px;font-weight:700;line-height:18px;text-align:center}
+.rp-access .rp-managed{gap:0;outline:none}
+.rp-access .rp-managed li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-left:0;border-bottom:1px solid var(--color-divider-default);color:var(--color-text-low-emphasis)}
+.rp-managed li>div{flex:1 1 auto;min-width:0}
+.rp-managed b{color:var(--color-text-default-on-light)}
+.rp-managed .rp-ib{flex:none;width:32px;height:32px}
 /* picker */
 .rp-pick{display:flex;flex-direction:column;gap:20px}
 .rp-pick h3{margin:0 0 12px;font-size:12px;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--color-text-low-emphasis)}

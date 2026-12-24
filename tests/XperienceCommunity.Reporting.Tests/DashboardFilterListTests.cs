@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
@@ -6,10 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Admin.Dashboard;
-using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.Loading;
-using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -59,6 +59,57 @@ public class DashboardFilterListTests
         var page = ActivatorUtilities.CreateInstance<DashboardPage>(scope.ServiceProvider);
         page.DashboardId = 1;
         return (await page.ListTiles(new DraftArguments { ViewId = viewId }, CancellationToken.None)).Result;
+    }
+
+    /// <summary>Runs commands of the dashboard's page as the signed-in user, in a request of their own.</summary>
+    /// <typeparam name="T">What the commands give.</typeparam>
+    /// <param name="harness">The harness.</param>
+    /// <param name="commands">The commands.</param>
+    /// <returns>Their answer.</returns>
+    private static async Task<T> OnPage<T>(LoaderHarness harness, Func<DashboardPage, Task<ICommandResponse<T>>> commands)
+    {
+        using var scope = harness.Services.CreateScope();
+        var page = ActivatorUtilities.CreateInstance<DashboardPage>(scope.ServiceProvider);
+        page.DashboardId = 1;
+        return (await commands(page)).Result;
+    }
+
+    /// <summary>Applies filters in edit mode.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <param name="filters">The filters.</param>
+    /// <param name="byAnyItem">Whether any chart item is to filter.</param>
+    /// <returns>Why they were refused; null when the editor's unsaved changes have them.</returns>
+    private static async Task<string?> Apply(LoaderHarness harness, string[] filters, bool byAnyItem = false)
+    {
+        var answer = await OnPage(harness, page => page.SaveFilters(new SaveFiltersArguments { Filters = filters, ByAnyItem = byAnyItem }, CancellationToken.None));
+        Assert.Equal(answer.Saved, answer.Message is null);
+        return answer.Message;
+    }
+
+    /// <summary>Lists the tiles and filters as the page does.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <param name="draft">Whether as in edit mode.</param>
+    /// <returns>The page's answer.</returns>
+    private static Task<TileListResult> Listed(LoaderHarness harness, bool draft) =>
+        OnPage(harness, page => page.ListTiles(new DraftArguments { Draft = draft, ViewId = 0 }, CancellationToken.None));
+
+    /// <summary>Loads the sales of tile 1 in Germany on the page.</summary>
+    /// <param name="harness">The harness.</param>
+    /// <param name="draft">Whether as in edit mode.</param>
+    /// <returns>The number.</returns>
+    private static async Task<decimal> Germany(LoaderHarness harness, bool draft)
+    {
+        var answer = await OnPage(harness, page => page.LoadTile(new LoadTileArguments
+        {
+            TileId = 1,
+            Draft = draft,
+            ViewId = 0,
+            From = "2026-06-09",
+            To = "2026-06-15",
+            Filters = new() { [Country] = ["DE"] },
+        }, CancellationToken.None));
+        Assert.True(answer.Result is not null, answer.State + answer.Message);
+        return JsonDocument.Parse(answer.Result!).RootElement.GetProperty("value").GetDecimal();
     }
 
     /// <summary>Lists the choices of a filter as "value=label".</summary>
@@ -283,10 +334,8 @@ public class DashboardFilterListTests
         var tiles = await harness.Tiles.List(1, CancellationToken.None);
         string? rule = tile is null ? null : FilterRules.Write(new Dictionary<string, TileFilterRule> { [Country] = new(Enum.Parse<TileFilterMode>(tile), tile == "Fixed" ? ["DE"] : []) });
         await harness.Tiles.ReplaceTiles(1, [.. tiles.Select(saved => saved.Placement.TileId == 1 ? saved with { Title = "Tile 1", Filters = rule } : saved)], [.. harness.Tiles.Views[1]], CancellationToken.None);
-        using var scope = harness.Services.CreateScope();
-        var page = SettingsPage.In(scope.ServiceProvider);
 
-        string? problem = await page.FindProblem(harness.Tiles.Dashboards[0], chosen.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        string? problem = await Apply(harness, chosen.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
         Assert.Equal(named is null, problem is null);
         Assert.Contains(named ?? string.Empty, problem ?? string.Empty, StringComparison.Ordinal);
@@ -301,31 +350,160 @@ public class DashboardFilterListTests
     public async Task Chart_items_can_not_stop_filtering_while_a_view_depends_on_it(string view, bool byAnyItem, string chosen, string? named)
     {
         using var harness = With([], rules: new() { [Country] = new(Enum.Parse<ViewFilterMode>(view), ["DE"]) }, byAnyItem: true);
-        using var scope = harness.Services.CreateScope();
 
-        string? problem = await SettingsPage.In(scope.ServiceProvider).FindProblem(harness.Tiles.Dashboards[0], chosen.Split(',', StringSplitOptions.RemoveEmptyEntries), byAnyItem);
+        string? problem = await Apply(harness, chosen.Split(',', StringSplitOptions.RemoveEmptyEntries), byAnyItem);
 
         Assert.Equal(named is null, problem is null);
         Assert.Contains(named ?? string.Empty, problem ?? string.Empty, StringComparison.Ordinal);
     }
 
-    // Bugs: General misses a filter of a saved tile, or of a data source nobody made a tile of yet, doesn't tell them apart, also two of one name,
-    // or names one of data the editor may not use.
+    // Bugs: an editor isn't told which tiles a filter changes, or that none does, can't tell two of one name apart, or is offered one of data they may not use.
     [Fact]
-    public async Task General_offers_the_filters_of_the_tiles_and_marks_the_others()
+    public async Task An_editor_sees_which_tiles_each_filter_changes()
+    {
+        using var harness = With([Country, "Tests.Gone"]);
+        var tile = (await harness.Tiles.Find(2, CancellationToken.None))!;
+        await harness.Tiles.ReplaceTiles(1, [.. (await harness.Tiles.List(1, CancellationToken.None)).Select(saved => saved == tile
+            ? tile with { Filters = FilterRules.Write(new Dictionary<string, TileFilterRule> { [Country] = new(TileFilterMode.Ignore, []) }) } : saved)], [], CancellationToken.None);
+
+        var list = await OnPage(harness, page => page.ListFilters(CancellationToken.None));
+
+        Assert.Equal([Country, "Tests.Gone"], list.Chosen);
+        Assert.Equal(3, list.TileCount);
+        Assert.Equal([1], list.Filters.Single(filter => filter.Identifier == Country).UsedBy.Select(used => used.Id));
+        Assert.Equal([2], list.Filters.Single(filter => filter.Identifier == Product).UsedBy.Select(used => used.Id));
+        Assert.Empty(list.Filters.Single(filter => filter.Identifier == "Tests.Region").UsedBy);
+        Assert.Contains("removed", list.Filters.Single(filter => filter.Identifier == "Tests.Gone").DisplayName, StringComparison.Ordinal);
+        Assert.Equal(list.Filters.Count, list.Filters.DistinctBy(filter => filter.DisplayName).Count());
+        harness.Permissions.Denied.Add("Tests.Secret");
+        Assert.DoesNotContain((await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Filters, filter => filter.Identifier == "Tests.Region");
+    }
+
+    // Bugs: a filter does nothing until it is saved, other people get it before, or saving or reverting leaves it out or behind.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_filter_added_in_edit_mode_works_there_and_reaches_the_others_with_Save(bool save)
     {
         using var harness = With([]);
-        using var scope = harness.Services.CreateScope();
-        var page = SettingsPage.In(scope.ServiceProvider);
+        string version = (await Listed(harness, draft: false)).Tiles[0].Version;
 
-        var offered = await page.Offered(harness.Tiles.Dashboards[0]);
+        Assert.Null(await Apply(harness, [Country], byAnyItem: true));
 
-        Assert.Equal([Channel, Country, Product], offered.Where(filter => filter.IsUsed).Select(filter => filter.Identifier).Order());
-        Assert.Contains(offered, filter => filter is { Identifier: "Tests.Region", IsUsed: false });
-        Assert.Equal(offered.Count, offered.DistinctBy(filter => filter.Identifier).Count());
-        Assert.Equal(offered.Count, offered.DistinctBy(filter => filter.DisplayName).Count());
-        harness.Permissions.Denied.Add("Tests.Secret");
-        Assert.DoesNotContain(await page.Offered(harness.Tiles.Dashboards[0]), filter => filter.Identifier == "Tests.Region");
+        var edited = await Listed(harness, draft: true);
+        Assert.Contains(edited.Filters, filter => filter is { Identifier: Country, ByItemOnly: false, Options.Count: > 0 });
+        Assert.NotNull(edited.DraftSince);
+        Assert.Equal(1, edited.FilterCount);
+
+        // The page keeps what a tile shows while its version stays the same.
+        Assert.NotEqual(version, edited.Tiles[0].Version);
+        Assert.Empty((await Listed(harness, draft: false)).Filters);
+        Assert.Equal([2m, 5m], [await Germany(harness, draft: true), await Germany(harness, draft: false)]);
+
+        if (save)
+        {
+            Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Saved);
+        }
+        else
+        {
+            await OnPage(harness, page => page.DiscardDraft(CancellationToken.None));
+        }
+
+        Assert.Equal(save ? [Country] : [], harness.Tiles.Dashboards[0].Filters);
+        Assert.Equal(save, harness.Tiles.Dashboards[0].FiltersByAnyItem);
+        Assert.Equal(save ? 2m : 5m, await Germany(harness, draft: false));
+        Assert.Equal(save ? [Country] : [], (await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Chosen);
+    }
+
+    // Bug: an editor who adds a tile and its filter gets no values to choose until both are saved.
+    [Fact]
+    public async Task A_filter_offers_the_values_of_a_tile_that_is_not_saved_yet()
+    {
+        using var harness = With([]);
+        await harness.Tiles.ReplaceTiles(1, [], [], CancellationToken.None);
+        Assert.NotNull((await OnPage(harness, page => page.AddTile(new AddTileArguments { Identifier = "Tests.Sales" }, CancellationToken.None))).Tile);
+
+        Assert.Null(await Apply(harness, [Country]));
+
+        Assert.Contains((await Listed(harness, draft: true)).Filters.Single(filter => filter.Identifier == Country).Options, option => option.Value == "DE");
+    }
+
+    // Bug: saving silently undoes the filters a colleague saved meanwhile.
+    [Fact]
+    public async Task Filters_a_colleague_saved_meanwhile_are_replaced_only_when_confirmed()
+    {
+        using var harness = With([]);
+        await Apply(harness, [Country]);
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Filters = [Product] };
+
+        var refused = await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None));
+
+        Assert.Equal((false, true), (refused.Saved, refused.IsConflict));
+        Assert.Equal([Product], harness.Tiles.Dashboards[0].Filters);
+        Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments { ReplaceOthers = true }, CancellationToken.None))).Saved);
+        Assert.Equal([Country], harness.Tiles.Dashboards[0].Filters);
+    }
+
+    // Bugs: a filter is taken away from under a view the editor just changed, on Apply or, when the view changed afterwards, on Save; or a view as it was
+    // saved keeps the editor from taking the filter away although they already changed it.
+    [Fact]
+    public async Task What_counts_for_taking_a_filter_away_is_the_view_as_it_is_being_edited()
+    {
+        using var harness = With([Country]);
+        Task<SaveViewResult> Lock(params string[] values) => OnPage(harness, page => page.SaveView(new SaveViewArguments
+        {
+            ViewId = 1,
+            Filters = values.Length == 0 ? [] : new() { [Country] = new ViewFilterArguments { IsLocked = true, Values = [.. values] } },
+        }, CancellationToken.None));
+
+        Assert.Equal(1, (await Lock("DE")).ViewId);
+        Assert.Contains("Team", await Apply(harness, []), StringComparison.Ordinal);
+        await Lock();
+        Assert.Null(await Apply(harness, []));
+
+        await Lock("DE");
+        var refused = await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None));
+        Assert.Contains("Team", refused.Message, StringComparison.Ordinal);
+        Assert.Equal([Country], harness.Tiles.Dashboards[0].Filters);
+
+        await Lock();
+        Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Saved);
+        Assert.Empty(harness.Tiles.Dashboards[0].Filters);
+    }
+
+    // Bug: a direct call changes the filters, or lists those of data nobody shared, without the permission to edit.
+    [Fact]
+    public async Task Without_the_permission_to_edit_nobody_changes_the_filters()
+    {
+        using var harness = With([Country]);
+        harness.Permissions.Denied.Add(SystemPermissions.UPDATE);
+
+        Assert.NotNull(await Apply(harness, []));
+        Assert.Empty((await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Filters);
+        Assert.Equal(0, (await Listed(harness, draft: true)).FilterCount);
+
+        harness.Permissions.Denied.Remove(SystemPermissions.UPDATE);
+        Assert.Equal([Country], (await OnPage(harness, page => page.ListFilters(CancellationToken.None))).Chosen);
+    }
+
+    // Bug: changes begun before an update empty the dashboard's filters, or can't be saved because the filters seem to be somebody else's change.
+    [Fact]
+    public async Task Changes_of_an_earlier_version_keep_the_saved_filters()
+    {
+        using var harness = With([Country], byAnyItem: true);
+        var saved = await harness.Tiles.List(1, CancellationToken.None);
+        await harness.Services.GetRequiredService<IDraftStore>().Save(1, harness.SignedIn.UserId, new StoredDraft(saved, [.. saved.Select(tile => tile with { Title = "Renamed" })], DateTime.Now)
+        {
+            OriginalViews = harness.Tiles.Views[1],
+            Views = harness.Tiles.Views[1],
+        }, CancellationToken.None);
+
+        Assert.Contains((await Listed(harness, draft: true)).Filters, filter => filter is { Identifier: Country, ByItemOnly: false });
+        Assert.True((await OnPage(harness, page => page.SaveDraft(new SaveDraftArguments(), CancellationToken.None))).Saved);
+
+        Assert.Equal([Country], harness.Tiles.Dashboards[0].Filters);
+        Assert.True(harness.Tiles.Dashboards[0].FiltersByAnyItem);
+        Assert.All(await harness.Tiles.List(1, CancellationToken.None), tile => Assert.Equal("Renamed", tile.Title));
     }
 
     // Bugs: a new dashboard shows filters nobody chose, doesn't react to a chart item, or reads the choices of every filter each time it opens.
@@ -444,37 +622,5 @@ public class DashboardFilterListTests
         Assert.Null(saved.Problems);
         Assert.Equal([Country], harness.Tiles.Dashboards[0].Filters);
         Assert.Equal(["DE"], Assert.Single(await harness.Tiles.List(1, CancellationToken.None)).FindFilter(Country)!.Values);
-    }
-
-    /// <summary>The General form without what draws and writes it.</summary>
-    /// <param name="tiles">Reads the dashboard's tiles and views.</param>
-    /// <param name="filters">Tells which filters a tile offers.</param>
-    /// <param name="registry">The registered filters.</param>
-    /// <param name="permissions">Tells which data sources the editor may use.</param>
-    /// <param name="customerDataPlatform">Tells which data sources work.</param>
-    /// <param name="options">Tells which data sources are included.</param>
-    private sealed class SettingsPage(ITileStore tiles, TileFilters filters, ReportRegistry registry, IUIPermissionEvaluator permissions,
-        CustomerDataPlatformDetector customerDataPlatform, IOptions<ReportingOptions> options)
-        : DashboardSettingsPageBase(null!, null!, null!, null!, null!, tiles, filters, null!, registry, null!, permissions, customerDataPlatform, options)
-    {
-        /// <summary>Creates the page.</summary>
-        /// <param name="services">Gives its services.</param>
-        /// <returns>The page.</returns>
-        public static SettingsPage In(IServiceProvider services) => ActivatorUtilities.CreateInstance<SettingsPage>(services);
-
-        /// <inheritdoc />
-        protected override int? DashboardId => 1;
-
-        /// <summary>Says why the chosen filters can't be saved.</summary>
-        /// <param name="dashboard">The dashboard.</param>
-        /// <param name="chosen">The filters.</param>
-        /// <param name="byAnyItem">Whether any chart item is to filter.</param>
-        /// <returns>The message; null when they can be saved.</returns>
-        public Task<string?> FindProblem(StoredDashboard dashboard, IReadOnlyList<string> chosen, bool byAnyItem = false) => FindFilterProblem(dashboard, chosen, byAnyItem);
-
-        /// <summary>Lists the filters the form offers.</summary>
-        /// <param name="dashboard">The dashboard.</param>
-        /// <returns>The filters.</returns>
-        public Task<IReadOnlyList<SelectableFilter>> Offered(StoredDashboard dashboard) => Selectable(dashboard);
     }
 }

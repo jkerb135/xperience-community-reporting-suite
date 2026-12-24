@@ -227,7 +227,7 @@ internal sealed class EmailSubscriptions(
         var viewer = ReportViewer.InAudience(audience, userId);
         var shown = (await visibility.Arrange(dashboardId, viewer, cancellationToken)).Tiles;
         var tiles = await visibility.List(shown, viewer, cancellationToken);
-        var read = await filters.List(dashboardId, tiles.Where(item => item.IsVisible).Select(item => item.Tile), viewer, cancellationToken, ruled: withUnoffered ? [] : null);
+        var read = await filters.List(await dashboards.FindDashboard(dashboardId, cancellationToken), tiles.Where(item => item.IsVisible).Select(item => item.Tile), viewer, cancellationToken, ruled: withUnoffered ? [] : null);
 
         // An email has no chart items to select.
         return [.. read.Where(filter => !filter.ByItemOnly)];

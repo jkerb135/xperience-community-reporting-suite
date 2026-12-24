@@ -387,7 +387,7 @@ public class DashboardAccessTests
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
     /// <param name="fields">Reads who can see the new dashboard.</param>
-    private sealed class CreatePage(DashboardAccess access, AccessFields fields) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!, fields, null!, null!, null!)
+    private sealed class CreatePage(DashboardAccess access, AccessFields fields) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, fields, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;

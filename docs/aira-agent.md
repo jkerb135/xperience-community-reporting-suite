@@ -127,7 +127,7 @@ The analyst first lists the tiles it plans. Nothing is created until you select 
 - **Allow in this conversation**, in the menu next to **Allow**, creates further dashboards in the same conversation without asking again.
 - A copied tile keeps its settings, such as its form, including those [extenders](extending-data-sources.md#add-settings) added, and its ignored filters and fixed values. A new tile gets the default settings.
 - The new dashboard is [only for you](dashboard-views.md#who-can-see-this) and administrators. If an administrator asked, it is for administrators only. Share it on its **General** page.
-- It starts without filters, though selecting a chart item filters the other tiles. Add filters on its **General** page ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)).
+- It starts without filters, though selecting a chart item filters the other tiles. Add filters in edit mode with **Manage filters** ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)).
 - The dashboard is shared, unless tiles were copied from a workspace's dashboard; then it belongs to that workspace.
 - The log records each one as `AIRA_DASHBOARD_CREATED`, with the IDs of the dashboard and the user.
 

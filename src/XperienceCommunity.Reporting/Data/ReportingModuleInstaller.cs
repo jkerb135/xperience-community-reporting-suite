@@ -178,6 +178,8 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
         Add(form, nameof(DraftInfo.DraftOriginalViews), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftViews), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftOriginalFilters), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
         return form;
     }

@@ -119,7 +119,7 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 
 ### Filters of the dashboard
 
-`save_dashboard` takes the identifiers of the filters people can choose on the dashboard in `filters`, for example `["XperienceReporting.Country"]`, and `get_dashboard` gives them. `list_components` lists the identifiers that each data source and widget reads or offers. A new dashboard saved without `filters` has none, though selecting a chart item still filters the other tiles ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). A replaced dashboard keeps the filters it has, besides those the agent sends; remove one on its **General** page.
+`save_dashboard` takes the identifiers of the filters people can choose on the dashboard in `filters`, for example `["XperienceReporting.Country"]`, and `get_dashboard` gives them. `list_components` lists the identifiers that each data source and widget reads or offers. A new dashboard saved without `filters` has none, though selecting a chart item still filters the other tiles ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). A replaced dashboard keeps the filters it has, besides those the agent sends; remove one in edit mode with **Manage filters** ([Dashboards › Remove a filter](dashboards.md#remove-a-filter)).
 
 ### Filter rules of a tile
 

@@ -65,14 +65,15 @@ internal interface ITileStore
     public Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces a dashboard's tiles and views in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
+    /// Replaces a dashboard's tiles, views and filters in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
     /// written only when something about it changed; any other tile gets a new ID. Who can see a view the dashboard has stays as it is saved.
     /// </summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
     /// <param name="newViews">Every view in its order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
+    /// <param name="filters">The filters, already checked; null leaves them as they are.</param>
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken, FilterList? filters = null);
 
     /// <summary>Changes who can see views of a dashboard, in one transaction. The whole dashboard's audience is saved with its other settings.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>

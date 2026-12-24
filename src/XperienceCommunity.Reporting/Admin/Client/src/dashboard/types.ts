@@ -57,6 +57,25 @@ export interface DashboardFilter {
   readonly byItemOnly: boolean;
 }
 
+/** A filter a dashboard has or can have. */
+export interface ManagedFilter {
+  readonly identifier: string;
+  readonly displayName: string;
+  /** The tiles whose data changes with it. */
+  readonly usedBy: readonly { readonly id: number; readonly title: string }[];
+}
+
+/** The ListFilters command's answer: the dashboard's filters with the user's changes. */
+export interface ManagedFilterList {
+  /** Every filter it has or can have; those that tiles use come first. */
+  readonly filters: readonly ManagedFilter[];
+  /** The identifiers of those it has, in their order. */
+  readonly chosen: readonly string[];
+  /** Whether selecting any chart item filters the dashboard. */
+  readonly byAnyItem: boolean;
+  readonly tileCount: number;
+}
+
 /** One value of a filter. */
 export interface FilterOption {
   readonly value: string;
@@ -93,6 +112,8 @@ export interface DashboardProperties {
   readonly viewId: number;
   /** The whole dashboard as the user can choose it; null when they can only see views. */
   readonly whole: DashboardView | null;
+  /** How many filters the dashboard has, whether a tile uses them or not; 0 for a user who can't edit it. */
+  readonly filterCount: number;
   /** Whether the user can choose who can see the dashboard and its views. */
   readonly canManageAccess: boolean;
   /** The dashboard with the user's unsaved changes; null when they have none. */
@@ -111,6 +132,8 @@ export interface TileList {
   readonly viewId: number;
   /** The whole dashboard as the user can choose it; null when they can only see views. */
   readonly whole: DashboardView | null;
+  /** How many filters the dashboard has, whether a tile uses them or not; 0 for a user who can't edit it. */
+  readonly filterCount: number;
 }
 
 /** A selection of the dashboard's tiles in an arrangement of its own, or the whole dashboard. */

@@ -459,34 +459,16 @@
   <data name="xperiencecommunity.reporting.settings.defaultrange.label" xml:space="preserve">
     <value>Default range</value>
   </data>
-  <data name="xperiencecommunity.reporting.settings.filterbyanyitem.explanation" xml:space="preserve">
-    <value>Selecting a bar, slice or line filters the other tiles by it, even when this dashboard doesn't have that filter. The filter shows under Applied filters, where people can clear it. When this is off, only the filters above can be set that way.</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filterbyanyitem.label" xml:space="preserve">
-    <value>Filter by any chart item</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filterbyanyitem.usedbyview" xml:space="preserve">
+  <data name="xperiencecommunity.reporting.managefilters.byanyitem.usedbyview" xml:space="preserve">
     <value>This can't be turned off, because the view {1} opens with values of the filter {0}, which this dashboard doesn't have. Add the filter or change the view first.</value>
   </data>
-  <data name="xperiencecommunity.reporting.settings.filters.explanation" xml:space="preserve">
-    <value>People can choose values of these filters on this dashboard. A new dashboard has none. You can add a filter before any tile uses it, and people see it as soon as a tile does.</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filters.label" xml:space="preserve">
-    <value>Filters</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filters.placeholder" xml:space="preserve">
-    <value>None</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filters.unoffered" xml:space="preserve">
+  <data name="xperiencecommunity.reporting.managefilters.unoffered" xml:space="preserve">
     <value>The filter {0} can't be added, because it doesn't exist or belongs to data you can't use.</value>
   </data>
-  <data name="xperiencecommunity.reporting.settings.filters.unused" xml:space="preserve">
-    <value>{0} (no tile uses it yet)</value>
-  </data>
-  <data name="xperiencecommunity.reporting.settings.filters.usedbytile" xml:space="preserve">
+  <data name="xperiencecommunity.reporting.managefilters.usedbytile" xml:space="preserve">
     <value>The filter {0} can't be removed, because the tile {1} always uses values of it. Change the tile first.</value>
   </data>
-  <data name="xperiencecommunity.reporting.settings.filters.usedbyview" xml:space="preserve">
+  <data name="xperiencecommunity.reporting.managefilters.usedbyview" xml:space="preserve">
     <value>The filter {0} can't be removed, because the view {1} sets it. Change the view first.</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.name" xml:space="preserve">

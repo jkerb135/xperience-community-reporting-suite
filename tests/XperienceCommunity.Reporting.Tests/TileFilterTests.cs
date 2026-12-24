@@ -213,7 +213,7 @@ public class TileFilterTests
         using var scope = harness.Services.CreateScope();
         var tile = (await harness.Tiles.Find(1, CancellationToken.None))!;
 
-        var listed = await scope.ServiceProvider.GetRequiredService<DashboardFilters>().ListFor(tile, new ReportFilterContext(User, _ => Task.FromResult(true)), CancellationToken.None);
+        var listed = await scope.ServiceProvider.GetRequiredService<DashboardFilters>().ListFor(tile, await harness.Tiles.FindDashboard(1, CancellationToken.None), new ReportFilterContext(User, _ => Task.FromResult(true)), CancellationToken.None);
 
         var channel = listed.Single(filter => filter.Identifier == Channel);
         Assert.Contains(channel.Options, option => option is { Value: "web", Label: "Website" });

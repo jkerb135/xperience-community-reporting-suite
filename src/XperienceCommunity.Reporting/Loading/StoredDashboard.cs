@@ -19,6 +19,11 @@ internal sealed record StoredDashboard(int Id, string CodeName, string DisplayNa
     /// </summary>
     public bool FiltersByAnyItem { get; init; } = true;
 
+    /// <summary>Gives the same dashboard with other filters.</summary>
+    /// <param name="list">The filters.</param>
+    /// <returns>The dashboard.</returns>
+    public StoredDashboard With(FilterList list) => this with { Filters = list.Identifiers, FiltersByAnyItem = list.ByAnyItem };
+
     /// <summary>Tells whether the dashboard has a filter.</summary>
     /// <param name="filterIdentifier">The filter's identifier.</param>
     /// <returns>True when it is among <see cref="Filters"/>.</returns>

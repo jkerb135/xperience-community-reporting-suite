@@ -73,12 +73,13 @@ internal sealed partial class TileLoader(
     /// For the records behind something the tile shows, its key, from the client: the outcome then holds up to one row more than a table shows, to tell
     /// that there are others. Refused for whoever lacks the access of <see cref="RecordsAccess"/>, and the cache is neither read nor written. Null for the tile itself.
     /// </param>
+    /// <param name="draftDashboard">With <paramref name="draft"/>, the dashboard with the current user's unsaved filters; null for the saved one.</param>
     /// <returns>What the tile shows.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<TileOutcome> Load(int dashboardId, int tileId, ReportViewer viewer, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filterValues,
         bool canUpdate, CancellationToken cancellationToken, bool withSettingsRules = true,
         int? exportRows = null, StoredTile? draft = null, int? viewId = null, StoredView? draftView = null,
-        string? recordsKey = null)
+        string? recordsKey = null, StoredDashboard? draftDashboard = null)
     {
         ArgumentNullException.ThrowIfNull(viewer);
         ArgumentNullException.ThrowIfNull(filterValues);
@@ -122,7 +123,7 @@ internal sealed partial class TileLoader(
 
         try
         {
-            var dashboard = component.Filters.Count + component.OfferedFilters.Count == 0 ? null : await tiles.FindDashboard(dashboardId, timeout.Token);
+            var dashboard = component.Filters.Count + component.OfferedFilters.Count == 0 ? null : draftDashboard ?? await tiles.FindDashboard(dashboardId, timeout.Token);
             var read = tileFilters.Of(component, tile.Properties, dashboard);
             openView = draft is null ? openView : draftView;
             if (await SelectFilters(tile, read, filterValues, dashboard, openView, viewer, timeout.Token) is not { } selected)

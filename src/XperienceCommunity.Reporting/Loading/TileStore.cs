@@ -177,7 +177,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
                 .Select(ToStored)]);
 
     /// <inheritdoc />
-    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
+    public async Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken, FilterList? filters = null)
     {
         Forget();
         using var scope = new CMSTransactionScope();
@@ -203,6 +203,12 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         {
             // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles or views alone.
             dashboard.DashboardLastModified = DateTime.Now;
+            if (filters is not null)
+            {
+                dashboard.DashboardFilters = JsonSerializer.Serialize(filters.Identifiers);
+                dashboard.DashboardFilterByAnyItem = filters.ByAnyItem;
+            }
+
             await dashboards.SetAsync(dashboard, cancellationToken);
         }
 

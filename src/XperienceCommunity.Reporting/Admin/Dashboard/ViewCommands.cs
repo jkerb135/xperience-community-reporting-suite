@@ -10,11 +10,10 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// checked here, so a direct call can't do what the page wouldn't.
 /// </summary>
 /// <param name="drafts">Keeps the unsaved changes.</param>
-/// <param name="dashboards">Reads the dashboard.</param>
 /// <param name="people">Tells who a new view can be for.</param>
 /// <param name="registry">The registered filters.</param>
 /// <param name="choices">Reads the values the user may choose in a filter.</param>
-internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards, AudienceChoices people, ReportRegistry registry, FilterChoices choices)
+internal sealed class ViewCommands(DashboardDrafts drafts, AudienceChoices people, ReportRegistry registry, FilterChoices choices)
 {
     /// <summary>Refuses a change to a view that is gone.</summary>
     internal static string MissingMessage => ReportingText.Get("views.missing");
@@ -95,7 +94,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return (0, ReportingText.Get("views.notile"));
         }
 
-        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, await dashboards.FindDashboard(dashboardId, cancellationToken), person, cancellationToken);
+        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, await drafts.FindDashboard(dashboardId, cancellationToken), person, cancellationToken);
         if (filterProblem is not null)
         {
             return (0, filterProblem);
@@ -201,5 +200,5 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
     /// <param name="cancellationToken">Cancels the reads.</param>
     /// <returns>The roles and users by name.</returns>
     public async Task<ViewPeople> ListPeople(int dashboardId, bool canManageAccess, CancellationToken cancellationToken) =>
-        canManageAccess && await dashboards.FindDashboard(dashboardId, cancellationToken) is not null ? await people.List(cancellationToken) : new ViewPeople([], []);
+        canManageAccess && await drafts.FindDashboard(dashboardId, cancellationToken) is not null ? await people.List(cancellationToken) : new ViewPeople([], []);
 }

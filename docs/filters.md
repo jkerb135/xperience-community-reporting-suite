@@ -209,7 +209,7 @@ The [local MCP server](mcp-server.md) checks tiles without a user, so without li
 
 ## Offer a field that editors add
 
-A dimension can offer itself as a filter that editors add to the dashboards that want it, under [**Filters**](dashboards.md#choose-the-filters) on the **General** page. For example, `.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one.
+A dimension can offer itself as a filter that editors add to the dashboards that want it, with [**Manage filters**](dashboards.md#choose-the-filters) in edit mode. For example, `.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one.
 
 An editor who has a tile of the data source finds the filter there. You write no `ReportFilter` class, call no `FilterBy`, and name nothing in the registration's `Filters`: the library reads the choices from the data and narrows the queries itself.
 

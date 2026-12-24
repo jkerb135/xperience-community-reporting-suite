@@ -273,7 +273,7 @@ The following figures match, because this library and Simple Stats read the same
 
 ## Filter by country, state, channel or form
 
-A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile can have these filters. An editor adds the ones its readers need on the dashboard's **General** page ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). This is what each filter does to the tiles of each data source:
+A dashboard with a **Contacts**, **Activities**, **Form submissions**, **Orders**, **Products sold** or **Emails** tile can have these filters. An editor adds the ones its readers need in edit mode with **Manage filters** ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). This is what each filter does to the tiles of each data source:
 
 | | Country | State | Channel | Form |
 |---|---|---|---|---|
@@ -316,7 +316,7 @@ The fields in the next section are linked too, on a dashboard that has their fil
 
 ## Filters for other fields
 
-Besides the filters above, an editor can add these to a dashboard under [**Filters**](dashboards.md#choose-the-filters) on its **General** page. Their choices are the values in the data of the dashboard's tiles.
+Besides the filters above, an editor can add these to a dashboard with [**Manage filters**](dashboards.md#choose-the-filters) in edit mode. Their choices are the values in the data of the dashboard's tiles.
 
 | Filter | Data sources | Identifier |
 |---|---|---|

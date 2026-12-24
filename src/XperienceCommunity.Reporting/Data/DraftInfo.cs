@@ -127,6 +127,22 @@ public class DraftInfo : AbstractInfo<DraftInfo, IInfoProvider<DraftInfo>>, IInf
         set => SetValue(nameof(DraftViews), value, string.Empty);
     }
 
+    /// <summary>Gets or sets the dashboard's filters as they were saved when the changes began, as JSON; empty in a draft of an earlier version.</summary>
+    [DatabaseField]
+    public virtual string DraftOriginalFilters
+    {
+        get => GetStringValue(nameof(DraftOriginalFilters), string.Empty);
+        set => SetValue(nameof(DraftOriginalFilters), value, string.Empty);
+    }
+
+    /// <summary>Gets or sets the filters with the changes, as JSON; empty in a draft of an earlier version.</summary>
+    [DatabaseField]
+    public virtual string DraftFilters
+    {
+        get => GetStringValue(nameof(DraftFilters), string.Empty);
+        set => SetValue(nameof(DraftFilters), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the last change was made.</summary>
     [DatabaseField]
     public virtual DateTime DraftLastModified

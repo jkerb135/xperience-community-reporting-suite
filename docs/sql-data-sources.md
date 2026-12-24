@@ -206,7 +206,7 @@ A [row source](writing-a-data-source.md#describe-the-fields) declares links too,
 
 ## Offer a filter that editors add
 
-`.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")` lets editors add **Team** to the dashboards that want it, under [**Filters**](dashboards.md#choose-the-filters) on the **General** page. It needs no filter class, no `FilterBy` and no `Filters` in the registration. The typed form is `OffersFilter<TInfo>(filter, column, displayName)`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one, and [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) has the rules.
+`.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")` lets editors add **Team** to the dashboards that want it, with [**Manage filters**](dashboards.md#choose-the-filters) in edit mode. It needs no filter class, no `FilterBy` and no `Filters` in the registration. The typed form is `OffersFilter<TInfo>(filter, column, displayName)`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one, and [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) has the rules.
 
 ## Show a dimension on a map
 

@@ -41,6 +41,7 @@ namespace XperienceCommunity.Reporting.Admin.TileProperties;
 /// <param name="users">Gives the signed-in user, whose filter values can be chosen.</param>
 /// <param name="services">Creates the data source, to read its detail columns.</param>
 /// <param name="filters">Lists the filters the tile reads, with their values.</param>
+/// <param name="drafts">Reads the dashboard as the user is editing it.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
 [UIPageLocation(PageLocationEnum.SidePanel)]
 [UIBreadcrumbs(false)]
@@ -56,7 +57,8 @@ internal sealed class TilePropertiesPage(
     IPageLinkGenerator links,
     IAuthenticatedUserAccessor users,
     IServiceProvider services,
-    DashboardFilters filters) : ModelEditPage<TilePropertiesModel>(formItems, formData)
+    DashboardFilters filters,
+    DashboardDrafts drafts) : ModelEditPage<TilePropertiesModel>(formItems, formData)
 {
     /// <summary>Shown when the tile isn't on the dashboard, or its data source or widget is gone, unavailable or not permitted.</summary>
     private static string MissingMessage => ReportingText.Get("tileproperties.missing");
@@ -165,7 +167,8 @@ internal sealed class TilePropertiesPage(
         }
 
         // Last, under a heading of their own. A filter the tile's settings leave out isn't listed, but keeps its rule.
-        filterField.Properties.Filters = await filters.ListFor(current.Tile, (await ReportViewer.SignedIn(users, workspacePermissions, Has)).FilterContext, CancellationToken.None);
+        var viewer = (await ReportViewer.SignedIn(users, workspacePermissions, Has)).Editing((await drafts.Read(DashboardId, CancellationToken.None)).Tiles);
+        filterField.Properties.Filters = await filters.ListFor(current.Tile, await drafts.FindDashboard(DashboardId, CancellationToken.None), viewer.FilterContext, CancellationToken.None);
         if (filterField.Properties.Filters.Count > 0)
         {
             items.Add(new FormCategory { Title = ReportingText.Get("tileproperties.filters"), Collapsible = true, IsCollapsed = false });

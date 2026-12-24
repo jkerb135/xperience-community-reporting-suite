@@ -142,11 +142,18 @@ internal sealed class FakeTiles : ITileStore
 
     /// <inheritdoc />
     public Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)]);
+        Task.FromResult<IReadOnlyList<StoredTile>>([.. tiles.Values.Where(tile => tile.DashboardId == dashboardId)
+            .OrderBy(tile => tile.Placement.Y).ThenBy(tile => tile.Placement.X).ThenBy(tile => tile.Placement.TileId)]);
 
     /// <inheritdoc />
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken)
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken, FilterList? filters = null)
     {
+        if (filters is not null)
+        {
+            int index = Dashboards.FindIndex(dashboard => dashboard.Id == dashboardId);
+            Dashboards[index] = Dashboards[index].With(filters);
+        }
+
         var kept = newTiles.Where(tile => tiles.GetValueOrDefault(tile.Placement.TileId)?.DashboardId == dashboardId).ToList();
         foreach (var (tileId, _) in tiles.Where(tile => tile.Value.DashboardId == dashboardId).ToList())
         {

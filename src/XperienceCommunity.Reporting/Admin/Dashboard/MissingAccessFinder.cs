@@ -29,12 +29,12 @@ internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry regis
     /// <param name="canUpdate">Whether the current user may edit the dashboard; without it nothing is told.</param>
     /// <param name="viewerId">The current user's ID; the names are given only when they may open the Users application.</param>
     /// <param name="cancellationToken">Cancels the reads.</param>
-    /// <param name="draft">The tiles and the views with the current user's unsaved changes; null for the saved ones.</param>
+    /// <param name="draft">The dashboard with its filters, the tiles and the views with the current user's unsaved changes; null for the saved ones.</param>
     /// <returns>How many people, and who they are when the current user may know.</returns>
     public async Task<MissingAccessResult> Find(int dashboardId, bool canUpdate, int viewerId, CancellationToken cancellationToken,
-        (IReadOnlyList<StoredTile> Tiles, IReadOnlyList<StoredView> Views)? draft = null)
+        (StoredDashboard? Dashboard, IReadOnlyList<StoredTile> Tiles, IReadOnlyList<StoredView> Views)? draft = null)
     {
-        if (!canUpdate || await tiles.FindDashboard(dashboardId, cancellationToken) is not { } dashboard)
+        if (!canUpdate || (draft?.Dashboard ?? await tiles.FindDashboard(dashboardId, cancellationToken)) is not { } dashboard)
         {
             return MissingAccessResult.None;
         }
