@@ -14,7 +14,7 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 
 - **Dashboards**: dashboards of tiles, shared or kept to one workspace, on a 12-column grid, arranged by drag and drop or with the keyboard.
 - **Views**: a number compared with the previous period, the same period last year or a target, lines by day, week or month, bars and columns (also split into side-by-side, stacked or 100% stacked parts), donuts, world maps, tables and detail rows, plus funnels from custom widgets and tiles of plain text.
-- **Ready-made tiles**: 29 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them on a first dashboard that a new installation creates. Add your own in code.
+- **Ready-made tiles**: 29 finished tiles about contacts, pages, referring sites, forms and content, and, when you switch them on, your store, your emails and your members. Four of them are on a **Marketing overview** dashboard that the library creates. Add your own in code.
 - **Ready-made data sources**: contacts, activities, form submissions and content items, and, switched on in code, orders and products sold, emails and members, for the tiles people build themselves.
 - **Data sources of your own**: declare fields and SQL expressions and let the library write the query, or answer the query in your own code.
 - **Settings with Kentico's controls**: per-tile settings drawn by the administration's form components, with validation rules and visibility conditions.

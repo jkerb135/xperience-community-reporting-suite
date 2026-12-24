@@ -170,7 +170,7 @@ public class DashboardAccessTests
         harness.Permissions.Viewable.Add((typeof(ContentHubApplication), 5));
         using var scope = harness.Services.CreateScope();
         // Without a store, a move that isn't refused fails the test.
-        var page = new DashboardListingPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!);
+        var page = new DashboardListingPage(scope.ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!, null!);
 
         var response = await page.Move(dashboardId, new MoveDashboardModel { Workspace = workspace });
 
@@ -279,7 +279,7 @@ public class DashboardAccessTests
     /// <param name="harness">The harness.</param>
     /// <returns>The listing page.</returns>
     private static DashboardListingPage Listing(LoaderHarness harness) =>
-        new(harness.Services.CreateScope().ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!);
+        new(harness.Services.CreateScope().ServiceProvider.GetRequiredService<DashboardAccess>(), null!, null!, null!, null!);
 
     /// <summary>Gives what a copy of a tile must keep: everything but its ID and when it was saved.</summary>
     /// <param name="tile">The tile.</param>

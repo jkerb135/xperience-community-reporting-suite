@@ -42,6 +42,7 @@ Install the package, register data sources, filters and custom widgets with asse
 | Know what a widget may return | [Custom widgets › Result shapes and their limits](custom-widgets.md#result-shapes-and-their-limits) |
 | Offer finished tiles in the **Add tile** dialog | [Ready-made tiles › Add a ready-made tile](ready-made-tiles.md#add-a-ready-made-tile) |
 | Create dashboards in code | [Provisioning dashboards › Define and create a dashboard](provisioning-dashboards.md#define-and-create-a-dashboard) |
+| Ship a dashboard with a site or package | [Provisioning dashboards › System dashboards](provisioning-dashboards.md#system-dashboards) |
 | Let a coding agent build and check dashboards on your local site | [Building dashboards with a coding agent](mcp-server.md) |
 | Turn a dashboard into C# | [Building dashboards with a coding agent › Take the dashboard to other sites](mcp-server.md#take-the-dashboard-to-other-sites) |
 | Let people ask AIRA about their dashboards (experimental) | [Asking AIRA about dashboards](aira-agent.md) |

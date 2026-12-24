@@ -8,7 +8,7 @@ nav_order: 15
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find the extension point for what you want to do, and see what the library keeps to itself. You register data sources, extenders, filters and widgets with assembly attributes in an assembly marked `AssemblyDiscoverable` ([Getting started](getting-started.md#mark-the-assembly-with-your-data-sources)), and set everything else in `AddXperienceReporting` or on your classes.
+Find the extension point for what you want to do, and see what the library keeps to itself. You register data sources, extenders, filters, widgets and system dashboards with assembly attributes in an assembly marked `AssemblyDiscoverable` ([Getting started](getting-started.md#mark-the-assembly-with-your-data-sources)), and set everything else in `AddXperienceReporting` or on your classes.
 
 ## Data
 
@@ -42,7 +42,8 @@ Find the extension point for what you want to do, and see what the library keeps
 | Offer the store, email or member data sources | `IncludeDigitalCommerce`, `IncludeEmailMarketing`, `IncludeMembers` | [Getting started](getting-started.md#switch-on-the-optional-data-sources) |
 | Offer a data source only with or without Customer Data Platform | `Availability` on the registration | [Customer Data Platform in code](developer-customer-data-platform.md) |
 | Create dashboards in code | `DashboardProvisioner.Ensure` with a `DashboardDefinition` | [Provisioning dashboards](provisioning-dashboards.md) |
-| Start a new installation without the **Marketing overview** dashboard | `ReportingOptions.CreateFirstDashboard = false` | [Getting started](getting-started.md#options) |
+| Ship a dashboard with a site or package, which people can't delete and can reset to the original | A class derived from `SystemDashboard`, registered with `RegisterSystemDashboard` | [Provisioning dashboards](provisioning-dashboards.md#system-dashboards) |
+| Leave out the **Marketing overview** dashboard, or let people delete it | `ReportingOptions.CreateFirstDashboard = false` | [Getting started](getting-started.md#options) |
 
 ## Filters
 
