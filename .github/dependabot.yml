@@ -10,6 +10,11 @@ updates:
         patterns:
           - "kentico.xperience.*"
           - "Kentico.Xperience.*"
+    # Ignored update types still get security updates.
+    ignore:
+      # 2.5 needs Microsoft.Extensions.AI 11, and Kentico's AIRA packages are built on 10.
+      - dependency-name: "ModelContextProtocol*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: npm
     directory: /src/XperienceCommunity.Reporting/Admin/Client
     schedule:
@@ -19,6 +24,30 @@ updates:
       kentico:
         patterns:
           - "@kentico/*"
+      # The Babel packages need each other's major version.
+      babel:
+        patterns:
+          - "@babel/*"
+    # Kentico's admin packages pin these versions; a different one is installed twice or
+    # doesn't match the admin at run time. Update them together with Kentico.
+    ignore:
+      - dependency-name: "@amcharts/amcharts5"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-i18next"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-router-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      - dependency-name: "react-select"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+      # Types follow the major version of React.
+      - dependency-name: "@types/react*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -29,6 +29,12 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Packing builds the administration client.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
       # The packages, the tag and the release notes must name the same version.
       - name: Check the version and read its release notes
         run: |

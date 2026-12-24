@@ -5,6 +5,7 @@
 ## Requirements
 
 - .NET 10 SDK (see `global.json`)
+- Node.js 24.11 or later (or 22.18 or later in version 22), for the administration client
 - SQL Server on your machine, for the example site
 - An Xperience by Kentico license key, for the example site
 
