@@ -61,6 +61,7 @@ internal sealed class ProductsSoldSource(IOptions<ReportingOptions> options) : S
         .Dimension("Product", "{$xperiencecommunity.reporting.sources.productssold.product$}", ProductName)
         .Dimension("Sku", "{$xperiencecommunity.reporting.sources.productssold.sku$}", $"i.{nameof(OrderItemInfo.OrderItemSKU)}")
         .Dimension("Status", "{$xperiencecommunity.reporting.sources.productssold.status$}", $"s.{nameof(OrderStatusInfo.OrderStatusDisplayName)}")
+        .OffersFilter<OrderStatusInfo>(ReportingFilters.OrderStatus, s => s.OrderStatusName, "{$xperiencecommunity.reporting.sources.orders.statusfilter$}")
         .Dimension("Country", "{$xperiencecommunity.reporting.sources.productssold.country$}", $"co.{nameof(CountryInfo.CountryDisplayName)}")
         .LinksTo(ReportingFilters.Country, $"billing.{nameof(OrderAddressInfo.OrderAddressCountryID)}")
         .OnMap($"co.{nameof(CountryInfo.CountryTwoLetterCode)}")

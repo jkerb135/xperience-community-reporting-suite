@@ -174,7 +174,7 @@ internal sealed partial class EmailReportSender(
         var context = viewer.FilterContext;
         var (tiles, sheets, viewId) = await visibility.Arrange(dashboard.Id, viewer, cancellationToken);
         var view = sheets.Views.FirstOrDefault(view => view.Id == viewId);
-        var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, view)).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
+        var ruled = tiles.SelectMany(tile => tileFilters.Reaching(tile, dashboard, view)).Select(filter => filter.Identifier).Where(identifier => view?.FindFilter(identifier) is not null);
         var applied = new List<AppliedFilter>();
         foreach (string identifier in filters.Keys.Concat(ruled).Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -184,7 +184,7 @@ internal sealed partial class EmailReportSender(
                 continue;
             }
 
-            var filter = registry.FindFilter(identifier);
+            var filter = registry.FindFilter(identifier, dashboard);
             var options = filter is null ? []
                 : isChosen ? await choices.List(filter, context, cancellationToken)
                 : await choices.Name(filter, values, context, cancellationToken);
@@ -241,9 +241,9 @@ internal sealed partial class EmailReportSender(
             if (outcome.State == TileState.Loaded && component?.IsStatic != true)
             {
                 // The email names its filters once, at the top, so a tile that ignores one or has values of its own says so.
-                var own = await choices.DescribeFixed(tileFilters.Of(tile), tile, content.View, viewer.FilterContext, cancellationToken);
+                var own = await choices.DescribeFixed(tileFilters.Of(tile, dashboard), tile, content.View, viewer.FilterContext, cancellationToken);
                 var ignored = content.Applied.Where(filter => !own.ContainsKey(filter.Identifier)
-                    && !tileFilters.Reaching(tile, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
+                    && !tileFilters.Reaching(tile, dashboard, content.View).Any(read => string.Equals(read.Identifier, filter.Identifier, StringComparison.OrdinalIgnoreCase)));
 
                 // The days at the top of the email don't apply to a tile that ignores them.
                 bool followsRange = component?.Schema is not { } schema || !ReportViews.TryRead(tile.View, out var view) || schema.ForDate(view!.Date)?.TimeDimension is not null;

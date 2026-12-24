@@ -80,7 +80,8 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
             DashboardDisplayName = dashboard.DisplayName,
             DashboardDefaultRangeDays = dashboard.DefaultRangeDays,
             DashboardWorkspaceID = dashboard.WorkspaceId ?? 0,
-            DashboardHiddenFilters = dashboard.HiddenFilters.Count == 0 ? string.Empty : JsonSerializer.Serialize(dashboard.HiddenFilters),
+            DashboardHiddenFilters = WriteList(dashboard.HiddenFilters),
+            DashboardAddedFilters = WriteList(dashboard.AddedFilters),
         };
         info.SetAudience(dashboard.Audience);
         if (info.DashboardName.Length == 0)
@@ -129,6 +130,7 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         info.DashboardDisplayName = dashboard.DisplayName;
         info.DashboardDefaultRangeDays = dashboard.DefaultRangeDays;
         info.DashboardWorkspaceID = dashboard.WorkspaceId ?? 0;
+        info.DashboardAddedFilters = WriteList(dashboard.AddedFilters);
 
         // Kentico skips saving an object with no changed column; the time stamp marks a change of the tiles alone.
         info.DashboardLastModified = DateTime.Now;
@@ -343,7 +345,13 @@ internal sealed class TileStore(IInfoProvider<TileInfo> tiles, IInfoProvider<Das
         {
             Audience = new SheetAudience(dashboard.DashboardIsRestricted, Read<int>(dashboard.DashboardRoles), Read<int>(dashboard.DashboardUsers)),
             HiddenFilters = Read<string>(dashboard.DashboardHiddenFilters),
+            AddedFilters = Read<string>(dashboard.DashboardAddedFilters),
         };
+
+    /// <summary>Writes a list of identifiers to its column.</summary>
+    /// <param name="identifiers">The identifiers.</param>
+    /// <returns>The JSON; empty for none.</returns>
+    internal static string WriteList(IReadOnlyCollection<string> identifiers) => identifiers.Count == 0 ? string.Empty : JsonSerializer.Serialize(identifiers);
 
     /// <summary>Maps the view rows of one dashboard to what the library reads.</summary>
     /// <param name="rows">The view rows, in the order of the views.</param>

@@ -14,9 +14,9 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <summary>Names a value the filter no longer has.</summary>
     public static string GoneLabel => ReportingText.Get("filters.gone");
 
-    private readonly Dictionary<(Type Filter, int UserId), IReadOnlyList<string>?> knownLimits = [];
-    private readonly Dictionary<(Type Filter, int UserId, bool WithAll), IReadOnlyList<ReportFilterOption>> knownOptions = [];
-    private readonly Dictionary<(Type Filter, string Values), IReadOnlyList<ReportWorkspace>> knownWorkspaces = [];
+    private readonly Dictionary<(ReportFilterRegistration Filter, int UserId), IReadOnlyList<string>?> knownLimits = [];
+    private readonly Dictionary<(ReportFilterRegistration Filter, int UserId, bool WithAll), IReadOnlyList<ReportFilterOption>> knownOptions = [];
+    private readonly Dictionary<(ReportFilterRegistration Filter, string Values), IReadOnlyList<ReportWorkspace>> knownWorkspaces = [];
 
     /// <summary>Lists the options a person may choose: those the filter offers them, less the values they may not see.</summary>
     /// <param name="filter">The filter.</param>
@@ -36,7 +36,7 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The values, sorted and once each; empty when they may see none, null when they aren't limited.</returns>
     public Task<IReadOnlyList<string>?> FindAllowed(ReportFilterRegistration filter, ReportFilterContext context, CancellationToken cancellationToken) =>
-        knownLimits.GetOrRead((filter.FilterType, context.UserId), async () =>
+        knownLimits.GetOrRead((filter, context.UserId), async () =>
             await Create(filter).GetAllowedValues(context, cancellationToken) is { } allowed ? InOrder(allowed) : null);
 
     /// <summary>
@@ -77,7 +77,7 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The workspaces and channels; none when the filter doesn't say.</returns>
     public Task<IReadOnlyList<ReportWorkspace>> FindWorkspaces(ReportFilterRegistration filter, IReadOnlyList<string> values, CancellationToken cancellationToken) =>
-        knownWorkspaces.GetOrRead((filter.FilterType, string.Join('\n', InOrder(values))), () => Create(filter).GetWorkspaces(values, cancellationToken));
+        knownWorkspaces.GetOrRead((filter, string.Join('\n', InOrder(values))), () => Create(filter).GetWorkspaces(values, cancellationToken));
 
     /// <summary>Refuses a value the filter doesn't offer the person.</summary>
     /// <param name="filterName">The filter's display name.</param>
@@ -117,11 +117,13 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The options in display order.</returns>
     private Task<IReadOnlyList<ReportFilterOption>> ReadOptions(ReportFilterRegistration filter, ReportFilterContext context, bool withAll, CancellationToken cancellationToken) =>
-        knownOptions.GetOrRead((filter.FilterType, context.UserId, withAll), () =>
-            Create(filter).GetOptions(withAll ? new ReportFilterContext(context.UserId, _ => Task.FromResult(true)) : context, cancellationToken));
+        knownOptions.GetOrRead((filter, context.UserId, withAll), () =>
+            Create(filter).GetOptions(withAll ? new ReportFilterContext(context.UserId, _ => Task.FromResult(true)) { Viewer = context.Viewer, IsForNames = true } : context, cancellationToken));
 
     /// <summary>Creates a filter.</summary>
     /// <param name="filter">Its registration.</param>
     /// <returns>The filter, scoped to the request.</returns>
-    private ReportFilter Create(ReportFilterRegistration filter) => (ReportFilter)services.GetRequiredService(filter.FilterType);
+    private ReportFilter Create(ReportFilterRegistration filter) => filter.FilterType == typeof(FieldFilter)
+        ? ActivatorUtilities.CreateInstance<FieldFilter>(services, filter)
+        : (ReportFilter)services.GetRequiredService(filter.FilterType);
 }

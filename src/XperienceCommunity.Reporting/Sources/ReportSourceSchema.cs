@@ -138,6 +138,25 @@ internal sealed class ReportSourceSchema
     /// <returns>The field, or null when the source has none by that identifier.</returns>
     public ReportField? Find(string? identifier) => identifier is null ? null : byIdentifier.GetValueOrDefault(identifier);
 
+    /// <summary>Finds the dimension that offers a filter to dashboards.</summary>
+    /// <param name="filter">The filter's identifier, whose case doesn't matter.</param>
+    /// <returns>The dimension; null when none offers the filter, also when it is a registered one.</returns>
+    public ReportField? FindOffered(string filter) =>
+        Fields.FirstOrDefault(field => field.OfferedAs is not null && string.Equals(field.Filter, filter, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Gives the description for a tile that reads only some of the filters its dimensions offer. The others count as plain dimensions, so that a chart
+    /// isn't split by the values of a filter its dashboard doesn't have.
+    /// </summary>
+    /// <param name="filters">The identifiers of the filters the tile reads.</param>
+    /// <returns>The description.</returns>
+    public ReportSourceSchema Offering(IEnumerable<string> filters)
+    {
+        var read = filters.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return With(all.Select(field => field.OfferedAs is null || read.Contains(field.Filter!) ? field
+            : field with { Filter = null, FilterSql = null, OfferedAs = null, IsAdded = false }));
+    }
+
     /// <summary>Finds a field a query may group by: a declared field, or the hidden grouping of a linked dimension's filter values.</summary>
     /// <param name="identifier">The identifier from a query.</param>
     /// <returns>The field, or null when the source has none by that identifier.</returns>

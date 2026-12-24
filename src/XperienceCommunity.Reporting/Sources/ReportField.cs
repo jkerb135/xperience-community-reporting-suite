@@ -16,6 +16,8 @@ namespace XperienceCommunity.Reporting.Sources;
 /// <param name="IsAdditional">Whether a time dimension is one a tile follows only when its view picks it.</param>
 /// <param name="CountrySql">The SQL expression of each group's ISO 3166-1 two-letter country code, for a mapped dimension of an SQL data source; null otherwise.</param>
 /// <param name="LowerIsBetter">Whether a decrease of a measure is good, so a Number tile shows it in green.</param>
+/// <param name="OfferedAs">The declared name of the filter a dimension offers to dashboards; null when <paramref name="Filter"/> is a registered filter or null.</param>
+/// <param name="IsAdded">Whether an extender declared the field, so the data source itself doesn't know it. Set only for a dimension that offers a filter.</param>
 internal sealed record ReportField(
     string Identifier,
     string DisplayName,
@@ -31,7 +33,9 @@ internal sealed record ReportField(
     bool HasCountries = false,
     string? CountrySql = null,
     bool IsAdditional = false,
-    bool LowerIsBetter = false)
+    bool LowerIsBetter = false,
+    string? OfferedAs = null,
+    bool IsAdded = false)
 {
     /// <summary>Gets the name as declared. Whatever runs while sources are described reads this one, because that is before Kentico can give texts.</summary>
     internal string DeclaredName { get; private init; } = DisplayName;

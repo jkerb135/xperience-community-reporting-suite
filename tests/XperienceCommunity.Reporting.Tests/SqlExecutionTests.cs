@@ -139,6 +139,34 @@ public class SqlExecutionTests
         Assert.Equal(counts ? 1 : 0, await command.ExecuteScalarAsync());
     }
 
+    // Bugs: orders without a status can't be found, or are counted with a status they don't have; or a chosen status is lost beside "(none)".
+    [DatabaseTheory]
+    [InlineData("Pending", 1)]
+    [InlineData("", 2)]
+    [InlineData("|Pending", 3)]
+    [InlineData("Pending|Paid", 2)]
+    public async Task An_offered_filter_finds_its_values_and_rows_without_one(string values, int expected)
+    {
+        var context = new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>> { [ReportingFilters.OrderStatus] = values.Split('|') }, false);
+        string query = new OrdersSource(Options.Create(new ReportingOptions()))
+            .BuildQuery(new(context, ReportQueryKind.Aggregate, [], ["Orders"], [], null, 10), new OrdersSettings())
+            .ToString(true)
+            .Replace("Commerce_Order o", "#Order o", StringComparison.Ordinal)
+            .Replace("Commerce_OrderStatus s", "#Status s", StringComparison.Ordinal);
+
+        await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand($"""
+            CREATE TABLE #Status (OrderStatusID int, OrderStatusName nvarchar(200) COLLATE DATABASE_DEFAULT);
+            CREATE TABLE #Order (OrderID int, OrderOrderStatusID int, OrderCustomerID int, OrderCreatedWhen datetime2);
+            INSERT #Status VALUES (1, 'Pending'), (2, 'Paid'), (3, '');
+            INSERT #Order VALUES (1, 1, 1, '20260602'), (2, 2, 1, '20260602'), (3, 3, 1, '20260602'), (4, NULL, 1, '20260602');
+            {query}
+            """, connection);
+
+        Assert.Equal(expected, await command.ExecuteScalarAsync());
+    }
+
     // Bugs: a contact of another state, or without one, shows as the team's or is missing from the list, the sort by an extender's column fails, or a
     // team's view shows other people.
     [DatabaseTheory]
@@ -234,6 +262,10 @@ public class SqlExecutionTests
             [.. schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).OrderBy(field => field.Link() is null).Take(2)
                 .SelectMany(field => new[] { field, field.Link() }).OfType<ReportField>().Select(group => new ReportGrouping(group.Identifier, null))],
             measures, [], null, 10));
+        // Every filter a dimension offers, by one value, by several, and by "no value" alone and with others.
+        queries.AddRange(schema.Fields.Where(field => field.OfferedAs is not null).SelectMany(field => new string[][] { ["1"], ["1", "0"], [""], ["", "1"], ["", "1", "0"] }
+            .Select(values => new ReportQuery(new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>> { [field.Filter!] = values }, customerDataPlatform) { Extenders = extenders },
+                ReportQueryKind.Aggregate, [], measures, [], null, 10))));
         if (schema.HasRecords)
         {
             var columns = await schema.ReadRowColumns(source, settings, CancellationToken.None);

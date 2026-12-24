@@ -486,6 +486,7 @@ In production, replace the fake: remove `ConfigurePrimaryHttpMessageHandler`, ta
 | `Measure(identifier, displayName, compute, format, additive, zeroWhenEmpty)` | A number you [compute from a group's rows](#compute-your-own-measure). | `additive` is true by default; `zeroWhenEmpty` is the same as `additive` by default. |
 | `FilterBy(filter, value)` or `FilterBy(filter, matches)` | How a dashboard filter narrows the rows. | [Filter rows your own way](#filter-rows-your-own-way). |
 | `LinksTo(filter, filterValue)` | Selecting the bar, column, slice or line of the dimension declared just before sets the filter. | `filterValue` reads the value the filter takes, such as an ID; groups where it is null have no link. The filter must be in the registration's `Filters`. Works as in [SQL data sources](sql-data-sources.md#link-a-dimension-to-a-filter). |
+| `OffersFilter(filter, filterValue, displayName)` | Editors can add the dimension declared just before as a [filter of their dashboard](filters.md#offer-a-field-that-editors-add). | `filterValue` reads the value from a row; rows where it is null or empty are **(none)**. The library leaves out the other rows, so it needs no `FilterBy` and nothing in `Filters`. |
 | `OnMap(countryCode)` | Lets the [Map](views.md#map) view show the dimension declared just before. | `countryCode` reads the two-letter country code of a row. Works as in [SQL data sources](sql-data-sources.md#show-a-dimension-on-a-map). |
 | `Column(identifier, displayName, value, format)` | A column of the [Rows](views.md#rows) view. | `format` is text by default, which also fits dates and times. Return the `DateTime` or `DateOnly` itself, so each person sees it in their own time zone ([Detail rows](detail-rows.md)). Without `RecordsOnly()`, the class needs `[RecordsPermission]` ([Detail rows](detail-rows.md)). |
 | `RecordsOnly()` | Offers the columns only as the records behind a number, not as a Rows view. | For personal data ([Detail rows › Personal data only as records](detail-rows.md#personal-data-only-as-records)). |
@@ -500,7 +501,7 @@ A row source follows the same rules as an SQL data source:
 
 - The range applies to the time dimension, or to the additional date a tile picked. Rows without that date are left out, and grouping by date uses it.
 - **None (all dates)** isn't offered for a row source with a time dimension, because `Load` is asked for the rows of a range.
-- Filters declared with `FilterBy` are applied by the library.
+- Filters declared with `FilterBy` or `OffersFilter` are applied by the library.
 - Weeks start on Monday.
 - Texts that differ only in case are one group, shown with the spelling read first.
 - A null group value shows as "(none)".

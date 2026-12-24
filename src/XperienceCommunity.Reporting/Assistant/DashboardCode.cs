@@ -90,6 +90,11 @@ internal sealed class DashboardCode
             members.Add($"Workspace = {Text(dashboard.Workspace)}");
         }
 
+        if (dashboard.AddedFilters.Count > 0)
+        {
+            members.Add($"AddedFilters = [{string.Join(", ", dashboard.AddedFilters.Select(Text))}]");
+        }
+
         if (dashboard.IsRestricted)
         {
             members.Add("IsRestricted = true");

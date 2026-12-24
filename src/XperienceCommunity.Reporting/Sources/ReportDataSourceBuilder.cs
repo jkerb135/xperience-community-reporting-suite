@@ -46,12 +46,42 @@ public sealed class ReportDataSourceBuilder
     /// <param name="filter">The filter's identifier.</param>
     /// <param name="sql">The SQL expression of the filter's value for each group; null when the source isn't an SQL source.</param>
     /// <returns>The hidden grouping that queries name to get the filter's value.</returns>
-    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, or the filter is empty.</exception>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, it offers a filter of its own, or the filter is empty.</exception>
     internal ReportField LinkLastDimension(string filter, string? sql)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filter);
-        return ChangeLast(ReportFieldKind.Dimension, field => field with { Filter = filter, FilterSql = sql }, $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
+        return ChangeLast(ReportFieldKind.Dimension, field => field.OfferedAs is null ? field with { Filter = filter, FilterSql = sql } : throw StandsForOne(field, filter),
+            $"LinksTo('{filter}') must follow the Dimension it links.", nameof(filter)).Link()!;
     }
+
+    /// <summary>Makes the last declared dimension one that dashboards can add a filter of. The library applies the filter itself.</summary>
+    /// <param name="filter">The identifier of the filter.</param>
+    /// <param name="sql">The SQL expression of the filter's value; null when the source isn't an SQL source.</param>
+    /// <param name="displayName">The filter's name; null for the dimension's.</param>
+    /// <returns>The hidden grouping that queries name to get the filter's value.</returns>
+    /// <exception cref="ArgumentException">When the last field declared isn't a dimension, it stands for a filter already, or the filter or its name is empty.</exception>
+    internal ReportField OfferLastDimension(string filter, string? sql, string? displayName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filter);
+        if (displayName is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        }
+
+        var field = ChangeLast(ReportFieldKind.Dimension, field => field.Filter is null
+                ? field with { Filter = filter, FilterSql = sql, OfferedAs = displayName ?? field.DeclaredName, IsAdded = kept > 0 }
+                : throw StandsForOne(field, filter),
+            $"OffersFilter('{filter}') must follow the Dimension it is about.", nameof(filter));
+        FilterColumns.Add((filter, sql));
+        return field.Link()!;
+    }
+
+    /// <summary>Gives the exception for a second filter on one dimension.</summary>
+    /// <param name="field">The dimension.</param>
+    /// <param name="filter">The second filter's identifier.</param>
+    /// <returns>The exception, to throw.</returns>
+    private static ArgumentException StandsForOne(ReportField field, string filter) =>
+        new($"The dimension '{field.Identifier}' stands for the filter '{field.Filter}' already, so it can't stand for '{filter}' too.", nameof(filter));
 
     /// <summary>Makes the last declared dimension one a Map view can show.</summary>
     /// <param name="sql">The SQL expression of each group's ISO 3166-1 two-letter country code; null when the source isn't an SQL source.</param>
@@ -209,7 +239,8 @@ public sealed class ReportDataSourceBuilder
 
         foreach (var duplicate in FilterColumns.GroupBy(column => column.Filter, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
         {
-            problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once.");
+            problems.Add($"FilterBy names the filter '{duplicate.Key}' more than once."
+                + (fields.Exists(field => field.OfferedAs is not null && string.Equals(field.Filter, duplicate.Key, StringComparison.OrdinalIgnoreCase)) ? " OffersFilter counts too, because it applies its filter itself." : string.Empty));
         }
 
         foreach (var duplicate in RowColumns.GroupBy(column => column.Column.Identifier ?? string.Empty, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))

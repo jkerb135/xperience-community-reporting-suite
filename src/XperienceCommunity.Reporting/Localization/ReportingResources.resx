@@ -186,6 +186,9 @@
   <data name="xperiencecommunity.reporting.filters.noneavailable.inline" xml:space="preserve">
     <value>none available to you</value>
   </data>
+  <data name="xperiencecommunity.reporting.filters.removed" xml:space="preserve">
+    <value>{0} (removed)</value>
+  </data>
   <data name="xperiencecommunity.reporting.filters.state.displayname" xml:space="preserve">
     <value>State</value>
   </data>
@@ -435,6 +438,21 @@
   <data name="xperiencecommunity.reporting.settings.access.whole" xml:space="preserve">
     <value>Access to the whole dashboard</value>
   </data>
+  <data name="xperiencecommunity.reporting.settings.addedfilters.explanation" xml:space="preserve">
+    <value>Fields to filter this dashboard by, besides the filters it already has. Their choices are the values in the data of the dashboard's tiles. Only fields of the data sources of saved tiles are listed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.addedfilters.label" xml:space="preserve">
+    <value>Extra filters</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.addedfilters.unoffered" xml:space="preserve">
+    <value>No tile on this dashboard offers the filter {0}, so it can't be added.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.addedfilters.usedbytile" xml:space="preserve">
+    <value>The filter {0} can't be removed, because the tile {1} always uses values of it. Change the tile first.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.settings.addedfilters.usedbyview" xml:space="preserve">
+    <value>The filter {0} can't be removed, because the view {1} sets it. Change the view first.</value>
+  </data>
   <data name="xperiencecommunity.reporting.settings.created" xml:space="preserve">
     <value>Dashboard created.</value>
   </data>
@@ -654,6 +672,9 @@
   <data name="xperiencecommunity.reporting.sources.contentitems.statuses.unpublished" xml:space="preserve">
     <value>Unpublished</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.contentitems.statusfilter" xml:space="preserve">
+    <value>Content status</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.workflowstep" xml:space="preserve">
     <value>Workflow step</value>
   </data>
@@ -695,6 +716,9 @@
   </data>
   <data name="xperiencecommunity.reporting.sources.emails.purpose" xml:space="preserve">
     <value>Purpose</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.emails.purposefilter" xml:space="preserve">
+    <value>Email purpose</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.emails.purposes.automation" xml:space="preserve">
     <value>Automation</value>
@@ -783,8 +807,14 @@
   <data name="xperiencecommunity.reporting.sources.members.signin" xml:space="preserve">
     <value>Sign-in</value>
   </data>
+  <data name="xperiencecommunity.reporting.sources.members.signinfilter" xml:space="preserve">
+    <value>Member sign-in</value>
+  </data>
   <data name="xperiencecommunity.reporting.sources.members.status" xml:space="preserve">
     <value>Status</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.members.statusfilter" xml:space="preserve">
+    <value>Member status</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.orders.averageordervalue" xml:space="preserve">
     <value>Average order value</value>
@@ -833,6 +863,9 @@
   </data>
   <data name="xperiencecommunity.reporting.sources.orders.status" xml:space="preserve">
     <value>Status</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.orders.statusfilter" xml:space="preserve">
+    <value>Order status</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.orders.tax" xml:space="preserve">
     <value>Tax</value>

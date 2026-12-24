@@ -1,4 +1,5 @@
 using XperienceCommunity.Reporting.Loading;
+using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.Dashboard;
 
@@ -6,10 +7,11 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// Reads the filters a dashboard offers: those that reach at least one of the tiles a person sees, less those the dashboard hides and the view doesn't
 /// lock. Also those a single tile reads, for its properties.
 /// </summary>
-/// <param name="dashboards">Reads which filters the dashboard hides.</param>
+/// <param name="dashboards">Reads which filters the dashboard hides and which were added to it.</param>
+/// <param name="registry">Tells which filters still exist.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="choices">Reads the options a person may choose.</param>
-internal sealed class DashboardFilters(ITileStore dashboards, TileFilters tileFilters, FilterChoices choices)
+internal sealed class DashboardFilters(ITileStore dashboards, ReportRegistry registry, TileFilters tileFilters, FilterChoices choices)
 {
     /// <summary>Lists each filter once, in the order the tiles read them, with the options the person may choose.</summary>
     /// <param name="dashboardId">The dashboard.</param>
@@ -27,7 +29,7 @@ internal sealed class DashboardFilters(ITileStore dashboards, TileFilters tileFi
         var filters = new List<DashboardFilter>();
         foreach (var filter in tiles
             // A lock reaches also the tiles that ignore the filter, so whoever sets the rules of a view gets those filters too.
-            .SelectMany(tile => withHidden ? tileFilters.Of(tile) : tileFilters.Reaching(tile, view))
+            .SelectMany(tile => withHidden ? tileFilters.Of(tile, dashboard) : tileFilters.Reaching(tile, dashboard, view))
             .DistinctBy(filter => filter.Identifier, StringComparer.OrdinalIgnoreCase)
             // A lock narrows the numbers also when the dashboard hides the filter, so people are told.
             .Where(filter => withHidden || dashboard?.Hides(filter.Identifier) != true || view?.FindFilter(filter.Identifier)?.Mode == ViewFilterMode.Locked))
@@ -36,6 +38,15 @@ internal sealed class DashboardFilters(ITileStore dashboards, TileFilters tileFi
             filters.Add(new DashboardFilter(filter.Identifier, filter.DisplayName, await choices.List(filter, context, cancellationToken),
                 rule is null ? null : new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, await choices.Name(filter, rule.Values, context, cancellationToken)),
                 dashboard?.Hides(filter.Identifier) == true));
+        }
+
+        // A view can still set a filter that no longer exists, for example because the extender that offered it was removed. It narrows
+        // nothing then, so people are told instead of taking the numbers for filtered ones.
+        foreach (var (gone, rule) in view?.Filters.Where(rule => registry.FindFilter(rule.Key, dashboard) is null) ?? [])
+        {
+            filters.Add(new DashboardFilter(gone, ReportingText.Get("filters.removed", registry.FindOfferedFilter(gone)?.DisplayName ?? gone), [],
+                new DashboardFilterRule(rule.Mode == ViewFilterMode.Locked, [.. rule.Values.Select(value => new ReportFilterOption(value, FilterChoices.GoneLabel))]),
+                dashboard?.Hides(gone) == true));
         }
 
         return filters;
@@ -49,7 +60,7 @@ internal sealed class DashboardFilters(ITileStore dashboards, TileFilters tileFi
     public async Task<IReadOnlyList<DashboardFilter>> ListFor(StoredTile tile, ReportFilterContext person, CancellationToken cancellationToken)
     {
         var filters = new List<DashboardFilter>();
-        foreach (var filter in tileFilters.Of(tile))
+        foreach (var filter in tileFilters.Of(tile, await dashboards.FindDashboard(tile.DashboardId, cancellationToken)))
         {
             // The person may not be offered a value the tile has, but gets its name when they may see its data, as on the tile. The browser shows
             // any other as it is stored.

@@ -22,16 +22,16 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Edits a dashboard's name, default range and hidden filters, and who can see it and each of its views.</summary>
+/// <summary>Edits a dashboard's name, default range, extra filters and hidden filters, and who can see it and each of its views.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves the dashboard.</param>
 /// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the dashboard's path.</param>
-/// <param name="tiles">Reads the dashboard's tiles, to check the hidden filters.</param>
+/// <param name="tiles">Reads the dashboard's tiles, to check the extra and hidden filters.</param>
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
-/// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
-/// <param name="registry">Names the filters the dashboard already hides.</param>
+/// <param name="activeDashboard">Tells the form's selectors which filters can be added and hidden.</param>
+/// <param name="registry">Names the filters the dashboard already has added or hides.</param>
 /// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
 /// <param name="permissions">Evaluates the permission to choose who can see it.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]

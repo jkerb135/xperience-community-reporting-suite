@@ -8,7 +8,7 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add dimensions, measures, joins, filters, conditions and record columns to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles. Then it lets an **Orders** tile count only overdue orders, and last it gives **Contacts** and **Activities** a **Marketing team** to group and filter by.
+Add dimensions, measures, joins, filters, conditions and record columns to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles. Then it lets an **Orders** tile count only overdue orders, then it gives **Contacts** and **Activities** a **Marketing team** to group and filter by, and last it offers a contact's **City** as a filter that editors add.
 
 ## Extend or write your own
 
@@ -340,6 +340,30 @@ public sealed class MarketingTeamFilter : ReportFilter
 
 A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, opens **Marketing team** under **Filter configuration**, and chooses **Locked to chosen values** and the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, they lock the library's **State** filter to several states, with no code at all. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
 
+## Offer a filter that editors add: contact city
+
+When each dashboard should decide whether to filter by a field, offer the field instead of registering a filter. This extender adds **City** to **Contacts**:
+
+<!-- sample: ContactCity.cs#contact-city-registration -->
+```csharp
+[assembly: RegisterReportDataSourceExtender<ContactCityExtender>("DancingGoat.ContactCity", "XperienceReporting.Contacts")]
+```
+
+<!-- sample: ContactCity.cs#contact-city-extender -->
+```csharp
+/// <summary>Adds the city to Contacts tiles, as a field that editors can add to a dashboard as a filter.</summary>
+public sealed class ContactCityExtender : SqlReportDataSourceExtender
+{
+    /// <summary>Adds the field and offers it as the filter <c>DancingGoat.City</c>.</summary>
+    /// <param name="source">The Contacts data source.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .Dimension<ContactInfo>("DancingGoatCity", "City", contact => contact.ContactCity)
+        .OffersFilter<ContactInfo>("DancingGoat.City", contact => contact.ContactCity, "Contact city");
+}
+```
+
+Marketers find **City** among the fields of **Contacts**, and **Contact city** under [**Extra filters**](dashboards.md#add-extra-filters) on a dashboard's **General** page. The registration has no `Filters`, and there is no filter class and no `FilterBy`: `OffersFilter` applies the filter itself. See [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) for the rules and for when a registered filter fits better.
+
 ## Add columns to the records
 
 `RowColumn` adds a column to the data source's detail rows: in **Show records**, in **Rows** views, in the CSV export and in emails. It stands after the data source's own columns, and a **Rows** view can sort by it.
@@ -379,7 +403,7 @@ To make tiles follow a registered [filter](filters.md) that the data source does
 
 A filter in `Filters` with neither `FilterBy` nor an overridden `Where` stops the site at startup. As with a data source, startup can't look inside `Where`: once you override it, make sure it handles every filter you named without a `FilterBy`.
 
-Tiles of the data source then follow the filter, as they follow the data source's own. The data source's [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) isn't asked about a filter an extender added. A dimension your extender adds can also link to a filter the data source reads, with `LinksTo` right after it, or show on a map, with `OnMap`. You can't link or map the data source's own dimensions.
+Tiles of the data source then follow the filter, as they follow the data source's own. The data source's [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) isn't asked about a filter an extender added. A dimension your extender adds can also link to a filter the data source reads, with `LinksTo` right after it, offer a filter of its own, with [`OffersFilter`](#offer-a-filter-that-editors-add-contact-city), or show on a map, with `OnMap`. You can't link or map the data source's own dimensions.
 
 ## Several extenders
 

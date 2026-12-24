@@ -165,7 +165,7 @@ internal sealed class TilePropertiesPage(
         }
 
         // Last, under a heading of their own. A filter the tile's settings leave out isn't listed, but keeps its rule.
-        filterField.Properties.Filters = await filters.ListFor(current.Tile, new ReportFilterContext(await ReportViewer.SignedInId(users), workspacePermissions.CanView), CancellationToken.None);
+        filterField.Properties.Filters = await filters.ListFor(current.Tile, (await ReportViewer.SignedIn(users, workspacePermissions, Has)).FilterContext, CancellationToken.None);
         if (filterField.Properties.Filters.Count > 0)
         {
             items.Add(new FormCategory { Title = ReportingText.Get("tileproperties.filters"), Collapsible = true, IsCollapsed = false });
@@ -193,7 +193,7 @@ internal sealed class TilePropertiesPage(
         var settingsNames = settingsFields.SelectMany(settings => settings.Fields).Select(field => field.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         BindComponentsToModel(Model, [.. items.OfType<IFormComponent>().Where(field => !settingsNames.Contains(field.Name))]);
 
-        var (rules, rulesProblem) = Model.ToFilterRules(current.Component.Filters);
+        var (rules, rulesProblem) = Model.ToFilterRules(current.Filters);
         if (rulesProblem is not null)
         {
             return await Refuse(items, rulesProblem);
@@ -409,7 +409,7 @@ internal sealed class TilePropertiesPage(
         }
 
         loaded = true;
-        if (await access.FindWhole(DashboardId, CancellationToken.None) is null)
+        if (await access.FindWhole(DashboardId, CancellationToken.None) is not { } dashboard)
         {
             return null;
         }
@@ -421,14 +421,15 @@ internal sealed class TilePropertiesPage(
         }
 
         ReportViews.TryRead(tile.View, out var view);
-        model = TilePropertiesModel.From(tile.Title, tile.Description, view, component.Filters
+        var known = component.FiltersOn(dashboard);
+        model = TilePropertiesModel.From(tile.Title, tile.Description, view, known
             .Select(filter => (filter.Identifier, Rule: tile.FindFilter(filter.Identifier)))
             .Where(filter => filter.Rule is not null)
             .ToDictionary(filter => filter.Identifier, filter => filter.Rule!), component.Schema);
 
         // Settings that can't be read open at their defaults, so the editor can fix them.
         TileSettings.TryRead(tile.Properties, component, out var settings);
-        return editing = new Editing(tile, component, settings);
+        return editing = new Editing(tile, component, settings, known);
     }
 
     /// <summary>Tells whether the current user has a permission of the dashboards application.</summary>
@@ -448,5 +449,6 @@ internal sealed class TilePropertiesPage(
     /// <param name="Tile">The stored tile.</param>
     /// <param name="Component">Its data source or widget.</param>
     /// <param name="Settings">Its settings or properties as stored, or at their defaults.</param>
-    private sealed record Editing(StoredTile Tile, ReportComponentRegistration Component, TileSettings Settings);
+    /// <param name="Filters">The filters it can have rules for on this dashboard.</param>
+    private sealed record Editing(StoredTile Tile, ReportComponentRegistration Component, TileSettings Settings, IReadOnlyList<ReportFilterRegistration> Filters);
 }

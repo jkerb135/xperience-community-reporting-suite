@@ -353,6 +353,35 @@ public sealed class SqlReportDataSourceBuilder
         LinksTo(filter, Columns.Of(filterValue));
 
     /// <summary>
+    /// Lets editors add the dimension declared just before as a filter of their dashboard, on its General page:
+    /// <c>.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")</c>. No filter class and no <c>FilterBy</c> is needed: the
+    /// choices are the values in the data of the dashboard's tiles, and the library narrows the queries. Dimensions of several data sources that
+    /// offer the same identifier are one filter. Everyone who can open the dashboard can read the choices, so don't offer names of people.
+    /// </summary>
+    /// <param name="filter">The filter's identifier, a code name of your own; not that of a registered filter, which takes <see cref="LinksTo(string, string)"/>.</param>
+    /// <param name="filterValue">The expression of the filter's value for each group, such as a code name; "(none)" stands for groups whose value is NULL or empty.</param>
+    /// <param name="displayName">The filter's name, plain or a <c>{$key$}</c>; null for the dimension's. When several data sources offer the filter, one of their names is used.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension or stands for a filter already, or a text is empty.</exception>
+    public SqlReportDataSourceBuilder OffersFilter(string filter, string filterValue, string? displayName = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filterValue);
+        inner.OfferLastDimension(filter, filterValue, displayName);
+        return this;
+    }
+
+    /// <summary>Lets editors add the dimension declared just before as a filter of their dashboard, whose value is a column of a declared Info class.</summary>
+    /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
+    /// <param name="filter">The filter's identifier, a code name of your own; not that of a registered filter.</param>
+    /// <param name="filterValue">The property holding the filter's value, such as <c>s =&gt; s.OrderStatusName</c>.</param>
+    /// <param name="displayName">The filter's name, plain or a <c>{$key$}</c>; null for the dimension's.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension or stands for a filter already, a text is empty, the column isn't a property, or the class isn't declared.</exception>
+    public SqlReportDataSourceBuilder OffersFilter<TInfo>(string filter, Expression<Func<TInfo, object?>> filterValue, string? displayName = null)
+        where TInfo : BaseInfo, new() =>
+        OffersFilter(filter, Columns.Of(filterValue), displayName);
+
+    /// <summary>
     /// Makes the dimension declared just before one a Map view can show, by giving each group's country:
     /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").OnMap("co.CountryTwoLetterCode")</c>.
     /// </summary>

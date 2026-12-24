@@ -65,7 +65,7 @@ public class DataSourceExtenderTests
 
         var source = registry.FindComponent("Acme.Contacts")!;
 
-        Assert.Equal(["Created", "Country", "Contacts", "People", "Score", "AverageScore", "Region", "City", "Points"], source.Schema!.Fields.Select(field => field.Identifier));
+        Assert.Equal(["Created", "Country", "Contacts", "People", "Score", "AverageScore", "Region", "Town", "City", "Points"], source.Schema!.Fields.Select(field => field.Identifier));
         Assert.Equal(["Tests.Region"], source.Filters.Select(filter => filter.Identifier));
     }
 
@@ -84,6 +84,10 @@ public class DataSourceExtenderTests
     [InlineData(typeof(UndeclaredClassExtender), "Acme.Contacts", "StateInfo isn't declared")]
     [InlineData(typeof(UnsafeColumnExtender), "Acme.Contacts", "letters, digits and underscores")]
     [InlineData(typeof(RegionExtender), "Acme.Contacts", "FilterBy names the filter")]
+    [InlineData(typeof(OfferingExtender), "Acme.Contacts", "offers the filter 'Tests.Region', which is registered already")]
+    [InlineData(typeof(OddlyOfferingExtender), "Acme.Contacts", "not a valid code name")]
+    [InlineData(typeof(LinkedOfferingExtender), "Acme.Contacts", "stands for the filter 'Tests.Region' already")]
+    [InlineData(typeof(TwiceOfferingExtender), "Acme.Contacts", "OffersFilter counts too")]
     [InlineData(typeof(CityExtender), "Acme.Contacts", "nothing applies it", "Tests.Region")]
     [InlineData(typeof(CityExtender), "Acme.Contacts", "is not registered", "Acme.Unknown")]
     [InlineData(typeof(SqlReportDataSourceExtender), "Acme.Contacts", "not a concrete")]
@@ -183,9 +187,10 @@ public class DataSourceExtenderTests
         using var harness = new LoaderHarness();
         using var scope = harness.Services.CreateScope();
 
-        var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(harness.Registry.FindComponent("Tests.Particular")!, null);
+        var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(harness.Registry.FindComponent("Tests.Particular")!, null,
+            new StoredDashboard(1, "Tests.Dashboard", "Dashboard", 30) { AddedFilters = ["Tests.Town"] });
 
-        Assert.Equal(["Tests.Region"], read.Select(filter => filter.Identifier));
+        Assert.Equal(["Tests.Region", "Tests.Town"], read.Select(filter => filter.Identifier));
     }
 
     // Bug: the panel saves an extender's setting but its condition runs with the default, or tiles saved before the extender existed stop loading.
@@ -377,7 +382,38 @@ public sealed class RegionExtender : SqlReportDataSourceExtender
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .Dimension<ContactInfo>("Region", "Region", "ContactRegion")
         .LinksTo("Tests.Region", source.Columns.Of<ContactInfo>("ContactRegion"))
-        .FilterBy("Tests.Region", source.Columns.Of<ContactInfo>("ContactRegion"));
+        .FilterBy("Tests.Region", source.Columns.Of<ContactInfo>("ContactRegion"))
+        .Dimension<ContactInfo>("Town", "Town", "ContactCity").OffersFilter<ContactInfo>("Tests.Town", c => c.ContactCity);
+}
+
+/// <summary>Offers the identifier of a registered filter.</summary>
+public sealed class OfferingExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension<ContactInfo>("City", "City", "ContactCity").OffersFilter<ContactInfo>("Tests.Region", c => c.ContactCity);
+}
+
+/// <summary>Offers a filter whose identifier isn't a code name.</summary>
+public sealed class OddlyOfferingExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension<ContactInfo>("City", "City", "ContactCity").OffersFilter<ContactInfo>("The city!", c => c.ContactCity);
+}
+
+/// <summary>Offers a filter with a dimension that is linked to another.</summary>
+public sealed class LinkedOfferingExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension<ContactInfo>("City", "City", "ContactCity")
+        .LinksTo<ContactInfo>("Tests.Region", c => c.ContactCity).OffersFilter<ContactInfo>("Acme.City", c => c.ContactCity);
+}
+
+/// <summary>Offers a filter and applies it too.</summary>
+public sealed class TwiceOfferingExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension<ContactInfo>("City", "City", "ContactCity")
+        .OffersFilter<ContactInfo>("Acme.City", c => c.ContactCity).FilterBy<ContactInfo>("Acme.City", c => c.ContactCity);
 }
 
 /// <summary>Declares a field the data source has, in another letter case.</summary>

@@ -150,7 +150,7 @@ internal sealed partial class DashboardAnalystFunctions(
         var dashboard = await store.FindDashboard(tile.DashboardId, cancellationToken);
         var context = (await Viewer()).FilterContext;
         var texts = new List<string>();
-        foreach (var filter in tileFilters.Of(tile))
+        foreach (var filter in tileFilters.Of(tile, dashboard))
         {
             if ((FilterRules.Apply(filter.Identifier, new Dictionary<string, IReadOnlyList<string>>(), dashboard, view, tile).Values
                 ?? await filterChoices.FindAllowed(filter, context, cancellationToken)) is { } values)

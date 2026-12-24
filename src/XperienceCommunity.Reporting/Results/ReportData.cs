@@ -37,7 +37,8 @@ public sealed class ReportData
         var problems = new List<string>();
         var schema = fields.Build(problems);
         return problems.Count == 0
-            ? new ReportData(new LoadedRows<TRow>([.. rows], builder.Plan), schema)
+            // Only the tiles of a data source can offer a filter to a dashboard, so in a widget such a dimension is a plain one.
+            ? new ReportData(new LoadedRows<TRow>([.. rows], builder.Plan), schema.Offering([]))
             : throw new ArgumentException($"The description of the rows isn't valid: {string.Join(" ", problems)}", nameof(describe));
     }
 

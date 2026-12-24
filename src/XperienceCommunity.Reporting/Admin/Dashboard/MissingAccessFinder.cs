@@ -144,7 +144,7 @@ internal sealed class MissingAccessFinder(ITileStore tiles, ReportRegistry regis
         CancellationToken cancellationToken)
     {
         var left = closed;
-        foreach (var filter in tileFilters.Of(tile))
+        foreach (var filter in tileFilters.Of(tile, dashboard))
         {
             // A preset doesn't count: the person can choose other values.
             bool isForced = view?.FindFilter(filter.Identifier)?.Mode == ViewFilterMode.Locked || tile.FindFilter(filter.Identifier)?.Mode == TileFilterMode.Fixed;

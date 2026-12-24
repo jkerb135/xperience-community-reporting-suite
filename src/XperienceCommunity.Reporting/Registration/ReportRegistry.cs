@@ -16,6 +16,7 @@ internal sealed class ReportRegistry
 {
     private readonly Dictionary<string, ReportComponentRegistration> components = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ReportFilterRegistration> filters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ReportFilterRegistration> offeredFilters = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SystemDashboardRegistration> systemDashboards = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -116,6 +117,18 @@ internal sealed class ReportRegistry
     /// <param name="identifier">The identifier, for example one a view stores.</param>
     /// <returns>The registration, or null when no filter is registered under it.</returns>
     public ReportFilterRegistration? FindFilter(string identifier) => filters.GetValueOrDefault(identifier);
+
+    /// <summary>Finds a filter that a dimension of a data source offers to dashboards, ignoring case.</summary>
+    /// <param name="identifier">The identifier, for example one a dashboard added.</param>
+    /// <returns>The filter, not yet of a dashboard; null when no dimension offers it.</returns>
+    public ReportFilterRegistration? FindOfferedFilter(string identifier) => offeredFilters.GetValueOrDefault(identifier);
+
+    /// <summary>Finds a filter that works on a dashboard: a registered one, or one the dashboard added.</summary>
+    /// <param name="identifier">The identifier, whose case doesn't matter.</param>
+    /// <param name="dashboard">The dashboard; null for registered filters only.</param>
+    /// <returns>The filter; null when there is none.</returns>
+    public ReportFilterRegistration? FindFilter(string identifier, StoredDashboard? dashboard) =>
+        FindFilter(identifier) ?? (dashboard?.Adds(identifier) == true && FindOfferedFilter(identifier) is { } offered ? offered with { DashboardId = dashboard.Id } : null);
 
     /// <summary>Lists what the picker offers: data sources and widgets that work with the site's contact model and whose permission the user has.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>
@@ -231,12 +244,13 @@ internal sealed class ReportRegistry
 
         IReadOnlyList<ReportFilterRegistration> unapplied = [];
         var schema = attribute.Kind == ReportComponentKind.DataSource ? Describe(attribute, declared, added, errors, out unapplied) : null;
-        foreach (var field in schema?.Fields.Where(field => field.Filter is not null && !declared.Exists(filter => string.Equals(filter.Identifier, field.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        var offered = schema is null ? [] : ReadOffered(attribute.Identifier, schema, errors);
+        foreach (var field in schema?.Fields.Where(field => field is { Filter: not null, OfferedAs: null } && !declared.Exists(filter => string.Equals(filter.Identifier, field.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
         {
             errors.Add($"{attribute.Identifier}: the dimension '{field.Identifier}' links to the filter '{field.Filter}', which the data source doesn't read.");
         }
 
-        foreach (var (filter, _) in schema?.FilterColumns.Where(column => !declared.Exists(filter => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
+        foreach (var (filter, _) in schema?.FilterColumns.Where(column => schema.FindOffered(column.Filter) is null && !declared.Exists(filter => string.Equals(filter.Identifier, column.Filter, StringComparison.OrdinalIgnoreCase))) ?? [])
         {
             errors.Add($"{attribute.Identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.");
         }
@@ -262,8 +276,38 @@ internal sealed class ReportRegistry
                 attribute.DefaultWidth, attribute.DefaultHeight, attribute.Availability, attribute.AllowAssistant, attribute.ComponentType, FindSettingsType(attribute.ComponentType), schema, added)
             {
                 Records = records,
+                OfferedFilters = offered,
                 IsStatic = attribute.ShowsFixedContent,
             };
+    }
+
+    /// <summary>Reads the filters a data source's dimensions offer. Dimensions of several data sources that offer the same identifier share one filter, with the name found first.</summary>
+    /// <param name="owner">The data source's identifier, for the messages.</param>
+    /// <param name="schema">Its description.</param>
+    /// <param name="errors">Receives one sentence per problem.</param>
+    /// <returns>The filters, in the order of the dimensions.</returns>
+    private List<ReportFilterRegistration> ReadOffered(string owner, ReportSourceSchema schema, List<string> errors)
+    {
+        var found = new List<ReportFilterRegistration>();
+        foreach (var field in schema.Fields.Where(field => field.OfferedAs is not null))
+        {
+            string identifier = field.Filter!;
+            if (filters.ContainsKey(identifier))
+            {
+                errors.Add($"{owner}: the dimension '{field.Identifier}' offers the filter '{identifier}', which is registered already; use LinksTo and FilterBy for it, or another identifier.");
+            }
+            else if (!ValidationHelper.IsCodeName(identifier, false))
+            {
+                errors.Add($"{owner}: the dimension '{field.Identifier}' offers the filter '{identifier}', whose identifier is not a valid code name.");
+            }
+            else
+            {
+                offeredFilters.TryAdd(identifier, new(identifier, field.OfferedAs!, typeof(FieldFilter)));
+                found.Add(offeredFilters[identifier]);
+            }
+        }
+
+        return found;
     }
 
     /// <summary>Reads what people need to list the records of a data source or widget, and checks that it can give them.</summary>

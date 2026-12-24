@@ -203,11 +203,28 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         var where = new WhereCondition();
         foreach (var (filter, sql) in schema.FilterColumns)
         {
-            if (query.Context.Filters.TryGetValue(filter, out var values))
+            if (!query.Context.Filters.TryGetValue(filter, out var values))
             {
-                // One value stays a query parameter. SQL Server converts the texts for a column of numbers.
-                where = values.Count == 1 ? where.WhereEquals($"({sql})", values[0]) : where.WhereIn($"({sql})", [.. values]);
+                continue;
             }
+
+            // Only a filter that a dimension offers has a choice for "no value"; for a registered filter an empty value is one like any other.
+            bool withNone = values.Contains(ReportViews.NoValue) && schema.FindOffered(filter) is not null;
+            var given = withNone ? values.Where(value => value != ReportViews.NoValue).ToList() : values;
+            var matching = new WhereCondition();
+            if (withNone)
+            {
+                // As text, because an empty text equals 0 in a column of numbers.
+                matching = matching.WhereNull($"NULLIF(CONVERT(nvarchar(max), ({sql})), '')").Or();
+            }
+
+            // One value stays a query parameter. SQL Server converts the texts for a column of numbers.
+            where = where.Where(given.Count switch
+            {
+                0 => matching,
+                1 => matching.WhereEquals($"({sql})", given[0]),
+                _ => matching.WhereIn($"({sql})", [.. given]),
+            });
         }
 
         // On its own, so that an OR in it can't let in rows the filters leave out.

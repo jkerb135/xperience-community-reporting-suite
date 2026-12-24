@@ -79,6 +79,7 @@ public sealed class OrdersSource : SqlReportDataSource<OrdersSettings>
 | `Average<TInfo>(identifier, displayName, column, format)` | `AVG(...)` with decimals, even for a whole-number column. Rows where the column is NULL are left out. Not additive. |
 | `FilterBy<TInfo>(filter, column)` | Narrows every query to the values chosen in a dashboard filter, compared with `column` ([Narrow by a filter](#narrow-by-a-filter)). |
 | `LinksTo<TInfo>(filter, filterValue)` | Links the dimension declared just before to a dashboard filter; `filterValue` is the column that holds the filter's value ([Link a dimension to a filter](#link-a-dimension-to-a-filter)). |
+| `OffersFilter<TInfo>(filter, column, displayName)` | Lets editors add the dimension declared just before as a [filter of their dashboard](#offer-a-filter-that-editors-add). |
 | `OnMap<TInfo>(column)` | Lets the [Map](views.md#map) view show the dimension declared just before; `column` holds each group's two-letter country code ([Show a dimension on a map](#show-a-dimension-on-a-map)). |
 | `LowerIsBetter()` | Says that less is better for the measure declared just before, such as a bounce rate. A [Number](views.md#number) tile then shows a decrease in green and an increase in red. |
 | `EmptyHint(hint)` | What a tile without data suggests instead of a longer range ([Say what helps when there is no data](#say-what-helps-when-there-is-no-data)). |
@@ -112,6 +113,7 @@ The same builder takes SQL text where Info classes aren't enough:
 | `Measure(identifier, displayName, sql, format, additive, zeroWhenEmpty)` | An aggregate expression, such as `COUNT(*)`, `SUM(...)` or `COUNT(DISTINCT ...)`. `additive` defaults to true, `zeroWhenEmpty` to the same as `additive`; for `COUNT(DISTINCT ...)` pass `additive: false, zeroWhenEmpty: true`. |
 | `FilterBy(filter, sql)` | A column or expression that the values chosen in a filter are compared with. |
 | `LinksTo(filter, filterValue)` | An expression of the filter's value for the dimension declared just before. |
+| `OffersFilter(filter, valueSql, displayName)` | An expression of the value of a filter that editors add, for the dimension declared just before. |
 | `OnMap(countryCodeSql)` | An expression of each group's two-letter country code, for the dimension declared just before. |
 
 A data source needs a `FROM` clause from either `From<TInfo>` or `From(from)`, and only one of them: a second one stops the site at startup. Either can be followed by `Join`, `LeftJoin` and `Join(join)`. Column lambdas work with the classes declared by `From<TInfo>`, `Join`, `LeftJoin` and `Reads<TInfo>`. With typed tables, you can still pass SQL text to a field, using the aliases.
@@ -146,9 +148,11 @@ These stop the site at startup. The message begins `{identifier}: Describe threw
 | `Join a table to {Class} only after From.` or `Join a table only after From.` | Call `From<TInfo>` or `From(from)` before the first join. |
 | `From(string) can't follow another table; write the whole FROM clause as text, or declare every table typed.` | Call `From` once. |
 | `LinksTo('{filter}') must follow the Dimension it links.` | Call `LinksTo` directly after the `Dimension` it belongs to. |
+| `OffersFilter('{filter}') must follow the Dimension it is about.` | Call `OffersFilter` directly after the `Dimension` it belongs to. |
+| `The dimension '{field}' stands for the filter '{filter}' already, so it can't stand for '{other}' too.` | Keep one `LinksTo` or `OffersFilter` for each `Dimension`. |
 | `OnMap must follow the Dimension it maps.` | Call `OnMap` after the `Dimension` it belongs to, before the next field. |
 
-A link to a filter the data source doesn't read stops the site too, with `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` Name the filter in the registration's `Filters`.
+An offered filter must have a code name of your own that no registered filter has ([Troubleshooting](troubleshooting.md#description-problems)). A link to a filter the data source doesn't read stops the site too, with `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` Name the filter in the registration's `Filters`.
 
 ### What the library writes
 
@@ -177,7 +181,7 @@ Call `FilterBy` in `Describe` with the filter's identifier and what its values a
 
 - The filter must be in the registration's `Filters`, and the filter's `Value`s must be what the column or expression holds.
 - Different filters combine with `AND`. Rows where the expression is NULL aren't read while the filter has a value.
-- Name each filter once. A second `FilterBy` for the same filter stops the site at startup with `{identifier}: FilterBy names the filter '{filter}' more than once.`
+- Name each filter once. A second `FilterBy` for the same filter stops the site at startup with `{identifier}: FilterBy names the filter '{filter}' more than once.` [`OffersFilter`](#offer-a-filter-that-editors-add) counts as one, and the message then ends with " OffersFilter counts too, because it applies its filter itself."
 - `FilterBy` doesn't need to follow a `Dimension`, and it doesn't make a chart item selectable; that is [`LinksTo`](#link-a-dimension-to-a-filter).
 
 For a condition `FilterBy` can't express, such as a nested query, override [`Where`](#add-conditions). Startup refuses a registered filter that has neither a `FilterBy` nor an overridden `Where`. It can't look inside `Where`: once you override it, even only for settings, make sure every filter without a `FilterBy` is handled there, or its tiles look filtered and show everything.
@@ -199,6 +203,10 @@ The dimension gives the label, the country's name; `LinksTo` gives the value the
 - The dashboard shows the links only while it offers the filter for the tile: not when the dashboard [hides](dashboards.md#hide-filters) it, and not when [`ReadsFilter`](filters.md#let-a-tile-leave-a-filter-out) returns `false` for the tile's settings.
 
 A [row source](writing-a-data-source.md#describe-the-fields) declares links too, with `LinksTo(filter, filterValue)` and a function that reads the value from a row. A custom widget sets them on its result ([Custom widgets › Link chart items to a filter](custom-widgets.md#link-chart-items-to-a-filter)).
+
+## Offer a filter that editors add
+
+`.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")` lets editors add **Team** to the dashboards that want it, under [**Extra filters**](dashboards.md#add-extra-filters). It needs no filter class, no `FilterBy` and no `Filters` in the registration. The typed form is `OffersFilter<TInfo>(filter, column, displayName)`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one, and [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) has the rules.
 
 ## Show a dimension on a map
 

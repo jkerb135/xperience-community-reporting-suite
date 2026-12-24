@@ -408,6 +408,30 @@ internal static class ReportViews
     /// <returns>The fields, the country code last.</returns>
     private static IEnumerable<ReportField> MapFields(ReportField field) => [.. WithLink(field), field.Country()!];
 
+    /// <summary>The filter value that stands for rows without a value, in a filter that a dimension offers.</summary>
+    internal const string NoValue = "";
+
+    /// <summary>Lists the values of a dimension that offers a filter, as the filter's choices.</summary>
+    /// <param name="source">The data source.</param>
+    /// <param name="schema">Its description.</param>
+    /// <param name="field">The dimension.</param>
+    /// <param name="settings">The settings of the tile whose data counts; null for the defaults.</param>
+    /// <param name="context">The dates and the values the person is limited to.</param>
+    /// <param name="limit">The most values.</param>
+    /// <param name="cancellationToken">Canceled when the request ends or takes too long.</param>
+    /// <returns>The choices, by the first measure from the largest down; a value can come more than once, with other labels.</returns>
+    /// <exception cref="InvalidOperationException">When the source answers other than asked.</exception>
+    public static async Task<IReadOnlyList<ReportFilterOption>> FilterOptions(ReportDataSource source, ReportSourceSchema schema, ReportField field, object? settings,
+        ReportContext context, int limit, CancellationToken cancellationToken)
+    {
+        string measure = schema.Fields.First(candidate => candidate.Kind == ReportFieldKind.Measure).Identifier;
+        var answer = await AskChecked(source, settings, new ReportQuery(context, ReportQueryKind.Aggregate, [.. WithLink(field).Select(group => new ReportGrouping(group.Identifier, null))],
+            [measure], [], new ReportSort(measure, true), limit), cancellationToken);
+        return [.. answer.Rows.Select(row => FilterValue(row[1]) is { Length: > 0 } value
+            ? new ReportFilterOption(value, Label(field, row[0], ReportGrain.Day))
+            : new ReportFilterOption(NoValue, NoneLabel))];
+    }
+
     /// <summary>Reads a group's filter value as the filter takes it.</summary>
     /// <param name="value">The raw value; null for none.</param>
     /// <returns>The value as invariant text, or null.</returns>
