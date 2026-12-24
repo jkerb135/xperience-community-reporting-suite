@@ -10,6 +10,8 @@ nav_order: 75
 
 Create dashboards in code when marketers shouldn't start from an empty list: default dashboards for a client's site, dashboards over sample data, or a migration from another reporting tool. To get the code of a dashboard that exists, ask a coding agent for it ([Building dashboards with a coding agent](mcp-server.md#take-the-dashboard-to-other-sites)). To move dashboards somebody built in the admin between environments, use continuous integration instead ([Deployment](deployment.md)).
 
+There are two ways. Call `DashboardProvisioner.Ensure` yourself, described first, or register a [system dashboard](#system-dashboards), which the library creates for you and nobody can delete in the admin.
+
 ## Define and create a dashboard
 
 A dashboard created in code may use any data source, also an optional one that isn't [switched on](getting-started.md#switch-on-the-optional-data-sources).
@@ -126,7 +128,7 @@ The row columns a Rows view can sort by come from the data source when the tile 
 
 `Ensure` returns a `DashboardProvisionResult` with the `DashboardId` and whether the dashboard was `Created`. When a dashboard already has the code name, ignoring case, nothing is written and `Created` is false: a marketer may have changed the dashboard since. This makes it safe to call on every deployment, and it means:
 
-- a definition you change in code doesn't change dashboards that exist; delete the dashboard in the admin to get the new version, or use a new code name;
+- a definition you change in code doesn't change dashboards that exist; delete the dashboard in the admin to get the new version, or use a new code name (a [system dashboard](#system-dashboards) can't be deleted; it has **Reset to original** instead);
 - a dashboard somebody deleted is created again by the next call;
 - mistakes in the rest of the definition aren't reported while the dashboard exists.
 
@@ -149,11 +151,78 @@ When two application instances call `Ensure` for the same new dashboard at the s
 
 A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).
 
+## System dashboards
+
+A system dashboard comes with a site's or a package's code. The library creates it when the site starts, and people can't delete it in the admin. Write a class that derives from `SystemDashboard` and returns a `DashboardDefinition` from `Define`:
+
+<!-- sample: SystemDashboardSample.cs#system-dashboard -->
+```csharp
+/// <summary>Defines the overview dashboard that comes with Acme's code.</summary>
+/// <param name="configuration">The site's configuration, which sets the default range.</param>
+public sealed class AcmeOverview(IConfiguration configuration) : SystemDashboard
+{
+    /// <summary>Defines the dashboard: new contacts and the form submissions of each form.</summary>
+    /// <returns>The dashboard, with the code name the class is registered under.</returns>
+    public override DashboardDefinition Define() =>
+        new("Acme.Overview", "Acme overview",
+        [
+            new("XperienceReporting.Contacts", "New contacts", 0, 0, 4, 4) { View = ReportView.Number("NewContacts", compare: true) },
+            new("XperienceReporting.FormSubmissions", "Submissions by form", 4, 0, 8, 4) { View = ReportView.Bar("Form", "Submissions") },
+        ])
+        {
+            // 7, 30 or 90 days.
+            DefaultRangeDays = configuration.GetValue("Acme:DefaultRangeDays", 90),
+            IsRestricted = true,
+        };
+}
+```
+
+Register it with this line, in a file of the project that holds the class, above any namespace (the attribute and `SystemDashboard` are in the `XperienceCommunity.Reporting` namespace): `[assembly: RegisterSystemDashboard<AcmeOverview>("Acme.Overview")]`
+
+The assembly must be [marked `AssemblyDiscoverable`](getting-started.md#mark-the-assembly-with-your-data-sources), as for data sources. The code name in the attribute and the one in the definition must be the same, ignoring case. The class is created through dependency injection with a scoped lifetime, so its constructor can take services. You don't register it yourself; `AddXperienceReporting` does. `Define` runs when the site starts, without a signed-in user, and again when someone resets the dashboard, so don't make it depend on who is signed in. The definition takes the same [members](#define-and-create-a-dashboard) as for `Ensure`.
+
+### What the library does with it
+
+- **At every start**, after it has installed its tables, the library creates each registered dashboard that is missing. One that exists is left as it is, so a changed definition arrives only when someone selects [**Reset to original**](dashboards.md#reset-a-dashboard-to-the-original).
+- A dashboard that already has the code name, such as one you created with `Ensure` before, becomes the system dashboard. Its content doesn't change until someone resets it.
+- In the list, the **Type** column says **System**, and **Delete** is disabled. The server refuses the delete too.
+- People can still edit it, move it, choose who sees it, make views and [clone](dashboards.md#clone-a-dashboard) it. A clone is an ordinary dashboard.
+- Deleting it in code, or with a [continuous integration restore](deployment.md), isn't blocked. The next start creates it again.
+- Nothing about being a system dashboard is stored in the database. Once the registration is gone, for example because the package was uninstalled, the dashboard stays and is an ordinary one that can be deleted.
+
+### What a reset puts back
+
+A reset puts back the name, default range and tiles of the definition. Changes people made to them are lost.
+
+| Stays as people left it | Details |
+|---|---|
+| Workspace | Also when the definition names another one. |
+| Who can see it | `IsRestricted` applies only when the dashboard is created. |
+| Hidden filters, email subscriptions | Not part of the definition. |
+| Views | A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist. |
+
+Because the title identifies a tile, renaming a tile in your definition takes it out of the views that showed it when someone resets.
+
+### When to use it instead of Ensure
+
+| | `Ensure` | System dashboard |
+|---|---|---|
+| Who creates it | Your code, when you call it | The library, at every start |
+| Can people delete it in the admin | Yes | No |
+| Getting a changed definition | Delete the dashboard and call `Ensure` again, or use a new code name | **Reset to original** |
+
+Use a system dashboard when every installation should have it, such as a dashboard that ships with a package. Use `Ensure` for a starting point that people may throw away, sample data, or a one-time migration, and when your code decides at run time which dashboards to create.
+
+### Errors at startup
+
+The site doesn't start when a registration has an invalid code name, names an abstract class, or repeats a code name ([Troubleshooting › Registration problems](troubleshooting.md#registration-problems)). A definition that can't be stored, by the [rules above](#errors), or that has another code name than the registration, is logged as an error naming the class (event `SYSTEM_DASHBOARD`). The site and the other dashboards start normally, and the next start tries again.
+
 ### Related pages
 
 - [Writing a data source](writing-a-data-source.md)
 - [Data source settings](data-source-settings.md)
 - [Custom widgets](custom-widgets.md)
+- [Dashboards › Reset a dashboard to the original](dashboards.md#reset-a-dashboard-to-the-original)
 - [Deployment](deployment.md)
 - [Building dashboards with a coding agent](mcp-server.md)
 - [Example site › Sample dashboards](example-site.md#sample-dashboards)

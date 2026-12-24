@@ -40,7 +40,7 @@ builder.Services.AddXperienceReporting();
 
 The method is in the `Microsoft.Extensions.DependencyInjection` namespace, so it needs no extra `using`. Without this call the library does nothing: the application doesn't appear, and no table is created.
 
-When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). The first time, it also creates a dashboard, **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md), unless you turn that off with [`CreateFirstDashboard`](#options). Only administrators see it until someone chooses roles and users on its **General** page ([Who can see this](dashboard-views.md#who-can-see-this)).
+When the site starts, the library creates its five database tables (`XperienceReporting_Dashboard`, `XperienceReporting_Tile`, `XperienceReporting_View`, `XperienceReporting_Subscription` and `XperienceReporting_Draft`, which holds each editor's unsaved changes) if they don't exist, and the **Dashboards** application appears under **Digital marketing** for roles with its **View** permission ([Permissions](permissions.md)). It also creates the [system dashboards](provisioning-dashboards.md#system-dashboards) that are missing, among them **Marketing overview**, from the [data sources that come with the library](built-in-data-sources.md), unless you turn that off with [`CreateFirstDashboard`](#options). Only administrators see it until someone chooses roles and users on its **General** page ([Who can see this](dashboard-views.md#who-can-see-this)).
 
 ## Switch on the optional data sources
 
@@ -73,7 +73,7 @@ To stop marketers from adding a data source or custom widget that your site shou
 
 - It isn't in the **Add tile** dialog any more, neither under **Build your own** nor through its ready-made tiles, and neither [AIRA](aira-agent.md) nor the [MCP server](mcp-server.md) can use it for new tiles.
 - Tiles already on a dashboard keep working.
-- Dashboards [created in code](provisioning-dashboards.md) may still use it, and so does the first dashboard, **Marketing overview**, which uses **Contacts**, **Activities** and **Form submissions**. Set [`CreateFirstDashboard`](#options) to `false` if you don't want that.
+- Dashboards [created in code](provisioning-dashboards.md) may still use it, and so does **Marketing overview**, which uses **Contacts**, **Activities** and **Form submissions**. Set [`CreateFirstDashboard`](#options) to `false` so it isn't created. One that already exists keeps its tiles.
 - An identifier that isn't a registered data source or widget stops the host at startup, with an `OptionsValidationException` ([Troubleshooting › Other startup errors](troubleshooting.md#other-startup-errors)). Identifiers are compared ignoring case.
 - It wins over `IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`, in whichever order you call them. That way you can offer **Orders** without **Products sold**.
 
@@ -81,7 +81,7 @@ The identifiers of the library's data sources are under [Data sources that come 
 
 ## Mark the assembly with your data sources
 
-The library reads data source, widget and filter registrations only from assemblies marked with Kentico's `AssemblyDiscoverable` attribute, as Kentico does for its own registration attributes. Mark every project that holds registrations, the site's own project included, in its `.csproj`:
+The library reads data source, widget, filter and system dashboard registrations only from assemblies marked with Kentico's `AssemblyDiscoverable` attribute, as Kentico does for its own registration attributes. Mark every project that holds registrations, the site's own project included, in its `.csproj`:
 
 ```xml
 <ItemGroup>
@@ -115,7 +115,7 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxRangeDays` | 366 | 1 to 3,650 | The longest range, both ends included, that a tile accepts. Longer ranges are refused before any query runs. |
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
-| `CreateFirstDashboard` | true | true or false | Whether a new installation starts with the **Marketing overview** dashboard. It is read once, when the library creates its database tables: turning it off later doesn't delete the dashboard, and turning it on later doesn't create it. |
+| `CreateFirstDashboard` | true | true or false | Whether the site has the **Marketing overview** [system dashboard](dashboards.md#the-first-dashboard), which is created at startup when it is missing and can't be deleted. Turning it off doesn't delete an existing one, but lets people delete it. |
 | `ReadyMadeTiles` | The library's 29 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
 | `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | Switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
 | `Exclude(componentIdentifiers)` | Nothing excluded | A method; identifiers of registered data sources and widgets | Takes them out of what new tiles can use ([above](#leave-data-sources-and-widgets-out)). |
@@ -124,7 +124,8 @@ builder.Services.AddXperienceReporting(options =>
 
 Problems stop the site at startup rather than on a marketer's first click:
 
-- **Registrations** are read and checked when `AddXperienceReporting` runs: every identifier, display name, type, size, filter and data source description. One `InvalidOperationException` lists every problem at once. Calling `AddXperienceReporting` a second time throws too. [Troubleshooting](troubleshooting.md) explains each message.
+- **Registrations** are read and checked when `AddXperienceReporting` runs: every identifier, display name, type, size, filter and data source description, and the code name and class of every system dashboard. One `InvalidOperationException` lists every problem at once. Calling `AddXperienceReporting` a second time throws too. [Troubleshooting](troubleshooting.md) explains each message.
+- **System dashboard definitions** are checked when a missing dashboard is created. One that can't be stored is [logged](troubleshooting.md#all-log-events), and doesn't stop the site.
 - **Options**, the [ready-made tiles](ready-made-tiles.md) among them, are validated when the host starts. An option out of its range stops the host with an `OptionsValidationException`, for example: `DataAnnotation validation failed for 'ReportingOptions' members: 'MaxRangeDays' with the error: 'The field MaxRangeDays must be between 1 and 3650.'.`
 
 For everything else you can change, see [What you can change](what-you-can-change.md). Next, give marketers something to measure: [Writing a data source](writing-a-data-source.md), or [SQL data sources](sql-data-sources.md) for data in Kentico's database.

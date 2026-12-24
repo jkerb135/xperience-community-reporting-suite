@@ -29,6 +29,8 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
+[assembly: RegisterSystemDashboard<BrokenSystemDashboard>("Tests.BrokenSystem")]
+[assembly: RegisterSystemDashboard<ProbeSystemDashboard>("Tests.System")]
 
 namespace XperienceCommunity.Reporting.Tests;
 

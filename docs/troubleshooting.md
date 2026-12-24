@@ -15,12 +15,12 @@ Find what a startup error or a failing tile means and how to fix it. The library
 An invalid registration makes `AddXperienceReporting` throw `InvalidOperationException`, and the site doesn't start. The message lists every problem, one per line:
 
 ```text
-Report data source, extender, widget and filter registrations are not valid:
+Report data source, extender, widget, filter and system dashboard registrations are not valid:
 - DancingGoat.Orders: the filter 'DancingGoat.Region' is not registered.
 - DancingGoat.Orders: the measure 'Count' needs a format other than text.
 ```
 
-Each line starts with the identifier of the registration it's about. Filters are checked first, then data sources and widgets; a registration with a problem isn't described, so fix the registration problems first and its description problems show up on the next start.
+Each line starts with the identifier of the registration it's about. Filters are checked first, then data sources and widgets, and system dashboards last; a registration with a problem isn't described, so fix the registration problems first and its description problems show up on the next start.
 
 To see these errors in a test run instead, see [Testing](testing.md).
 
@@ -33,6 +33,9 @@ To see these errors in a test run instead, see [Testing](testing.md).
 | `{identifier}: Namespace.Type is not a concrete data source class.` (or `widget`, `filter`) | Register a non-abstract class that derives from `ReportDataSource`, `ReportDataSource<TSettings>`, `SqlReportDataSource`, `SqlReportDataSource<TSettings>`, `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>`; for a widget, `ReportWidget` or `ReportWidget<TProperties>`; for a filter, `ReportFilter`. |
 | `{identifier}: the identifier is registered more than once.` | Data sources and widgets share one set of identifiers, ignoring case. Rename one. |
 | `{identifier}: the filter identifier is registered more than once.` | Rename one of the filters. To replace one, such as a filter of the library, derive your class from it ([Filters › Replace a filter of the library](filters.md#replace-a-filter-of-the-library)). |
+| `Namespace.Type: The dashboard code name '{codeName}' is not a valid code name of at most 200 characters.` | Give `RegisterSystemDashboard` a valid code name. |
+| `{codeName}: Namespace.Type is not a concrete system dashboard class.` | Register a non-abstract class that derives from `SystemDashboard`. |
+| `{codeName}: the system dashboard is registered more than once.` | Register each code name once, ignoring case. |
 | `{identifier}: the permission is empty.` | Remove `Permission` to use the default, or set a permission name ([Permissions in code](developer-permissions.md)). |
 | `{identifier}: CacheMinutes is negative; use 0 to turn caching off.` | Use 0 or more. |
 | `{identifier}: Availability is not a defined value.` | Use a `ReportAvailability` member. |
@@ -208,7 +211,8 @@ Every event the library and its optional packages log, with its category. Event 
 
 | Event | Level | Category | When |
 |---|---|---|---|
-| `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or the first dashboard failed. The site still starts. |
+| `INSTALL` (1) | Error | `XperienceCommunity.Reporting.Data.ReportingModule` | Creating the database tables or checking for system dashboards failed. The site still starts. |
+| `SYSTEM_DASHBOARD` (1) | Error | `XperienceCommunity.Reporting.SystemDashboards` | A [system dashboard](provisioning-dashboards.md#system-dashboards) couldn't be created or reset. The entry names its code name and class. |
 | `RECORDS_APPLICATION` (2) | Warning | `XperienceCommunity.Reporting.Data.ReportingModule` | `RecordsPermission` names an application that isn't registered ([above](#records-problems)). |
 | `LOAD_FAILED` (10), `LOAD_TIMED_OUT` (11), `RESULT_REFUSED` (12), `NOT_CONFIGURED` (13) | Error, Warning, Error, Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | A tile didn't load ([above](#when-a-tile-fails)). |
 | `COUNT_FAILED` (14) | Warning | `XperienceCommunity.Reporting.Loading.TileLoader` | Counting the records behind a number failed, so the records panel doesn't say how many you can't view. |

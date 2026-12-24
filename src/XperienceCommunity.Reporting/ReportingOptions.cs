@@ -35,8 +35,8 @@ public sealed class ReportingOptions
     public bool EmailReports { get; set; }
 
     /// <summary>
-    /// Gets or sets whether a new installation starts with the <b>Marketing overview</b> dashboard; true by default. Read once, when the library creates its
-    /// database tables: turning it off later doesn't delete the dashboard.
+    /// Gets or sets whether the site has the <b>Marketing overview</b> dashboard as a system dashboard, which is created when it is missing and can't be
+    /// deleted; true by default. Turning it off doesn't delete the dashboard, but lets people delete it.
     /// </summary>
     public bool CreateFirstDashboard { get; set; } = true;
 

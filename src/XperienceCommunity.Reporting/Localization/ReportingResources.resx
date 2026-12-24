@@ -258,8 +258,32 @@
   <data name="xperiencecommunity.reporting.listing.newdashboard" xml:space="preserve">
     <value>New dashboard</value>
   </data>
+  <data name="xperiencecommunity.reporting.listing.reset" xml:space="preserve">
+    <value>Reset to original</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.reset.detail" xml:space="preserve">
+    <value>This puts back the name, default range and tiles the dashboard was installed with. Changes people made to them are lost, for everyone. The workspace, the people who can see it, the hidden filters and the email subscriptions stay. Views stay too, without the tiles that no longer exist.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.reset.done" xml:space="preserve">
+    <value>Dashboard reset.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.reset.failed" xml:space="preserve">
+    <value>The dashboard couldn't be reset. The event log says why.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.reset.title" xml:space="preserve">
+    <value>Reset this dashboard to the original?</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.system" xml:space="preserve">
+    <value>Installed by the site's code. It can't be deleted.</value>
+  </data>
   <data name="xperiencecommunity.reporting.listing.tiles" xml:space="preserve">
     <value>Tiles</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="xperiencecommunity.reporting.listing.type.system" xml:space="preserve">
+    <value>System</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.viewonly" xml:space="preserve">
     <value>You can see only a view of this dashboard, so you can't change it.</value>

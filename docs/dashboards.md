@@ -8,7 +8,7 @@ nav_order: 10
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Find, create, rename, move, clone, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users on its **General** page ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
+Find, create, rename, move, clone, reset, print and delete dashboards in the **Dashboards** application. There are no personal dashboards. A dashboard is either shared with everyone who has access to the application, or belongs to a workspace and is seen only by the people of that workspace. Someone with **Update** and **Manage access** can also restrict it to chosen roles and users on its **General** page ([Views of a dashboard](dashboard-views.md#who-can-see-this)). A change one editor makes is what everyone sees next.
 
 ## Open the Dashboards application
 
@@ -24,6 +24,7 @@ The list shows, for each dashboard:
 | Column | Shows |
 |---|---|
 | Name | The dashboard's name |
+| Type | **System** for a dashboard that comes with the site's code, such as **Marketing overview**. Empty for others. The column shows only when the list holds a system dashboard |
 | Tiles | How many tiles the dashboard has. Shown only to people with the **Update** permission, because the number includes tiles hidden from other people |
 | Default range | The date range the dashboard opens with: 7, 30 or 90 days |
 | Last modified | When the dashboard or one of its tiles was last changed |
@@ -44,13 +45,13 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 
 An open dashboard can have a menu on the right: **Dashboard** shows the tiles. **General** has its name, default range, [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it), and shows only if you have **Update** and see the whole dashboard. **Subscriptions** shows to everyone who can open the dashboard when [email reports](email-reports.md) are on. Without **General** and **Subscriptions** there is no menu.
 
-If you have **Update**, **Create** or **Delete** but see only a view of a dashboard, its **Edit**, **Move**, **Clone** and **Delete** actions in the list are disabled, with the tooltip "You can see only a view of this dashboard, so you can't change it." ([Views of a dashboard › Edit rights](dashboard-views.md#edit-rights)).
+If you have **Update**, **Create** or **Delete** but see only a view of a dashboard, its **Edit**, **Move**, **Clone**, **Reset to original** and **Delete** actions in the list are disabled, with the tooltip "You can see only a view of this dashboard, so you can't change it." ([Views of a dashboard › Edit rights](dashboard-views.md#edit-rights)).
 
 The list pages at 25 dashboards; use the paging below the list to see more.
 
 ### The first dashboard
 
-On a new installation the list holds one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md). Only administrators see it until someone chooses roles and users on its **General** page:
+The library creates one dashboard, **Marketing overview** (unless a developer [turned it off](getting-started.md#options)), with four tiles built from the [data sources that come with the library](built-in-data-sources.md). Only administrators see it until someone chooses roles and users on its **General** page:
 
 | Tile | View |
 |---|---|
@@ -61,7 +62,7 @@ On a new installation the list holds one dashboard, **Marketing overview** (unle
 
 ![The Marketing overview dashboard with its first four tiles](assets/images/reading-a-dashboard/date-range.png)
 
-It's an ordinary dashboard: change it, or delete it once you have your own. It isn't created again, and a site that already used the library before it had these data sources doesn't get one.
+It is a system dashboard: change it as you like, or [reset it to the original](#reset-a-dashboard-to-the-original), but you can't delete it. If it is missing when the site starts, the library creates it again, also on a site where someone deleted it earlier. If a developer turns it off, it isn't created, and one that exists becomes an ordinary dashboard that can be deleted.
 
 ## Create a dashboard
 
@@ -183,10 +184,26 @@ To get the numbers as a file instead, see [Exporting](exporting.md).
 
 You need the application's **Delete** permission.
 
+You can't delete a system dashboard. Its **Delete** action is disabled, with the tooltip "Installed by the site's code. It can't be deleted."
+
 1. In the list, open **More actions** (three dots) on the dashboard's row and select **Delete** (bin).
 2. Confirm.
 
 The dashboard and all its tiles are deleted, for everyone. The data the tiles showed isn't touched: a tile only reads data, it never stores any.
+
+## Reset a dashboard to the original
+
+A system dashboard can be put back to the way the site's code defines it, for example after experiments, or to get a newer version after an update. You need the application's **Update** permission, and must see the whole dashboard ([Edit rights](dashboard-views.md#edit-rights)).
+
+1. In the list, open **More actions** (three dots) on the dashboard's row and select **Reset to original**. Only system dashboards have this action.
+2. Confirm "Reset this dashboard to the original?".
+
+The message "Dashboard reset." confirms it. If you see "The dashboard couldn't be reset. The event log says why.", ask a developer.
+
+- **Put back:** the name, default range and tiles. Changes people made to them are lost, for everyone.
+- **Kept:** the workspace, who can see the dashboard, the hidden filters, email subscriptions and views. A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist.
+
+If an editor has unsaved changes and the reset changed tiles or views, **Save** asks them "Someone else saved this dashboard" ([When someone else saved first](building-a-dashboard.md#when-someone-else-saved-first)).
 
 ### Related pages
 
