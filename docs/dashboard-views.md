@@ -142,7 +142,7 @@ A dashboard made in the admin, also one you ask [AIRA](aira-agent.md#create-a-da
 
 Some dashboards start for administrators only, until someone chooses people on **General**:
 
-- the [first dashboard](dashboards.md#the-first-dashboard) of a new installation;
+- the [first dashboard](dashboards.md#the-first-dashboard), when the library creates it;
 - a dashboard made by the [MCP server](mcp-server.md);
 - a dashboard created in code with [`IsRestricted`](provisioning-dashboards.md) set to true. Without it, a dashboard created in code is for **Everyone with View**.
 

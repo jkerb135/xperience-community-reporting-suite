@@ -51,6 +51,10 @@ public class RegistryTests
         where TFilter : ReportFilter =>
         new(typeof(RegisterReportFilterAttribute<TFilter>).GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"]);
 
+    /// <summary>Builds a system dashboard registration.</summary>
+    private static CustomAttributeBuilder Dashboard(string codeName) =>
+        new(typeof(RegisterSystemDashboardAttribute<ProbeSystemDashboard>).GetConstructor([typeof(string)])!, [codeName]);
+
     [Fact]
     public void AddXperienceReporting_discovers_the_registrations_of_discoverable_assemblies()
     {
@@ -109,6 +113,9 @@ public class RegistryTests
     [InlineData("rows without a permission", "Acme.One")]
     [InlineData("rows in workspaces nobody names", "Acme.One")]
     [InlineData("rows in channels nobody names", "Acme.One")]
+    // Bugs: two packages fight over one dashboard, or one with a code name that can't be stored is never created.
+    [InlineData("duplicate system dashboard", "acme.one")]
+    [InlineData("system dashboard with an invalid code name", "Acme One")]
     public void An_invalid_registration_fails_startup_naming_it(string problem, string named)
     {
         CustomAttributeBuilder[] registrations = problem switch
@@ -138,6 +145,8 @@ public class RegistryTests
             "rows without a permission" => [Source<OpenRowsSource>("Acme.One")],
             "rows in workspaces nobody names" => [Source<UnnamedWorkspacesSource>("Acme.One")],
             "rows in channels nobody names" => [Source<UnnamedChannelsSource>("Acme.One")],
+            "duplicate system dashboard" => [Dashboard("Acme.One"), Dashboard("acme.one")],
+            "system dashboard with an invalid code name" => [Dashboard("Acme One")],
             _ => throw new ArgumentOutOfRangeException(nameof(problem)),
         };
 

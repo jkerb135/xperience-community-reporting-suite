@@ -17,6 +17,7 @@ The first preview. It isn't meant for production sites. Built against Xperience 
 - **Times** in tables, the records panel and CSV files are in each user's time zone; ranges and charts follow the server's days.
 - **CSV export**, and **dashboards by email** on a schedule. Emails are off by default.
 - **For developers**: data sources over SQL, over rows loaded from anywhere, or that answer queries themselves; custom widgets, which can also compare a number with last year or a target, show text and be marked as the same for every range and filter, and custom filters; extenders that add fields, filters, settings and record columns to an SQL data source someone else wrote; dashboards declared in code; permissions per data source or widget. A data source with a Rows view must carry `[RecordsPermission]`, and `InWorkspace` and `InChannel` say which workspace or channel a row belongs to.
+- **System dashboards**: a site or package registers a dashboard the library creates when it is missing, which can be reset to the original but not deleted in the admin; **Marketing overview** is one.
 - **Translatable texts**: the dashboards, tiles and emails use Kentico's localization, so a site can change the English texts or add a language, and translate the names it registers.
 
 ### XperienceCommunity.Reporting.Mcp

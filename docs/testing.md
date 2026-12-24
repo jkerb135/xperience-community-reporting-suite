@@ -31,6 +31,8 @@ Call it from a test:
 - It succeeds when every registration is valid.
 - It throws `InvalidOperationException` listing every problem at once otherwise, with the same text as the startup error ([Troubleshooting › Startup errors](troubleshooting.md#startup-errors)).
 
+It also checks [system dashboard](provisioning-dashboards.md#system-dashboards) registrations: a valid and unique code name and a concrete class. It doesn't run `Define`, so a definition that can't be stored shows only in the event log.
+
 It reads the registrations of the assemblies marked `AssemblyDiscoverable` that are loaded or referenced, so the test project must reference the project with your registrations. On the example site the check finds the thirteen sample data sources and custom widgets and the two sample filters.
 
 What it checks:

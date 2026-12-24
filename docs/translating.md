@@ -103,7 +103,7 @@ The library describes data sources while the site starts, before Kentico's servi
 - What the MCP server and the AIRA analyst tell an AI model, and the names of the AIRA tools.
 - The name of the scheduled task.
 - Data, such as country, status and channel names. It shows as stored.
-- Stored names. A tile's title and description, and the name of the first dashboard, are saved in the language of whoever adds them (the first dashboard: the server's). They don't change with the reader.
+- Stored names. A tile's title and description, and the name of the first dashboard, are saved in the language of whoever adds them (the first dashboard: the server's). They don't change with the reader. [**Reset to original**](dashboards.md#reset-a-dashboard-to-the-original) on **Marketing overview** saves them in the language of the person who resets. When that changes a tile's title, views that showed the tile lose it.
 - Dashboards you [create in code](provisioning-dashboards.md). Their names and titles are stored as you write them, so don't use expressions there.
 
 ### Related pages

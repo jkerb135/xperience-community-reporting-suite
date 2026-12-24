@@ -5,9 +5,7 @@ using CMS.DataEngine;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
-using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
@@ -37,8 +35,8 @@ internal sealed partial class ReportingModule : Module
     }
 
     /// <summary>
-    /// Runs the installer, and creates the first dashboard on a new installation unless it is turned off; both write to the database. Logs a failure
-    /// instead of throwing, so the host still starts. Then warns of permissions that can't be granted.
+    /// Runs the installer and creates the system dashboards that are missing; both write to the database. Logs a failure instead of throwing, so the
+    /// host still starts. Then warns of permissions that can't be granted.
     /// </summary>
     private void Install()
     {
@@ -50,13 +48,11 @@ internal sealed partial class ReportingModule : Module
 
         try
         {
-            if (installer.Install() && services.GetRequiredService<IOptions<ReportingOptions>>().Value.CreateFirstDashboard)
-            {
-                // The start-up event is synchronous, and nothing else runs on this thread yet.
-                using var scope = services.CreateScope();
-                var dashboard = FirstDashboard.Define(scope.ServiceProvider.GetRequiredService<CustomerDataPlatformDetector>().IsEnabled);
-                scope.ServiceProvider.GetRequiredService<DashboardProvisioner>().Ensure(dashboard, CancellationToken.None).GetAwaiter().GetResult();
-            }
+            installer.Install();
+
+            // The start-up event is synchronous, and nothing else runs on this thread yet.
+            using var scope = services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<SystemDashboards>().CreateMissing(CancellationToken.None).GetAwaiter().GetResult();
         }
         catch (Exception exception)
         {

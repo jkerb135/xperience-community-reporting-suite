@@ -22,9 +22,9 @@ public static class ReportingServiceCollectionExtensions
 {
     /// <summary>
     /// Turns report dashboards on; without this call the library is inert. Reads every <see cref="RegisterReportDataSourceAttribute{TSource}"/>,
-    /// <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>, <see cref="RegisterReportWidgetAttribute{TWidget}"/> and
-    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> of the discoverable assemblies now, runs each data source's description with its
-    /// extenders, registers the data source, extender, widget and filter types and <see cref="DashboardProvisioner"/> scoped,
+    /// <see cref="RegisterReportDataSourceExtenderAttribute{TExtender}"/>, <see cref="RegisterReportWidgetAttribute{TWidget}"/>,
+    /// <see cref="RegisterReportFilterAttribute{TFilter}"/> and <see cref="RegisterSystemDashboardAttribute{TDashboard}"/> of the discoverable
+    /// assemblies now, runs each data source's description with its extenders, registers the data source, extender, widget, filter and system dashboard types and <see cref="DashboardProvisioner"/> scoped,
     /// and binds <see cref="ReportingOptions"/>, validated when the host starts. Also adds the memory cache that holds tile results.
     /// </summary>
     /// <param name="services">The service collection.</param>
@@ -70,6 +70,12 @@ public static class ReportingServiceCollectionExtensions
             services.AddScoped(filter.FilterType);
         }
 
+        // One class may define several dashboards.
+        foreach (var dashboard in registry.SystemDashboards)
+        {
+            services.TryAddScoped(dashboard.DashboardType);
+        }
+
         services.AddMemoryCache();
         services.AddSingleton<TileLoadGate>();
         services.TryAddSingleton(TimeProvider.System);
@@ -101,6 +107,7 @@ public static class ReportingServiceCollectionExtensions
         // Its constructor takes internal types, so it isn't public and the container can't call it.
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
+        services.AddScoped<SystemDashboards>();
         services.AddScoped<ReportingAssistantFunctions>();
         services.AddScoped<ISubscriptionStore, SubscriptionStore>();
         services.AddScoped<EmailReportSender>();
