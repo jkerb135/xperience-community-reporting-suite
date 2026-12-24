@@ -125,7 +125,7 @@ One measure by one field, as horizontal bars from largest to smallest. Grouped b
 | **Top N** | How many of the largest groups get a bar: 5 to 50. |
 | **Group the rest as "Other"** | Adds one more bar, **Other**, with the total of every group past the top N. |
 | **Split by** | Leave at **None** for one value per bar. To cut every bar into parts, see [Split bars and columns](#split-bars-and-columns). |
-| **Arrange as** | **Side by side** (the default) or **Stacked**. It shows only when **Split by** is set and the measure adds up. |
+| **Arrange as** | **Side by side** (the default), **Stacked** or **Stacked to 100%**. It shows only when **Split by** is set and the measure adds up. |
 
 - **Other** counts toward the limit of 50 bars, so with **Other** on, **Top N** can be at most 49.
 - **Other** appears only when there are more groups than **Top N**, and never for measures that can't be added up across groups.
@@ -156,6 +156,7 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 |---|---|---|
 | **Side by side** (the default) | One bar per part, next to each other | Compare the parts |
 | **Stacked** | The parts on top of each other in one bar | Compare the totals |
+| **Stacked to 100%** | Each part as its share of its bar's total, on an axis from 0 to 100% | Compare what the bars are made of |
 
 **Which parts you get**
 
@@ -172,10 +173,13 @@ Set **Split by** on a Bar or Column view to cut each group into parts, for examp
 **Values on the chart**
 
 - A stacked bar shows its total at its end, when there is room. No totals show when any value in the chart is below 0.
+- A bar stacked to 100% shows no total. A bar whose total is 0 stays empty.
 - Side-by-side bars show their values only when there is room.
-- The tooltip always has the value.
+- The tooltip always has the value. Stacked to 100%, it adds the share, such as "11 (73.3%)".
 
-[**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), CSV files and emails have one row per bar and one column per part. A cell is empty where a part has no value. Grouped by date, a count or a sum shows 0 there instead.
+A share needs values of 0 or more. If any value of a chart stacked to 100% is below 0, such as a refund, the tile shows [a message](tile-messages.md#values-below-0-have-no-share-of-a-total) instead of the chart.
+
+[**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table), CSV files and emails have one row per bar and one column per part. Stacked to 100%, **Show as table** gives each value with its share, while CSV files and emails keep the plain values. A cell is empty where a part has no value. Grouped by date, a count or a sum shows 0 there instead.
 
 To filter the dashboard or list records from a part, see [Reading a dashboard](reading-a-dashboard.md#filter-by-selecting-a-chart-item).
 

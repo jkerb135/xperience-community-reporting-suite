@@ -57,7 +57,7 @@ builder.Services.AddXperienceReporting(options => options
 | Method | Data sources | Ready-made tiles |
 |---|---|---|
 | none, always there | Contacts, Activities, Form submissions, Content items | 15 |
-| `IncludeDigitalCommerce(currencyCode)` | Orders, Products sold | 8, under the heading **Store** |
+| `IncludeDigitalCommerce(currencyCode)` | Orders, Products sold | 9, under the heading **Store** |
 | `IncludeEmailMarketing()` | Emails | 3, under **Email** |
 | `IncludeMembers()` | Members | 2, under **Members** |
 
@@ -116,7 +116,7 @@ builder.Services.AddXperienceReporting(options =>
 | `MaxExportRows` | 50,000 | 1 to 500,000 | The most rows one [exported file](exporting.md) may hold. Data with more rows is refused, never cut. |
 | `EmailReports` | false | true or false | Lets people get dashboards by email. Read [Setting up email reports](email-reports-setup.md) before you turn it on. |
 | `CreateFirstDashboard` | true | true or false | Whether a new installation starts with the **Marketing overview** dashboard. It is read once, when the library creates its database tables: turning it off later doesn't delete the dashboard, and turning it on later doesn't create it. |
-| `ReadyMadeTiles` | The library's 28 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
+| `ReadyMadeTiles` | The library's 29 tiles | Any that can be added to a dashboard | The finished tiles of the **Add tile** dialog. Those of a data source that isn't [included](#switch-on-the-optional-data-sources) are in the list but not offered. See [Ready-made tiles](ready-made-tiles.md). |
 | `IncludeDigitalCommerce(currencyCode)`, `IncludeEmailMarketing()`, `IncludeMembers()` | Off | Methods, not properties | Switch on the optional data sources and their tiles ([above](#switch-on-the-optional-data-sources)). |
 | `Exclude(componentIdentifiers)` | Nothing excluded | A method; identifiers of registered data sources and widgets | Takes them out of what new tiles can use ([above](#leave-data-sources-and-widgets-out)). |
 

@@ -16,7 +16,7 @@ Try the Dashboards application on Kentico's Dancing Goat sample site, with and w
 - A local SQL Server that accepts your Windows account
 - An Xperience by Kentico license key in a text file
 
-The example site switches on all three optional data sources (`IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`), so its **Add tile** dialog offers all 28 ready-made tiles ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
+The example site switches on all three optional data sources (`IncludeDigitalCommerce`, `IncludeEmailMarketing` and `IncludeMembers`), so its **Add tile** dialog offers all 29 ready-made tiles ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 
 ## Two databases
 
@@ -84,7 +84,7 @@ The samples are in `examples/DancingGoat/Reporting/Docs/`, mostly one file per p
 | `DataSourceSettings.cs` | Settings of **Orders** | [Data source settings](data-source-settings.md) |
 | `Filters.cs` | Filter **Payment method** (`DancingGoat.PaymentMethod`) | [Filters](filters.md) |
 | `FilterLimits.cs` | Filter **Country** (`ReportingFilters.Country`), replacing the library's with one that limits the `GermanTeam` role to Germany. It limits nobody until a role with that code name exists and has members | [Filters › Limit what a person may see](filters.md#limit-what-a-person-may-see) |
-| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`), with the orders as records; widget **How revenue is counted** (`DancingGoat.RevenueNote`), a fixed text | [Custom widgets](custom-widgets.md) |
+| `CustomWidgets.cs` | Widget **Carts and orders** (`DancingGoat.CartsAndOrders`), with the orders as records; widget **Carts and orders by month** (`DancingGoat.CartsAndOrdersByMonth`), two measures side by side per month; widget **How revenue is counted** (`DancingGoat.RevenueNote`), a fixed text | [Custom widgets](custom-widgets.md) |
 | `OrdersAndCustomers.cs` | Widget **Orders and new customers** (`DancingGoat.OrdersAndCustomers`) | [Custom widgets › Shape rows with ReportData](custom-widgets.md#shape-rows-with-reportdata) |
 | `ReadyMadeTiles.cs` | Ready-made tile **Monthly revenue** (`DancingGoat.MonthlyRevenue`) | [Ready-made tiles](ready-made-tiles.md) |
 | `CustomerDataPlatform.cs` | Widget **Active contacts** / **Active profiles** (`DancingGoat.ActivePeople`), with the contacts as records; data source **Custom activities** (`DancingGoat.CustomActivities`), without Customer Data Platform only | [Customer Data Platform in code](developer-customer-data-platform.md) |
@@ -108,7 +108,7 @@ A new database has almost no visitor data, so most tiles show nothing. Fill it f
     - a country for every sample contact without one (USA, United Kingdom, Germany, Czech Republic, Canada or Australia), for the **Country** filter
     - 1 to 3 **Coffee Samples** page visits for 60% of the sample contacts, for the **Coffee sampler funnel**
     - up to 100 records in each form, each with its form submission activity on the Dancing Goat website channel; about one submitter in five sends the same form 2 to 6 times (**Form leads** › **Only repeat submitters**), and the Coffee sample list is sent only by Coffee Samples page visitors, after their first visit
-    - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers** and **Carts and orders**
+    - 70 store customers with 1 to 4 orders each (items, billing address, payment and shipping method, a status by age) and 50 empty carts, for **Orders**, **New customers**, **Carts and orders** and **Carts and orders by month**
     - email statistics for the site's emails, recorded as Kentico records real sendings: each regular email sent once to 400 recipients, and every other email (autoresponders, confirmations, order status change) sent 0 to 3 times a day, with opens, clicks, bounces and, for regular emails, unsubscriptions, for [Emails](built-in-data-sources.md#emails). Kentico's statistics task also counts them for each email's **Statistics** page. This step is skipped when the site already has any email statistics, for example from real sendings, so sample records are never added to real ones
     - 150 sample members with `@members.example.com` addresses, more of them registered in recent months; about 1 in 8 signed up with an outside account and about 1 in 20 are disabled, for [Members](built-in-data-sources.md#members). They have no password, so nobody can sign in as them
     - five sample dashboards over that data, listed below

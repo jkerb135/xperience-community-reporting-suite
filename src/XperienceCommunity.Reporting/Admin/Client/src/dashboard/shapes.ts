@@ -34,6 +34,14 @@ export const funnelSteps = (rows: readonly { readonly label: string; readonly va
   }));
 
 /**
+ * Gives the parts of bars as fractions of their bar's total.
+ * @param parts Each part's value in every bar; null where it has none.
+ * @returns For each part its fraction in every bar; null where the part has no value or the bar's total is 0.
+ */
+export const sharesOf = (parts: readonly (readonly (number | null)[])[]): (number | null)[][] =>
+  parts.map((values) => values.map((value, bar) => (value === null ? null : rate(value, parts.reduce((sum, part) => sum + (part[bar] ?? 0), 0)))));
+
+/**
  * Tells whether a donut leaves out part of its total: groups past the tile's top N.
  * @param values The slices' values.
  * @param total What the slices are shares of; null when the values don't add up.

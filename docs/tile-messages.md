@@ -18,6 +18,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [You can't see this tile's data](#you-cant-see-this-tiles-data) | Limit what the tile reads, or take it out |
 | [No data for this range](#no-data-for-this-range) | Try a longer range or other filters |
 | [Too many periods for a chart](#too-many-periods-for-a-chart) | Group by week or month, or shorten the range |
+| [Values below 0 have no share of a total](#values-below-0-have-no-share-of-a-total) | Choose **Stacked** or **Side by side** |
 | [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave it |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
@@ -91,6 +92,10 @@ A [Number](views.md#number) tile shows 0 rather than this message, unless its me
 
 A [Bar or Column by date](views.md#bars-and-columns-by-date) holds at most 50 days, weeks or months. With more, the tile says for example "This range has 90 periods. A chart shows up to 50." and, under it, "Group by week or month in the tile's properties, or pick a shorter range." A [Line](views.md#line) shows more periods. Exporting the tile is refused with the first sentence.
 
+## Values below 0 have no share of a total
+
+A Bar or Column [stacked to 100%](views.md#split-bars-and-columns) draws each part as its share of the bar's total. A value below 0, such as a refund, has no share, so the tile says "Values below 0 have no share of a total." and, under it, "Choose Stacked or Side by side in the tile's properties." instead of a chart. Exporting the tile is refused with the first sentence.
+
 ## None of this data is available to you
 
 Your site limits which data each person sees, for example to the countries of their team, and you may see none of what this tile filters by, or none of the values [your view](dashboard-views.md#filters-in-a-view) sets. It also shows when a tile's [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) and the values your view locks have none in common. Nothing was loaded. If you should see it, ask an administrator or a developer. A tile that is limited to part of the data shows no message, so your figures can differ from a colleague's.
@@ -101,7 +106,7 @@ Only people who can edit the dashboard see this message. The tile's properties d
 
 - a required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text);
 - a developer removed a field the tile's view used, or added a rule its settings don't meet;
-- the view stacks a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns));
+- the view stacks, also to 100%, a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns));
 - a developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 
 1. Open the tile's **Properties** ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)). **Configure** on the tile does the same. **Apply** is unavailable until every required field, marked with *, has a valid value.

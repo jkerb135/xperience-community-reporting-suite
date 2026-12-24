@@ -49,6 +49,7 @@ The **Add tile** dialog offers these tiles with their view and settings already 
 | Store (optional) | Average order value | The average order, compared with the previous period |
 | Store (optional) | Order value over time | Order value by day |
 | Store (optional) | Orders by status | The orders of each status |
+| Store (optional) | Orders by month and status | Orders placed each month, split by status and stacked |
 | Store (optional) | Orders by country | The countries with the most orders |
 | Store (optional) | Top products | Units and sales of the 50 products ordered most |
 | Store (optional) | Top customers | Order value and orders of the 50 customers who ordered for the most |

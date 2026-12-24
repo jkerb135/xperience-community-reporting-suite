@@ -38,7 +38,7 @@ public static class TestsEveryViewDashboard
             },
             new("Tests.Source", "Bar", 0, 6, 4, 4)
             {
-                View = ReportView.Bar("Day", "Count", topN: 12, other: true, grain: ReportGrain.Week, splitBy: "Country"),
+                View = ReportView.Bar("Day", "Count", topN: 12, other: true, grain: ReportGrain.Week, splitBy: "Country", arrangement: ReportArrangement.Stacked100),
             },
             new("Tests.Source", "Donut", 4, 6, 4, 4)
             {

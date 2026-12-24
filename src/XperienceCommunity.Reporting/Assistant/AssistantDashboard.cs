@@ -101,7 +101,8 @@ internal sealed record AssistantView
     public string? SplitBy { get; init; }
 
     /// <summary>Gets the name of how the parts of a split bar stand together.</summary>
-    [Description("For bar and column with splitBy. clustered (default): the parts side by side. stacked: on top of each other, only for additive measures.")]
+    [Description("For bar and column with splitBy. clustered (default): the parts side by side. stacked: on top of each other, only for additive measures. "
+        + "stacked100: the same, with each part as its share of the bar's total.")]
     public string? Arrangement { get; init; }
 
     /// <summary>Gets the name of the time buckets.</summary>

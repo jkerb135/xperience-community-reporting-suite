@@ -279,6 +279,8 @@ public class TileLoaderTests
     [InlineData("51 split columns", false)]
     [InlineData("split column without a value for each part", false)]
     [InlineData("7 parts", false)]
+    [InlineData("shares of values below 0", false)]
+    [InlineData("shares of a bar without a total", true)]
     [InlineData("10 columns", true)]
     [InlineData("11 columns", false)]
     [InlineData("500 table rows", true)]
@@ -306,6 +308,8 @@ public class TileLoaderTests
             "51 split columns" => Split(51, 6),
             "split column without a value for each part" => new GroupedResult([new("A"), new("B")], [new("P", [1])], ReportFormat.Number),
             "7 parts" => Split(1, 7),
+            "shares of values below 0" => new GroupedResult([new("A")], [new("P", [3]), new("Q", [-1])], ReportFormat.Number, ReportArrangement.Stacked100),
+            "shares of a bar without a total" => new GroupedResult([new("A")], [new("P", [0]), new("Q", [null])], ReportFormat.Number, ReportArrangement.Stacked100),
             "10 columns" => Table(10, 1),
             "11 columns" => Table(11, 1),
             "500 table rows" => Table(1, 500),

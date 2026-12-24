@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,6 +27,14 @@ using XperienceCommunity.Reporting;
     DefaultWidth = 6,
     DefaultHeight = 4)]
 // docs:end carts-and-orders-registration
+
+[assembly: RegisterReportWidget<CartsAndOrdersByMonthWidget>(
+    "DancingGoat.CartsAndOrdersByMonth",
+    "Carts and orders by month",
+    Description = "Shopping carts changed in each month next to the orders placed.",
+    IconName = Icons.Graph,
+    DefaultWidth = 6,
+    DefaultHeight = 4)]
 
 // docs:start revenue-note-registration
 [assembly: RegisterReportWidget<RevenueNoteWidget>(
@@ -142,6 +151,72 @@ public sealed class CartsAndOrdersWidget(IInfoProvider<ShoppingCartInfo> carts, 
     }
 }
 // docs:end carts-and-orders-widget
+
+// docs:start carts-and-orders-by-month-widget
+/// <summary>Two measures side by side in each month: the carts changed and the orders placed.</summary>
+/// <param name="carts">Reads shopping carts.</param>
+/// <param name="orders">Reads orders.</param>
+public sealed class CartsAndOrdersByMonthWidget(IInfoProvider<ShoppingCartInfo> carts, IInfoProvider<OrderInfo> orders) : ReportWidget
+{
+    /// <summary>Counts carts and orders in each month of the selected range. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>A group of two columns per month, or a message when there is nothing to show or the range has too many months.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        // The first day of every month of the range.
+        var first = new DateOnly(context.From.Year, context.From.Month, 1);
+        int count = ((context.To.Year - first.Year) * 12) + context.To.Month - first.Month + 1;
+        if (count > GroupedResult.MaxCategories)
+        {
+            return ReportResult.Empty($"Pick a range of up to {GroupedResult.MaxCategories} months.");
+        }
+
+        DateOnly[] months = [.. Enumerable.Range(0, count).Select(first.AddMonths)];
+        var cartsChanged = await CountByMonth(carts, nameof(ShoppingCartInfo.ShoppingCartModifiedWhen), context, cancellationToken);
+        var ordersPlaced = await CountByMonth(orders, nameof(OrderInfo.OrderCreatedWhen), context, cancellationToken);
+        if (cartsChanged.Count + ordersPlaced.Count == 0)
+        {
+            return ReportResult.Empty("No carts or orders in this range.");
+        }
+
+        return new GroupedResult(
+            [.. months.Select(month => new ReportCategory($"{month:yyyy-MM}") { Day = month })],
+            [
+                // One value per month, in the order of the months.
+                new("Carts changed", [.. months.Select(month => (decimal?)cartsChanged.GetValueOrDefault(month))]),
+                new("Orders placed", [.. months.Select(month => (decimal?)ordersPlaced.GetValueOrDefault(month))]),
+            ],
+            ReportFormat.Number,
+            ReportArrangement.Clustered,
+            BreakdownDisplay.Column)
+        {
+            Grain = ReportGrain.Month,
+        };
+    }
+
+    /// <summary>Counts the objects of each month of the range. Reads the database.</summary>
+    /// <typeparam name="TInfo">The object type.</typeparam>
+    /// <param name="objects">Reads the objects.</param>
+    /// <param name="dateColumn">The column with the time that places an object in a month.</param>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The count by the first day of the month; months without objects are missing.</returns>
+    private static async Task<Dictionary<DateOnly, int>> CountByMonth<TInfo>(IInfoProvider<TInfo> objects, string dateColumn, ReportContext context, CancellationToken cancellationToken)
+        where TInfo : AbstractInfoBase<TInfo>, IInfo, new()
+    {
+        // Whole days: from the first day, up to but not including the day after the last.
+        var found = await objects.Get()
+            .Column(dateColumn)
+            .WhereGreaterOrEquals(dateColumn, context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(dateColumn, context.To.AddDays(1).ToDateTime(TimeOnly.MinValue))
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        return found.Select(item => (DateTime)item.GetValue(dateColumn))
+            .GroupBy(time => new DateOnly(time.Year, time.Month, 1))
+            .ToDictionary(month => month.Key, month => month.Count());
+    }
+}
+// docs:end carts-and-orders-by-month-widget
 
 // docs:start monthly-target-widget
 /// <summary>A newsletter service of your own.</summary>

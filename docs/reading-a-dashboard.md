@@ -198,9 +198,9 @@ Every chart (Line, Bar, Column, Donut, Map and funnel) can show its data as a ta
 
 A map's table lists the countries by value, with the groups without a country last. A funnel's table has the columns **Step**, **Value**, **Of the first step** and **From the step before**, with "–" where the step compared with is 0.
 
-Where an item of the chart can be selected, its name in the table is a button too; in a Line chart over time and a split Bar or Column, each value that can be selected is one. The table of a split chart has one column per part.
+Where an item of the chart can be selected, its name in the table is a button too; in a Line chart over time and a split Bar or Column, each value that can be selected is one. The table of a split chart has one column per part. For a chart [stacked to 100%](views.md#split-bars-and-columns), each value comes with its share, such as "11 (73.3%)".
 
-The table is also what [Export CSV](exporting.md) writes for a chart.
+The table is also what [Export CSV](exporting.md) writes for a chart, without those shares.
 
 Wide tables scroll sideways inside their tile, and every table scrolls down; cells are never cut off. A Rows tile says under the table how many rows it shows; [Export CSV](exporting.md) gives you all the rows you may see.
 

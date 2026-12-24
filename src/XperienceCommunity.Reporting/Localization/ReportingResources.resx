@@ -24,6 +24,9 @@
   <data name="xperiencecommunity.reporting.arrangements.stacked" xml:space="preserve">
     <value>Stacked</value>
   </data>
+  <data name="xperiencecommunity.reporting.arrangements.stacked100" xml:space="preserve">
+    <value>Stacked to 100%</value>
+  </data>
   <data name="xperiencecommunity.reporting.comparisons.lastyear" xml:space="preserve">
     <value>Same period last year</value>
   </data>
@@ -335,6 +338,12 @@
   </data>
   <data name="xperiencecommunity.reporting.results.none" xml:space="preserve">
     <value>(none)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.results.noshares" xml:space="preserve">
+    <value>Values below 0 have no share of a total.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.results.noshares.hint" xml:space="preserve">
+    <value>Choose Stacked or Side by side in the tile’s properties.</value>
   </data>
   <data name="xperiencecommunity.reporting.results.offirst" xml:space="preserve">
     <value>Of the first step</value>
@@ -1160,6 +1169,12 @@
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbycountry.title" xml:space="preserve">
     <value>Orders by country</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.ordersbymonthandstatus.description" xml:space="preserve">
+    <value>Orders placed each month, and how far they are.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tiles.ordersbymonthandstatus.title" xml:space="preserve">
+    <value>Orders by month and status</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbystatus.description" xml:space="preserve">
     <value>How far the orders of this period are.</value>

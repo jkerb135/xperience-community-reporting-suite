@@ -195,7 +195,8 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A grouped result needs 1 to 6 parts, each with a name.` | Return 1 to 6 named parts. |
 | `A part of a grouped result doesn't have one value, or one records key, per category.` | Give each part as many `Values`, and `RecordsKeys` if set, as there are categories. |
 | `A grouped result's display is not Bar or Column.` | Pass `BreakdownDisplay.Bar` or `Column`. |
-| `A grouped result's arrangement is not Clustered or Stacked.` | Pass a defined `ReportArrangement` value. |
+| `A grouped result's arrangement is not Clustered, Stacked or Stacked100.` | Pass a defined `ReportArrangement` value. |
+| `A grouped result stacked to 100% has values below 0, which have no share of a total.` | Return values of 0 or more, or use `ReportArrangement.Stacked` or `Clustered`. |
 | `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
