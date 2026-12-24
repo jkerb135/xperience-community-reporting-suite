@@ -82,6 +82,9 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     /// </summary>
     private const string PageName = $"COALESCE(p.PageLabel, LEFT(a.{nameof(ActivityInfo.ActivityURL)}, CHARINDEX('?', a.{nameof(ActivityInfo.ActivityURL)} + '?') - 1))";
 
+    /// <summary>What a filter by page compares: the page's GUID, so that a renamed page stays the same choice, or the address when there is no page.</summary>
+    private const string PageValue = $"CASE WHEN p.PageLabel IS NULL THEN {PageName} ELSE CONVERT(nvarchar(36), p.PageGUID) END";
+
     /// <summary>The column this source adds for the name of the type.</summary>
     private const string TypeColumn = "XperienceReportingActivityType";
 
@@ -122,12 +125,15 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Reads<StateInfo>("st")
         .TimeDimension("Logged", "{$xperiencecommunity.reporting.sources.activities.logged$}", $"a.{nameof(ActivityInfo.ActivityCreated)}")
         .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", TypeName)
+        .OffersFilter<ActivityInfo>(ReportingFilters.ActivityType, a => a.ActivityType)
         .Dimension("Page", "{$xperiencecommunity.reporting.sources.activities.page$}", PageName)
+        .OffersFilter(ReportingFilters.Page, PageValue)
         .Dimension("Form", "{$xperiencecommunity.reporting.sources.activities.form$}", $"f.{nameof(BizFormInfo.FormDisplayName)}")
         .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
         .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", "referrer.Site")
+        .OffersFilter(ReportingFilters.ReferringSite, "referrer.Site")
         .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.activities.state$}", st => st.StateDisplayName)
         .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
         .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)

@@ -35,6 +35,12 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Text in results has no length limit.** The limits count series, points, rows and columns, not characters. Keep labels and cells short.
 
+## Extra filters
+
+- **A list has at most 1,000 values.** An [added filter](dashboards.md#add-extra-filters) keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
+- **The first open after the cache expires reads the choices.** The queries cover all dates and run while the dashboard page opens, within the time one tile may take together. A data source that is too slow or fails has no values in the list until a later open.
+- **Choices ignore view locks and other chosen filters.** A list can offer a value that leaves the tiles empty.
+
 ## Filters in views
 
 - **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing chosen for that filter uses them. Choose the values you want instead.

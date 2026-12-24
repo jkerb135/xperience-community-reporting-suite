@@ -95,7 +95,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
             return (0, ReportingText.Get("views.notile"));
         }
 
-        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, person, cancellationToken);
+        var (filters, filterProblem) = await ReadFilters(request.Filters, existing, await dashboards.FindDashboard(dashboardId, cancellationToken), person, cancellationToken);
         if (filterProblem is not null)
         {
             return (0, filterProblem);
@@ -123,11 +123,12 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
     /// <summary>Checks the filter rules the client sent.</summary>
     /// <param name="wanted">The rules; null keeps those of the view.</param>
     /// <param name="existing">The view as it is; null for a new one.</param>
+    /// <param name="dashboard">The dashboard, for the filters added to it.</param>
     /// <param name="person">The user. A value they can't choose is refused, unless the view already has it for that filter.</param>
     /// <param name="cancellationToken">Cancels reading the filters' options.</param>
     /// <returns>The rules by filter identifier, or why they were refused.</returns>
     private async Task<(IReadOnlyDictionary<string, ViewFilterRule> Rules, string? Problem)> ReadFilters(Dictionary<string, ViewFilterArguments>? wanted, StoredView? existing,
-        ReportFilterContext person, CancellationToken cancellationToken)
+        StoredDashboard? dashboard, ReportFilterContext person, CancellationToken cancellationToken)
     {
         var rules = new SortedDictionary<string, ViewFilterRule>(StringComparer.OrdinalIgnoreCase);
         if (wanted is null)
@@ -137,7 +138,7 @@ internal sealed class ViewCommands(DashboardDrafts drafts, ITileStore dashboards
 
         foreach (var (identifier, rule) in wanted)
         {
-            if (registry.FindFilter(identifier) is not { } filter)
+            if (registry.FindFilter(identifier, dashboard) is not { } filter)
             {
                 // Kept, so the view isn't silently opened when the filter is registered again.
                 if (existing?.FindFilter(identifier) is { } kept)

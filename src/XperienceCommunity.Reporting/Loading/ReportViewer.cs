@@ -32,7 +32,7 @@ internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPerm
     public Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? HasApplicationPermission { get; } = hasApplicationPermission;
 
     /// <summary>Gets the person as filters see them. The local assistant has the user ID 0 there, so test <see cref="UserId"/> to tell it apart.</summary>
-    public ReportFilterContext FilterContext => new(UserId ?? 0, CanView);
+    public ReportFilterContext FilterContext => new(UserId ?? 0, CanView) { Viewer = this };
 
     /// <summary>Gives the signed-in user, with their own access to workspaces.</summary>
     /// <param name="users">Gives the signed-in user.</param>

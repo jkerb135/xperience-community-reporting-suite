@@ -66,6 +66,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `Tiles` | | The tiles, in any order. May be empty. |
 | `DefaultRangeDays` | 30 | The date range the dashboard opens with: 7, 30 or 90 days. |
 | `Workspace` | null | The code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
+| `AddedFilters` | empty | Identifiers of [extra filters](dashboards.md#add-extra-filters) to add, as an editor does on **General**, such as `AddedFilters = [ReportingFilters.OrderStatus]`. Each must be one a data source offers with `OffersFilter`. A tile's `Filters` can name one only when it is here. |
 | `IsRestricted` | false | Whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
 
 `TileDefinition`:
@@ -142,11 +143,12 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - a default range other than 7, 30 or 90 days;
 - a workspace that doesn't exist on the site;
 - a data source or custom widget that isn't registered;
+- an entry in `AddedFilters` that no data source offers, or that is a registered filter, which tiles read without being added;
 - a view the data source can't show, such as an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows, and any view on a custom widget;
 - a Bar or Column split by something other than a dimension, or by the field it groups by, or stacked, also to 100%, with an average, rate or unique count;
 - `Properties` of a type other than the component's own class;
 - an instance in `ExtenderProperties` that isn't of a settings class of one of the data source's extenders, or a second instance of one class;
-- a rule in `Filters` for a filter the data source or widget doesn't declare, or `TileFilter.Fixed` without values;
+- a rule in `Filters` for a filter the data source or widget neither declares nor offers, for an offered filter that isn't in `AddedFilters`, or `TileFilter.Fixed` without values;
 - tiles that overlap, lie outside the grid or are smaller than the component allows.
 
 A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).
@@ -199,6 +201,7 @@ A reset puts back the name, default range and tiles of the definition. Changes p
 | Workspace | Also when the definition names another one. |
 | Who can see it | `IsRestricted` applies only when the dashboard is created. |
 | Hidden filters, email subscriptions | Not part of the definition. |
+| Extra filters people added | Stay, besides those in the definition's `AddedFilters`. |
 | Views | A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist. |
 
 Because the title identifies a tile, renaming a tile in your definition takes it out of the views that showed it when someone resets.

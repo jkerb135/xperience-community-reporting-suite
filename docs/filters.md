@@ -8,7 +8,7 @@ nav_order: 60
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it, unless the tile [has its own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Write one filter class, register it once, and name it in each registration that should follow it.
+Add a list of choices to the dashboard's **Filters** side panel, such as website channels or payment methods, that narrows every tile whose data source or widget reads it, unless the tile [has its own rule](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values). Write one filter class, register it once, and name it in each registration that should follow it. To let each dashboard decide instead, [offer a field as a filter](#offer-a-field-that-editors-add), without a filter class.
 
 ## Register a filter
 
@@ -34,6 +34,8 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 | Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
 
 The **Form** filter offers every form to everyone who can see the filter, whatever workspace the form is in, because totals are the same for everyone who can see a dashboard. To limit who gets which forms, [derive from it](#limit-what-a-person-may-see).
+
+The library's data sources also [offer fields that editors add](built-in-data-sources.md#add-extra-filters), such as **Order status**; you don't name those in a registration.
 
 Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, state, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
@@ -204,6 +206,33 @@ The [local MCP server](mcp-server.md) checks tiles without a user, so without li
 `GetOptions` now takes the context first. A filter written for an earlier prerelease no longer compiles until you add the `ReportFilterContext context` parameter, before `CancellationToken cancellationToken`. A filter that doesn't depend on the person needs no other change.
 
 `new ReportFilterContext(...)` now takes the user ID first: `ReportFilterContext(int userId, Func<ReportWorkspace, Task<bool>> canView)`. You construct it only in your own tests, so only those need the change.
+
+## Offer a field that editors add
+
+A dimension can offer itself as a filter that editors add to the dashboards that want it, under [**Extra filters**](dashboards.md#add-extra-filters). For example, `.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one.
+
+An editor who has a tile of the data source finds the filter under **Extra filters**. You write no `ReportFilter` class, call no `FilterBy`, and name nothing in the registration's `Filters`: the library reads the choices from the data and narrows the queries itself.
+
+| Call, right after a `Dimension` | Where |
+|---|---|
+| `OffersFilter(filter, valueSql, displayName)` | An SQL data source or an extender; `valueSql` is a column or expression. |
+| `OffersFilter<TInfo>(filter, column, displayName)` | The same, with a property of an Info class, such as `c => c.ContactCity`. |
+| `OffersFilter(filter, filterValue, displayName)` | A row source; `filterValue` reads the value from a row. |
+
+- `filter` is the filter's identifier: a code name of your own, not that of a registered filter. Data sources that offer the same identifier share one filter. The same name with different identifiers gives two filters.
+- The value is what queries compare, such as a code name. The dimension's own value is the label. "(none)" stands for rows whose value is NULL or empty.
+- `displayName` is optional and defaults to the dimension's name. It can be a [`{$key$}` text](translating.md#translate-the-names-you-register). When several data sources offer the filter, one of their names is used.
+- A dimension takes one of `LinksTo` and `OffersFilter`, not both. An offered filter is selectable in charts without `LinksTo`.
+- A plain `ReportDataSource`, which answers queries itself, can't offer a filter: write a filter class. In a [custom widget's](custom-widgets.md#shape-rows-with-reportdata) `ReportData`, such a dimension is a plain one.
+- Everyone who can open the dashboard can read the choices, so don't offer names of people.
+
+| Use a registered `ReportFilter` with `LinksTo` and `FilterBy` when | Use `OffersFilter` when |
+|---|---|
+| Every dashboard with such a tile should have the filter. | Each dashboard decides. |
+| The choices come from somewhere else than the data. | The choices are the values in the data. |
+| You must limit who sees what, with [`GetAllowedValues`](#limit-what-a-person-may-see). | No one needs a limit of their own. |
+
+The library's data sources offer these ([Data sources that come with the library](built-in-data-sources.md#add-extra-filters)), with constants in `ReportingFilters`: `ActivityType`, `Page`, `ReferringSite`, `OrderStatus`, `PaymentMethod`, `ShippingMethod`, `EmailPurpose`, `MemberStatus`, `MemberSignIn`, `ContentStatus`, `ContentType`, `WorkflowStep` and `ContentLanguage`.
 
 ## Use it in a data source or widget
 

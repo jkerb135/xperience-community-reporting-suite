@@ -18,6 +18,12 @@ public sealed record DashboardDefinition(string CodeName, string DisplayName, IR
     public string? Workspace { get; init; }
 
     /// <summary>
+    /// Gets the identifiers of filters to add to the dashboard, as an editor does under Extra filters on its General page. Each must be one that a
+    /// dimension of a data source offers with <c>OffersFilter</c>. The filters that data sources and widgets declare are there without it.
+    /// </summary>
+    public IReadOnlyList<string> AddedFilters { get; init; } = [];
+
+    /// <summary>
     /// Gets whether only administrators can see the new dashboard, until someone chooses roles and users on its General page. False, the default,
     /// shows the totals of its tiles to everyone who can open it, also those of data they can't view themselves.
     /// </summary>

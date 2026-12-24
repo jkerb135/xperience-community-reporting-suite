@@ -1,3 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
+
+using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
 
 namespace XperienceCommunity.Reporting.Registration;
@@ -55,6 +58,9 @@ internal sealed record ReportComponentRegistration(
     /// <summary>Gets what people need to list the records behind its numbers; empty when nobody can.</summary>
     public IReadOnlyList<RecordsPermissionAttribute> Records { get; init; } = [];
 
+    /// <summary>Gets the filters its dimensions offer, which a tile reads only on a dashboard that added them.</summary>
+    public IReadOnlyList<ReportFilterRegistration> OfferedFilters { get; init; } = [];
+
     /// <summary>Gets whether its tiles show the same whatever the range and filters are, so they don't name the filters they ignore.</summary>
     public bool IsStatic { get; init; }
 
@@ -73,11 +79,18 @@ internal sealed record ReportComponentRegistration(
     public async Task<bool> IsUsable(bool customerDataPlatform, Func<string, Task<bool>> hasPermission) =>
         IsAvailable(customerDataPlatform) && await hasPermission(Permission);
 
-    /// <summary>Finds a filter it reads by identifier, ignoring case.</summary>
-    /// <param name="identifier">The filter's identifier.</param>
-    /// <returns>The filter, or null when it doesn't declare one with that identifier.</returns>
-    public ReportFilterRegistration? FindFilter(string identifier) =>
-        Filters.FirstOrDefault(filter => string.Equals(filter.Identifier, identifier, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Lists the filters its tiles can read on a dashboard: those it declares, then those the dashboard added of the ones its dimensions offer.</summary>
+    /// <param name="dashboard">The dashboard; null for none, which adds no filter.</param>
+    /// <returns>The filters.</returns>
+    public IReadOnlyList<ReportFilterRegistration> FiltersOn(StoredDashboard? dashboard) => dashboard is null ? Filters
+        : [.. Filters, .. OfferedFilters.Where(filter => dashboard.Adds(filter.Identifier)).Select(filter => filter with { DashboardId = dashboard.Id })];
+
+    /// <summary>Creates its extenders for a load.</summary>
+    /// <param name="services">The request's scope.</param>
+    /// <param name="settings">The tile's settings.</param>
+    /// <returns>The extenders with the tile's settings of each, in the order they run.</returns>
+    public IReadOnlyList<AppliedExtender> CreateExtenders(IServiceProvider services, TileSettings settings) =>
+        [.. Extenders.Select(extender => new AppliedExtender((SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType), settings.Of(extender.SettingsType)))];
 
     /// <summary>Gives the name to show for the site's contact model.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>

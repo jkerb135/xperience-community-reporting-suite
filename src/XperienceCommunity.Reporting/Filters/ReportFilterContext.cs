@@ -1,3 +1,5 @@
+using XperienceCommunity.Reporting.Loading;
+
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
@@ -10,6 +12,12 @@ public sealed class ReportFilterContext(int userId, Func<ReportWorkspace, Task<b
 {
     /// <summary>Gets the person's user ID (<c>UserInfo.UserID</c>). Use it instead of asking who is signed in: a scheduled email has nobody signed in.</summary>
     public int UserId { get; } = userId;
+
+    /// <summary>Gets the person with their access to dashboards, for a filter whose choices come from a dashboard's tiles; null for a context created elsewhere.</summary>
+    internal ReportViewer? Viewer { get; init; }
+
+    /// <summary>Gets whether the choices are only to name values already in use, so what the person can't see counts too.</summary>
+    internal bool IsForNames { get; init; }
 
     /// <summary>Tells whether the person may view an application's data in a workspace.</summary>
     /// <param name="workspace">The application and the workspace.</param>

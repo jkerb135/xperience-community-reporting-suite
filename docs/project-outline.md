@@ -34,7 +34,7 @@ Every tile load goes through the tile loader, which checks access and filters, t
 |---|---|
 | Dashboards | Grid layout with drag and resize, Save and Revert to published, clone, workspaces with a switcher, views per role or user, print and save as PDF ([Dashboards](dashboards.md)) |
 | Tiles | Number compared with the previous period, the same period last year or a target, Line (by measure or split by a dimension), Bar and Column (whole, or split into side-by-side, stacked or 100% stacked parts), Donut, Map, Table, detail Rows, funnels from custom widgets, text tiles, ready-made tiles ([Views](views.md)) |
-| Filtering | Date range presets and a custom range; Country, State, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard, preset or locked per view, and ignored or fixed per tile; selecting a bar, column, part, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
+| Filtering | Date range presets and a custom range; Country, State, Channel and Form filters, each with one or more values; choices and data limited per person; extra filters added and filters hidden per dashboard, preset or locked per view, and ignored or fixed per tile; selecting a bar, column, part, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
 | Data sources | Activities, Contacts, Form submissions, Emails, Orders, Products sold, Members, Content items, with Customer Data Platform support ([Data sources that come with the library](built-in-data-sources.md)) |
 | Sharing data | CSV export of a tile, dashboards by email on a schedule with saved filters ([Exporting](exporting.md), [Dashboards by email](email-reports.md)) |
 | Setup | Options that leave out the tiles of an area a site doesn't use, such as digital commerce ([Getting started](getting-started.md)) |
@@ -50,6 +50,7 @@ Developers add data by registering classes; marketers then build tiles from them
 | `RowReportDataSource` | Groups and computes rows loaded from anywhere, such as an API, a file or a content query ([Writing a data source](writing-a-data-source.md#write-a-row-source)) |
 | `FilterBy` | Narrows an SQL or row data source to the values chosen in a filter ([Filters](filters.md#apply-the-filter)) |
 | `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, column, part, slice or line sets the filter |
+| `OffersFilter` | Lets editors add a dimension as a filter of their dashboard ([Filters](filters.md#offer-a-field-that-editors-add)) |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
 | `ReportData` | Shapes the rows a custom widget loaded into a result, as a row source would ([Custom widgets](custom-widgets.md#shape-rows-with-reportdata)) |
 | `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing, and which can [limit what each person sees](filters.md#limit-what-a-person-may-see) |

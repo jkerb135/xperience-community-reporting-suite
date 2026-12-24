@@ -240,7 +240,7 @@ internal sealed partial class DashboardPage(
     {
         TilePlacement? place = arguments.Place is { } wanted ? new TilePlacement(0, wanted.X, wanted.Y, wanted.Width, wanted.Height) : null;
         var (tile, problem) = await commands.AddTile(DashboardId, await CanUpdate(cancellationToken), arguments.Identifier, place, Has, cancellationToken, arguments.ReadyMade);
-        return ResponseFrom(new AddTileResult(tile is null ? null : await Describe(tile, tile.Placement, isHidden: false, null, cancellationToken), problem));
+        return ResponseFrom(new AddTileResult(tile is null ? null : await Describe(await access.Find(DashboardId, cancellationToken), tile, tile.Placement, isHidden: false, null, cancellationToken), problem));
     }
 
     /// <summary>Removes a tile from the user's draft.</summary>
@@ -412,11 +412,12 @@ internal sealed partial class DashboardPage(
         CancellationToken cancellationToken)
     {
         var described = new List<DashboardTile>();
+        var dashboard = await access.Find(DashboardId, cancellationToken);
         if (canUpdate)
         {
             foreach (var (tile, isVisible) in stored)
             {
-                described.Add(await Describe(tile, tile.Placement, !isVisible, view, cancellationToken));
+                described.Add(await Describe(dashboard, tile, tile.Placement, !isVisible, view, cancellationToken));
             }
 
             return described;
@@ -426,20 +427,21 @@ internal sealed partial class DashboardPage(
         var places = TileLayoutRules.CloseRows([.. shown.Select(tile => tile.Placement)], stored.Where(item => !item.IsVisible).Select(item => item.Tile.Placement));
         foreach (var (tile, place) in shown.Zip(places))
         {
-            described.Add(await Describe(tile, place, isHidden: false, view, cancellationToken));
+            described.Add(await Describe(dashboard, tile, place, isHidden: false, view, cancellationToken));
         }
 
         return described;
     }
 
     /// <summary>Describes a stored tile for the client: its place, sizes, filters and the view parts its footnotes use.</summary>
+    /// <param name="dashboard">Its dashboard, for the filters added to it; null when it is gone.</param>
     /// <param name="tile">The tile.</param>
     /// <param name="place">Where the client shows it.</param>
     /// <param name="isHidden">Whether the user may not see its data.</param>
     /// <param name="shownOn">The view it is on; null for the whole dashboard.</param>
     /// <param name="cancellationToken">Cancels naming filter values.</param>
     /// <returns>The tile without its data.</returns>
-    private async Task<DashboardTile> Describe(StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn, CancellationToken cancellationToken)
+    private async Task<DashboardTile> Describe(StoredDashboard? dashboard, StoredTile tile, TilePlacement place, bool isHidden, StoredView? shownOn, CancellationToken cancellationToken)
     {
         var component = registry.FindFor(tile);
         var schema = component?.Schema;
@@ -452,12 +454,12 @@ internal sealed partial class DashboardPage(
         }
 
         // The view's rules are part of the version, because the client keeps the data of tiles whose version stays the same when it opens another view.
-        var filters = tileFilters.Of(tile);
+        var filters = tileFilters.Of(tile, dashboard);
         var rules = filters.Select(filter => shownOn?.FindFilter(filter.Identifier)).ToList();
         string version = tile.LastModified.ToString("O", CultureInfo.InvariantCulture)
             + (rules.TrueForAll(rule => rule is null) ? string.Empty : $"#{Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)))}");
         return new DashboardTile(place.TileId, tile.Title, tile.Description, place.X, place.Y, place.Width, place.Height, component?.MinWidth ?? 1, component?.MinHeight ?? 1,
-            [.. tileFilters.Reaching(tile, shownOn).Select(filter => filter.Identifier)],
+            [.. tileFilters.Reaching(tile, dashboard, shownOn).Select(filter => filter.Identifier)],
             isHidden ? [] : [.. (await filterChoices.DescribeFixed(filters, tile, shownOn, (await Viewer()).FilterContext, cancellationToken))
                 .Select(text => new DashboardFixedFilter(text.Key, text.Value))],
             schema is null || schema.TimeDimension is not null, component?.IsStatic == true,

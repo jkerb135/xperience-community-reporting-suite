@@ -190,7 +190,7 @@ Counts the people who registered on your website, by the day they registered. It
 
 ## Content items
 
-Counts the pages, reusable items, emails and headless items of your content as they are **now**. By default a tile ignores the date range and says "Not filtered by date range". The dashboard filters don't apply either.
+Counts the pages, reusable items, emails and headless items of your content as they are **now**. By default a tile ignores the date range and says "Not filtered by date range". The **Country**, **State**, **Channel** and **Form** filters don't apply either; [extra filters](#add-extra-filters) do.
 
 To count by date, set the tile's [**Date**](views.md#pick-the-date) field:
 
@@ -313,6 +313,28 @@ In these charts you can select a bar, column, slice, line or country on a map to
 | Orders, Products sold (optional) | Country | Country |
 
 No other grouping is linked.
+
+## Add extra filters
+
+Besides the filters above, an editor can add these fields to a dashboard under [**Extra filters**](dashboards.md#add-extra-filters). The field is listed once a saved tile of the dashboard uses the data source.
+
+| Filter | Data sources | Identifier |
+|---|---|---|
+| Activity type | Activities | `XperienceReporting.ActivityType` |
+| Page | Activities | `XperienceReporting.Page` |
+| Referring site | Activities | `XperienceReporting.ReferringSite` |
+| Order status | Orders, Products sold (one filter for both) | `XperienceReporting.OrderStatus` |
+| Payment method | Orders | `XperienceReporting.PaymentMethod` |
+| Shipping method | Orders | `XperienceReporting.ShippingMethod` |
+| Email purpose | Emails | `XperienceReporting.EmailPurpose` |
+| Member status | Members | `XperienceReporting.MemberStatus` |
+| Member sign-in | Members | `XperienceReporting.MemberSignIn` |
+| Content status | Content items | `XperienceReporting.ContentStatus` |
+| Content type | Content items | `XperienceReporting.ContentType` |
+| Workflow step | Content items | `XperienceReporting.WorkflowStep` |
+| Language | Content items | `XperienceReporting.ContentLanguage` |
+
+Customers aren't offered as a filter.
 
 ## Use them in code
 

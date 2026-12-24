@@ -32,8 +32,10 @@ internal sealed class MembersSource : SqlReportDataSource
         .TimeDimension<MemberInfo>("Created", "{$xperiencecommunity.reporting.sources.members.registered$}", m => m.MemberCreated)
         .Dimension("Status", "{$xperiencecommunity.reporting.sources.members.status$}", $"ISNULL(m.{nameof(MemberInfo.MemberEnabled)}, 0)",
             labels: StatusName)
+        .OffersFilter(ReportingFilters.MemberStatus, $"ISNULL(m.{nameof(MemberInfo.MemberEnabled)}, 0)", "{$xperiencecommunity.reporting.sources.members.statusfilter$}")
         .Dimension("SignIn", "{$xperiencecommunity.reporting.sources.members.signin$}", $"ISNULL(m.{nameof(MemberInfo.MemberIsExternal)}, 0)",
             labels: SignInName)
+        .OffersFilter(ReportingFilters.MemberSignIn, $"ISNULL(m.{nameof(MemberInfo.MemberIsExternal)}, 0)", "{$xperiencecommunity.reporting.sources.members.signinfilter$}")
         .Count("NewMembers", "{$xperiencecommunity.reporting.sources.members.newmembers$}")
         .RecordsOnly();
 

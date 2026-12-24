@@ -84,6 +84,25 @@ public sealed class RowReportDataSourceBuilder<TRow>
         return this;
     }
 
+    /// <summary>
+    /// Lets editors add the dimension declared just before as a filter of their dashboard, on its General page:
+    /// <c>.Dimension("Team", "Team", r =&gt; r.TeamName).OffersFilter("Acme.Team", r =&gt; r.TeamCode)</c>. No filter class and no <c>FilterBy</c> is
+    /// needed: the choices are the values in the data of the dashboard's tiles, and the library leaves out the other rows. Dimensions of several data
+    /// sources that offer the same identifier are one filter. Everyone who can open the dashboard can read the choices, so don't offer names of people.
+    /// </summary>
+    /// <param name="filter">The filter's identifier, a code name of your own; not that of a registered filter, which takes <see cref="LinksTo"/>.</param>
+    /// <param name="filterValue">Reads the filter's value from a row, such as a code name; "(none)" stands for rows whose value is null or empty.</param>
+    /// <param name="displayName">The filter's name, plain or a <c>{$key$}</c>; null for the dimension's. When several data sources offer the filter, one of their names is used.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the field declared just before isn't a dimension or stands for a filter already, or a text is empty.</exception>
+    public RowReportDataSourceBuilder<TRow> OffersFilter(string filter, Func<TRow, object?> filterValue, string? displayName = null)
+    {
+        ArgumentNullException.ThrowIfNull(filterValue);
+        Plan.Groups[inner.OfferLastDimension(filter, sql: null, displayName).Identifier] = filterValue;
+        Plan.Filters.Add((filter, (row, selected) => selected.Contains(ReportViews.FilterValue(filterValue(row)) ?? ReportViews.NoValue, StringComparer.OrdinalIgnoreCase)));
+        return this;
+    }
+
     /// <summary>Makes the dimension declared just before one a Map view can show, by giving each group's country.</summary>
     /// <param name="countryCode">Reads the ISO 3166-1 two-letter country code from a row; groups whose code is null or not two letters show under the map.</param>
     /// <returns>The builder.</returns>

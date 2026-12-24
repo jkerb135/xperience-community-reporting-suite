@@ -122,8 +122,8 @@ internal sealed partial class TileLoader(
 
         try
         {
-            var read = tileFilters.Of(component, tile.Properties);
-            var dashboard = read.Count == 0 ? null : await tiles.FindDashboard(dashboardId, timeout.Token);
+            var dashboard = component.Filters.Count + component.OfferedFilters.Count == 0 ? null : await tiles.FindDashboard(dashboardId, timeout.Token);
+            var read = tileFilters.Of(component, tile.Properties, dashboard);
             openView = draft is null ? openView : draftView;
             if (await SelectFilters(tile, read, filterValues, dashboard, openView, viewer, timeout.Token) is not { } selected)
             {
@@ -182,7 +182,7 @@ internal sealed partial class TileLoader(
                 component.Kind == ReportComponentKind.DataSource ? tile.View! : string.Empty,
                 from,
                 to,
-                JsonSerializer.Serialize(read.Select(filter => selected.GetValueOrDefault(filter.Identifier))),
+                JsonSerializer.Serialize(read.Select(filter => new { filter.Identifier, Values = selected.GetValueOrDefault(filter.Identifier) })),
                 withCustomerDataPlatform,
                 CultureInfo.CurrentUICulture.Name,
                 records.Key);
@@ -197,13 +197,13 @@ internal sealed partial class TileLoader(
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
             {
-                Extenders = [.. component.Extenders.Select(extender =>
-                    new AppliedExtender((SqlReportDataSourceExtender)services.GetRequiredService(extender.ExtenderType), settings.Of(extender.SettingsType)))],
+                Extenders = component.CreateExtenders(services, settings),
                 VisiblePlaces = records.Visible,
             };
+            var schema = component.Schema?.InCurrency(options.Value.CurrencyCode).Offering(read.Select(filter => filter.Identifier));
             if (recordsKey is not null)
             {
-                var listed = await LoadRecords(instance, component, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
+                var listed = await LoadRecords(instance, schema, view, recordsKey, settings.Own, context, timeout.Token).WaitAsync(timeout.Token);
                 if (listed?.Result is not { } found)
                 {
                     return TileOutcome.InvalidRequest(ReportingText.Get("records.invalid"));
@@ -222,7 +222,7 @@ internal sealed partial class TileLoader(
             var load = instance switch
             {
                 ReportWidget widget => widget.LoadWithProperties(context, settings.Own, timeout.Token),
-                _ => ReportViews.Run((ReportDataSource)instance, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, settings.Own, context, timeout.Token, exportRows + 1),
+                _ => ReportViews.Run((ReportDataSource)instance, schema!, view!, settings.Own, context, timeout.Token, exportRows + 1),
             };
 
             // WaitAsync stops waiting at the timeout even when the source or widget ignores its token.
@@ -275,17 +275,17 @@ internal sealed partial class TileLoader(
 
     /// <summary>Reads the records behind something a tile shows.</summary>
     /// <param name="instance">The data source or widget.</param>
-    /// <param name="component">Its registration.</param>
+    /// <param name="schema">The data source's description for this tile; null for a widget.</param>
     /// <param name="view">A data source tile's view; null for a widget.</param>
     /// <param name="recordsKey">The key of what the user selected.</param>
     /// <param name="settings">The tile's settings; null for the defaults.</param>
     /// <param name="context">The range, filters and contact model.</param>
     /// <param name="cancellationToken">Canceled when the load times out or the request ends.</param>
     /// <returns>The records; null when the view has nothing with this key.</returns>
-    private async Task<ListedRecords?> LoadRecords(object instance, ReportComponentRegistration component, TileView? view, string recordsKey, object? settings,
+    private async Task<ListedRecords?> LoadRecords(object instance, ReportSourceSchema? schema, TileView? view, string recordsKey, object? settings,
         ReportContext context, CancellationToken cancellationToken) => instance is ReportWidget widget
             ? await widget.LoadRecordsWithProperties(context, recordsKey, settings, cancellationToken) is { } listed ? new ListedRecords(listed, null) : null
-            : await ReportViews.Records((ReportDataSource)instance, component.Schema!.InCurrency(options.Value.CurrencyCode), view!, recordsKey, settings, context, cancellationToken);
+            : await ReportViews.Records((ReportDataSource)instance, schema!, view!, recordsKey, settings, context, cancellationToken);
 
     /// <summary>Counts records already listed. A failure is logged and costs only the numbers, not the list.</summary>
     /// <param name="count">Counts them.</param>
@@ -521,13 +521,16 @@ internal sealed partial class TileLoader(
     [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
     private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same component, settings, view, range, declared filter values, contact model, language and visible records give the same result for every user.</summary>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, filter values, contact model, language and visible records give the same result for every user.</summary>
     /// <param name="Component">The data source or widget identifier.</param>
     /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
     /// <param name="From">First day of the range.</param>
     /// <param name="To">Last day of the range.</param>
-    /// <param name="Filters">The declared filters' values as a JSON array of arrays in declaration order, null for "All".</param>
+    /// <param name="Filters">
+    /// The filters the tile reads with their values, null for "All", as JSON in the order they are declared. They are named, because two dashboards
+    /// can add different filters to tiles of the same data source.
+    /// </param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     /// <param name="Language">The language of the names and labels in the result.</param>
     /// <param name="Records">Which single records it holds.</param>

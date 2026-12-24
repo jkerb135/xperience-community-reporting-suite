@@ -97,6 +97,7 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .TimeDimension("Sent", "{$xperiencecommunity.reporting.sources.emails.datesent$}", "s.Sent")
         .Dimension("Email", "{$xperiencecommunity.reporting.sources.emails.email$}", "e.EmailLabel")
         .Dimension("Purpose", "{$xperiencecommunity.reporting.sources.emails.purpose$}", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
+        .OffersFilter<EmailConfigurationInfo>(ReportingFilters.EmailPurpose, e => e.EmailConfigurationPurpose, "{$xperiencecommunity.reporting.sources.emails.purposefilter$}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.emails.channel$}", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
         .FilterBy(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")

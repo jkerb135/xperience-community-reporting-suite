@@ -204,7 +204,7 @@ public class BuiltInTests
         string settings = TileSettingsJson.Write(new ActivitiesSettings { ActivityType = activityType }, typeof(ActivitiesSettings));
 
         using var scope = harness.Services.CreateScope();
-        var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(activities, settings).Select(filter => filter.Identifier).ToList();
+        var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(activities, settings, null).Select(filter => filter.Identifier).ToList();
 
         Assert.Equal(readsForm, read.Contains(ReportingFilters.Form));
         Assert.Contains(ReportingFilters.Country, read);

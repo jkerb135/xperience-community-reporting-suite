@@ -26,6 +26,7 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSource<ProbeSource>("Tests.WithCdp", "With Customer Data Platform", Permission = "Tests.Secret",
     Filters = ["Tests.Channel"], Availability = ReportAvailability.WithCustomerDataPlatform)]
 [assembly: RegisterReportDataSource<SalesSource>("Tests.Sales", "Sales", Permission = "Tests.Secret", Filters = ["Tests.Channel"])]
+[assembly: RegisterReportDataSource<ReturnsSource>("Tests.Returns", "Returns", Permission = "Tests.Returns", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSource<PlacedSource>("Tests.Placed", "Placed", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
@@ -223,6 +224,9 @@ public sealed class SalesProbe
     /// <summary>Gets or sets every row the source returns, whatever the range and filters.</summary>
     public IReadOnlyList<Sale> Sales { get; set; } = [];
 
+    /// <summary>Gets or sets every row <see cref="ReturnsSource"/> returns.</summary>
+    public IReadOnlyList<Sale> Returns { get; set; } = [];
+
     /// <summary>Records one load.</summary>
     /// <returns>The rows.</returns>
     internal Task<IEnumerable<Sale>> Record()
@@ -245,6 +249,7 @@ public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, No
         .Dimension("Product", "Product", sale => sale.Product)
         .Dimension("Channel", "Channel", sale => sale.Channel == "web" ? "Website" : sale.Channel).LinksTo("Tests.Channel", sale => sale.Channel)
         .Dimension("Country", "Country", sale => sale.Country == "DE" ? "Germany" : sale.Country).OnMap(sale => sale.Country)
+        .OffersFilter("Tests.Country", sale => sale.Country, "Sale country")
         .FilterBy("Tests.Channel", sale => sale.Channel)
         .Count("Sales", "Sales")
         .CountDistinct("Buyers", "Buyers", sale => sale.Buyer)
@@ -256,6 +261,24 @@ public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, No
 
     /// <inheritdoc />
     public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record();
+}
+
+/// <summary>
+/// A second row source, which shares the country filter with <see cref="SalesSource"/>. The filter its products offer has the name of its country but an
+/// identifier of its own.
+/// </summary>
+/// <param name="probe">The test's probe.</param>
+public sealed class ReturnsSource(SalesProbe probe) : RowReportDataSource<Sale, NoSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<Sale> source) => source
+        .Dimension("Country", "Country", sale => sale.Country).OffersFilter("tests.country", sale => sale.Country)
+        .Dimension("Product", "Product", sale => sale.Product).OffersFilter("Tests.Product", sale => sale.Product, "Sale country")
+        .FilterBy("Tests.Channel", sale => sale.Channel)
+        .Count("Returns", "Returns");
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Sale>>(probe.Returns);
 }
 
 /// <summary>One row of <see cref="PlacedSource"/>.</summary>

@@ -163,6 +163,14 @@ public class DashboardInfo : AbstractInfo<DashboardInfo, IInfoProvider<Dashboard
         set => SetValue(nameof(DashboardHiddenFilters), value, string.Empty);
     }
 
+    /// <summary>Gets or sets the JSON array of the identifiers of the filters editors added to the dashboard; empty for none.</summary>
+    [DatabaseField]
+    public virtual string DashboardAddedFilters
+    {
+        get => GetStringValue(nameof(DashboardAddedFilters), string.Empty);
+        set => SetValue(nameof(DashboardAddedFilters), value, string.Empty);
+    }
+
     /// <summary>Gets or sets when the dashboard was last saved; set by the system on every save.</summary>
     [DatabaseField]
     public virtual DateTime DashboardLastModified

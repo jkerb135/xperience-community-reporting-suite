@@ -63,7 +63,7 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
 | `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date with `AdditionalDate`. |
-| `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. |
+| `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. `OffersFilter` counts too, because it applies its filter itself, and the message then says so. |
 | `{identifier}, extending {source}: the row column '{column}' is declared more than once.` | Rename your column; an earlier extender has that identifier. |
 | `{identifier}, extending {source}: a row column has an empty identifier, display name or SQL expression.` | Give `RowColumn` all three. |
 | `{identifier}, extending {source}: a data source can have at most 5 row columns from its extenders.` | Remove some. The limit is for all extenders of the data source together. |
@@ -103,10 +103,14 @@ These come from a data source's `Describe` ([Writing a data source › Describe 
 | `{identifier}: the dimension '{field}' links to the filter '{filter}', which the data source doesn't read.` | Name the filter in the registration's `Filters`, or remove the `LinksTo` ([SQL data sources › Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)). |
 | `{identifier}: FilterBy names the filter '{filter}', which isn't in the registration's Filters.` | Name the filter in the registration's `Filters`, or remove the `FilterBy`. |
 | `{identifier}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` | Add `FilterBy` in `Describe`, or apply the filter in `Where`; or remove it from `Filters` ([SQL data sources › Narrow by a filter](sql-data-sources.md#narrow-by-a-filter)). |
-| `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. |
+| `{identifier}: FilterBy names the filter '{filter}' more than once.` | Keep one `FilterBy` for each filter. When the message ends with `OffersFilter counts too, because it applies its filter itself.`, keep either the `OffersFilter` or the `FilterBy`, and offer a filter once. |
+| `{identifier}: the dimension '{field}' offers the filter '{filter}', which is registered already; use LinksTo and FilterBy for it, or another identifier.` | Use [`LinksTo` and `FilterBy`](sql-data-sources.md#link-a-dimension-to-a-filter) for the registered filter, or give [`OffersFilter`](filters.md#offer-a-field-that-editors-add) an identifier of your own. |
+| `{identifier}: the dimension '{field}' offers the filter '{filter}', whose identifier is not a valid code name.` | Use letters, digits, `.`, `_` and `-` only. |
 | `{identifier}: it calls InChannel more than once.` | Keep one `InChannel`. |
 | `{identifier}: it calls InWorkspace for {Application} more than once.` | Keep one `InWorkspace` for each application. `{Application}` is the class name, such as `FormsApplication`. |
 | `{identifier}: Describe threw ArgumentException: LinksTo('{filter}') must follow the Dimension it links. (Parameter 'filter')` | Call `LinksTo` directly after its `Dimension`. |
+| `{identifier}: Describe threw ArgumentException: OffersFilter('{filter}') must follow the Dimension it is about. (Parameter 'filter')` | Call `OffersFilter` directly after its `Dimension`. |
+| `{identifier}: Describe threw ArgumentException: The dimension '{field}' stands for the filter '{filter}' already, so it can't stand for '{other}' too. (Parameter 'filter')` | Keep one `LinksTo` or `OffersFilter` for each `Dimension`. |
 | `{identifier}: Describe threw ArgumentException: OnMap must follow the Dimension it maps. (Parameter 'sql')` | Call `OnMap` after its `Dimension`, before the next field ([SQL data sources › Show a dimension on a map](sql-data-sources.md#show-a-dimension-on-a-map)). |
 | `{identifier}: Describe threw ArgumentException: The column '{column}' is declared more than once. (Parameter 'identifier')` | Give each `Column` of a row source its own identifier, ignoring case. |
 | `{identifier}: Describe threw ArgumentException: A currency code is three letters, for example USD. (Parameter 'currencyCode')` | Pass a three-letter code to `ReportFormat.Currency`. |

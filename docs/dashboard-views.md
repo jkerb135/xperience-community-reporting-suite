@@ -88,6 +88,7 @@ A view can set the dashboard's [filters](reading-a-dashboard.md#filter-the-whole
 For the last two, a field appears under the choices: [choose at least one](reading-a-dashboard.md#choose-several-values-from-a-list) of the values the filter offers you. It reads "Choose at least one value" while empty. Then select **Apply**, and **Save** in the header. [Save as view](#save-the-filters-youre-using-as-a-view) fills these in from the filters in use.
 
 - You need **Update**, not **Manage access**. Anyone who can edit the dashboard can also change or remove a lock.
+- [Extra filters](dashboards.md#add-extra-filters) of the dashboard are listed like any other. One that a view sets can't be removed from the dashboard until the view stops setting it.
 - A filter the dashboard [hides](dashboards.md#hide-filters) is listed too, with the note "This dashboard hides the filter. Only a lock has an effect."
 - The whole dashboard has no filter settings of its own.
 - The settings reach only the tiles that read the filter. A tile that doesn't shows everything, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name.
