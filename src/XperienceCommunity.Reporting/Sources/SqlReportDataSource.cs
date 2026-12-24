@@ -115,10 +115,11 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         }
         else
         {
-            // Row column names come from the source's own GetRowColumns, never from the client.
+            // Row column names come from the source's own GetRowColumns and its extenders, never from the client. An extender's is an expression.
             foreach (var (column, index) in query.Columns.Select((column, index) => (column, index)))
             {
-                columns.Add(new QueryColumn(column).As(Alias(query, index)));
+                var added = schema.RowColumns.FirstOrDefault(added => string.Equals(added.Column.Identifier, column, StringComparison.OrdinalIgnoreCase));
+                columns.Add((added is null ? new QueryColumn(column) : QueryColumn.FromExpression($"({added.Sql})")).As(Alias(query, index)));
                 aliases[column] = Alias(query, index);
             }
         }

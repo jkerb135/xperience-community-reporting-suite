@@ -169,7 +169,9 @@ public class BuiltInTests
             };
         }
 
-        Assert.Equal(filters, harness.Registry.FindComponent(source)!.Filters.Select(filter => filter.Identifier));
+        // Without those the samples' extenders add.
+        var component = harness.Registry.FindComponent(source)!;
+        Assert.Equal(filters, component.Filters.Except(component.Extenders.SelectMany(extender => extender.Filters)).Select(filter => filter.Identifier));
         Assert.DoesNotContain("731", Query(null), StringComparison.Ordinal);
         Assert.All(filters, filter =>
         {

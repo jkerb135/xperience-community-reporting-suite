@@ -408,6 +408,44 @@ public sealed class SqlReportDataSourceBuilder
     }
 
     /// <summary>
+    /// Adds a column to the data source's detail rows, after its own: in the Rows view, behind a number, in exports and in emails. For extenders only, at
+    /// most 5 for a data source; a data source gives its own in <see cref="ReportDataSource{TSettings}.GetRowColumns(TSettings, CancellationToken)"/>.
+    /// Everyone who can see the data source's rows sees the column.
+    /// </summary>
+    /// <param name="identifier">The identifier a Rows view sorts by; it must differ from the data source's own row columns, so start it with a name of yours.</param>
+    /// <param name="displayName">The column's header.</param>
+    /// <param name="sql">The expression of the column's value in one row, for example <c>acmeState.StateDisplayName</c>; not an aggregate.</param>
+    /// <param name="format">How its values show; null for <see cref="ReportFormat.Text"/>, which is for text and dates.</param>
+    /// <param name="labels">Maps a non-null raw value of a text column to the text shown; null to show values as they are. Runs after the query.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="InvalidOperationException">When a data source calls it.</exception>
+    public SqlReportDataSourceBuilder RowColumn(string identifier, string displayName, string sql, ReportFormat? format = null, Func<object, string>? labels = null)
+    {
+        if (!extending)
+        {
+            throw new InvalidOperationException("Only an extender can call RowColumn; a data source gives its row columns in GetRowColumns.");
+        }
+
+        inner.RowColumns.Add(new(new(identifier, displayName, format ?? ReportFormat.Text) { Labels = labels }, sql));
+        return this;
+    }
+
+    /// <summary>Adds a column of a declared Info class to the data source's detail rows, as <see cref="RowColumn(string, string, string, ReportFormat?, Func{object, string}?)"/> does.</summary>
+    /// <typeparam name="TInfo">The Info class, declared with From, a join or Reads.</typeparam>
+    /// <param name="identifier">The identifier a Rows view sorts by; it must differ from the data source's own row columns, so start it with a name of yours.</param>
+    /// <param name="displayName">The column's header.</param>
+    /// <param name="column">The property shown.</param>
+    /// <param name="format">How its values show; null for <see cref="ReportFormat.Text"/>, which is for text and dates.</param>
+    /// <param name="labels">Maps a non-null raw value of a text column to the text shown; null to show values as they are. Runs after the query.</param>
+    /// <returns>The builder.</returns>
+    /// <exception cref="ArgumentException">When the column isn't a property or the class isn't declared.</exception>
+    /// <exception cref="InvalidOperationException">When a data source calls it.</exception>
+    public SqlReportDataSourceBuilder RowColumn<TInfo>(string identifier, string displayName, Expression<Func<TInfo, object?>> column,
+        ReportFormat? format = null, Func<object, string>? labels = null)
+        where TInfo : BaseInfo, new() =>
+        RowColumn(identifier, displayName, Columns.Of(column), format, labels);
+
+    /// <summary>
     /// Offers the Rows view. Its columns come from <see cref="ReportDataSource{TSettings}.GetRowColumns(TSettings, CancellationToken)"/>, and
     /// each column's identifier must be a column name of the <c>FROM</c> clause.
     /// </summary>
@@ -521,7 +559,7 @@ public sealed class SqlReportDataSourceBuilder
     {
         if (extending)
         {
-            throw new InvalidOperationException($"An extender can't call {method}, which belongs to the data source; it can add joins, dimensions, measures and filters.");
+            throw new InvalidOperationException($"An extender can't call {method}, which belongs to the data source; it can add joins, dimensions, measures, row columns and filters.");
         }
     }
 }

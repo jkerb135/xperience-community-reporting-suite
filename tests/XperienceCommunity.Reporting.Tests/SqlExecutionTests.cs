@@ -139,25 +139,89 @@ public class SqlExecutionTests
         Assert.Equal(counts ? 1 : 0, await command.ExecuteScalarAsync());
     }
 
+    // Bugs: a contact of another state, or without one, shows as the team's or is missing from the list, the sort by an extender's column fails, or a
+    // team's view shows other people.
+    [DatabaseTheory]
+    [InlineData(null, null, "email", "none:Other|ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA|texas:Other")]
+    [InlineData(null, null, "team", "none:Other|texas:Other|ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
+    [InlineData(MarketingTeams.StateFilter, "Pennsylvania|Ohio|Virginia", "email", "ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
+    [InlineData(MarketingTeams.TeamFilter, "USA - PA, OH, VA", "email", "ohio:USA - PA, OH, VA|pa:USA - PA, OH, VA")]
+    [InlineData(MarketingTeams.TeamFilter, "Other", "email", "none:Other|texas:Other")]
+    public async Task The_team_sample_lists_each_contact_with_its_team(string? filter, string? values, string sortBy, string expected)
+    {
+        using var harness = new LoaderHarness();
+        var context = new ReportContext(from, to, filter is null ? new Dictionary<string, IReadOnlyList<string>>() : new() { [filter] = values!.Split('|') }, false)
+        {
+            Extenders = [new AppliedExtender(new ContactTeamExtender())],
+        };
+        string query = new ContactsSource(harness.Services.GetRequiredService<CustomerDataPlatformDetector>())
+            .BuildQuery(new(context, ReportQueryKind.Rows, [], [], ["ContactEmail", "DancingGoatTeam"],
+                new(sortBy == "email" ? "ContactEmail" : "DancingGoatTeam", false), 10), new ContactsSettings())
+            .ToString(true)
+            .Replace("OM_Contact c", "#Contact c", StringComparison.Ordinal);
+
+        await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand($"""
+            SELECT TOP 0 * INTO #Contact FROM OM_Contact UNION ALL SELECT TOP 0 * FROM OM_Contact;
+            INSERT #Contact (ContactID, ContactGUID, ContactLastModified, ContactCreated, ContactEmail, ContactStateID)
+            SELECT 1, NEWID(), GETDATE(), '20260602', person.Email, (SELECT StateID FROM CMS_State WHERE StateName = person.State)
+            FROM (VALUES (N'pa', N'Pennsylvania'), (N'ohio', N'Ohio'), (N'texas', N'Texas'), (N'none', NULL)) person (Email, State);
+            {query}
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var rows = new List<string>();
+        while (await reader.ReadAsync())
+        {
+            rows.Add($"{reader.GetString(0)}:{reader.GetString(1)}");
+        }
+
+        // SQL Server gives rows of one team in any order.
+        Assert.Equal(sortBy == "team" ? expected.Split('|').Select(row => row.Split(':')[1]) : expected.Split('|'),
+            sortBy == "team" ? rows.Select(row => row.Split(':')[1]) : rows);
+    }
+
+    // Bug: a table the team sample joins makes a field, filter or column of the data source ambiguous, so tiles or records that worked before fail.
+    [DatabaseTheory]
+    [InlineData(ActivitiesSource.Identifier, false)]
+    [InlineData(ActivitiesSource.Identifier, true)]
+    [InlineData(ContactsSource.Identifier, false)]
+    [InlineData(ContactsSource.Identifier, true)]
+    public async Task SQL_Server_accepts_the_team_sample_with_every_field(string source, bool customerDataPlatform)
+    {
+        using var harness = new LoaderHarness { CustomerDataPlatform = customerDataPlatform };
+        var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
+        await (source == ActivitiesSource.Identifier
+            ? RunAll(new ActivitiesSource(detector, Options.Create(new WebsiteChannelDomainOptions())), new ActivitiesSettings(), customerDataPlatform, new ActivityTeamExtender())
+            : RunAll(new ContactsSource(detector), new ContactsSettings(), customerDataPlatform, new ContactTeamExtender()));
+    }
+
     /// <summary>Runs one query for every measure, for every dimension and date bucket, and for the rows, and fails with the query SQL Server refused.</summary>
     /// <typeparam name="TSettings">The settings of the source.</typeparam>
     /// <param name="source">The data source.</param>
     /// <param name="settings">The settings to query with.</param>
     /// <param name="customerDataPlatform">Whether people are profiles.</param>
-    private static async Task RunAll<TSettings>(SqlReportDataSource<TSettings> source, TSettings settings, bool customerDataPlatform)
+    /// <param name="extender">An extender of the source; null for none.</param>
+    private static async Task RunAll<TSettings>(SqlReportDataSource<TSettings> source, TSettings settings, bool customerDataPlatform, SqlReportDataSourceExtender? extender = null)
         where TSettings : class, IReportSettings, new()
     {
         var description = new ReportDataSourceBuilder();
         source.Describe(new SqlReportDataSourceBuilder(description));
+        if (extender is not null)
+        {
+            description.Sql!.Extend(extender);
+        }
+
+        IReadOnlyList<AppliedExtender> extenders = extender is null ? [] : [new(extender)];
         var schema = description.Build([]);
-        var context = new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>>(), customerDataPlatform);
+        var context = new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>>(), customerDataPlatform) { Extenders = extenders };
         string[] measures = [.. schema.Fields.Where(field => field.Kind == ReportFieldKind.Measure).Select(field => field.Identifier)];
 
         var queries = new List<ReportQuery> { new(context, ReportQueryKind.Aggregate, [], measures, [], null, 10) };
         foreach (var date in schema.Dates)
         {
             queries.AddRange(Enum.GetValues<ReportGrain>().Select(grain =>
-                new ReportQuery(new ReportContext(from, to, context.Filters, customerDataPlatform) { Date = date.Identifier }, ReportQueryKind.Aggregate, [new(date.Identifier, grain)], measures, [], null, 10)));
+                new ReportQuery(new ReportContext(from, to, context.Filters, customerDataPlatform) { Date = date.Identifier, Extenders = extenders }, ReportQueryKind.Aggregate, [new(date.Identifier, grain)], measures, [], null, 10)));
         }
 
         // With the hidden groupings a linked or mapped dimension adds.
@@ -170,9 +234,9 @@ public class SqlExecutionTests
             [.. schema.Fields.Where(field => field.Kind == ReportFieldKind.Dimension).OrderBy(field => field.Link() is null).Take(2)
                 .SelectMany(field => new[] { field, field.Link() }).OfType<ReportField>().Select(group => new ReportGrouping(group.Identifier, null))],
             measures, [], null, 10));
-        if (schema.HasRows)
+        if (schema.HasRecords)
         {
-            var columns = await source.GetRowColumns(settings, CancellationToken.None);
+            var columns = await schema.ReadRowColumns(source, settings, CancellationToken.None);
             queries.Add(new(context, ReportQueryKind.Rows, [], [], [.. columns.Select(column => column.Identifier)], null, 10));
 
             // How many records there are behind a number.

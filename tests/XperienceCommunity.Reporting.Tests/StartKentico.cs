@@ -26,6 +26,7 @@ internal static class StartKentico
         // Typed sources read table names from Kentico's classes, which live in the database.
         new ContactInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(ContactInfo.OBJECT_TYPE, string.Empty, "OM_Contact");
         new CountryInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(CountryInfo.OBJECT_TYPE, string.Empty, "CMS_Country");
+        new StateInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(StateInfo.OBJECT_TYPE, string.Empty, "CMS_State");
         new MemberInfo().TypeInfo.ClassStructureInfo = new ClassStructureInfo(MemberInfo.OBJECT_TYPE, string.Empty, "CMS_Member");
     }
 

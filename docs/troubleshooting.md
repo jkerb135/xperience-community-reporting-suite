@@ -55,12 +55,18 @@ An [extender](extending-data-sources.md) that doesn't fit its data source stops 
 | `{identifier}: it extends '{source}', which is not a registered data source.` | Fix the data source identifier, and check that its assembly is discoverable. A widget can't be extended. |
 | `{identifier}: it extends '{source}', which is not an SQL data source.` | Only [SQL data sources](sql-data-sources.md) can be extended. |
 | `{identifier}: the filter '{filter}' is not registered.` | Register the filter, or fix the identifier in the extender's `Filters`. |
-| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures and filters.` (or `Rows`, `RecordsOnly`, `InWorkspace`, `InChannel`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
+| `{identifier}: Describe threw InvalidOperationException: An extender can't call From, which belongs to the data source; it can add joins, dimensions, measures, row columns and filters.` (or `Rows`, `RecordsOnly`, `InWorkspace`, `InChannel`) | Remove the call. Use `Join`, `LeftJoin` or `Join(join)` to add a table. |
 | `{identifier}: Describe threw ArgumentException: ...` | Fix the class, column, alias or join ([Mistakes in typed declarations](sql-data-sources.md#mistakes-in-typed-declarations)). A class the data source already declares can't be joined again with `Join<TFrom, TInfo>` or `LeftJoin`; read it with `source.Columns.Of<TInfo>`. |
 | `{identifier}: Describe threw NullReferenceException: ...` | `Describe` used an injected service or field; use only the builder and static data. |
 | `{identifier}, extending {source}: the field identifier '{field}' is declared more than once.` | Rename your field; the data source or an earlier extender has that identifier. |
 | `{identifier}, extending {source}: it declares more than one time dimension.` | Declare your date with `AdditionalDate`. |
 | `{identifier}, extending {source}: FilterBy names the filter '{filter}' more than once.` | The data source or an earlier extender already applies the filter; remove your `FilterBy`. |
+| `{identifier}, extending {source}: the row column '{column}' is declared more than once.` | Rename your column; an earlier extender has that identifier. |
+| `{identifier}, extending {source}: a row column has an empty identifier, display name or SQL expression.` | Give `RowColumn` all three. |
+| `{identifier}, extending {source}: a data source can have at most 5 row columns from its extenders.` | Remove some. The limit is for all extenders of the data source together. |
+| `{identifier}, extending {source}: it adds a row column to a data source without detail rows.` | Remove `RowColumn`; this data source lists no single records. |
+
+One mistake shows only when a tile lists rows or records, in the event log: `An extender adds the row column '{column}', which the data source has too. Give the extender's column another identifier.`
 
 A filter the extender names and nothing applies is reported under the data source: `{source}: the registration names the filter '{filter}', but nothing applies it; add FilterBy, or override Where.` Add `FilterBy` or `Where` to the extender, or remove the filter from its `Filters`. A `FilterBy` or `LinksTo` in an extender for a filter that neither the data source nor the extender names is also reported under the data source ([Description problems](#description-problems)).
 
@@ -197,7 +203,7 @@ For dashboards that don't arrive by email, see [Setting up email reports › Whe
 | `A grouped result's display is not Bar or Column.` | Pass `BreakdownDisplay.Bar` or `Column`. |
 | `A grouped result's arrangement is not Clustered, Stacked or Stacked100.` | Pass a defined `ReportArrangement` value. |
 | `A grouped result stacked to 100% has values below 0, which have no share of a total.` | Return values of 0 or more, or use `ReportArrangement.Stacked` or `Clustered`. |
-| `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns fails this. |
+| `A table result needs 1 to 10 columns, each with a header and a format.` | 1 to 10 columns. A Rows view of a data source with more than 10 row columns of its own fails this. |
 | `A table result holds at most 500 rows.` | 500 rows or fewer. |
 | `A table row doesn't have one cell per column.` | One cell per column in every row. |
 | `A cell of column {n} doesn't match the column's format.` | Strings, `DateTime` or `DateOnly` values in text columns; `int`, `long`, `decimal` or finite `double` in the others. |

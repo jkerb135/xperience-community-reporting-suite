@@ -14,6 +14,9 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
     /// <summary>Most columns one result may hold.</summary>
     public const int MaxColumns = 10;
 
+    /// <summary>Most columns the extenders of a data source may add to those of its detail rows.</summary>
+    internal const int MaxAddedColumns = 5;
+
     /// <summary>Most rows one result may hold.</summary>
     public const int MaxRows = 500;
 
@@ -23,11 +26,14 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
     /// <summary>Gets the rows, one cell per column.</summary>
     public IReadOnlyList<IReadOnlyList<object?>> Rows { get; } = rows;
 
+    /// <summary>Gets how many of the columns extenders added to detail rows; they don't count toward <see cref="MaxColumns"/>.</summary>
+    internal int AddedColumns { get; init; }
+
     /// <summary>Gives the table with every time as a moment that no longer depends on the server's time zone.</summary>
     /// <param name="serverZone">The server's time zone.</param>
     /// <returns>The table, whose times are <see cref="DateTimeOffset"/> cells; a time in the year 1, which Xperience uses for none, is null.</returns>
     internal TableResult WithOffsets(TimeZoneInfo serverZone) =>
-        new(Columns, [.. Rows.Select(row => (IReadOnlyList<object?>)[.. row.Select(cell => cell is DateTime time ? time.WithOffset(serverZone) : cell)])]);
+        new(Columns, [.. Rows.Select(row => (IReadOnlyList<object?>)[.. row.Select(cell => cell is DateTime time ? time.WithOffset(serverZone) : cell)])]) { AddedColumns = AddedColumns };
 
     /// <inheritdoc />
     internal override string? FindLimitProblem(int rangeDays) => FindProblem(MaxRows);
@@ -37,7 +43,7 @@ public sealed class TableResult(IReadOnlyList<ReportTableColumn> columns, IReadO
     /// <returns>A description of the first problem, naming no data values; null when there is none.</returns>
     internal string? FindProblem(int maxRows)
     {
-        if (Columns is not { Count: > 0 and <= MaxColumns } || Columns.Any(column => column?.Header is null || column.Format is null))
+        if (Columns is not { Count: > 0 } || Columns.Count - AddedColumns > MaxColumns || Columns.Any(column => column?.Header is null || column.Format is null))
         {
             return $"A table result needs 1 to {MaxColumns} columns, each with a header and a format.";
         }

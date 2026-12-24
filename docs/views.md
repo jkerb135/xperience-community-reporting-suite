@@ -240,7 +240,7 @@ The data source's detail rows, one row per record: for **Form submissions**, one
 | **Top N** | How many rows to show on screen: 1 to 500. [Export CSV](exporting.md) includes every row, up to the export limit. |
 
 - The columns are set by the data source, sometimes by its settings: the chosen form's fields, for example. You don't pick them.
-- A tile shows at most 10 columns.
+- A tile shows at most 10 columns of the data source, and 5 that a developer added to it.
 - Detail rows can hold personal data, such as names and email addresses. Only people with the permission for single records see them; others see "You don't have permission to see these records." ([Permissions › Detail rows and personal data](permissions.md#detail-rows-and-personal-data)).
 - Some data sources show each person only the rows of the workspaces or channels they can view. The tile's info icon then says **Shows only the rows your permissions let you see**.
 

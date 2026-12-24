@@ -18,6 +18,8 @@ Find the extension point for what you want to do, and see what the library keeps
 | Measure rows my code loads, such as from an API or a file | `RowReportDataSource<TRow>` or `RowReportDataSource<TRow, TSettings>` | [Writing a data source](writing-a-data-source.md#write-a-row-source) |
 | Answer each query myself | `ReportDataSource` or `ReportDataSource<TSettings>` and its `Query` | [Writing a data source](writing-a-data-source.md#answer-the-query) |
 | Add fields, measures, joins, filters or conditions to an SQL data source someone else wrote | `SqlReportDataSourceExtender` or `SqlReportDataSourceExtender<TSettings>`, registered with `RegisterReportDataSourceExtender` | [Extending a data source](extending-data-sources.md) |
+| Add columns to the records of an SQL data source someone else wrote | `RowColumn` in an extender | [Extending a data source](extending-data-sources.md#add-columns-to-the-records) |
+| Group, split and filter by something of the site, such as a team or region | An extender with `Dimension`, `LinksTo` and `FilterBy`, and a `ReportFilter` | [Extending a data source](extending-data-sources.md#group-and-filter-by-something-of-your-own-marketing-teams) |
 | Let tiles list single records | `Rows`, `GetRowColumns` and `[RecordsPermission]` | [Detail rows](detail-rows.md) |
 | List the records behind a number | `[RecordsPermission]` with `Rows` or `RecordsOnly` | [Detail rows](detail-rows.md#offer-the-records-behind-a-number) |
 | Give people the records of their own workspaces or channels | `InWorkspace` and `InChannel` | [Detail rows](detail-rows.md#filter-records-by-workspace-or-channel) |

@@ -45,6 +45,7 @@ namespace DancingGoat.Reporting.SampleData;
 /// <param name="contacts">Reads and updates contacts.</param>
 /// <param name="activities">Writes activities.</param>
 /// <param name="countries">Reads countries.</param>
+/// <param name="states">Reads the states of the USA.</param>
 /// <param name="forms">Reads Form Builder forms.</param>
 /// <param name="classes">Reads the classes of the forms.</param>
 /// <param name="webPages">Reads web pages.</param>
@@ -68,6 +69,7 @@ public sealed class ReportingSampleDataExtender(
     IInfoProvider<ContactInfo> contacts,
     IInfoProvider<ActivityInfo> activities,
     IInfoProvider<CountryInfo> countries,
+    IInfoProvider<StateInfo> states,
     IInfoProvider<BizFormInfo> forms,
     IInfoProvider<DataClassInfo> classes,
     IInfoProvider<WebPageItemInfo> webPages,
@@ -121,6 +123,10 @@ public sealed class ReportingSampleDataExtender(
     /// <summary>The countries contacts and order addresses get, by code name, with their relative weights.</summary>
     private static readonly (string Name, int Weight)[] weightedCountries =
         [("USA", 40), ("UnitedKingdom", 18), ("Germany", 14), ("CzechRepublic", 10), ("Canada", 10), ("Australia", 8)];
+
+    /// <summary>The states contacts in the USA get, by code name, with their relative weights.</summary>
+    private static readonly (string Name, int Weight)[] weightedStates =
+        [("Pennsylvania", 25), ("Ohio", 20), ("Virginia", 15), ("NewYork", 15), ("Texas", 15), ("California", 10)];
 
     /// <summary>The products orders contain: name, SKU and unit price.</summary>
     private static readonly (string Name, string Sku, decimal Price)[] products =
@@ -223,6 +229,7 @@ public sealed class ReportingSampleDataExtender(
             var summary = new List<string>
             {
                 GiveCountries(sampleContacts, countryList),
+                GiveStates(sampleContacts),
                 await LogCoffeePageVisits(sampleContacts, coffeePageGuid, channelId, languageId, cancellationToken),
                 await CreateFormSubmissions(sampleContacts, coffeePageGuid, channelId, cancellationToken),
                 await CreateOrders(sampleContacts, countryList, cancellationToken),
@@ -262,6 +269,32 @@ public sealed class ReportingSampleDataExtender(
         }
 
         return $"Gave {withoutCountry.Count} contacts a country.";
+    }
+
+
+    /// <summary>Gives each sample contact in the USA without a state one of a few. Writes to the database.</summary>
+    /// <param name="sampleContacts">The sample contacts, with their countries.</param>
+    /// <returns>What the step did, as a sentence.</returns>
+    private string GiveStates(List<ContactInfo> sampleContacts)
+    {
+        int usa = countries.Get("USA")?.CountryID ?? 0;
+        var stateList = weightedStates
+            .Select(state => (State: states.Get(state.Name)!, state.Weight))
+            .Where(state => state.State is not null)
+            .ToList();
+        var withoutState = sampleContacts.Where(contact => contact.ContactCountryID == usa && contact.ContactStateID <= 0).ToList();
+        if (stateList.Count == 0 || withoutState.Count == 0)
+        {
+            return "Contact states: already set.";
+        }
+
+        foreach (var contact in withoutState)
+        {
+            contact.ContactStateID = Pick(stateList).StateID;
+            contacts.Set(contact);
+        }
+
+        return $"Gave {withoutState.Count} contacts a state.";
     }
 
 

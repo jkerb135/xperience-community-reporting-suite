@@ -52,7 +52,7 @@ Return a date or time as a `DateTime` or `DateOnly`, not as text you formatted:
 - A column whose values are all days, `DateOnly` values or times at midnight, shows the days alone, the same in every time zone.
 - A column with `Labels` shows the label's text.
 
-A Rows query has `Kind` `ReportQueryKind.Rows`, the columns in `Columns`, no groupings or measures, and asks for exactly the columns `GetRowColumns` returned. A tile shows at most 10 columns.
+A Rows query has `Kind` `ReportQueryKind.Rows`, the columns in `Columns`, no groupings or measures, and asks for exactly the columns `GetRowColumns` returned, then those [extenders](extending-data-sources.md#add-columns-to-the-records) of an SQL data source add. A tile shows at most 10 columns of the data source, and 5 of its extenders.
 
 ### Columns that depend on the settings
 

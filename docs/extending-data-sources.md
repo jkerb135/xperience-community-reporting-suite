@@ -8,7 +8,7 @@ nav_order: 35
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-Add dimensions, measures, joins, filters and conditions to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles. Last, it lets an **Orders** tile count only overdue orders.
+Add dimensions, measures, joins, filters, conditions and record columns to an SQL data source someone else wrote, including the ones that come with the library, without copying its source code. It works like Kentico's `PageExtender` for administration pages: you write a class that derives from `SqlReportDataSourceExtender`, or `SqlReportDataSourceExtender<TSettings>` for one with settings, and register it for the data source's identifier. This page adds **New or returning**, **Repeat orders** and a setting to the library's **Orders** data source, then adds **Job title** and the date **Last change** to **Contacts** and leaves your own company's people out of its tiles. Then it lets an **Orders** tile count only overdue orders, and last it gives **Contacts** and **Activities** a **Marketing team** to group and filter by.
 
 ## Extend or write your own
 
@@ -240,6 +240,144 @@ To show overdue orders, a marketer sets up a tile:
 4. Set **Date** to **None (all dates)**. Otherwise the dashboard's range leaves out old orders.
 5. To list the orders, use a **Rows** view sorted by **Order date**, ascending.
 
+## Group and filter by something of your own: marketing teams
+
+Teams, regions, segments and the like are different on every site, so the library has none of them. You add them with one extender for each data source that should know them. This sample gives **Contacts** and **Activities** two fields: the contact's **State**, and the **Marketing team** that looks after it. One team has Pennsylvania, Ohio and Virginia.
+
+The fields, their filters and their record columns are written once, for both data sources:
+
+<!-- sample: MarketingTeams.cs#marketing-team-fields -->
+```csharp
+/// <summary>What the Contacts and Activities data sources get in common: the contact's state and the marketing team that looks after it.</summary>
+internal static class MarketingTeams
+{
+    /// <summary>The identifier of the filter for the contact's state.</summary>
+    public const string StateFilter = "DancingGoat.State";
+
+    /// <summary>The identifier of the filter for the marketing team.</summary>
+    public const string TeamFilter = "DancingGoat.MarketingTeam";
+
+    /// <summary>The team for Pennsylvania, Ohio and Virginia.</summary>
+    public const string UsaEast = "USA - PA, OH, VA";
+
+    /// <summary>Everyone else, also contacts without a state.</summary>
+    public const string Other = "Other";
+
+    /// <summary>Joins the contact's state, and offers it and the team to group by, to filter by and to read in the records.</summary>
+    /// <param name="source">A data source that reads <see cref="ContactInfo"/>.</param>
+    /// <returns>The builder.</returns>
+    public static SqlReportDataSourceBuilder WithStateAndTeam(this SqlReportDataSourceBuilder source)
+    {
+        source.LeftJoin<ContactInfo, StateInfo>("dancingGoatState", contact => contact.ContactStateID, state => state.StateID);
+        string name = source.Columns.Of<StateInfo>(state => state.StateName);
+        string team = $"CASE WHEN {name} IN ('Pennsylvania', 'Ohio', 'Virginia') THEN '{UsaEast}' ELSE '{Other}' END";
+        return source
+            .Dimension<StateInfo>("State", "State", state => state.StateDisplayName)
+            .LinksTo(StateFilter, name)
+            .FilterBy(StateFilter, name)
+            .Dimension("MarketingTeam", "Marketing team", team)
+            .LinksTo(TeamFilter, team)
+            .FilterBy(TeamFilter, team)
+            .RowColumn<StateInfo>("DancingGoatState", "State", state => state.StateDisplayName)
+            .RowColumn("DancingGoatTeam", "Marketing team", team);
+    }
+}
+```
+
+| Call | What marketers get |
+|---|---|
+| `Dimension` | **State** and **Marketing team** in **Group by** and **Split by** |
+| `LinksTo` | Selecting a bar or slice filters the dashboard by it ([Link a dimension to a filter](sql-data-sources.md#link-a-dimension-to-a-filter)) |
+| `FilterBy` | Tiles follow the **State** and **Marketing team** filters |
+| `RowColumn` | Both columns in **Show records** ([Add columns to the records](#add-columns-to-the-records)) |
+
+**Contacts** reads the contact already. **Activities** doesn't offer it, so its extender joins it first:
+
+<!-- sample: MarketingTeams.cs#marketing-team-extenders -->
+```csharp
+/// <summary>Adds the state and the marketing team to Contacts tiles.</summary>
+public sealed class ContactTeamExtender : SqlReportDataSourceExtender
+{
+    /// <summary>Adds the fields, filters and record columns.</summary>
+    /// <param name="source">The Contacts data source.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source.WithStateAndTeam();
+}
+
+/// <summary>Adds the state and the marketing team of an activity's contact to Activities tiles.</summary>
+public sealed class ActivityTeamExtender : SqlReportDataSourceExtender
+{
+    /// <summary>Joins the contact, which Activities doesn't offer, then adds the fields, filters and record columns.</summary>
+    /// <param name="source">The Activities data source.</param>
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .LeftJoin<ActivityInfo, ContactInfo>("dancingGoatContact", activity => activity.ActivityContactID, contact => contact.ContactID)
+        .WithStateAndTeam();
+}
+```
+
+Their registrations name the filters each extender applies:
+
+<!-- sample: MarketingTeams.cs#marketing-team-registration -->
+```csharp
+[assembly: RegisterReportDataSourceExtender<ContactTeamExtender>("DancingGoat.ContactTeam", "XperienceReporting.Contacts",
+    Filters = [MarketingTeams.StateFilter, MarketingTeams.TeamFilter])]
+[assembly: RegisterReportDataSourceExtender<ActivityTeamExtender>("DancingGoat.ActivityTeam", "XperienceReporting.Activities",
+    Filters = [MarketingTeams.StateFilter, MarketingTeams.TeamFilter])]
+```
+
+The two filters are written like [any other](filters.md):
+
+<!-- sample: MarketingTeamFilters.cs#marketing-team-filter-registration -->
+```csharp
+[assembly: RegisterReportFilter<StateFilter>(MarketingTeams.StateFilter, "State")]
+[assembly: RegisterReportFilter<MarketingTeamFilter>(MarketingTeams.TeamFilter, "Marketing team")]
+```
+
+<!-- sample: MarketingTeamFilters.cs#marketing-team-filters -->
+```csharp
+/// <summary>Narrows tiles to contacts of one or more states.</summary>
+/// <param name="states">Reads the states.</param>
+public sealed class StateFilter(IInfoProvider<StateInfo> states) : ReportFilter
+{
+    /// <summary>Gives one choice per state; the library adds "All". Reads the database.</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The choices by name; each value is the state's code name, which is the same in every environment.</returns>
+    public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
+        [.. (await states.Get()
+                .OrderBy(nameof(StateInfo.StateDisplayName))
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(state => new ReportFilterOption(state.StateName, state.StateDisplayName))];
+}
+
+/// <summary>Narrows tiles to contacts of one or more marketing teams.</summary>
+public sealed class MarketingTeamFilter : ReportFilter
+{
+    /// <summary>Gives one choice per team; the library adds "All".</summary>
+    /// <param name="context">Not used: everyone gets the same choices.</param>
+    /// <param name="cancellationToken">Not used: nothing is read.</param>
+    /// <returns>The teams.</returns>
+    public override Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportFilterOption>>([new(MarketingTeams.UsaEast, MarketingTeams.UsaEast), new(MarketingTeams.Other, MarketingTeams.Other)]);
+}
+```
+
+- A contact without a state is in **Other**, because `ELSE` takes it. Every contact is in exactly one team, so the teams add up to the total.
+- The filter's values are code names, not IDs. IDs differ between environments, and a view or tile that stores one would then filter by another state.
+- To keep the states of a team in the database instead of in code, join a table of your own that has one row per state, and use its column in place of the `CASE`.
+
+A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, sets **Filter: Marketing team** to **Locked to chosen values** and chooses the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, lock **State** to several states. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
+
+## Add columns to the records
+
+`RowColumn` adds a column to the data source's detail rows: in **Show records**, in **Rows** views, in the CSV export and in emails. It stands after the data source's own columns, and a **Rows** view can sort by it.
+
+`RowColumn(identifier, displayName, sql, format, labels)` takes the SQL text of the value in one row; `RowColumn<TInfo>` takes a property. Leave `format` out for text and dates. Give another [format](custom-widgets.md#result-shapes-and-their-limits), such as `ReportFormat.Number`, for numbers. `labels` turns a stored value into the text shown.
+
+- **Who sees it:** everyone who can see the data source's records, and for a data source with a **Rows** view, everyone who can see its rows. The permission stays the data source's own, so add nothing that needs a stricter one.
+- **How many:** at most 5 for a data source, from all its extenders together. They come on top of the data source's own 10.
+- **Identifiers:** start them with a name of your own. Two extenders with the same one stop the site at startup. One that the data source has too makes its rows and records fail, because its columns can depend on the tile's settings.
+- **Only detail rows:** a data source without `Rows` or `RecordsOnly` can't get one. The site stops at startup.
+
 ## What you can read in the library's data sources
 
 `Columns.Of<TInfo>` works with the Info classes a data source declares, with `From<TInfo>`, `Join`, `LeftJoin` or `Reads<TInfo>`. These are the ones in the library:
@@ -279,12 +417,12 @@ A data source can have several extenders, from your site and from packages. They
 | Rule | What it means for you |
 |---|---|
 | Only SQL data sources can be extended. | Extending a row source, a data source that answers queries itself, or a widget stops the site at startup. |
-| An extender only adds. | Calling `From`, `Rows`, `RecordsOnly`, `InWorkspace` or `InChannel` stops the site at startup, and so does a field identifier the data source or another extender already declared, ignoring case, or a second time dimension. |
+| An extender only adds. | Calling `From`, `Rows`, `RecordsOnly`, `InWorkspace` or `InChannel` stops the site at startup, and so does a field identifier the data source or another extender already declared, ignoring case, a row column identifier of another extender, or a second time dimension. |
 | Conditions are joined with `AND`. | They can only leave rows out. |
 | A join must match at most one row for each row of the data source. | Otherwise counts and sums grow. For a one-to-many table, use `OUTER APPLY` with `TOP 1` or with an aggregate. `Join<TFrom, TInfo>` is an inner join, which also drops rows without a match; `LeftJoin` keeps them. |
 | Aliases are shared by the whole query. | Start your join aliases with your own name, such as `dancingGoatEarlier`, so they don't clash with the data source's or another extender's. |
-| Rows views select columns by plain name. | A joined table with a column named like one of the data source's row columns makes its Rows view fail. In a derived table or `APPLY`, select only the columns you need, under names of your own. |
-| An extender adds no columns to Rows views. | Its joins and conditions still apply to them. |
+| Rows views select the data source's own columns by plain name. | A joined table with a column named like one of the data source's row columns makes its Rows view fail. In a derived table or `APPLY`, select only the columns you need, under names of your own. |
+| An extender adds at most 5 [record columns](#add-columns-to-the-records) to a data source, together with its other extenders. | More stop the site at startup. |
 | The data source's permission and `AllowAssistant` cover what you add. | Everyone who can see its tiles can see your fields, and where the data source allows it, [AIRA](aira-agent.md) can read them. Never add data that needs a stricter permission; write a separate data source for it. |
 | A time dimension can be added to a data source that has none, such as **Content items**. | Its existing tiles then follow the date range. To add a date without changing them, declare it with `AdditionalDate`, which tiles follow only when they pick it. Prefer it over `TimeDimension` in an extender. |
 

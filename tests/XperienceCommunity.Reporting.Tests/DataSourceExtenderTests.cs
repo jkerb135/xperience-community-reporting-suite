@@ -40,6 +40,7 @@ public class DataSourceExtenderTests
             new(typeof(AssemblyDiscoverableAttribute).GetConstructor(Type.EmptyTypes)!, []),
             Named(typeof(RegisterReportFilterAttribute<RegionFilter>), "Tests.Region"),
             Named(typeof(RegisterReportDataSourceAttribute<TypedCountrySource>), "Acme.Contacts"),
+            Named(typeof(RegisterReportDataSourceAttribute<ListedContactsSource>), "Acme.Listed"),
             Named(typeof(RegisterReportFilterAttribute<ChannelFilter>), "Tests.Channel"),
             new(typeof(RegisterReportDataSourceAttribute<ProbeSource>).GetConstructor([typeof(string), typeof(string)])!, ["Acme.Plain", "Name"],
                 [typeof(RegisterReportDataSourceAttribute<ProbeSource>).GetProperty("Filters")!], [new[] { "Tests.Channel" }]),
@@ -86,6 +87,9 @@ public class DataSourceExtenderTests
     [InlineData(typeof(CityExtender), "Acme.Contacts", "nothing applies it", "Tests.Region")]
     [InlineData(typeof(CityExtender), "Acme.Contacts", "is not registered", "Acme.Unknown")]
     [InlineData(typeof(SqlReportDataSourceExtender), "Acme.Contacts", "not a concrete")]
+    [InlineData(typeof(TeamColumnExtender), "Acme.Contacts", "without detail rows")]
+    [InlineData(typeof(ManyColumnsExtender), "Acme.Listed", "at most 5 row columns")]
+    [InlineData(typeof(EmptyColumnExtender), "Acme.Listed", "empty identifier")]
     public void An_extender_that_does_not_fit_stops_the_site_with_a_clear_message(Type extender, string target, string problem, params string[] filters)
     {
         var failure = Assert.Throws<InvalidOperationException>(() => Register((extender, "Acme.Extender", 0, target, filters)));
@@ -99,6 +103,37 @@ public class DataSourceExtenderTests
         Assert.Contains("more than once", Assert.Throws<InvalidOperationException>(() => Register(
             (typeof(CityExtender), "Acme.One", 0, "Acme.Contacts", []),
             (typeof(ScoreExtender), "acme.one", 0, "Acme.Contacts", []))).Message, StringComparison.Ordinal);
+
+    // Bug: an extender's column is missing from the records, comes before the data source's own, or shows an amount without the site's currency.
+    [Fact]
+    public async Task Row_columns_of_extenders_follow_the_data_sources_own()
+    {
+        var schema = Register((typeof(TeamColumnExtender), "Acme.Team", 0, "Acme.Listed", [])).FindComponent("Acme.Listed")!.Schema!.InCurrency("EUR");
+
+        var columns = await schema.ReadRowColumns(new ListedContactsSource(), null, CancellationToken.None);
+
+        Assert.Equal(["ContactEmail", "AcmeTeam", "AcmeSpent"], columns.Select(column => column.Identifier));
+        Assert.Equal(ReportFormat.Currency("EUR"), columns[2].Format);
+    }
+
+    // Bug: two extenders, or an extender and the data source, give a column of one name, and the table shows the wrong one's values.
+    [Fact]
+    public async Task Two_row_columns_of_one_name_are_refused()
+    {
+        var twice = Assert.Throws<InvalidOperationException>(() => Register(
+            (typeof(TeamColumnExtender), "Acme.One", 0, "Acme.Listed", []), (typeof(OtherTeamColumnExtender), "Acme.Two", 0, "Acme.Listed", [])));
+        Assert.Contains("'acmeteam'", twice.Message, StringComparison.OrdinalIgnoreCase);
+
+        // The data source's own columns can depend on the tile's settings, so this one shows only when a tile loads.
+        var schema = Register((typeof(EmailColumnExtender), "Acme.Email", 0, "Acme.Listed", [])).FindComponent("Acme.Listed")!.Schema!;
+        var clash = await Assert.ThrowsAsync<InvalidOperationException>(() => schema.ReadRowColumns(new ListedContactsSource(), null, CancellationToken.None));
+        Assert.Contains("'contactemail'", clash.Message, StringComparison.Ordinal);
+    }
+
+    // Bug: a data source calls RowColumn, and its column shows nowhere or doesn't count toward the 10 a tile shows.
+    [Fact]
+    public void Only_an_extender_adds_row_columns() =>
+        Assert.Throws<InvalidOperationException>(() => new SqlReportDataSourceBuilder(new ReportDataSourceBuilder()).From<ContactInfo>("c").RowColumn("Team", "Team", "1"));
 
     // Bug: the table an extender joins is missing from the query of a data source that picks its table by the tile's settings, so its tiles fail.
     [Theory]
@@ -272,6 +307,60 @@ public sealed class CityExtender : SqlReportDataSourceExtender
 {
     /// <inheritdoc />
     public override void Describe(SqlReportDataSourceBuilder source) => source.Dimension<ContactInfo>("City", "City", "ContactCity");
+}
+
+/// <summary>Contacts that can be listed.</summary>
+public sealed class ListedContactsSource : SqlReportDataSource<ContactSettings>
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.From<ContactInfo>("c").Count("Contacts", "Contacts").RecordsOnly();
+
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<ReportColumn>> GetRowColumns(ContactSettings settings, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ReportColumn>>([new("ContactEmail", "Email", ReportFormat.Text)]);
+}
+
+/// <summary>Adds a text and an amount to the detail rows.</summary>
+public sealed class TeamColumnExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source
+        .RowColumn("AcmeTeam", "Team", "'East'")
+        .RowColumn("AcmeSpent", "Spent", "12.5", ReportFormat.SiteCurrency);
+}
+
+/// <summary>Adds a column <see cref="TeamColumnExtender"/> has, in another letter case.</summary>
+public sealed class OtherTeamColumnExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.RowColumn("acmeteam", "Team", "'West'");
+}
+
+/// <summary>Adds a column the data source has, in another letter case.</summary>
+public sealed class EmailColumnExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.RowColumn<ContactInfo>("contactemail", "Email", contact => contact.ContactEmail);
+}
+
+/// <summary>Adds more columns than extenders may.</summary>
+public sealed class ManyColumnsExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source)
+    {
+        for (int index = 0; index < 6; index++)
+        {
+            source.RowColumn($"Acme{index}", "Column", "1");
+        }
+    }
+}
+
+/// <summary>Adds a column without an identifier.</summary>
+public sealed class EmptyColumnExtender : SqlReportDataSourceExtender
+{
+    /// <inheritdoc />
+    public override void Describe(SqlReportDataSourceBuilder source) => source.RowColumn("", "Column", "1");
 }
 
 /// <summary>Adds a measure.</summary>
