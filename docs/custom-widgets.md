@@ -20,7 +20,7 @@ Prefer a data source when you can: one data source gives marketers every view, g
 [assembly: RegisterReportWidget<CartsAndOrdersWidget>(
     "DancingGoat.CartsAndOrders",
     "Carts and orders",
-    Description = "Shopping carts changed in the range next to the orders placed and fulfilled.",
+    Description = "This tile shows the shopping carts changed in the range next to the orders placed and fulfilled.",
     IconName = Icons.Funnel,
     DefaultWidth = 6,
     DefaultHeight = 4)]
@@ -405,7 +405,7 @@ Return a `TextResult` to put words on a dashboard that your code writes. Markete
 [assembly: RegisterReportWidget<RevenueNoteWidget>(
     "DancingGoat.RevenueNote",
     "How revenue is counted",
-    Description = "What the revenue figures include.",
+    Description = "This tile explains what the revenue figures include.",
     IconName = Icons.Paragraph,
     CacheMinutes = 0,
     IsStatic = true)]

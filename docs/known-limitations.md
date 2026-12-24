@@ -8,18 +8,50 @@ nav_order: 140
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-What the library deliberately doesn't do yet, what that means for your site, and how to work around it. Each limit may be lifted in a later release.
+This page lists what the library deliberately doesn't do yet. Each entry explains what the limit means for your site and, where there is one, how to work around it. A later release may lift any of these limits.
 
 ## Xperience versions
 
-- **The library uses Kentico's internal APIs.** Kentico can change them in any update, without notice. NuGet doesn't stop you from installing a newer Xperience version than the 32.0.2 the library is built with, so open a dashboard, a tile's properties and the dashboard settings on a test site before you deploy an update. These parts rely on them:
-  - the forms for tile properties and dashboard settings, and the check of a tile's settings on each load;
-  - the checks of what a person may see: records that need a permission in another application, everything in a channel for **Content items** tiles, and what other people may see, for choosing who can see a dashboard, for emails and for the [warnings about missing access](#permissions);
-  - the library's texts, in the administration and on the server;
-  - the **Content items** data source and its ready-made tiles;
-  - the scheduled task that sends [dashboards by email](email-reports.md);
-  - the settings of a tile as the [MCP server](mcp-server.md) describes and checks them;
-  - the [AIRA agent](aira-agent.md), a package of its own.
+Kentico's public API doesn't cover everything a reporting application needs, so parts of the library call types in Kentico's `Internal` namespaces, such as `CMS.Scheduler.Internal`. Kentico can change or remove these types in any update, without notice. The library is built and tested with Xperience 32.0.2, and NuGet doesn't stop you from installing a newer version with it.
+
+Before you deploy an update of Xperience, install it on a test site. Open a dashboard, a tile's properties and a dashboard's **General** page there, and check the features below that your site uses.
+
+### Tile properties and dashboard settings
+
+The forms in a tile's properties, on the page that creates a dashboard and on a dashboard's **General** page are built from the attributes on a settings class, such as `[NumberInputComponent]`. Kentico's `IFormItemCollectionProvider`, in `Kentico.Xperience.Admin.Base.Forms.Internal`, turns that class into form fields. The library calls the same service each time a tile loads, to run the validation rules of its stored settings. If an update changes the service, these forms may not open, and tiles can show an error instead of their data.
+
+### Permission checks
+
+Kentico's public permission evaluators check only the signed-in user, and only the application of the page that is open. A dashboard needs more than that: it shows records that belong to other applications, warns editors about people who can't see a tile, and sends emails while nobody is signed in. The library therefore uses these internal services:
+
+| What the library checks | Internal Kentico API | Where you notice it |
+|---|---|---|
+| Whether a person has a permission in an application | `IApplicationPermissionEvaluator` in `CMS.Membership.Internal` | It decides who may open the records behind a figure, who can be chosen for a dashboard and who gets it by email. |
+| Whether another person can view a workspace | `IWorkspaceDataPermissionEvaluator` in `CMS.Workspaces.Internal` | It is used for the dashboards of a workspace, for emails and for the [warnings about missing access](#permissions). |
+| Which application belongs to a channel | `IDynamicChannelApplicationDescriptorProvider` in `CMS.ContentEngine.Internal` | Kentico creates an application for each channel, and the library needs its name to check permissions in it. |
+| Whether a person can read every page of a website channel | `WebPageAclInfo`, `WebPageAclRoleInfo` and `WebPageAclRolePermissionInfo` in `CMS.Websites.Internal` | It is used for **Content items** tiles, which count the pages of a channel. |
+
+After an update, sign in as a person with few permissions and check that they see only the dashboards and records they should.
+
+### Texts in the administration
+
+The library's English texts are in two resource files, one for the server and one for the administration's client. The attribute `RegisterSystemLocalizationResource`, in `CMS.Localization.Internal`, registers both files as system texts. That lets your site [replace or translate them](translating.md) with a resource file that has the same keys. If an update changes the attribute, the texts may no longer load.
+
+### The Content items data source
+
+The **Content items** data source and its ready-made tiles count content of every type directly in the database. They read the tables behind `ContentItemInfo` and `ContentItemLanguageMetadataInfo`, both in `CMS.ContentEngine.Internal`. The second one holds the status, the dates and the scheduled publishing of each language version. If an update changes these tables or classes, the tiles of this data source stop loading.
+
+### The scheduled task that sends emails
+
+[Dashboards by email](email-reports.md) are sent by a scheduled task named "Report dashboards by email". You find it in the **Scheduled tasks** application. The task itself is registered with Kentico's public `RegisterScheduledTask` attribute, but its schedule isn't: when the site starts with `EmailReports` on and the task has no configuration yet, the library creates one that runs every 15 minutes. It describes that interval with `TaskInterval` and stores it with `SchedulingHelper`, both in `CMS.Scheduler.Internal`. If an update changes these types, creating the schedule on a new site can fail. The dashboards themselves are installed before this step.
+
+### The MCP server
+
+When an AI assistant asks the [MCP server](mcp-server.md) which settings a tile has, the library builds the settings form with the same `IFormItemCollectionProvider`, and reads the label, explanation and choices of each field from it. For fields that let you pick from a list, it reads the choices through `GeneralSelectorPropertiesBase`, in the same namespace. If the form can't be built, the server still describes the settings, but without their labels and choices.
+
+### The AIRA agent
+
+The [dashboard analyst](aira-agent.md) is a separate package, because everything it is built on is internal. It implements `ISpecializedAgent` and marks its tools with `AiraTool` and `RequiresAppPermission`, all in `Kentico.Xperience.Admin.Base.Internal`. NuGet installs this package only with the Xperience versions it was tested with. If a site runs another version anyway, the library leaves the analyst out and logs the warning `AIRA_VERSION_NOT_TESTED`, and AIRA itself keeps working.
 
 ## Results
 
@@ -60,7 +92,7 @@ What the library deliberately doesn't do yet, what that means for your site, and
 - **Content items has no history.** It shows how content is now. How it looked last month isn't stored, so you can't report its status or workflow step over time. A tile can follow the date an item was [created or last modified](built-in-data-sources.md#content-items), but only the latest change is stored, so earlier edits aren't counted, and items deleted since aren't either.
 - **Content items can't be limited to one workspace or channel.** **Kind** and **Content types** narrow it, but there is no setting for a workspace or a channel. An author who can see only one channel can add a tile only for content types that no other channel uses.
 - **Access to a Content items tile is checked when it is saved.** If a person's access changes afterward, or items are created later in a workspace or channel its author can't open, the saved tile still shows to everyone who can see the dashboard, though its rows and records show only to those who can view them. The author is asked again only when they change the tile.
-- **Bounces and spam reports of emails.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
+- **Bounces and spam reports of emails are incomplete.** The **Emails** data source counts a bounce only when Kentico records bounces one by one, which it does with bounced email monitoring of a mailbox. It isn't tested with SendGrid, so bounces may not show there. Spam reports aren't available: Kentico keeps them only as a total without a date.
 - **Describe has no services.** The fields a data source offers can't depend on the database or on services, such as a dimension per form field. Per-tile choices belong in [settings](data-source-settings.md).
 - **A `Where` override hides unapplied filters.** Startup refuses an SQL data source that registers a filter nothing applies, but only while it doesn't override `Where`. With an override, the library can't tell what the code does, so a filter with neither a `FilterBy` nor a condition in `Where` leaves the tiles unfiltered without a warning. Use [`FilterBy`](sql-data-sources.md#narrow-by-a-filter) where you can, and test the rest.
 - **Row sources group in memory.** A `RowReportDataSource` holds all the rows `Load` returns, up to `MaxRows` (50,000 by default), in memory while the tile loads, and groups them there. More rows is an error. For large Kentico tables, use an [SQL data source](sql-data-sources.md).
@@ -101,10 +133,10 @@ What the library deliberately doesn't do yet, what that means for your site, and
 
 - **Only users of the administration can be subscribed**, not outside addresses.
 - **Subscriptions are listed per dashboard.** There's no list of all subscriptions of a site or of one person.
-- **Tables instead of charts.** Email clients don't show the dashboard's charts, so a Line, or a Bar or Column by date, becomes its last 14 points, and the other views at most 10 rows. Rows tiles, and tables of custom widgets, show only a note to open the dashboard.
+- **Emails show tables instead of charts.** Email clients don't show the dashboard's charts, so a Line, or a Bar or Column by date, becomes its last 14 points, and the other views at most 10 rows. Rows tiles, and tables of custom widgets, show only a note to open the dashboard.
 - **Someone who may see no tile gets no email, and isn't told.** The event log notes it, but the **Subscriptions** list still shows the person as if emails arrive.
 - **The period follows the schedule.** There's no date range of your own for an email.
-- **Times, numbers and dates are the server's.** Scheduled emails use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
+- **Times, numbers and dates follow the server's settings.** Scheduled emails use its time zone and language, not the subscriber's, and amounts show the currency's code, such as "415.42 USD".
 - **Reports are written one after another.** When many are due at the same hour and the tiles are slow, the last ones arrive late. A tile that fails isn't tried again in the same run, so it shows as failed for every subscriber with the same period and filters, also one with other [limits](filters.md#limit-what-a-person-may-see).
 - **A report that fails halfway is lost.** It's recorded as sent before it's written, so that nobody gets it twice. The error is logged and the next one comes as usual.
 - **The layout can't be changed** (the [wording can](translating.md)), and the link always uses `/admin`.
@@ -118,14 +150,14 @@ What the library deliberately doesn't do yet, what that means for your site, and
 ## Exporting and printing
 
 - **The whole file is in memory.** An export is made on the server and sent in one piece. 50,000 rows of four columns, 4.4 MB, took half a second on a development computer; test a higher `MaxExportRows` on your site first.
-- **CSV only.** There's no Excel file and no choice of columns or separator. In countries where Excel expects semicolons, use its **Data › From Text/CSV** import.
+- **Tiles can be exported only as CSV.** There's no Excel file and no choice of columns or separator. In countries where Excel expects semicolons, use its **Data › From Text/CSV** import.
 - **The row count of refused data isn't known.** The library stops reading one row past the limit, so the message says "more than".
 - **Printing is landscape and waits a fixed time.** Chrome and Edge don't offer portrait. After the last tile has loaded, the page gives the charts 3.5 seconds to draw, so a slower chart can [print](dashboards.md#print-a-dashboard) half drawn.
 
 ## AIRA
 
 - **The dashboard analyst is experimental.** It relies on internal parts of Xperience, so each package works only with the Xperience versions it was tested with ([Xperience versions](aira-agent.md#xperience-versions)).
-- **No choice of filters.** AIRA reads tiles with the filter values of the person's [view](dashboard-views.md#filters-in-a-view), and otherwise at **All**. It can't choose others.
+- **AIRA can't choose filters.** AIRA reads tiles with the filter values of the person's [view](dashboard-views.md#filters-in-a-view), and otherwise at **All**. It can't choose others.
 - **You can't change which of the library's data sources AIRA may read.** It can read **Contacts**, **Form submissions**, **Products sold**, **Emails** and **Members**, and can't read **Activities**, **Orders** and **Content items** ([Choose which data it may read](aira-agent.md#choose-which-data-it-may-read)).
 
 ## Widgets

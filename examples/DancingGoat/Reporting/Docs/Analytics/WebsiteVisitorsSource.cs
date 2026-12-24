@@ -14,7 +14,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<WebsiteVisitorsSource>(
     "DancingGoat.WebsiteVisitors",
     "Website visitors",
-    Description = "Unique visitors by channel, counted by the web analytics service.",
+    Description = "This data source reports the unique visitors of each channel, as the web analytics service counts them.",
     IconName = Icons.Personalisation,
     CacheMinutes = 15)]
 

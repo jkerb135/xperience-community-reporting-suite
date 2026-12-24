@@ -25,7 +25,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<CoffeeSamplerFunnelWidget>(
     "DancingGoat.CoffeeSamplerFunnel",
     "Coffee sampler funnel",
-    Description = "Sampler page views, form starts and requests sent.",
+    Description = "This tile shows the sampler page views, the form starts and the requests sent.",
     IconName = Icons.Funnel,
     Permission = SamplerPermission.Name,
     Filters = [ReportingFilters.Country],

@@ -25,7 +25,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportDataSource<FormLeadsSource>(
     "DancingGoat.FormLeads",
     "Form leads",
-    Description = "Form submissions by website channel. Example source in this site's code.",
+    Description = "This data source reports form submissions by website channel. It is an example in this site's code.",
     IconName = Icons.Chain,
     Permission = ReportingPermissions.MarketingData,
     Filters = [ReportingFilters.Country],

@@ -118,13 +118,13 @@
     <value>A colleague</value>
   </data>
   <data name="xperiencecommunity.reporting.email.firstrows" xml:space="preserve">
-    <value>The first {0} of {1}. The dashboard shows them all.</value>
+    <value>This table shows the first {0} of {1}. The dashboard shows them all.</value>
   </data>
   <data name="xperiencecommunity.reporting.email.language" xml:space="preserve">
     <value>en</value>
   </data>
   <data name="xperiencecommunity.reporting.email.lastrows" xml:space="preserve">
-    <value>The last {0} of {1}. The dashboard shows them all.</value>
+    <value>This table shows the last {0} of {1}. The dashboard shows them all.</value>
   </data>
   <data name="xperiencecommunity.reporting.email.notfiltered" xml:space="preserve">
     <value>Not filtered by {0}.</value>
@@ -280,7 +280,7 @@
     <value>Reset this dashboard to the original?</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.system" xml:space="preserve">
-    <value>Installed by the site's code. It can't be deleted.</value>
+    <value>The site's code installed this dashboard, so it can't be deleted.</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.tiles" xml:space="preserve">
     <value>Tiles</value>
@@ -295,7 +295,7 @@
     <value>You can see only a view of this dashboard, so you can't change it.</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.workspace.explanation" xml:space="preserve">
-    <value>Decides who sees a dashboard, or a view of it, that isn't limited to roles and users. Shared: everyone who can open Dashboards. A workspace: only people who can view that workspace in Content hub or Forms.</value>
+    <value>This decides who sees a dashboard, or a view of it, that isn't limited to roles and users. If you choose Shared, everyone who can open Dashboards sees it. If you choose a workspace, only people who can view that workspace in Content hub or Forms see it.</value>
   </data>
   <data name="xperiencecommunity.reporting.listing.workspace.label" xml:space="preserve">
     <value>Workspace</value>
@@ -439,7 +439,7 @@
     <value>Access to the whole dashboard</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.addedfilters.explanation" xml:space="preserve">
-    <value>Fields to filter this dashboard by, besides the filters it already has. Their choices are the values in the data of the dashboard's tiles. Only fields of the data sources of saved tiles are listed.</value>
+    <value>Choose the fields people can filter this dashboard by, in addition to the filters it already has. The choices of each filter are the values in the data of the dashboard's tiles. Only fields of the data sources of saved tiles are listed.</value>
   </data>
   <data name="xperiencecommunity.reporting.settings.addedfilters.label" xml:space="preserve">
     <value>Extra filters</value>
@@ -505,7 +505,7 @@
     <value>Contact</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.activities.description" xml:space="preserve">
-    <value>What people do on your site: page visits, form submissions, clicks and other logged activities.</value>
+    <value>This data source reports what people do on your site: page visits, form submissions, clicks and other logged activities.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.activities.displayname" xml:space="preserve">
     <value>Activities</value>
@@ -535,7 +535,7 @@
     <value>Forms</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.activities.settings.leaveoutmyownsites.explanation" xml:space="preserve">
-    <value>Doesn't count visits that came from another page of your website channels.</value>
+    <value>When this is selected, visits that came from another page of your website channels aren't counted.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.activities.settings.leaveoutmyownsites.label" xml:space="preserve">
     <value>Leave out my own sites</value>
@@ -559,7 +559,7 @@
     <value>Created</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.description" xml:space="preserve">
-    <value>People your site got to know, by the day they were first seen, their country and their state.</value>
+    <value>This data source reports the people your site got to know, by the day they were first seen, their country and their state.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.displayname" xml:space="preserve">
     <value>Contacts</value>
@@ -592,7 +592,7 @@
     <value>Created</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.description" xml:space="preserve">
-    <value>Pages, reusable items, emails and headless items as they are now, by status and workflow step, or by the day they were created or last modified.</value>
+    <value>This data source reports pages, reusable items, emails and headless items as they are now, by status and workflow step, or by the day they were created or last modified.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contentitems.displayname" xml:space="preserve">
     <value>Content items</value>
@@ -697,7 +697,7 @@
     <value>Delivered</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.emails.description" xml:space="preserve">
-    <value>Emails sent from your email channels, and how many were opened, clicked, bounced or led to an unsubscription.</value>
+    <value>This data source reports the emails sent from your email channels, and how many were opened, clicked, bounced or led to an unsubscription.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.emails.displayname" xml:space="preserve">
     <value>Emails</value>
@@ -754,7 +754,7 @@
     <value>Yes</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.formsubmissions.description" xml:space="preserve">
-    <value>Submissions of one form, several or all of them, as totals or row by row.</value>
+    <value>This data source reports the submissions of one form, several forms or all of them, as totals or row by row.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.formsubmissions.displayname" xml:space="preserve">
     <value>Form submissions</value>
@@ -775,7 +775,7 @@
     <value>Submitted</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.members.description" xml:space="preserve">
-    <value>People who registered on your site, by day, status and how they sign in.</value>
+    <value>This data source reports the people who registered on your site, by day, status and how they sign in.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.members.displayname" xml:space="preserve">
     <value>Members</value>
@@ -829,7 +829,7 @@
     <value>Customers</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.orders.description" xml:space="preserve">
-    <value>Orders of your store, their value and customers, by status, payment, shipping and country.</value>
+    <value>This data source reports the orders of your store, their value and their customers, by status, payment, shipping and country.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.orders.displayname" xml:space="preserve">
     <value>Orders</value>
@@ -874,7 +874,7 @@
     <value>Country</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.productssold.description" xml:space="preserve">
-    <value>What people ordered: units and sales of each product.</value>
+    <value>This data source reports what people ordered, as the units and sales of each product.</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.productssold.displayname" xml:space="preserve">
     <value>Products sold</value>
@@ -1006,7 +1006,7 @@
     <value>None (all dates)</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.date.explanation" xml:space="preserve">
-    <value>The date the dashboard's range filters on.</value>
+    <value>The dashboard's date range filters this tile by the date you choose here.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.date.group" xml:space="preserve">
     <value>Date</value>
@@ -1015,7 +1015,7 @@
     <value>Date</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.description.explanation" xml:space="preserve">
-    <value>Optional. Shown under the title, up to two lines.</value>
+    <value>This text is optional. It is shown under the title, on up to two lines.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.description.label" xml:space="preserve">
     <value>Description</value>
@@ -1036,7 +1036,7 @@
     <value>Group by</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.groupings.explanation" xml:space="preserve">
-    <value>Up to 2.</value>
+    <value>You can group by up to 2 fields.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.groupings.label" xml:space="preserve">
     <value>Group by</value>
@@ -1090,7 +1090,7 @@
     <value>Descending</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.splitby.explanation" xml:space="preserve">
-    <value>Shows the top 5 values. For a measure that adds up, the rest are grouped as “Other”.</value>
+    <value>The chart shows the top 5 values. For a measure that adds up, the rest are grouped as “Other”.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.splitby.label" xml:space="preserve">
     <value>Split by</value>
@@ -1099,7 +1099,7 @@
     <value>None</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.target.explanation" xml:space="preserve">
-    <value>The same for every range, because this measure doesn't add up over time. Type 25 for 25%, and seconds for a duration.</value>
+    <value>The target is the same for every range, because this measure doesn't add up over time. Type 25 for 25%, and seconds for a duration.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.target.label" xml:space="preserve">
     <value>Target</value>
@@ -1108,19 +1108,19 @@
     <value>Title</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.topdetailrows.explanation" xml:space="preserve">
-    <value>Up to 500 on screen. Export CSV includes every row, up to the export limit.</value>
+    <value>The tile shows up to 500 rows on screen. Export CSV includes every row, up to the export limit.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.topdetailrows.label" xml:space="preserve">
     <value>Top N</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.topgroups.explanation" xml:space="preserve">
-    <value>From 5 to 50.</value>
+    <value>Enter a number from 5 to 50.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.topgroups.label" xml:space="preserve">
     <value>Top N</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.toprows.explanation" xml:space="preserve">
-    <value>Up to 500.</value>
+    <value>Enter a number up to 500.</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.toprows.label" xml:space="preserve">
     <value>Top N</value>
@@ -1132,49 +1132,49 @@
     <value>Pick a view this data source offers.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.activitiesbytype.description" xml:space="preserve">
-    <value>What people do on your site, by day.</value>
+    <value>This tile shows what people do on your site, by day.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.activitiesbytype.title" xml:space="preserve">
     <value>Activities by type</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.averageordervalue.description" xml:space="preserve">
-    <value>The average order, with tax and shipping. All statuses.</value>
+    <value>This tile shows the value of the average order, with tax and shipping. It counts orders in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.averageordervalue.title" xml:space="preserve">
     <value>Average order value</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.description" xml:space="preserve">
-    <value>Pages, reusable items, emails and headless items as they are now, whatever the date range.</value>
+    <value>This tile shows how many pages, reusable items, emails and headless items are in each status now, whatever the date range.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.contentbystatus.title" xml:space="preserve">
     <value>Content by status</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.createdcontentovertime.description" xml:space="preserve">
-    <value>Items by the week they were created. A new translation counts too.</value>
+    <value>This tile shows how many items were created each week. A new translation counts too.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.createdcontentovertime.title" xml:space="preserve">
     <value>Created content over time</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.emailresults.description" xml:space="preserve">
-    <value>What happened to the emails sent in this period.</value>
+    <value>This tile shows what happened to the emails sent in this period.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.emailresults.title" xml:space="preserve">
     <value>Email results</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.emailssent.description" xml:space="preserve">
-    <value>Messages sent from your email channels by day, one for each recipient.</value>
+    <value>This tile shows the messages sent from your email channels by day. Each recipient counts as one message.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.emailssent.title" xml:space="preserve">
     <value>Emails sent</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.formsubmissionsovertime.description" xml:space="preserve">
-    <value>Submitted forms, by day.</value>
+    <value>This tile shows how many forms were submitted each day.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.formsubmissionsovertime.title" xml:space="preserve">
     <value>Form submissions</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontacts.description" xml:space="preserve">
-    <value>People first seen in this period.</value>
+    <value>This tile counts the people first seen in this period.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontacts.profilestitle" xml:space="preserve">
     <value>New profiles</value>
@@ -1183,7 +1183,7 @@
     <value>New contacts</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontactsbycountry.description" xml:space="preserve">
-    <value>People first seen in this period, by their country.</value>
+    <value>This tile shows the people first seen in this period, by their country.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontactsbycountry.profilestitle" xml:space="preserve">
     <value>New profiles by country</value>
@@ -1192,7 +1192,7 @@
     <value>New contacts by country</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontactsovertime.description" xml:space="preserve">
-    <value>People first seen, by day.</value>
+    <value>This tile shows how many people were first seen each day.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newcontactsovertime.profilestitle" xml:space="preserve">
     <value>New profiles over time</value>
@@ -1201,115 +1201,115 @@
     <value>New contacts over time</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newmembers.description" xml:space="preserve">
-    <value>People who registered in this period.</value>
+    <value>This tile counts the people who registered in this period.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newmembers.title" xml:space="preserve">
     <value>New members</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newmembersovertime.description" xml:space="preserve">
-    <value>People who registered, by day.</value>
+    <value>This tile shows how many people registered each day.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.newmembersovertime.title" xml:space="preserve">
     <value>New members over time</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.openrate.description" xml:space="preserve">
-    <value>Delivered emails of this period that were opened, now or later.</value>
+    <value>This tile shows the share of this period's delivered emails that were opened, then or later.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.openrate.title" xml:space="preserve">
     <value>Open rate</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.orders.description" xml:space="preserve">
-    <value>Orders placed in this period. All statuses.</value>
+    <value>This tile counts the orders placed in this period, in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.orders.title" xml:space="preserve">
     <value>Orders</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbycountry.description" xml:space="preserve">
-    <value>Orders by the country of the billing address. All statuses.</value>
+    <value>This tile shows orders by the country of the billing address. It counts orders in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbycountry.title" xml:space="preserve">
     <value>Orders by country</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbymonthandstatus.description" xml:space="preserve">
-    <value>Orders placed each month, and how far they are.</value>
+    <value>This tile shows the orders placed each month, and how far they are.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbymonthandstatus.title" xml:space="preserve">
     <value>Orders by month and status</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbystatus.description" xml:space="preserve">
-    <value>How far the orders of this period are.</value>
+    <value>This tile shows how far the orders of this period are.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordersbystatus.title" xml:space="preserve">
     <value>Orders by status</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordervalue.description" xml:space="preserve">
-    <value>What orders add up to, with tax and shipping. All statuses.</value>
+    <value>This tile shows what the orders add up to, with tax and shipping. It counts orders in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordervalue.title" xml:space="preserve">
     <value>Order value</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordervalueovertime.description" xml:space="preserve">
-    <value>What orders add up to, by day. All statuses.</value>
+    <value>This tile shows what the orders of each day add up to. It counts orders in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.ordervalueovertime.title" xml:space="preserve">
     <value>Order value over time</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.pagevisits.description" xml:space="preserve">
-    <value>Page views by day. Tracked visitors only.</value>
+    <value>This tile shows the page views of each day. It counts tracked visitors only.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.pagevisits.title" xml:space="preserve">
     <value>Page visits</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.recentlycreatedcontent.description" xml:space="preserve">
-    <value>The newest items, whatever the date range.</value>
+    <value>This tile lists the newest items, whatever the date range.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.recentlycreatedcontent.title" xml:space="preserve">
     <value>Recently created content</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.recentlymodifiedcontent.description" xml:space="preserve">
-    <value>The latest changes, whatever the date range.</value>
+    <value>This tile lists the latest changes, whatever the date range.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.recentlymodifiedcontent.title" xml:space="preserve">
     <value>Recently modified content</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.submissionsbyform.description" xml:space="preserve">
-    <value>How often each form was submitted.</value>
+    <value>This tile shows how often each form was submitted.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.submissionsbyform.title" xml:space="preserve">
     <value>Submissions by form</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topcustomers.description" xml:space="preserve">
-    <value>The customers who ordered for the most money. All statuses.</value>
+    <value>This tile shows the customers who ordered for the most money. It counts orders in all statuses.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topcustomers.title" xml:space="preserve">
     <value>Top customers</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.toplandingpages.description" xml:space="preserve">
-    <value>The pages where visits start. Tracked visitors only.</value>
+    <value>This tile shows the pages where visits start. It counts tracked visitors only.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.toplandingpages.title" xml:space="preserve">
     <value>Top landing pages</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.toppages.description" xml:space="preserve">
-    <value>The most viewed pages. Tracked visitors only.</value>
+    <value>This tile shows the most viewed pages. It counts tracked visitors only.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.toppages.title" xml:space="preserve">
     <value>Top pages</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topproducts.description" xml:space="preserve">
-    <value>The products ordered most. Sales without tax and shipping. All statuses.</value>
+    <value>This tile shows the products ordered most. Sales don't include tax and shipping, and orders in all statuses count.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topproducts.title" xml:space="preserve">
     <value>Top products</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topreferringsites.description" xml:space="preserve">
-    <value>The sites people came from. Tracked visitors only.</value>
+    <value>This tile shows the sites people came from. It counts tracked visitors only.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.topreferringsites.title" xml:space="preserve">
     <value>Top referring sites</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.uniquevisitors.description" xml:space="preserve">
-    <value>People who viewed a page. Tracked visitors only.</value>
+    <value>This tile shows how many people viewed a page. It counts tracked visitors only.</value>
   </data>
   <data name="xperiencecommunity.reporting.tiles.uniquevisitors.title" xml:space="preserve">
     <value>Unique visitors</value>
@@ -1429,7 +1429,7 @@
     <value>Whole dashboard</value>
   </data>
   <data name="xperiencecommunity.reporting.widgets.text.description" xml:space="preserve">
-    <value>A text you write, such as what the dashboard is for or how to read it.</value>
+    <value>This widget shows a text you write, such as what the dashboard is for or how to read it.</value>
   </data>
   <data name="xperiencecommunity.reporting.widgets.text.displayname" xml:space="preserve">
     <value>Text</value>
@@ -1438,7 +1438,7 @@
     <value>There is no text yet.</value>
   </data>
   <data name="xperiencecommunity.reporting.widgets.text.settings.text.explanation" xml:space="preserve">
-    <value>Plain text with line breaks. HTML shows as typed.</value>
+    <value>The text is shown as plain text with line breaks. HTML is shown as you typed it.</value>
   </data>
   <data name="xperiencecommunity.reporting.widgets.text.settings.text.label" xml:space="preserve">
     <value>Text</value>

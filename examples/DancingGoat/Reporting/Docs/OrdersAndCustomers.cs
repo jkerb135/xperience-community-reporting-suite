@@ -17,7 +17,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<OrdersAndCustomersWidget>(
     "DancingGoat.OrdersAndCustomers",
     "Orders and new customers",
-    Description = "Orders placed next to new customers, per week.",
+    Description = "This tile shows the orders placed each week next to the new customers.",
     IconName = Icons.Graph,
     DefaultWidth = 6,
     DefaultHeight = 4)]

@@ -22,7 +22,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<CartsAndOrdersWidget>(
     "DancingGoat.CartsAndOrders",
     "Carts and orders",
-    Description = "Shopping carts changed in the range next to the orders placed and fulfilled.",
+    Description = "This tile shows the shopping carts changed in the range next to the orders placed and fulfilled.",
     IconName = Icons.Funnel,
     DefaultWidth = 6,
     DefaultHeight = 4)]
@@ -31,7 +31,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<CartsAndOrdersByMonthWidget>(
     "DancingGoat.CartsAndOrdersByMonth",
     "Carts and orders by month",
-    Description = "Shopping carts changed in each month next to the orders placed.",
+    Description = "This tile shows the shopping carts changed in each month next to the orders placed.",
     IconName = Icons.Graph,
     DefaultWidth = 6,
     DefaultHeight = 4)]
@@ -40,7 +40,7 @@ using XperienceCommunity.Reporting;
 [assembly: RegisterReportWidget<RevenueNoteWidget>(
     "DancingGoat.RevenueNote",
     "How revenue is counted",
-    Description = "What the revenue figures include.",
+    Description = "This tile explains what the revenue figures include.",
     IconName = Icons.Paragraph,
     CacheMinutes = 0,
     IsStatic = true)]

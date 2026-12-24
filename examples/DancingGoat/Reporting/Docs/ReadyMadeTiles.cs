@@ -15,7 +15,7 @@ public static class ReadyMadeTiles
     public static void AddStoreTiles(this ReportingOptions options) =>
         options.ReadyMadeTiles.Add(new ReadyMadeTile("DancingGoat.MonthlyRevenue", "Store", "Monthly revenue", "DancingGoat.Orders")
         {
-            Description = "The total of all orders, by month.",
+            Description = "This tile shows the total of all orders, by month.",
             View = ReportView.Line(["Revenue"], ReportGrain.Month),
             Width = 8,
             Height = 4,

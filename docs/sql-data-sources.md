@@ -17,7 +17,7 @@ For data in Kentico's database, declare the tables and the fields, and let the l
 [assembly: RegisterReportDataSource<OrdersSource>(
     "DancingGoat.Orders",
     "Orders",
-    Description = "Orders of the Dancing Goat store: count, revenue and customers.",
+    Description = "This data source reports the count, revenue and customers of the Dancing Goat store's orders.",
     IconName = Icons.ShoppingCart,
     Permission = ReportingPermissions.MarketingData,
     Filters = [PaymentMethodFilter.Identifier],

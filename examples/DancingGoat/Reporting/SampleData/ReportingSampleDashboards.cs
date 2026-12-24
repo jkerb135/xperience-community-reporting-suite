@@ -89,7 +89,7 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
             [
                 new(FORM_LEADS, "Form submissions", 0, 0, 4, 3) { View = ReportView.Number("Submissions", compare: true), Properties = Leads(coffee) },
                 new(FORM_LEADS, "Unique submitters", 4, 0, 4, 3) { View = ReportView.Number("Contacts", compare: true), Properties = Leads(coffee) },
-                new("DancingGoat.ActivePeople", "Active contacts", 8, 0, 4, 3) { Description = "Contacts who did anything we track: visited a page, sent a form, clicked a link." },
+                new("DancingGoat.ActivePeople", "Active contacts", 8, 0, 4, 3) { Description = "This tile counts the contacts who did anything we track, such as visiting a page, sending a form or clicking a link." },
                 new(FORM_LEADS, "Submissions over time", 0, 3, 6, 4) { View = ReportView.Line(["Submissions"]), Properties = Leads(contactUs) },
                 new(FORM_LEADS, "Submissions by country", 6, 3, 6, 4)
                 {
@@ -106,7 +106,7 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
                 },
                 new(FORM_LEADS, "Repeat submitters", 6, 7, 6, 4)
                 {
-                    Description = "Contacts who have sent the coffee sample form at least 3 times in total.",
+                    Description = "This tile counts the contacts who have sent the coffee sample form at least 3 times in total.",
                     View = ReportView.Table(["Country"], ["Submissions", "Contacts"], sortBy: "Submissions"),
                     Properties = RepeatLeads(coffee, 2),
                 },
@@ -126,7 +126,7 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
                 },
                 new("DancingGoat.CartsAndOrders", "Carts and orders", 6, 11, 6, 4)
                 {
-                    Description = "Carts changed in this period, including ones that became orders. Not a count of abandoned carts.",
+                    Description = "This tile counts the carts changed in this period, including ones that became orders. It isn't a count of abandoned carts.",
                 },
                 new(ORDERS, "Status summary", 0, 15, 12, 4) { View = ReportView.Table(["Status"], ["Orders", "Revenue", "AverageOrder"]) },
             ])
@@ -179,7 +179,7 @@ public sealed class ReportingSampleDashboards(DashboardProvisioner provisioner, 
                 // Few contacts submitted a form more than 6 times: an empty or nearly empty table.
                 new(FORM_LEADS, "Repeat submitters, minimum 6", 0, 3, 6, 4)
                 {
-                    Description = "Contacts who have sent the coffee sample form at least 7 times in total.",
+                    Description = "This tile counts the contacts who have sent the coffee sample form at least 7 times in total.",
                     View = ReportView.Table(["Country"], ["Submissions", "Contacts"]),
                     Properties = RepeatLeads(coffee, 6),
                 },
