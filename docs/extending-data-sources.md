@@ -338,7 +338,7 @@ public sealed class MarketingTeamFilter : ReportFilter
 - A contact without a state is in **Other**, because `ELSE` takes it. Every contact is in exactly one team, so the teams add up to the total.
 - To keep the states of a team in the database instead of in code, join a table of your own that has one row per state, and use its column in place of the `CASE`.
 
-A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, sets **Filter: Marketing team** to **Locked to chosen values** and chooses the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, they lock the library's **State** filter to several states, with no code at all. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
+A marketer now makes a view named **USA - PA, OH, VA Marketing Team Overview**, opens **Marketing team** under **Filter configuration**, and chooses **Locked to chosen values** and the team ([Filters in a view](dashboard-views.md#filters-in-a-view)). For states that are no team, they lock the library's **State** filter to several states, with no code at all. A lock isn't a permission: to keep a team from other teams' figures, override `GetAllowedValues` in the filter ([Limit what a person may see](filters.md#limit-what-a-person-may-see)).
 
 ## Add columns to the records
 

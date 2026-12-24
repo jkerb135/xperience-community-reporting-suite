@@ -984,14 +984,11 @@
   <data name="xperiencecommunity.reporting.tileproperties.description.label" xml:space="preserve">
     <value>Description</value>
   </data>
-  <data name="xperiencecommunity.reporting.tileproperties.filterconflict" xml:space="preserve">
-    <value>The tile can't both ignore the filter “{0}” and always use values of it. Remove one of the two.</value>
+  <data name="xperiencecommunity.reporting.tileproperties.filternovalues" xml:space="preserve">
+    <value>Choose at least one value of the filter “{0}”, or another option for it.</value>
   </data>
-  <data name="xperiencecommunity.reporting.tileproperties.fixedvalues.explanation" xml:space="preserve">
-    <value>The tile always uses these values, whatever people choose in their dashboard filters.</value>
-  </data>
-  <data name="xperiencecommunity.reporting.tileproperties.fixedvalues.label" xml:space="preserve">
-    <value>Fixed filter values</value>
+  <data name="xperiencecommunity.reporting.tileproperties.filters" xml:space="preserve">
+    <value>Filter configuration</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.grain.label" xml:space="preserve">
     <value>Grain</value>
@@ -1010,12 +1007,6 @@
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.headline" xml:space="preserve">
     <value>{0} properties</value>
-  </data>
-  <data name="xperiencecommunity.reporting.tileproperties.ignoredfilters.explanation" xml:space="preserve">
-    <value>The tile shows all data, whatever people choose in these dashboard filters.</value>
-  </data>
-  <data name="xperiencecommunity.reporting.tileproperties.ignoredfilters.label" xml:space="preserve">
-    <value>Ignored filters</value>
   </data>
   <data name="xperiencecommunity.reporting.tileproperties.mapby.label" xml:space="preserve">
     <value>Countries</value>

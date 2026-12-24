@@ -47,3 +47,13 @@ export const appliedFilters = (filters: readonly DashboardFilter[], inUse: Filte
     labels: optionsOf(filter, inUse[filter.identifier]!).filter(({ value }) => inUse[filter.identifier]!.includes(value)).map(({ label }) => label),
     isLocked: filter.rule?.isLocked ?? false,
   }));
+
+/**
+ * Says what a tile or a view does with a filter, for the heading of its section.
+ * @param filter The filter.
+ * @param label What it does, for example "Always use chosen values".
+ * @param values The values it does that with; none when it has no values.
+ * @returns For example "Always use chosen values: Germany, France".
+ */
+export const describeRule = (filter: DashboardFilter, label: string, values: readonly string[]): string =>
+  values.length === 0 ? label : `${label}: ${optionsOf(filter, values).filter(({ value }) => values.includes(value)).map((option) => option.label).join(", ")}`;
