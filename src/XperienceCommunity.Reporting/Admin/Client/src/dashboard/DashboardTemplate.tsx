@@ -10,17 +10,19 @@ import { FilterBar } from "./FilterBar.tsx";
 import { ItemMenu } from "./ItemMenu.tsx";
 import type { Spot } from "./links.ts";
 import { canceledText, closeRows, COLUMNS, fitAround, keyAction, movedText, place, readingOrder, resizedText, sameLayout, step, type Area, type Place } from "./layout.ts";
+import { missingFilters } from "./managedFilters.ts";
+import { ManageFiltersPanel } from "./ManageFiltersPanel.tsx";
 import { MissingAccess } from "./MissingAccess.tsx";
 import { PickerDialog } from "./PickerDialog.tsx";
 import { notLoaded, PRINT_WIDTH, printHeader, printOrder, printReady } from "./print.ts";
-import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readState, rollOver, selectLinked, stateKey, valuesInUse, type FilterValues, type ViewState } from "./range.ts";
+import { choicesFor, droppedOnOpen, ignoredFilters, presetState, rangeText, readSelected, readState, rollOver, selectLinked, stateKey, valuesInUse, withSelected, type FilterValues, type ViewState } from "./range.ts";
 import { RecordsPanel, type RecordsRequest } from "./RecordsPanel.tsx";
 import { PRINT_STYLES, STYLES } from "./styles.ts";
 import { Tile, type TileLoad } from "./Tile.tsx";
 import type { TileChoice, TileLink } from "./TileBody.tsx";
 import { ViewPanel, type ViewStart } from "./ViewPanel.tsx";
 import { culture, keyOf, text } from "./texts.ts";
-import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
+import type { ChangeResult, DashboardProperties, DashboardTile, DashboardView, ExportTileResult, LoadTileResult, ManagedFilterList, PickerItem, ReportResult, SaveDraftResult, SaveViewResult, ServerDay, TileList } from "./types.ts";
 
 /** Below this canvas width the tiles stack in one column and can't be moved or resized. */
 const NARROW = 900;
@@ -180,7 +182,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const [viewPanel, setViewPanel] = useState<DashboardView | null | undefined>(undefined);
   const [viewStart, setViewStart] = useState<ViewStart | null>(null);
   const [saveMenu, setSaveMenu] = useState(false);
-  const [filters, setFilters] = useState(initial.filters);
+  const [filterCount, setFilterCount] = useState(initial.filterCount);
+  const [managing, setManaging] = useState(false);
+  // The filters the dashboard could get for a tile, offered where its button is; null while closed.
+  const [filterMenu, setFilterMenu] = useState<{ tile: DashboardTile; at: Spot; list: ManagedFilterList } | null>(null);
+  // The last chart item selected per filter, whose name the server doesn't send for a filter that only items set; kept in the tab like the choices.
+  const selectedKey = `${stateKey(props.dashboardId)}:selected`;
+  const [savedItems] = useState(() => readSelected(sessionStorage.getItem(selectedKey)));
+  const selectedItems = useRef(savedItems);
+  const [filters, setFilters] = useState(() => withSelected(initial.filters, savedItems));
   const [tiles, setTiles] = useState<readonly DashboardTile[]>(initial.tiles);
   const [layout, setLayout] = useState<readonly Place[]>(() => initial.tiles.map(placeOf));
   const saved = useRef<readonly Place[]>(layout);
@@ -191,7 +201,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   const todayRef = useRef(today);
   const [view, setView] = useState<ViewState>(() =>
     readState(sessionStorage.getItem(stateKey(props.dashboardId)), today, props.maxRangeDays,
-      Object.fromEntries(initial.filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
+      Object.fromEntries(filters.map((filter) => [filter.identifier, [...filter.options, ...filter.rule?.values ?? []].map((option) => option.value)])))
     ?? presetState(props.defaultRangeDays, today));
   const viewRef = useRef(view);
   const [loads, setLoads] = useState<Readonly<Record<number, TileLoad>>>({});
@@ -347,12 +357,14 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setViews(answer.views);
     setWhole(answer.whole);
     const before = new Map(loaded.map((tile) => [tile.id, tile.version]));
-    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, answer.filters) : []);
+    const offered = withSelected(answer.filters, selectedItems.current);
+    const reset = new Set(opening ? droppedOnOpen(viewRef.current.filters, offered) : []);
     if (reset.size > 0) {
       applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !reset.has(id))) }, []);
     }
     setTiles(answer.tiles);
-    setFilters(answer.filters);
+    setFilters(offered);
+    setFilterCount(answer.filterCount);
     setDraftSince(answer.draftSince);
     saved.current = answer.tiles.map(placeOf);
     setLayout(saved.current);
@@ -415,6 +427,61 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     return true;
   };
 
+  /** Reads the filters the dashboard has and can have, after a move that is still being saved. */
+  const readFilterList = async () => {
+    await saving.current;
+    return executeCommand<ManagedFilterList>("ListFilters").catch(() => undefined);
+  };
+
+  /**
+   * Stores the filters of the dashboard in the user's draft and shows the dashboard with them.
+   * @param before The filters it had.
+   * @param chosen The identifiers of the filters it gets.
+   * @param byAnyItem Whether selecting any chart item filters it.
+   * @returns Why they were refused; null when the draft has them.
+   */
+  const saveFilterList = async (before: ManagedFilterList, chosen: readonly string[], byAnyItem: boolean): Promise<string | null> => {
+    const answer = await executeCommand<ChangeResult, object>("SaveFilters", { filters: chosen, byAnyItem }).catch(() => undefined);
+    if (!answer?.saved) {
+      return answer?.message ?? text("managefilters.failed");
+    }
+    // Nobody could change or clear what was chosen in a filter that is gone, so its values go with it.
+    const cleared = before.chosen.filter((id) => !chosen.includes(id) && viewRef.current.filters[id]);
+    if (cleared.length > 0) {
+      applyView({ ...viewRef.current, filters: Object.fromEntries(Object.entries(viewRef.current.filters).filter(([id]) => !cleared.includes(id))) }, []);
+    }
+    setAnnouncement(text("managefilters.applied"));
+    if (!await reloadTiles(tiles.filter((tile) => !tile.filters.some((id) => cleared.includes(id))))) {
+      setProblem(text("dashboard.loadfailed"));
+    }
+    return null;
+  };
+
+  /** Closes the panel of the dashboard's filters and returns the focus to its button. */
+  const closeManaging = () => {
+    setManaging(false);
+    focusInPlace(() => document.querySelector<HTMLElement>(".rp-manage button"));
+  };
+
+  /**
+   * Offers the filters that would change a tile and that the dashboard doesn't have; without any, opens the panel of all filters.
+   * @param tile The tile.
+   * @param at Where in the window to offer them.
+   */
+  const offerFilters = async (tile: DashboardTile, at: Spot) => {
+    const list = await readFilterList();
+    if (!list) {
+      setProblem(text("managefilters.loadfailed"));
+    } else if (missingFilters(list, tile.id).length === 0) {
+      setManaging(true);
+    } else {
+      setFilterMenu({ tile, at, list });
+    }
+  };
+
+  /** Puts the focus on a tile's button that offers filters. */
+  const focusAddFilter = (tile: DashboardTile) => focusInPlace(() => document.querySelector<HTMLElement>(`[data-add-filter="${tile.id}"]`));
+
   /** Opens the panel of a new view with the tiles and the filter values the page shows. */
   const saveAsView = async () => {
     const start = {
@@ -429,6 +496,8 @@ export const DashboardTemplate = (props: DashboardProperties) => {
   /** Shows the saved dashboard outside edit mode and returns the focus, whose button is gone. */
   const stopEditing = async (said: string) => {
     setLeaving(null);
+    setManaging(false);
+    setFilterMenu(null);
     setPicker(null);
     setFree(null);
     setProblem(null);
@@ -690,10 +759,10 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     setPicker(null);
     setFree(null);
     setDraftSince(new Date().toISOString());
-    setTiles((current) => [...current, tile]);
-    setLayout((current) => [...current, placeOf(tile)]);
-    saved.current = [...saved.current, placeOf(tile)];
-    void loadTile(tile, viewRef.current);
+    // The dashboard can have a filter that only this tile uses, which the page offers from now on.
+    if (!await reloadTiles()) {
+      setProblem(text("dashboard.loadfailed"));
+    }
     setAnnouncement(text("layout.added", { title: tile.title, column: tile.x + 1, row: tile.y + 1 }));
     focusInPlace(() => tileBox(tile.id));
   };
@@ -716,13 +785,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     }
     setRemoving(null);
     setDraftSince(new Date().toISOString());
-    if (views.length > 0) {
-      // The rows a view's tile leaves empty close, and a removed tile leaves every view.
-      await reloadTiles();
-    } else {
-      setTiles((current) => current.filter((item) => item.id !== tile.id));
-      setLayout((current) => current.filter((item) => item.id !== tile.id));
-      saved.current = saved.current.filter((item) => item.id !== tile.id);
+    // The rows a view's tile leaves empty close, a removed tile leaves every view, and a filter that only it used isn't offered any more.
+    if (!await reloadTiles()) {
+      setProblem(text("dashboard.loadfailed"));
     }
     setAnnouncement(text("remove.done", { title: tile.title }));
     // The opener is gone with the tile, so focus moves to the tile after it, or before the last one; without tiles to Add tile.
@@ -771,7 +836,15 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     const filter = filters.find((item) => item.identifier === identifier);
     const chosen = inUse[identifier];
     return filter && !filter.rule?.isLocked
-      ? { name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined, select: (value) => chooseFilters(selectLinked(inUse, identifier, value)) }
+      ? {
+        name: filter.displayName, current: chosen?.length === 1 ? chosen[0] : undefined,
+        select: (value, label) => {
+          selectedItems.current = { ...selectedItems.current, [identifier]: { value, label } };
+          sessionStorage.setItem(selectedKey, JSON.stringify(selectedItems.current));
+          setFilters(withSelected(filters, selectedItems.current));
+          chooseFilters(selectLinked(inUse, identifier, value));
+        },
+      }
       : null;
   };
 
@@ -793,7 +866,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
     if (choice.filter && choice.recordsKey) {
       setMenu({ tile, choice, at });
     } else if (choice.filter) {
-      choice.filter.link.select(choice.filter.value);
+      choice.filter.link.select(choice.filter.value, choice.filter.label);
     } else {
       showRecords(tile, choice);
     }
@@ -838,6 +911,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       onRetry={() => void loadTile(tile, viewRef.current)}
       onExport={() => exportTile(tile)}
       onProperties={() => void openProperties(tile)}
+      onAddFilter={(at) => void offerFilters(tile, at)}
       onRemove={() => setRemoving({ tile, busy: false, error: null })}
     />
   );
@@ -1018,6 +1092,16 @@ export const DashboardTemplate = (props: DashboardProperties) => {
           <Icon name="xp-plus" /> {shownView ? text("views.choosetiles") : text("picker.add")}
         </button>
       )}
+      {/* Last on the page, so at its end the button stands below the tiles; before that it stays in view over them. */}
+      {editing && ready && (
+        <div className="rp-manage">
+          <button type="button" disabled={leaving?.busy} title={text("managefilters.button")}
+            aria-label={filterCount > 0 ? text("managefilters.button.chosen", { number: filterCount }) : text("managefilters.button")} onClick={() => setManaging(true)}>
+            <Icon name="xp-funnel" />
+            {filterCount > 0 && <span aria-hidden="true">{filterCount}</span>}
+          </button>
+        </div>
+      )}
       {printing && createPortal(
         // The admin sets its font below the element the layout goes in, so the layout takes it from the page.
         <div className="rp-print" aria-busy={!canPrint} style={{ fontFamily: getComputedStyle(document.querySelector(".rp-page")!).fontFamily }}>
@@ -1072,13 +1156,50 @@ export const DashboardTemplate = (props: DashboardProperties) => {
                 : text("records.filter", { filter: menu.choice.filter!.link.name }),
               run: () => {
                 setMenu(null);
-                menu.choice.filter!.link.select(menu.choice.filter!.value);
+                menu.choice.filter!.link.select(menu.choice.filter!.value, menu.choice.filter!.label);
                 selected.current?.focus({ preventScroll: true });
               },
             },
             { label: text("records.show"), run: () => showRecords(menu.tile, menu.choice) },
           ]} />
       )}
+      {filterMenu && (
+        <ItemMenu at={filterMenu.at} label={text("tile.addfilter.label", { title: filterMenu.tile.title })}
+          onClose={(refocus) => {
+            setFilterMenu(null);
+            if (refocus) {
+              focusAddFilter(filterMenu.tile);
+            }
+          }}
+          actions={[
+            ...missingFilters(filterMenu.list, filterMenu.tile.id).map((filter) => ({
+              label: filter.displayName,
+              run: () => {
+                const { list, tile } = filterMenu;
+                setFilterMenu(null);
+                void saveFilterList(list, [...list.chosen, filter.identifier], list.byAnyItem).then((refused) => {
+                  setProblem(refused);
+                  focusAddFilter(tile);
+                });
+              },
+            })),
+            {
+              label: text("managefilters.button"),
+              run: () => {
+                setFilterMenu(null);
+                setManaging(true);
+              },
+            },
+          ]} />
+      )}
+      <ManageFiltersPanel isOpen={managing} onLoad={readFilterList} onClose={closeManaging}
+        onApply={async (list, chosen, byAnyItem) => {
+          const refused = await saveFilterList(list, chosen, byAnyItem);
+          if (refused === null) {
+            closeManaging();
+          }
+          return refused;
+        }} />
       <RecordsPanel request={records} onClose={() => {
         setRecords(null);
         focusInPlace(() => selected.current);

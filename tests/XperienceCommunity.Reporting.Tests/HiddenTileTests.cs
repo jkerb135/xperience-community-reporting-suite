@@ -23,7 +23,7 @@ public class HiddenTileTests
     private static async Task<LoaderHarness> WithHiddenTile()
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30));
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Shared", "Shared", 30) { Filters = ["Tests.Channel"] });
         harness.Tiles.Add(10, widget: "Tests.Open");
         harness.Tiles.Add(20);
         harness.Tiles.Add(30, widget: "Tests.Open");

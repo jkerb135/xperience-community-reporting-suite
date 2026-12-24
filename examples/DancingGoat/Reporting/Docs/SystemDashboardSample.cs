@@ -23,6 +23,7 @@ public sealed class AcmeOverview(IConfiguration configuration) : SystemDashboard
         {
             // 7, 30 or 90 days.
             DefaultRangeDays = configuration.GetValue("Acme:DefaultRangeDays", 90),
+            Filters = [ReportingFilters.Country, ReportingFilters.Form],
             IsRestricted = true,
         };
 }

@@ -11,19 +11,26 @@ internal sealed record StoredDashboard(int Id, string CodeName, string DisplayNa
     /// <summary>Gets who can see the whole dashboard; each view has its own.</summary>
     public SheetAudience Audience { get; init; } = SheetAudience.Everyone;
 
-    /// <summary>Gets the identifiers of the filters the dashboard doesn't offer; its tiles load as for "All".</summary>
-    public IReadOnlyList<string> HiddenFilters { get; init; } = [];
+    /// <summary>Gets the identifiers of the filters the dashboard has, in the order they were added: registered ones, and ones that dimensions of the data sources offer.</summary>
+    public IReadOnlyList<string> Filters { get; init; } = [];
 
-    /// <summary>Gets the identifiers of the filters editors added, of those that dimensions of the data sources offer.</summary>
-    public IReadOnlyList<string> AddedFilters { get; init; } = [];
+    /// <summary>
+    /// Gets whether selecting a chart item filters the dashboard also by a filter it doesn't have. Without it, a chosen value of such a filter is ignored.
+    /// </summary>
+    public bool FiltersByAnyItem { get; init; } = true;
 
-    /// <summary>Tells whether editors added a filter.</summary>
+    /// <summary>Gives the same dashboard with other filters.</summary>
+    /// <param name="list">The filters.</param>
+    /// <returns>The dashboard.</returns>
+    public StoredDashboard With(FilterList list) => this with { Filters = list.Identifiers, FiltersByAnyItem = list.ByAnyItem };
+
+    /// <summary>Tells whether the dashboard has a filter.</summary>
     /// <param name="filterIdentifier">The filter's identifier.</param>
-    /// <returns>True when they did.</returns>
-    public bool Adds(string filterIdentifier) => AddedFilters.Contains(filterIdentifier, StringComparer.OrdinalIgnoreCase);
+    /// <returns>True when it is among <see cref="Filters"/>.</returns>
+    public bool Has(string filterIdentifier) => Filters.Contains(filterIdentifier, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Tells whether the dashboard hides a filter.</summary>
+    /// <summary>Tells whether people can filter the dashboard by a filter: it has the filter, or any chart item filters it.</summary>
     /// <param name="filterIdentifier">The filter's identifier.</param>
-    /// <returns>True when it isn't offered.</returns>
-    public bool Hides(string filterIdentifier) => HiddenFilters.Contains(filterIdentifier, StringComparer.OrdinalIgnoreCase);
+    /// <returns>True when a chosen value applies. What a view or tile sets applies without it.</returns>
+    public bool Follows(string filterIdentifier) => FiltersByAnyItem || Has(filterIdentifier);
 }

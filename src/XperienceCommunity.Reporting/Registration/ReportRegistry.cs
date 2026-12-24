@@ -119,16 +119,21 @@ internal sealed class ReportRegistry
     public ReportFilterRegistration? FindFilter(string identifier) => filters.GetValueOrDefault(identifier);
 
     /// <summary>Finds a filter that a dimension of a data source offers to dashboards, ignoring case.</summary>
-    /// <param name="identifier">The identifier, for example one a dashboard added.</param>
+    /// <param name="identifier">The identifier, for example one a dashboard has.</param>
     /// <returns>The filter, not yet of a dashboard; null when no dimension offers it.</returns>
     public ReportFilterRegistration? FindOfferedFilter(string identifier) => offeredFilters.GetValueOrDefault(identifier);
 
-    /// <summary>Finds a filter that works on a dashboard: a registered one, or one the dashboard added.</summary>
+    /// <summary>Tells whether a filter exists: a registered one, or one that a dimension of a data source offers.</summary>
+    /// <param name="identifier">The identifier, whose case doesn't matter.</param>
+    /// <returns>True when it does.</returns>
+    public bool HasFilter(string identifier) => (FindFilter(identifier) ?? FindOfferedFilter(identifier)) is not null;
+
+    /// <summary>Finds a filter that can work on a dashboard, whether it has the filter or not: a registered one, or one that a dimension offers.</summary>
     /// <param name="identifier">The identifier, whose case doesn't matter.</param>
     /// <param name="dashboard">The dashboard; null for registered filters only.</param>
     /// <returns>The filter; null when there is none.</returns>
     public ReportFilterRegistration? FindFilter(string identifier, StoredDashboard? dashboard) =>
-        FindFilter(identifier) ?? (dashboard?.Adds(identifier) == true && FindOfferedFilter(identifier) is { } offered ? offered with { DashboardId = dashboard.Id } : null);
+        FindFilter(identifier) ?? (dashboard is not null && FindOfferedFilter(identifier) is { } offered ? offered with { DashboardId = dashboard.Id } : null);
 
     /// <summary>Lists what the picker offers: data sources and widgets that work with the site's contact model and whose permission the user has.</summary>
     /// <param name="customerDataPlatform">Whether Customer Data Platform is on.</param>

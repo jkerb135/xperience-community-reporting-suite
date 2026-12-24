@@ -13,7 +13,7 @@ Add tiles to a dashboard, set what each one shows, and arrange them on the grid,
 ## Edit mode
 
 1. Open the dashboard.
-2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Save**, which has a drop-down, an **Add tile** strip appears below the last tile, and the free cells of the grid are drawn as dashed squares.
+2. Select **Edit dashboard** in the top right, level with the breadcrumbs. The dashboard switches to edit mode: **Edit dashboard** is replaced by **Save**, which has a drop-down, an **Add tile** strip appears below the last tile, the free cells of the grid are drawn as dashed squares, and the round button **Manage filters** appears at the bottom left.
 3. Make your changes.
 4. Select **Save** to publish them, or **Revert to published** in its drop-down to discard them ([Save or cancel your changes](#save-or-cancel-your-changes)).
 
@@ -23,18 +23,19 @@ The drop-down of **Save** has **New view**, and **View settings** appears beside
 
 **Save** and its drop-down stay visible while you scroll. In a narrow window they sit beside the dashboard's title.
 
-Nothing you do in edit mode changes the live dashboard. Every change goes to your own unsaved copy: moving, resizing, adding and removing tiles, and **Apply** in the properties panel. Everyone else, including email reports, AIRA and the MCP server, keeps getting the saved dashboard until you save.
+Nothing you do in edit mode changes the live dashboard. Every change goes to your own unsaved copy: moving, resizing, adding and removing tiles, adding and removing the dashboard's [filters](dashboards.md#choose-the-filters), and **Apply** in the properties panel. Everyone else, including email reports, AIRA and the MCP server, keeps getting the saved dashboard until you save.
 
 In edit mode a tile at rest looks as it does when reading the dashboard. Point at a tile, or move the keyboard focus into it, and a purple bar appears along its top edge, as on a Page Builder widget:
 
 | Part of the bar | What it does |
 |---|---|
-| Drag grip (⋮) and title | Drag this part to move the tile. |
+| Drag grip (⋮) | Drag this part to move the tile. The title of the tile is beside it. |
 | **Properties** (cogwheel) | This button opens the tile's properties panel. |
+| **Add filter** (funnel) | This button adds a filter that the tile can follow to the whole dashboard ([Dashboards › Add a filter from a tile](dashboards.md#add-a-filter-from-a-tile)). A [text tile](#add-a-text) doesn't have it. |
 | **Export CSV** (down arrow) | This button exports the tile's data ([Exporting](exporting.md)). A [text tile](#add-a-text) doesn't have it. |
 | **Remove** (bin) | This button removes the tile. |
 
-![Edit mode with the bar of the Submissions by form tile, white icons on purple](assets/images/building-a-dashboard/edit-mode.png)
+![Edit mode with the bar of the Submissions by form tile, white icons on purple, and the round Manage filters button with the number 5 at the bottom left](assets/images/building-a-dashboard/edit-mode.png)
 
 The tile also gets an outline and a resize grip in its bottom-right corner; every edge and corner of the tile can be dragged to resize it.
 
@@ -44,7 +45,7 @@ A tile shows only to people who can see the dashboard or view it is on and who h
 
 ![A tile in edit mode that says Hidden from you](assets/images/tile-messages/hidden-from-you.png)
 
-You can still move, resize and remove it, so that you don't break the layout of people who see it. Its bar has no **Properties** and no **Export CSV**, and it shows no data. Outside edit mode the tile is left out for you, as for everyone else without the permission ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)).
+You can still move, resize and remove it, so that you don't break the layout of people who see it. Its bar has no **Properties**, no **Add filter** and no **Export CSV**, and it shows no data. Outside edit mode the tile is left out for you, as for everyone else without the permission ([Tile messages › Hidden from you](tile-messages.md#hidden-from-you)).
 
 For people who don't see a tile, a row left empty closes up. An empty space beside a tile they do see stays. Put tiles meant for one audience in rows of their own, so nobody is left with gaps.
 
@@ -154,7 +155,7 @@ Then select **Apply**, and **Save** in the header. **Always use chosen values** 
 
 - The list offers the values you may choose yourself. A value the tile already has stays when someone who isn't offered it applies the panel. One that no longer exists shows as its ID and "(no longer available)".
 - A view that [locks the filter](dashboard-views.md#filters-in-a-view) also narrows a tile that ignores it. A tile with fixed values then shows only the values that are in both. If there are none, it says "None of this data is available to you."
-- A dashboard that [hides](dashboards.md#hide-filters) the filter doesn't change a tile's fixed values.
+- Fixed values apply also when the filter isn't on the [dashboard's list](dashboards.md#choose-the-filters).
 - When every tile ignores a filter or has fixed values for it, the **Filters** panel doesn't offer it.
 - A tile's settings can leave out a filter its data source has, such as **Form** on an **Activities** tile that doesn't count only form submissions. That filter isn't listed. If you set it before you changed the tile's settings, it is kept, without effect.
 - None of this is a permission. Anyone with **Update** can change it, and people may see the other data elsewhere.
@@ -163,7 +164,7 @@ Then select **Apply**, and **Save** in the header. **Always use chosen values** 
 
 The grid has 12 columns. Tiles snap to whole cells.
 
-- **Move:** drag the tile by its purple bar. A dashed outline shows where it will land. Drop it there.
+- **Move:** drag the tile by the grip (⋮) at the start of its purple bar. A dashed outline shows where it will land. Drop it there.
 - **Resize:** drag any edge or corner of the tile. Dragging the top or left edge also moves the tile's top or left side. A dashed outline and a size readout such as "4 × 6" (columns × rows) show the new size.
 
 ![Top pages being dragged, with a dashed outline where it will land](assets/images/building-a-dashboard/move-with-mouse.png)

@@ -69,7 +69,7 @@ internal sealed class ReportingAssistantFunctions(
                 .. described.Dates.Where(date => date.IsAdditional).Select(date => new AssistantField(date.Identifier, date.DisplayName, "additionalTime")),
             ],
             component.SettingsTypes.Count > 0,
-            [.. component.Filters.Select(filter => new AssistantFilter(filter.Identifier, filter.DisplayName))],
+            [.. component.Filters.Concat(component.OfferedFilters).Select(filter => new AssistantFilter(filter.Identifier, filter.DisplayName))],
             component.DefaultWidth,
             component.DefaultHeight,
             component.MinWidth,
@@ -105,6 +105,9 @@ internal sealed class ReportingAssistantFunctions(
         await store.FindDashboard(codeName, cancellationToken) is { } dashboard
             ? new AssistantDashboard(dashboard.CodeName, dashboard.DisplayName, dashboard.DefaultRangeDays, await FindWorkspace(dashboard, cancellationToken),
                 [.. (await store.List(dashboard.Id, cancellationToken)).Select(ToAssistant)])
+            {
+                Filters = dashboard.Filters,
+            }
             : null;
 
     /// <summary>
@@ -129,7 +132,6 @@ internal sealed class ReportingAssistantFunctions(
             problems.Add("The list of tiles is missing. Send an empty list for a dashboard without tiles.");
         }
 
-        // A replaced dashboard keeps the filters added to it, which its tiles can have rules for.
         StoredDashboard? existing = null;
         if (DashboardProvisioner.FindCodeNameProblem(dashboard.CodeName) is { } codeNameProblem)
         {
@@ -157,7 +159,9 @@ internal sealed class ReportingAssistantFunctions(
         {
             DefaultRangeDays = dashboard.DefaultRangeDays,
             Workspace = dashboard.Workspace,
-            AddedFilters = [.. (existing?.AddedFilters ?? []).Where(filter => registry.FindOfferedFilter(filter) is not null)],
+
+            // One that the replaced dashboard already has may be gone by now, which isn't the assistant's mistake.
+            Filters = [.. (dashboard.Filters ?? []).Where(filter => existing?.Has(filter) != true || registry.HasFilter(filter))],
 
             // Only for a new dashboard; replacing one keeps who can see it.
             IsRestricted = true,
@@ -278,9 +282,10 @@ internal sealed class ReportingAssistantFunctions(
             DefaultRangeDays = dashboard.DefaultRangeDays,
             Workspace = await FindWorkspace(dashboard, cancellationToken),
             IsRestricted = dashboard.Audience.IsRestricted,
-            AddedFilters = [.. dashboard.AddedFilters.Where(filter => registry.FindOfferedFilter(filter) is not null)],
+            Filters = [.. dashboard.Filters.Where(registry.HasFilter)],
+            FilterByAnyItem = dashboard.FiltersByAnyItem,
         };
-        problems.AddRange(dashboard.AddedFilters.Except(result.AddedFilters).Select(filter => $"No data source offers the added filter '{filter}' any more, so it was left out."));
+        problems.AddRange(dashboard.Filters.Except(result.Filters).Select(filter => $"The filter '{filter}' no longer exists, so it was left out."));
         if (dashboard.WorkspaceId is not null && result.Workspace is null)
         {
             problems.Add("The dashboard's workspace was deleted, so the code creates a dashboard shared with everyone. Set another workspace.");
@@ -306,7 +311,7 @@ internal sealed class ReportingAssistantFunctions(
 
     /// <summary>Gives a stored tile as a definition. A view or settings that can't be used are left out, as the tile shows without them.</summary>
     /// <param name="tile">The stored tile.</param>
-    /// <param name="dashboard">Its dashboard, for the filters added to it.</param>
+    /// <param name="dashboard">Its dashboard, for the filters its tiles can read.</param>
     /// <param name="problems">Receives what was left out.</param>
     /// <returns>The definition.</returns>
     private TileDefinition ToDefinition(StoredTile tile, StoredDashboard dashboard, List<string> problems)

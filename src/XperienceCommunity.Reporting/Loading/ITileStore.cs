@@ -33,6 +33,18 @@ internal interface ITileStore
     /// <returns>The new dashboard's ID.</returns>
     public Task<int> AddDashboard(StoredDashboard dashboard, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
 
+    /// <summary>Lists the dashboards saved before a dashboard had one list of filters.</summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>Each dashboard's ID, the filters it hid, and those editors added of the ones dimensions offer.</returns>
+    public Task<IReadOnlyList<(int DashboardId, IReadOnlyList<string> Hidden, IReadOnlyList<string> Added)>> ListWithoutFilterList(CancellationToken cancellationToken);
+
+    /// <summary>Gives a dashboard its list of filters, and lets only those filter it. Does nothing when it has a list by now.</summary>
+    /// <param name="dashboardId">The dashboard's ID.</param>
+    /// <param name="filters">The identifiers of the filters.</param>
+    /// <param name="cancellationToken">Cancels the read and the write.</param>
+    /// <returns>A task that completes when it is saved.</returns>
+    public Task WriteFilterList(int dashboardId, IReadOnlyList<string> filters, CancellationToken cancellationToken);
+
     /// <summary>Replaces a dashboard's display name, default range, workspace and all its tiles in one transaction; its code name stays. A new tile of the same data source or widget with the same title takes the place of the old one, so it stays in the views.</summary>
     /// <param name="dashboard">The dashboard, with the ID of the one to replace; its code name is ignored.</param>
     /// <param name="newTiles">The tiles, already checked; the dashboard ID and the ID in the placement of each are ignored.</param>
@@ -53,14 +65,15 @@ internal interface ITileStore
     public Task<IReadOnlyList<StoredTile>> List(int dashboardId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Replaces a dashboard's tiles and views in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
+    /// Replaces a dashboard's tiles, views and filters in one transaction and marks the dashboard modified. A tile whose ID the dashboard has keeps it, and is
     /// written only when something about it changed; any other tile gets a new ID. Who can see a view the dashboard has stays as it is saved.
     /// </summary>
     /// <param name="dashboardId">The dashboard's ID.</param>
     /// <param name="newTiles">Every tile, already checked; the dashboard ID of each is ignored.</param>
     /// <param name="newViews">Every view in its order, already checked; the ID in each place is that of a tile in <paramref name="newTiles"/>.</param>
     /// <param name="cancellationToken">Cancels the write.</param>
-    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken);
+    /// <param name="filters">The filters, already checked; null leaves them as they are.</param>
+    public Task ReplaceTiles(int dashboardId, IReadOnlyList<StoredTile> newTiles, IReadOnlyList<StoredView> newViews, CancellationToken cancellationToken, FilterList? filters = null);
 
     /// <summary>Changes who can see views of a dashboard, in one transaction. The whole dashboard's audience is saved with its other settings.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>

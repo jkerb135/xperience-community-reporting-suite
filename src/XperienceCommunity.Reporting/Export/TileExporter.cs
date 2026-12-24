@@ -39,11 +39,12 @@ internal sealed partial class TileExporter(
     /// <param name="viewId">The saved view the user opened, 0 for the whole dashboard; null to find where they see the tile. Ignored with <paramref name="draft"/>.</param>
     /// <param name="draftView">With <paramref name="draft"/>, the view the current user is editing; null for the whole dashboard.</param>
     /// <param name="timeZone">The identifier of the user's time zone, from the client; an unknown one or null gives times in the server's.</param>
+    /// <param name="draftDashboard">With <paramref name="draft"/>, the dashboard with the current user's unsaved filters; null for the saved one.</param>
     /// <returns>The file, or why there is none.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<ExportResult> Export(int dashboardId, int tileId, DateOnly from, DateOnly to, IReadOnlyDictionary<string, IReadOnlyList<string>> filters, ReportViewer viewer,
         CancellationToken cancellationToken, StoredTile? draft = null,
-        int? viewId = null, StoredView? draftView = null, string? timeZone = null)
+        int? viewId = null, StoredView? draftView = null, string? timeZone = null, StoredDashboard? draftDashboard = null)
     {
         ExportResult Refuse(string message)
         {
@@ -58,7 +59,7 @@ internal sealed partial class TileExporter(
 
         int maxRows = options.Value.MaxExportRows;
         var outcome = await loader.Load(dashboardId, tileId, viewer, from, to, filters, canUpdate: false, cancellationToken, exportRows: maxRows, draft: draft,
-            viewId: viewId, draftView: draftView);
+            viewId: viewId, draftView: draftView, draftDashboard: draftDashboard);
         if (outcome.Result is null)
         {
             return Refuse(outcome.Message ?? TileOutcome.Error.Message!);

@@ -356,7 +356,7 @@ public class TileLoaderTests
         Assert.Equal(viewsTeam ? ["team"] : null, harness.Probe.LastContext?.Filters["Tests.Channel"]);
     }
 
-    // Bug: a person limited to one channel sees every channel by leaving the filter at "All", or because the dashboard hides the filter.
+    // Bug: a person limited to one channel sees every channel by leaving the filter at "All", or because the dashboard doesn't have the filter.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -364,7 +364,7 @@ public class TileLoaderTests
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { Filters = hidden ? [] : ["tests.channel"], FiltersByAnyItem = false });
         harness.Limits.Channels = _ => ["web", "shop"];
 
         await harness.Load();
@@ -420,13 +420,13 @@ public class TileLoaderTests
         Assert.Equal(0, harness.Probe.Calls);
     }
 
-    // Bug: a filter the dashboard hides still narrows a tile, from a stale page, an old link or a crafted request.
+    // Bug: a filter nobody can filter the dashboard by still narrows a tile, from a stale page, an old link or a crafted request.
     [Fact]
-    public async Task A_hidden_filter_value_is_ignored()
+    public async Task A_value_of_a_filter_the_dashboard_does_not_have_is_ignored()
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = ["tests.channel"] });
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { FiltersByAnyItem = false });
 
         var outcome = await harness.Load(filters: new() { ["Tests.Channel"] = ["web"] });
 
@@ -434,7 +434,7 @@ public class TileLoaderTests
         Assert.False(harness.Probe.LastContext!.Filters.ContainsKey("Tests.Channel"));
     }
 
-    // Bug: a click sets a filter the dashboard hides or the tile doesn't read, which the loader then drops, so the page seems to filter but nothing changes.
+    // Bug: a click sets a filter nobody can filter the dashboard by or the tile doesn't read, which the loader then drops, so the page seems to filter but nothing changes.
     [Theory]
     [InlineData("Tests.Probe", false, "Tests.Channel")]
     [InlineData("Tests.Probe", true, null)]
@@ -443,7 +443,7 @@ public class TileLoaderTests
     {
         using var harness = new LoaderHarness();
         harness.Tiles.Add(1, widget: widget);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { HiddenFilters = hidden ? ["Tests.Channel"] : [] });
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared", 30) { Filters = hidden ? [] : ["tests.channel"], FiltersByAnyItem = false });
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(
             new BreakdownResult([new ReportBreakdownRow("Web", 3, "web")], ReportFormat.Number) { Filter = "Tests.Channel" });
 

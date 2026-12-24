@@ -36,8 +36,8 @@ public class EmailReportTests
     internal static LoaderHarness WithDashboards(DateTimeOffset? now = null, bool on = true, string currencyCode = "USD")
     {
         var harness = new LoaderHarness(options => options.IncludeDigitalCommerce(currencyCode).EmailReports = on, now);
-        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared dashboard", 30));
-        harness.Tiles.Dashboards.Add(new StoredDashboard(2, "Team", "Team dashboard", 30, 5));
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Shared", "Shared dashboard", 30) { Filters = ["Tests.Channel"] });
+        harness.Tiles.Dashboards.Add(new StoredDashboard(2, "Team", "Team dashboard", 30, 5) { Filters = ["Tests.Channel"] });
         return harness;
     }
 
@@ -454,12 +454,12 @@ public class EmailReportTests
         Assert.True(Assert.Single((await subscriptions.List(1, 2, canManage: false, CancellationToken.None)).Filters).Options.Count > 1);
     }
 
-    // Bug: after a filter is hidden, an old subscription still narrows the email to its saved value, or names a filter the dashboard doesn't offer.
+    // Bug: after a filter is taken off the dashboard, an old subscription still narrows the email to its saved value, or names a filter the dashboard doesn't have, also when a chart item could still set it.
     [Fact]
-    public async Task A_hidden_filter_is_neither_applied_nor_named_but_stays_saved()
+    public async Task A_filter_taken_off_the_dashboard_is_neither_applied_nor_named_but_stays_saved()
     {
         using var harness = WithDashboards();
-        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Filters = [] };
         harness.Probe.Behavior = _ => Task.FromResult<ReportResult>(new KpiResult(731, null, ReportFormat.Number));
         harness.Tiles.Add(1);
         Subscribe(harness, 1, filters: new() { ["Tests.Channel"] = ["web"] });
@@ -473,18 +473,18 @@ public class EmailReportTests
         Assert.Equal(["web"], harness.Subscriptions.Items.Single().Filters["Tests.Channel"]);
     }
 
-    // Bug: a subscription saved with a value for a filter that is now hidden, or that every tile now ignores, can't be changed, since the form has no
+    // Bug: a subscription saved with a value for a filter that is no longer on the dashboard, or that every tile now ignores, can't be changed, since the form has no
     // choices to clear it.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_subscription_with_a_value_for_a_filter_no_longer_offered_can_still_be_changed_and_keeps_it(bool hidden)
+    public async Task A_subscription_with_a_value_for_a_filter_no_longer_offered_can_still_be_changed_and_keeps_it(bool removed)
     {
         using var harness = WithDashboards();
         harness.Tiles.Add(1);
-        if (hidden)
+        if (removed)
         {
-            harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+            harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Filters = [] };
         }
         else
         {

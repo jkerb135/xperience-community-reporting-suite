@@ -121,8 +121,8 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DashboardInfo.DashboardIsRestricted), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardRoles), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DashboardInfo.DashboardUsers), FieldDataType.LongText, allowEmpty: true);
-        Add(form, nameof(DashboardInfo.DashboardHiddenFilters), FieldDataType.LongText, allowEmpty: true);
-        Add(form, nameof(DashboardInfo.DashboardAddedFilters), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardFilters), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DashboardInfo.DashboardFilterByAnyItem), FieldDataType.Boolean, allowEmpty: true);
         return form;
     }
 
@@ -178,6 +178,8 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(DraftInfo.DraftTiles), FieldDataType.LongText);
         Add(form, nameof(DraftInfo.DraftOriginalViews), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftViews), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftOriginalFilters), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(DraftInfo.DraftFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(DraftInfo.DraftLastModified), FieldDataType.DateTime);
         return form;
     }

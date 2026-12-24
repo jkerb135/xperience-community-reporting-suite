@@ -54,6 +54,9 @@ internal sealed class DashboardClientProperties : TemplateClientProperties
     /// <summary>Gets or sets the filters any tile the user sees reads, in the order the bar shows them.</summary>
     public IReadOnlyList<DashboardFilter> Filters { get; set; } = [];
 
+    /// <summary>Gets or sets how many filters the dashboard has, whether a tile uses them or not; 0 for a user who can't edit it.</summary>
+    public int FilterCount { get; set; }
+
     /// <summary>Gets or sets the views the user can choose, in their order.</summary>
     public IReadOnlyList<DashboardView> Views { get; set; } = [];
 
@@ -109,8 +112,10 @@ internal sealed record DashboardTileView(string Kind, string Grain, int TopN, bo
 /// <param name="DisplayName">Its label.</param>
 /// <param name="Options">Its choices, without "All".</param>
 /// <param name="Rule">What the view shown does with it; null when it is open.</param>
-/// <param name="IsHidden">Whether the dashboard hides it; only listed for someone who sets the rules of a view.</param>
-internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false);
+/// <param name="IsHidden">Whether nobody can filter the dashboard by it, so that only a lock has an effect.</param>
+/// <param name="ByItemOnly">Whether the dashboard doesn't have it, so that only selecting a chart item sets it; it then comes without choices.</param>
+internal sealed record DashboardFilter(string Identifier, string DisplayName, IReadOnlyList<ReportFilterOption> Options, DashboardFilterRule? Rule = null, bool IsHidden = false,
+    bool ByItemOnly = false);
 
 /// <summary>What the view shown does with a filter.</summary>
 /// <param name="IsLocked">True when nobody can choose other values in the view; false when it only opens with these.</param>
@@ -128,8 +133,36 @@ internal sealed class ViewFilterArguments
 }
 
 /// <summary>The filters a view can have rules for.</summary>
-/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard hides.</param>
+/// <param name="Filters">The filters any tile of the dashboard reads, also those the dashboard doesn't have.</param>
 internal sealed record ViewFilterList(IReadOnlyList<DashboardFilter> Filters);
+
+/// <summary>The filters of a dashboard as an editor is changing them.</summary>
+/// <param name="Filters">Every filter it has or can have.</param>
+/// <param name="Chosen">The identifiers of those it has, in their order.</param>
+/// <param name="ByAnyItem">Whether selecting any chart item filters the dashboard.</param>
+/// <param name="TileCount">How many tiles the dashboard has.</param>
+internal sealed record ManagedFilterList(IReadOnlyList<ManagedFilter> Filters, IReadOnlyList<string> Chosen, bool ByAnyItem, int TileCount);
+
+/// <summary>A filter a dashboard has or can have.</summary>
+/// <param name="Identifier">The filter's identifier.</param>
+/// <param name="DisplayName">Its name.</param>
+/// <param name="UsedBy">The tiles whose data changes with it.</param>
+internal sealed record ManagedFilter(string Identifier, string DisplayName, IReadOnlyList<ManagedFilterTile> UsedBy);
+
+/// <summary>A tile that uses a filter.</summary>
+/// <param name="Id">The tile's ID; negative for one that isn't saved yet.</param>
+/// <param name="Title">Its title.</param>
+internal sealed record ManagedFilterTile(int Id, string Title);
+
+/// <summary>The filters an editor chose for a dashboard.</summary>
+internal sealed class SaveFiltersArguments
+{
+    /// <summary>Gets or sets the identifiers of the filters, in their order.</summary>
+    public string[] Filters { get; set; } = [];
+
+    /// <summary>Gets or sets whether selecting any chart item filters the dashboard.</summary>
+    public bool ByAnyItem { get; set; }
+}
 
 /// <summary>A ready-made tile, data source or widget the picker offers.</summary>
 /// <param name="Identifier">Its identifier.</param>
@@ -155,8 +188,9 @@ internal sealed record PickerResult(IReadOnlyList<PickerItem> Items);
 /// <param name="Views">The views the user can choose, in their order.</param>
 /// <param name="ViewId">The ID of the view shown; 0 for the whole dashboard.</param>
 /// <param name="Whole">The whole dashboard as the user can choose it; null when they can only see views.</param>
+/// <param name="FilterCount">How many filters the dashboard has, whether a tile uses them or not; 0 for a user who can't edit it.</param>
 internal sealed record TileListResult(IReadOnlyList<DashboardTile> Tiles, IReadOnlyList<DashboardFilter> Filters, string? DraftSince,
-    IReadOnlyList<DashboardView> Views, int ViewId, DashboardView? Whole);
+    IReadOnlyList<DashboardView> Views, int ViewId, DashboardView? Whole, int FilterCount);
 
 /// <summary>A view, or the whole dashboard, as the page offers it.</summary>
 /// <param name="Id">The view's ID; 0 for the whole dashboard.</param>

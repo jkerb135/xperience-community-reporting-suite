@@ -15,7 +15,7 @@ internal sealed class FilterChoices(IServiceProvider services)
     public static string GoneLabel => ReportingText.Get("filters.gone");
 
     private readonly Dictionary<(ReportFilterRegistration Filter, int UserId), IReadOnlyList<string>?> knownLimits = [];
-    private readonly Dictionary<(ReportFilterRegistration Filter, int UserId, bool WithAll), IReadOnlyList<ReportFilterOption>> knownOptions = [];
+    private readonly Dictionary<(ReportFilterRegistration Filter, int UserId, bool WithAll, IReadOnlyList<StoredTile>? EditedTiles), IReadOnlyList<ReportFilterOption>> knownOptions = [];
     private readonly Dictionary<(ReportFilterRegistration Filter, string Values), IReadOnlyList<ReportWorkspace>> knownWorkspaces = [];
 
     /// <summary>Lists the options a person may choose: those the filter offers them, less the values they may not see.</summary>
@@ -117,7 +117,8 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The options in display order.</returns>
     private Task<IReadOnlyList<ReportFilterOption>> ReadOptions(ReportFilterRegistration filter, ReportFilterContext context, bool withAll, CancellationToken cancellationToken) =>
-        knownOptions.GetOrRead((filter, context.UserId, withAll), () =>
+        // The page of an editor reads the choices twice: for the saved dashboard and for the one they are editing.
+        knownOptions.GetOrRead((filter, context.UserId, withAll, context.Viewer?.EditedTiles), () =>
             Create(filter).GetOptions(withAll ? new ReportFilterContext(context.UserId, _ => Task.FromResult(true)) { Viewer = context.Viewer, IsForNames = true, TimeUp = context.TimeUp } : context, cancellationToken));
 
     /// <summary>Creates a filter.</summary>

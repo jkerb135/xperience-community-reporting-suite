@@ -96,11 +96,11 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<DashboardAccess>();
         services.AddScoped<DashboardDrafts>();
         services.AddScoped<DashboardCommands>();
+        services.AddScoped<FilterCommands>();
         services.AddScoped<ViewCommands>();
         services.AddScoped<AudienceChoices>();
         services.AddScoped<AccessFields>();
         services.AddScoped<DashboardFilters>();
-        services.AddScoped<ActiveDashboardContext>();
         services.AddScoped<IDashboardAudience, DashboardAudience>();
         services.AddScoped<MissingAccessFinder>();
 
@@ -108,6 +108,7 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped(provider => new DashboardProvisioner(
             provider.GetRequiredService<ITileStore>(), provider.GetRequiredService<ReportRegistry>(), provider.GetRequiredService<TileLayoutRules>()));
         services.AddScoped<SystemDashboards>();
+        services.AddScoped<FilterListConversion>();
         services.AddScoped<ReportingAssistantFunctions>();
         services.AddScoped<ISubscriptionStore, SubscriptionStore>();
         services.AddScoped<EmailReportSender>();

@@ -20,13 +20,13 @@ public class TileFilterTests
     /// <summary>Dashboard 1 with tile 1, which reads the channel, for everyone; view 1 shows the tile too.</summary>
     /// <param name="rule">The tile's rule for the channel; null when it follows the dashboard.</param>
     /// <param name="view">The view's rule for the channel; null for none.</param>
-    /// <param name="hidden">Whether the dashboard hides the channel.</param>
+    /// <param name="hidden">Whether nobody can filter the dashboard by the channel.</param>
     /// <returns>The harness, with a user who may edit signed in.</returns>
     private static async Task<LoaderHarness> WithTile(TileFilterRule? rule, ViewFilterRule? view = null, bool hidden = false)
     {
         var harness = new LoaderHarness(options => options.EmailReports = true);
         harness.SignedIn.UserId = User;
-        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { HiddenFilters = hidden ? [Channel] : [] });
+        harness.Tiles.Dashboards.Add(new(1, "Tests.Sales", "Sales", 30) { Filters = hidden ? [] : [Channel], FiltersByAnyItem = false });
         harness.Tiles.Add(1);
         await SetRule(harness, rule);
         harness.Tiles.Views[1] =
@@ -213,7 +213,7 @@ public class TileFilterTests
         using var scope = harness.Services.CreateScope();
         var tile = (await harness.Tiles.Find(1, CancellationToken.None))!;
 
-        var listed = await scope.ServiceProvider.GetRequiredService<DashboardFilters>().ListFor(tile, new ReportFilterContext(User, _ => Task.FromResult(true)), CancellationToken.None);
+        var listed = await scope.ServiceProvider.GetRequiredService<DashboardFilters>().ListFor(tile, await harness.Tiles.FindDashboard(1, CancellationToken.None), new ReportFilterContext(User, _ => Task.FromResult(true)), CancellationToken.None);
 
         var channel = listed.Single(filter => filter.Identifier == Channel);
         Assert.Contains(channel.Options, option => option is { Value: "web", Label: "Website" });

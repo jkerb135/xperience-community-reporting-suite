@@ -9,7 +9,6 @@ using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
-using XperienceCommunity.Reporting.Registration;
 
 [assembly: UIPage(
     parentType: typeof(DashboardSectionPage),
@@ -22,16 +21,13 @@ using XperienceCommunity.Reporting.Registration;
 
 namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 
-/// <summary>Edits a dashboard's name, default range, extra filters and hidden filters, and who can see it and each of its views.</summary>
+/// <summary>Edits a dashboard's name and default range, and who can see it and each of its views.</summary>
 /// <param name="formItems">Builds the form from the model.</param>
 /// <param name="formData">Binds submitted values to the model.</param>
 /// <param name="dashboards">Reads and saves the dashboard.</param>
 /// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the dashboard's path.</param>
-/// <param name="tiles">Reads the dashboard's tiles, to check the extra and hidden filters.</param>
-/// <param name="tileFilters">Tells which filters a tile reads.</param>
-/// <param name="activeDashboard">Tells the form's selectors which filters can be added and hidden.</param>
-/// <param name="registry">Names the filters the dashboard already has added or hides.</param>
+/// <param name="tiles">Reads and saves what belongs to a dashboard.</param>
 /// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
 /// <param name="permissions">Evaluates the permission to choose who can see it.</param>
 [UIEvaluatePermission(SystemPermissions.UPDATE)]
@@ -42,11 +38,8 @@ internal sealed class DashboardEditPage(
     DashboardAccess access,
     IPageLinkGenerator links,
     ITileStore tiles,
-    TileFilters tileFilters,
-    ActiveDashboardContext activeDashboard,
-    ReportRegistry registry,
     AccessFields accessFields,
-    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions)
+    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, accessFields, permissions)
 {
     /// <summary>The page's part of the URL.</summary>
     internal const string Slug = "general";

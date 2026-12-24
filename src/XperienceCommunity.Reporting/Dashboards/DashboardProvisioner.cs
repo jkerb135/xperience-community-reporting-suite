@@ -62,7 +62,7 @@ public sealed class DashboardProvisioner
     /// <summary>
     /// Creates the dashboard, or replaces the display name, default range, workspace and all tiles of the one that has its code name, in one
     /// transaction. Whatever a user changed on that dashboard is lost. A definition whose workspace is null, rather than empty, keeps the
-    /// workspace of the replaced dashboard, so that leaving it out never opens a dashboard to more people. The filters editors added stay besides the definition's.
+    /// workspace of the replaced dashboard, so that leaving it out never opens a dashboard to more people. The filters it has stay besides the definition's, and so does whether any chart item filters it.
     /// </summary>
     /// <param name="definition">The dashboard.</param>
     /// <param name="cancellationToken">Cancels the read and the write.</param>
@@ -83,8 +83,12 @@ public sealed class DashboardProvisioner
 
         var dashboard = await ToStored(definition, cancellationToken) with { Id = existing.Id };
 
-        // Those editors added stay, because the views that stay can set them.
-        dashboard = dashboard with { AddedFilters = [.. dashboard.AddedFilters.Union(existing.AddedFilters, StringComparer.OrdinalIgnoreCase)] };
+        // They stay, because the views that stay can set them.
+        dashboard = dashboard with
+        {
+            Filters = [.. dashboard.Filters.Union(existing.Filters, StringComparer.OrdinalIgnoreCase)],
+            FiltersByAnyItem = existing.FiltersByAnyItem,
+        };
         await store.ReplaceDashboard(definition.Workspace is null ? dashboard with { WorkspaceId = existing.WorkspaceId } : dashboard,
             [.. definition.Tiles.Select(tile => ToStored(tile, registry))], cancellationToken);
         return new DashboardProvisionResult(existing.Id, false);
@@ -114,7 +118,8 @@ public sealed class DashboardProvisioner
         return new StoredDashboard(0, definition.CodeName, definition.DisplayName.Trim(), definition.DefaultRangeDays,
             string.IsNullOrEmpty(definition.Workspace) ? null : FindWorkspace(workspaces, definition.Workspace)!.Id)
         {
-            AddedFilters = (definition.AddedFilters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            Filters = (definition.Filters ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            FiltersByAnyItem = definition.FilterByAnyItem,
             Audience = definition.IsRestricted ? new SheetAudience(true, [], definition.Users) : SheetAudience.Everyone,
         };
     }
@@ -151,14 +156,9 @@ public sealed class DashboardProvisioner
             yield return $"There is no workspace with the code name '{definition.Workspace}'. The workspaces are: {string.Join(", ", workspaces.Select(workspace => workspace.CodeName))}.";
         }
 
-        foreach (string? filter in definition.AddedFilters ?? [])
+        foreach (string? filter in (definition.Filters ?? []).Where(filter => string.IsNullOrEmpty(filter) || !registry.HasFilter(filter)))
         {
-            if (string.IsNullOrEmpty(filter) || registry.FindOfferedFilter(filter) is null)
-            {
-                yield return registry.FindFilter(filter ?? string.Empty) is null
-                    ? $"No data source offers the filter '{filter}'."
-                    : $"The filter '{filter}' is a registered filter, which its tiles read without being added.";
-            }
+            yield return $"No filter is registered as '{filter}', and no data source offers one.";
         }
 
         if (definition.Tiles is null || definition.Tiles.Any(tile => tile is null))
@@ -169,7 +169,7 @@ public sealed class DashboardProvisioner
 
         foreach (var (index, tile) in definition.Tiles.Index())
         {
-            if (FindProblem(tile, registry, definition.AddedFilters) is { } problem)
+            if (FindProblem(tile, registry) is { } problem)
             {
                 yield return $"Tile {nameTile(index)}: {problem}";
             }
@@ -189,9 +189,8 @@ public sealed class DashboardProvisioner
     /// <summary>Checks a tile's title, description, component, view and properties, not its place.</summary>
     /// <param name="tile">The tile.</param>
     /// <param name="registry">The registered data sources and widgets.</param>
-    /// <param name="addedFilters">The filters added to the dashboard; null for none.</param>
     /// <returns>A description of the first problem; null when there is none.</returns>
-    internal static string? FindProblem(TileDefinition tile, ReportRegistry registry, IReadOnlyList<string>? addedFilters = null)
+    internal static string? FindProblem(TileDefinition tile, ReportRegistry registry)
     {
         if (string.IsNullOrWhiteSpace(tile.Title) || tile.Title.Trim().Length > TileInfo.TitleMaxLength)
         {
@@ -231,11 +230,6 @@ public sealed class DashboardProvisioner
             if (!component.Filters.Any(IsIt) && !component.OfferedFilters.Any(IsIt))
             {
                 return $"'{component.Identifier}' doesn't read a filter '{identifier}'.";
-            }
-
-            if (component.OfferedFilters.Any(IsIt) && addedFilters?.Contains(identifier, StringComparer.OrdinalIgnoreCase) != true)
-            {
-                return $"The filter '{identifier}' isn't among the dashboard's added filters.";
             }
 
             if (filter.Rule is { Mode: TileFilterMode.Fixed, Values.Count: 0 })

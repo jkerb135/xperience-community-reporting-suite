@@ -43,7 +43,7 @@ Open **Subscriptions** on the same dashboard and select **Change** beside your s
 - To change it, choose something else and select **Save**.
 - To stop the emails, select **End subscription**. You can do that also when someone else added you.
 
-Editing a subscription keeps the saved values of a filter the dashboard [hides](dashboards.md#hide-filters).
+Editing a subscription keeps the saved values of a filter that an editor [removed from the dashboard](dashboards.md#remove-a-filter). The panel lists only filters on the [dashboard's list](dashboards.md#choose-the-filters), not those that only selecting a chart item sets.
 
 You have at most one subscription for each dashboard. When the dashboard is deleted, your subscription goes with it.
 
@@ -80,7 +80,7 @@ The email starts with the dashboard's name, the days it covers and the filters i
 - "Not filtered by date." under a tile means it ignores the days at the top of the email: its data source has no date, or its [**Date**](views.md#pick-the-date) is **None (all dates)**.
 - "(no longer available)" among a filter's values means a value you chose doesn't exist anymore, or you may no longer choose it, for example a country a developer's limit keeps from you. Tiles that use the filter show a message instead of figures. Select **Change**, uncheck the value marked "(no longer available)" and select **Save**.
 - A tile that [ignores a filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) says so under it, as on the dashboard: "Not filtered by Country." for an ignored filter named at the top, and "Always filtered by Country: Germany." for fixed values.
-- A filter the dashboard [hides](dashboards.md#hide-filters) isn't named at the top, and nothing you chose for it narrows any figures, unless your view locks it. A tile's fixed values still apply.
+- A filter that an editor [removed from the dashboard](dashboards.md#remove-a-filter) isn't named at the top, and nothing you chose for it narrows any figures. A view that sets the filter still does. A tile's fixed values still apply.
 - Your figures follow [the filter settings of the view](dashboard-views.md#filters-in-a-view) you start on. What the subscription saved replaces the values the view opens with, not the values it locks. The subscription panel still lists a locked filter, but what you choose there has no effect. A subscription can't choose **All** over values the view opens with: choosing nothing gives the view's values.
 - "None available to you" among a filter's values means you may see none of the values your view sets.
 - If you lose access to the dashboard, the emails stop.

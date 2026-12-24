@@ -362,7 +362,7 @@ public sealed class ContactCityExtender : SqlReportDataSourceExtender
 }
 ```
 
-Marketers find **City** among the fields of **Contacts**, and **Contact city** under [**Extra filters**](dashboards.md#add-extra-filters) on a dashboard's **General** page. The registration has no `Filters`, and there is no filter class and no `FilterBy`: `OffersFilter` applies the filter itself. See [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) for the rules and for when a registered filter fits better.
+Marketers find **City** among the fields of **Contacts**, and **Contact city** under **Add filter** when they select [**Manage filters**](dashboards.md#choose-the-filters) in edit mode. The registration has no `Filters`, and there is no filter class and no `FilterBy`: `OffersFilter` applies the filter itself. See [Filters › Offer a field that editors add](filters.md#offer-a-field-that-editors-add) for the rules and for when a registered filter fits better.
 
 ## Add columns to the records
 

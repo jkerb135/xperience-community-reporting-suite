@@ -251,16 +251,17 @@ public class DashboardAccessTests
         Assert.Equal(4, harness.Tiles.Dashboards.Count);
     }
 
-    // Bug: a copy offers the filters its original hides.
+    // Bug: a copy offers other filters than its original, or starts to react to chart items.
     [Fact]
-    public async Task A_copy_hides_the_filters_its_original_hides()
+    public async Task A_copy_has_the_filters_of_its_original()
     {
         using var harness = WithDashboards();
-        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { HiddenFilters = ["Tests.Channel"] };
+        harness.Tiles.Dashboards[0] = harness.Tiles.Dashboards[0] with { Filters = ["Tests.Region"], FiltersByAnyItem = false };
 
         await Listing(harness).Clone(Shared, new CloneDashboardModel { Workspace = WorkspaceOptions.Shared });
 
-        Assert.Equal(["Tests.Channel"], harness.Tiles.Dashboards[^1].HiddenFilters);
+        Assert.Equal(["Tests.Region"], harness.Tiles.Dashboards[^1].Filters);
+        Assert.False(harness.Tiles.Dashboards[^1].FiltersByAnyItem);
     }
 
     // Bug: " (copy)" makes the name of a dashboard with the longest name too long for its column, and the copy fails.
@@ -386,7 +387,7 @@ public class DashboardAccessTests
     /// <summary>The form for a new dashboard without what writes, so a save that isn't refused fails the test.</summary>
     /// <param name="access">Tells which workspaces the user can view.</param>
     /// <param name="fields">Reads who can see the new dashboard.</param>
-    private sealed class CreatePage(DashboardAccess access, AccessFields fields) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, null!, null!, null!, fields, null!)
+    private sealed class CreatePage(DashboardAccess access, AccessFields fields) : DashboardSettingsPageBase(null!, null!, null!, access, null!, null!, fields, null!)
     {
         /// <inheritdoc />
         protected override int? DashboardId => null;

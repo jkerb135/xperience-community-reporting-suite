@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Icon, Spinner } from "@kentico/xperience-admin-components";
 import { FilterNote, FilterNoteLabel } from "./FilterNote.tsx";
+import type { Spot } from "./links.ts";
 import { rangeText } from "./range.ts";
 import { SolidIcon } from "./SolidIcon.tsx";
 import { TileBody, type TileBodyProps } from "./TileBody.tsx";
@@ -42,6 +43,11 @@ interface TileProps {
   /** Downloads the tile as a CSV file; settles when done or refused. */
   readonly onExport: () => Promise<void>;
   readonly onProperties: () => void;
+  /**
+   * Offers the filters the dashboard could get for this tile.
+   * @param at Where in the window to offer them.
+   */
+  readonly onAddFilter: (at: Spot) => void;
   readonly onRemove: () => void;
   /** Whether a chart shows its values as a table instead. */
   readonly asTable: boolean;
@@ -171,6 +177,15 @@ export const Tile = (props: TileProps) => {
           {!tile.isHidden && (
             <button className="rp-ib" type="button" aria-label={text("tile.properties.label", { title: tile.title })} title={text("tile.properties")} data-properties={tile.id} onClick={props.onProperties}>
               <SolidIcon name="properties" />
+            </button>
+          )}
+          {!tile.isHidden && !tile.isStatic && (
+            <button className="rp-ib" type="button" aria-label={text("tile.addfilter.label", { title: tile.title })} title={text("tile.addfilter")} data-add-filter={tile.id}
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                props.onAddFilter({ x: box.left, y: box.bottom + 4 });
+              }}>
+              <SolidIcon name="filter" />
             </button>
           )}
           {exportButton}

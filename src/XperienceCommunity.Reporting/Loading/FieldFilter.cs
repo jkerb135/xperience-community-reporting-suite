@@ -13,7 +13,7 @@ namespace XperienceCommunity.Reporting.Loading;
 
 /// <summary>
 /// A filter that editors added to a dashboard, of those that dimensions of the data sources offer. Its choices are the values in the data of the dashboard's
-/// saved tiles that the person sees, less what a developer's filter keeps from them.
+/// tiles that the person sees, saved ones or as they edit them, less what a developer's filter keeps from them.
 /// </summary>
 /// <param name="filter">The filter, with the dashboard that added it.</param>
 /// <param name="tiles">Reads the dashboard's saved tiles.</param>
@@ -60,8 +60,8 @@ internal sealed partial class FieldFilter(
             return [];
         }
 
-        var saved = await tiles.List(filter.DashboardId, cancellationToken);
-        var seen = context.IsForNames ? saved : [.. (await visibility.List(saved, viewer, cancellationToken)).Where(item => item.IsVisible).Select(item => item.Tile)];
+        var all = viewer.EditedTiles ?? await tiles.List(filter.DashboardId, cancellationToken);
+        var seen = context.IsForNames ? all : [.. (await visibility.List(all, viewer, cancellationToken)).Where(item => item.IsVisible).Select(item => item.Tile)];
 
         // One limit for all of them, so slow ones don't add up while the page opens.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.TimeUp);

@@ -188,7 +188,7 @@ public class DataSourceExtenderTests
         using var scope = harness.Services.CreateScope();
 
         var read = scope.ServiceProvider.GetRequiredService<TileFilters>().Of(harness.Registry.FindComponent("Tests.Particular")!, null,
-            new StoredDashboard(1, "Tests.Dashboard", "Dashboard", 30) { AddedFilters = ["Tests.Town"] });
+            new StoredDashboard(1, "Tests.Dashboard", "Dashboard", 30) { Filters = ["Tests.Town"] });
 
         Assert.Equal(["Tests.Region", "Tests.Town"], read.Select(filter => filter.Identifier));
     }

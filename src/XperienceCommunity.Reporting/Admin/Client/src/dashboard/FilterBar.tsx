@@ -28,7 +28,9 @@ export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilt
   const [custom, setCustom] = useState(state.preset === "custom");
   const [draft, setDraft] = useState<FilterValues | undefined>(undefined);
   const inUse = valuesInUse(state.filters, filters);
-  const chosen = Object.keys(inUse).length;
+  // The panel can't choose values of a filter that only chart items set.
+  const listed = filters.filter((filter) => !filter.byItemOnly);
+  const chosen = listed.filter((filter) => inUse[filter.identifier]).length;
   const days = lengthOf(state.from, state.to);
   const previous = previousPeriod(state);
   const back = stepRange(state, -1, today);
@@ -58,16 +60,16 @@ export const FilterBar = ({ state, today, maxRangeDays, filters, onRange, onFilt
         </button>
       </div>
       <span className="rp-cmp">{text("range.compared", { range: rangeText(previous.from, previous.to) })}</span>
-      {(filters.length > 0 || onPrint) && (
+      {(listed.length > 0 || onPrint) && (
         <div className="rp-ftoggle">
           {onPrint && <Button label={text("print.button")} icon="xp-printer" color={ButtonColor.Secondary} onClick={onPrint} ref={printButton} />}
           {/* The label counts the filters in use, so a closed panel still shows that the dashboard is filtered. */}
-          {filters.length > 0 && <Button label={chosen > 0 ? text("filters.button.chosen", { number: chosen }) : text("filters.button")} icon="xp-funnel" color={ButtonColor.Secondary}
+          {listed.length > 0 && <Button label={chosen > 0 ? text("filters.button.chosen", { number: chosen }) : text("filters.button")} icon="xp-funnel" color={ButtonColor.Secondary}
             aria-expanded={draft !== undefined} onClick={() => setDraft(inUse)} />}
         </div>
       )}
       <FiltersPanel
-        filters={filters}
+        filters={listed}
         draft={draft}
         onChange={setDraft}
         onClose={(apply) => {

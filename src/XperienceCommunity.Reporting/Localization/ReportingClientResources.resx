@@ -282,6 +282,57 @@
   <data name="xperiencecommunity.reporting.layout.savefailed" xml:space="preserve">
     <value>The layout couldn't be saved.</value>
   </data>
+  <data name="xperiencecommunity.reporting.managefilters.add" xml:space="preserve">
+    <value>Add filter</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.add.placeholder" xml:space="preserve">
+    <value>Choose a filter</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.add.unused" xml:space="preserve">
+    <value>{{filter}} (no tile uses it yet)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.applied" xml:space="preserve">
+    <value>The filters are applied. Everyone sees them after you save the dashboard.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.button" xml:space="preserve">
+    <value>Manage filters</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.button.chosen" xml:space="preserve">
+    <value>Manage filters ({{number}})</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.byanyitem" xml:space="preserve">
+    <value>Filter by any chart item</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.byanyitem.explanation" xml:space="preserve">
+    <value>Selecting a bar, slice or line filters the other tiles by it, even when this dashboard doesn't have that filter. The filter shows under Applied filters, where people can clear it. When this is off, only the filters above can be set that way.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.explanation" xml:space="preserve">
+    <value>People can choose values of these filters on this dashboard. Everyone sees your changes after you save the dashboard.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.failed" xml:space="preserve">
+    <value>The filters couldn't be changed. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.headline" xml:space="preserve">
+    <value>Filters of this dashboard</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.loadfailed" xml:space="preserve">
+    <value>The filters couldn't be loaded. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.none" xml:space="preserve">
+    <value>This dashboard has no filters yet.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.remove" xml:space="preserve">
+    <value>Remove {{filter}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.unused" xml:space="preserve">
+    <value>No tile on this dashboard uses this filter yet.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.usedby_one" xml:space="preserve">
+    <value>Used by {{number}} of {{count}} tile: {{tiles}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.managefilters.usedby_other" xml:space="preserve">
+    <value>Used by {{number}} of {{count}} tiles: {{tiles}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.number.down" xml:space="preserve">
     <value>down</value>
   </data>
@@ -633,6 +684,12 @@
   <data name="xperiencecommunity.reporting.table.weekof" xml:space="preserve">
     <value>Week of</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.addfilter" xml:space="preserve">
+    <value>Add filter</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.addfilter.label" xml:space="preserve">
+    <value>Add a filter for {{title}}</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.astable" xml:space="preserve">
     <value>Show as table</value>
   </data>
@@ -799,7 +856,7 @@
     <value>A view shows the tiles you choose, in an arrangement of its own.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.filter.hidden" xml:space="preserve">
-    <value>This dashboard hides the filter. Only a lock has an effect.</value>
+    <value>This dashboard doesn't have the filter. Only a lock has an effect.</value>
   </data>
   <data name="xperiencecommunity.reporting.views.filter.locked" xml:space="preserve">
     <value>Locked to chosen values</value>

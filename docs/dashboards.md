@@ -43,7 +43,7 @@ The list leaves out the dashboards of workspaces you can't view, and those restr
 2. Click a column header to sort by it; click again to reverse the order.
 3. Click a dashboard's row to open it.
 
-An open dashboard can have a menu on the right: **Dashboard** shows the tiles. **General** has its name, default range, [extra filters](#add-extra-filters), [hidden filters](#hide-filters) and [who can see it](dashboard-views.md#choose-who-can-see-it), and shows only if you have **Update** and see the whole dashboard. **Subscriptions** shows to everyone who can open the dashboard when [email reports](email-reports.md) are on. Without **General** and **Subscriptions** there is no menu.
+An open dashboard can have a menu on the right: **Dashboard** shows the tiles. **General** has its name, default range and [who can see it](dashboard-views.md#choose-who-can-see-it), and shows only if you have **Update** and see the whole dashboard. **Subscriptions** shows to everyone who can open the dashboard when [email reports](email-reports.md) are on. Without **General** and **Subscriptions** there is no menu.
 
 If you have **Update**, **Create** or **Delete** but see only a view of a dashboard, its **Edit**, **Move**, **Clone**, **Reset to original** and **Delete** actions in the list are disabled, with the tooltip "You can see only a view of this dashboard, so you can't change it." ([Views of a dashboard › Edit rights](dashboard-views.md#edit-rights)).
 
@@ -79,7 +79,7 @@ You need the application's **Create** permission.
 
 Whoever can open a dashboard sees the same totals as everyone else, so share it with people who may know them ([Views of a dashboard › Recommended setup](dashboard-views.md#recommended-setup-a-report-for-each-audience)).
 
-The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button in the middle of the page. Continue with [Building a dashboard](building-a-dashboard.md).
+The new dashboard opens empty, with the message "This dashboard has no tiles yet" and an **Add tile** button in the middle of the page. It has no filters yet either. Add them in edit mode with the round **Manage filters** button at the bottom left ([Choose the filters](#choose-the-filters)). Until then, selecting a chart item still filters the other tiles. Continue with [Building a dashboard](building-a-dashboard.md).
 
 The default range is only the range the dashboard opens with. Anyone reading it can switch to another range ([Reading a dashboard › Change the date range](reading-a-dashboard.md#change-the-date-range)); that choice isn't saved on the dashboard.
 
@@ -93,73 +93,81 @@ You need the application's **Update** permission.
 
 The change applies to everyone who opens the dashboard from then on. Tiles, their views and their layout don't change.
 
-## Add extra filters
+## Choose the filters
 
-Let readers of one dashboard filter it by a field it doesn't filter by yet, such as the order status or the content type. No developer is needed for the fields of the [data sources that come with the library](built-in-data-sources.md#add-extra-filters). You need the application's **Update** permission.
+Each dashboard has one list of filters: the fields its readers can narrow the numbers by, such as the country, the form or the order status. A new dashboard starts without any, so you add only the ones its readers need. No developer is needed for the filters of the [data sources that come with the library](built-in-data-sources.md#filters-for-other-fields). You need the application's **Update** permission.
 
-1. Add the tiles that use the data, and save the dashboard.
-2. Open the dashboard and select **General** in the menu on the right.
-3. Under **Extra filters**, above **Hidden filters**, choose the fields. The field is empty (**None**) by default.
-4. Save.
+1. Open the dashboard and select **Edit dashboard**.
+2. Select **Manage filters**, the round purple button with a funnel at the bottom left of the dashboard. It stays in view while you scroll, and the number on it says how many filters the dashboard has. The panel **Filters of this dashboard** opens.
+3. Under **Add filter**, choose a filter, and repeat this for each filter you need. The bin beside a filter removes it from the list. The **Filters** panel offers the filters to readers in the order you added them.
+4. Decide whether to leave **Filter by any chart item** selected ([Filter by any chart item](#filter-by-any-chart-item)).
+5. Select **Apply**. The panel closes, and you can try the filters on the dashboard at once.
+6. Select **Save** in the header to give the filters to everyone.
 
-![The open Extra filters field with Activity type and Order status selected, and Page, Payment method, Referring site and Shipping method to choose](assets/images/dashboards/extra-filters.png)
+![The panel Filters of this dashboard with the filters Country and Order status, the tiles that use each one, the field Add filter and the selected checkbox Filter by any chart item](assets/images/dashboards/filters.png)
 
-The field lists what the data sources of the dashboard's saved tiles offer, and the filters already added. The **New dashboard** form doesn't have it, because a new dashboard has no tiles. A filter that every tile's data source already has, such as **Country**, **State**, **Channel** or **Form**, is there without adding it.
+Under each filter, the panel names the tiles it changes, for example "Used by 2 of 3 tiles: Orders by status, Orders by country". A tile that [ignores the filter or has fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it isn't counted, because the choice of a reader doesn't change it. Tiles that you added but haven't saved yet are counted. While you edit a view, the panel still counts all tiles of the dashboard, because the list belongs to the whole dashboard and not to the view.
 
-The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Revert to published** in edit mode doesn't undo it. It affects this dashboard only; on other dashboards nothing changes, charts included.
+**Add filter** lists the filters that the dashboard's tiles use first. After them come the filters of the other data sources and widgets you may use, marked "(no tile uses it yet)". You can add one of those before you add its tile: the **Filters** panel doesn't offer it until a tile uses it. When two filters have the same name, for example one of the library and one that a developer wrote, the panel shows each filter's identifier in brackets after its name.
 
-An added filter works like any other:
+The filters are part of your unsaved changes, like the tiles. Readers, email reports, AIRA and the MCP server keep the old list until you select **Save**, and **Revert to published** in the drop-down of **Save** undoes your changes to it. The list belongs to this dashboard only.
+
+### Add a filter from a tile
+
+If you want to filter by something that a certain tile shows, you can start from that tile, without knowing which filters fit it.
+
+1. In edit mode, point at the tile, or move the keyboard focus into it, and select **Add filter** (funnel) in its purple bar.
+2. Choose one of the filters. The menu lists those that the tile can follow and the dashboard doesn't have yet.
+
+The filter is added to the dashboard's list at once, so every tile that uses it follows it, not only the tile you started from. **Manage filters** at the end of the menu opens the panel. When the dashboard already has every filter the tile can follow, the button opens the panel instead of the menu. To set a filter for one tile only, use [**Filter configuration**](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) in the tile's properties.
+
+A [text tile](building-a-dashboard.md#add-a-text) and a tile that is [hidden from you](building-a-dashboard.md#tiles-hidden-from-you) don't have the button.
+
+A filter on the list works in all these places:
 
 - The **Filters** panel offers it, and selecting a bar or slice of its field [sets it](reading-a-dashboard.md#filter-by-selecting-a-chart-item).
 - A view can [open with its values or lock it to them](dashboard-views.md#filters-in-a-view).
 - A tile can [ignore it or have fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values).
-- You can [hide it](#hide-filters).
-- Emails and exports follow it.
+- Exports follow it, and people can choose its values for their [email subscription](email-reports.md).
 
-A tile whose data source doesn't offer the filter isn't narrowed, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name. Data sources that offer the same filter share it: **Order status** narrows both **Orders** and **Products sold** tiles.
+A tile whose data source doesn't read the filter isn't narrowed, and says [Not filtered by](reading-a-dashboard.md#not-filtered-by) and the filter's name. Data sources that use the same filter share it: **Order status** narrows both **Orders** and **Products sold** tiles.
 
-### The choices of an added filter
+[Clone](#clone-a-dashboard) copies the list. A dashboard that is replaced through the MCP server keeps its filters. A dashboard [created in code](provisioning-dashboards.md#define-and-create-a-dashboard) has the filters its definition names, and one that AIRA creates starts without any.
 
-The choices are the values in the data of the dashboard's saved tiles that you can see, over all dates, not only the dashboard's date range. A data source a developer wrote that reads only the range it is asked for gives the values of the longest range a dashboard can have, ending today.
+### Filter by any chart item
+
+While **Filter by any chart item** is selected, selecting a bar, slice or line filters the other tiles by it, even when the dashboard doesn't have that filter. A new dashboard starts with it selected, so its charts work together before anyone sets up filters. A filter set that way shows under [Applied filters](reading-a-dashboard.md#applied-filters), where people can clear it. The **Filters** panel doesn't list it.
+
+Clear the checkbox in the panel **Filters of this dashboard** when people should filter the dashboard only by the filters on the list, for example because a filter fits just one of the tiles. Then a chart item of any other field no longer filters, and the server ignores a value sent for such a filter. **Apply** refuses to turn it off while a view opens with values of a filter that isn't on the list, because the numbers of that view would change. Add the filter, or change the view first.
+
+This setting and the list don't restrict what people can see. Tiles include all values, apart from a view's lock, a tile's fixed values and a developer's [limit](filters.md#limit-what-a-person-may-see).
+
+### The choices of a filter
+
+The choices of **Country**, **State**, **Channel** and **Form**, and of filters a developer registered, are lists of their own, such as every form of the site. For every other filter, the choices are the values in the data of the dashboard's tiles that you can see, over all dates, not only the dashboard's date range. In edit mode, these include the tiles you haven't saved yet. A data source a developer wrote that reads only the range it is asked for gives the values of the longest range a dashboard can have, ending today.
 
 - **(none)** comes last and stands for records without a value.
-- A list holds at most 1,000 values, those with the largest numbers ([Known limitations](known-limitations.md#extra-filters)).
+- A list holds at most 1,000 values, those with the largest numbers ([Known limitations](known-limitations.md#choices-of-a-filter)).
 - Values with the same name have the stored value added in parentheses.
 - A developer's [limit](filters.md#limit-what-a-person-may-see) on another filter of the data source applies to the choices. A view's lock and the values you chose in other filters don't.
 - The list is kept as long as the data source keeps its results ([Caching and limits](caching-and-limits.md#the-result-cache)), so a new value can show some minutes later.
-- If a data source's values can't be read, the dashboard still opens without them, and the event log has a warning with the code `CHOICES_FAILED`. Reading the choices of all added filters together has the time one tile may take. When it runs out, the values of the data sources not yet read are missing too, unless they are still cached.
+- If a data source's values can't be read, the dashboard still opens without them, and the event log has a warning with the code `CHOICES_FAILED`. Reading the choices of all these filters together has the time one tile may take. When it runs out, the values of the data sources not yet read are missing too, unless they are still cached.
 
 The choices aren't a permission: everyone who can open the dashboard may read them.
 
-### Remove an extra filter
+### Remove a filter
 
-Take it out of **Extra filters** and save. It also leaves **Hidden filters**. The save is refused while a saved view sets the filter, or a saved tile has fixed values for it, and the message names the view or tile. Change that first, so that no one's numbers widen without them noticing.
+In edit mode, select **Manage filters**, select the bin beside the filter (**Remove**), and then select **Apply** and **Save**.
+
+**Apply** is refused while a view sets the filter or a tile always uses values of it, and the message names the view or tile, for example "The filter Country can't be removed, because the view Germany sets it. Change the view first." This way, nobody's numbers change without them noticing. What counts is the dashboard as you are editing it, so you can change the view or tile and remove the filter before you save once. **Save** makes the same check again, because a view or tile can start to use the filter after you removed it.
+
+Removing a filter has these effects:
+
+- The **Filters** panel doesn't offer it, to anyone or in any view. While **Filter by any chart item** is selected, chart items still set it.
+- To lock one view to a filter that other readers shouldn't choose, remove the filter from the list first, and then [lock it in the view](dashboard-views.md#filters-in-a-view). A lock works without the filter being on the list.
+- Dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view sets it. The subscription keeps the values, so they apply again when you add the filter back.
 
 If a filter no longer exists, for example because a developer removed the field, the dashboard still opens and the filter narrows nothing. A view that sets it shows the filter as "(removed)" after its name, or after its identifier when no data source offers it anymore.
-
-## Hide filters
-
-Take a filter off a dashboard when its readers shouldn't narrow the figures by it, for example because it only fits one of the tiles. To change what a single tile does, use its [ignored filters or fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) instead. You need the application's **Update** permission.
-
-1. Open the dashboard and select **General** in the menu on the right.
-2. Under **Hidden filters**, choose the filters to hide. The field is empty (**None**) by default.
-3. Save.
-
-![The dashboard's General settings with Order status and Activity type under Extra filters and Channel under Hidden filters](assets/images/dashboards/hidden-filters.png)
-
-The field lists the filters that a saved tile of the dashboard reads, and those already hidden. To hide the filter of a tile you just added, save the dashboard first. The **New dashboard** form doesn't have the field, because a new dashboard has no tiles.
-
-The change applies when you select **Save** on **General**. It isn't part of the dashboard's unsaved changes, so **Revert to published** in edit mode doesn't undo it.
-
-Hiding a filter has these effects:
-
-- The **Filters** panel doesn't offer it, to anyone or in any view.
-- Tiles show every value, as with **All**, also on a page that was already open with a value chosen, except in a view that [locks the filter](dashboard-views.md#filters-in-a-view), and on tiles with [fixed values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) for it.
-- Dashboard emails ignore the values a subscription saved for it, and don't name it unless the reader's view locks it. The subscription keeps them, so they apply again when you show the filter.
-
-Hiding a filter doesn't restrict what people can see: apart from a view's lock, a tile's fixed values and a developer's [limit](filters.md#limit-what-a-person-may-see), the tiles include all of its values.
-
-[Clone](#clone-a-dashboard) copies the hidden filters. Dashboards saved through the MCP server or AIRA keep theirs, and a [provisioned](provisioning-dashboards.md) dashboard definition doesn't include them. It can include [extra filters](provisioning-dashboards.md#define-and-create-a-dashboard).
 
 ## Move a dashboard to another workspace
 
@@ -186,7 +194,7 @@ The list reloads with the message "Dashboard cloned." The copy is made from the 
 
 - It gets every tile, with its data source or widget, title, description, view, settings, ignored filters and fixed values, place and size.
 - It opens with the same default range.
-- It has the same extra filters and hidden filters.
+- It has the same filters, and the same setting of **Filter by any chart item**.
 - The same people can open it: **Everyone with View**, or only the same roles and users.
 - It gets the views, with their names, order, layouts, filter settings and people.
 
@@ -244,8 +252,8 @@ A system dashboard can be put back to the way the site's code defines it, for ex
 
 The message "Dashboard reset." confirms it. If you see "The dashboard couldn't be reset. The event log says why.", ask a developer.
 
-- **Put back:** The reset restores the name, default range and tiles from the definition in code. Changes people made to them are lost, for everyone. Extra filters that the definition adds are added again.
-- **Kept:** The reset leaves the workspace, who can see the dashboard, the extra filters people added, the hidden filters, email subscriptions and views as they are. A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist.
+- **Put back:** The reset restores the name, default range and tiles from the definition in code. Changes people made to them are lost, for everyone. Filters that the definition names are added again.
+- **Kept:** The reset leaves the workspace, who can see the dashboard, the filters people added, **Filter by any chart item**, email subscriptions and views as they are. A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist.
 
 If an editor has unsaved changes and the reset changed tiles or views, **Save** asks them "Someone else saved this dashboard" ([When someone else saved first](building-a-dashboard.md#when-someone-else-saved-first)).
 

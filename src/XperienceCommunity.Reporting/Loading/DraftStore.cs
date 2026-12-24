@@ -6,7 +6,7 @@ using XperienceCommunity.Reporting.Data;
 
 namespace XperienceCommunity.Reporting.Loading;
 
-/// <summary>Reads and writes drafts through Kentico's info provider, with their tiles and views as JSON.</summary>
+/// <summary>Reads and writes drafts through Kentico's info provider, with their tiles, views and filters as JSON.</summary>
 /// <param name="drafts">The draft provider.</param>
 internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
 {
@@ -17,6 +17,8 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
             {
                 OriginalViews = Read<StoredView>(row.DraftOriginalViews),
                 Views = Read<StoredView>(row.DraftViews),
+                OriginalFilters = ReadFilters(row.DraftOriginalFilters),
+                Filters = ReadFilters(row.DraftFilters),
             }
             : null;
 
@@ -28,6 +30,8 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
         row.DraftTiles = JsonSerializer.Serialize(draft.Tiles);
         row.DraftOriginalViews = JsonSerializer.Serialize(draft.OriginalViews);
         row.DraftViews = JsonSerializer.Serialize(draft.Views);
+        row.DraftOriginalFilters = draft.OriginalFilters is null ? string.Empty : JsonSerializer.Serialize(draft.OriginalFilters);
+        row.DraftFilters = draft.Filters is null ? string.Empty : JsonSerializer.Serialize(draft.Filters);
         row.DraftLastModified = draft.LastModified;
         await drafts.SetAsync(row, cancellationToken);
     }
@@ -46,6 +50,11 @@ internal sealed class DraftStore(IInfoProvider<DraftInfo> drafts) : IDraftStore
     /// <param name="json">The JSON this class wrote; empty for none.</param>
     /// <returns>The items.</returns>
     private static IReadOnlyList<T> Read<T>(string json) => json.Length == 0 ? [] : JsonSerializer.Deserialize<List<T>>(json) ?? [];
+
+    /// <summary>Reads a list of filters from JSON.</summary>
+    /// <param name="json">The JSON this class wrote; empty in a draft of an earlier version.</param>
+    /// <returns>The filters; null without any JSON.</returns>
+    private static FilterList? ReadFilters(string json) => json.Length == 0 ? null : JsonSerializer.Deserialize<FilterList>(json);
 
     /// <summary>Finds the row of a person's draft.</summary>
     /// <param name="dashboardId">The dashboard's ID.</param>

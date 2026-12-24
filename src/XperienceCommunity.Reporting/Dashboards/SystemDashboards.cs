@@ -55,7 +55,7 @@ internal sealed partial class SystemDashboards(ReportRegistry registry, IOptions
     }
 
     /// <summary>
-    /// Puts back the name, default range and tiles a system dashboard is defined with. Its workspace, audience, subscriptions, hidden filters and
+    /// Puts back the name, default range and tiles a system dashboard is defined with. Its workspace, audience, subscriptions, filters and
     /// views stay; a view loses the tiles that are gone. Writes to the database.
     /// </summary>
     /// <param name="codeName">The dashboard's code name.</param>

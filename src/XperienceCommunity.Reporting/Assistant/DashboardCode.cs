@@ -90,9 +90,14 @@ internal sealed class DashboardCode
             members.Add($"Workspace = {Text(dashboard.Workspace)}");
         }
 
-        if (dashboard.AddedFilters.Count > 0)
+        if (dashboard.Filters.Count > 0)
         {
-            members.Add($"AddedFilters = [{string.Join(", ", dashboard.AddedFilters.Select(Text))}]");
+            members.Add($"Filters = [{string.Join(", ", dashboard.Filters.Select(Text))}]");
+        }
+
+        if (!dashboard.FilterByAnyItem)
+        {
+            members.Add("FilterByAnyItem = false");
         }
 
         if (dashboard.IsRestricted)

@@ -22,7 +22,7 @@ Add a list of choices to the dashboard's **Filters** side panel, such as website
 - `identifier` is unique among filters, ignoring case. The one exception is a class derived from the filter already registered under it, which [replaces that filter](#replace-a-filter-of-the-library). Keep it in a constant on the filter class, as here, so registrations can name it.
 - `displayName` is the label of the filter's choices in the Filters panel. It can be [translated](translating.md#translate-the-names-you-register).
 
-The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), or a view locks it, and the dashboard doesn't [hide it](dashboards.md#hide-filters) (a view's lock shows it even then). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side. While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) names it and its values.
+The filter appears in a dashboard's Filters panel, opened by the **Filter** button, when at least one of its tiles reads it without [ignoring it or having fixed values for it](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values), and an editor [added the filter to the dashboard](dashboards.md#choose-the-filters). A view that sets the filter shows it also on a dashboard that doesn't have it. A dashboard created in code names its filters in `DashboardDefinition.Filters`. Without the filter, selecting a chart item can still set it, while the dashboard lets people [filter by any chart item](dashboards.md#filter-by-any-chart-item). A view of the dashboard can [open with values of it, or lock it to them](dashboard-views.md#filters-in-a-view), with no code on your side. While a filter is in use, the [Applied filters bar](reading-a-dashboard.md#applied-filters) names it and its values.
 
 ### Filters that come with the library
 
@@ -35,7 +35,7 @@ The filter appears in a dashboard's Filters panel, opened by the **Filter** butt
 
 The **Form** filter offers every form to everyone who can see the filter, whatever workspace the form is in, because totals are the same for everyone who can see a dashboard. To limit who gets which forms, [derive from it](#limit-what-a-person-may-see).
 
-The library's data sources also [offer fields that editors add](built-in-data-sources.md#add-extra-filters), such as **Order status**; you don't name those in a registration.
+The library's data sources also [offer other fields as filters](built-in-data-sources.md#filters-for-other-fields), such as **Order status**; you don't name those in a registration.
 
 Name these in your own registrations, for example `Filters = [ReportingFilters.Country]`, instead of writing a country, state, channel or form filter of your own. To limit who sees which of their values, [derive from them](#limit-what-a-person-may-see). A dashboard then has one **Country** filter for all its tiles; two filters with the same label would show as two lists.
 
@@ -175,7 +175,7 @@ Limits are opt-in: a filter that doesn't override the method limits nobody, and 
 The library calls `GetAllowedValues` on every load of a tile that reads the filter, for the person the load is for: the signed-in user on a dashboard, in an export and in [AIRA](aira-agent.md), or the recipient of a scheduled email.
 
 - At **All**, `ReportContext.Filters` holds the allowed values, so whatever applies the filter keeps only that data.
-- While the dashboard [hides](dashboards.md#hide-filters) the filter, the limit still applies.
+- The limit applies also on a dashboard that [doesn't have the filter](dashboards.md#choose-the-filters).
 - The Filters panel and the subscription panel offer only the filter's options that are also allowed. A chosen value that isn't is refused when a tile loads.
 - Of the values a [view](dashboard-views.md#filters-in-a-view) locks or opens with, and of a tile's fixed values, only the allowed ones remain.
 - When none remains, or the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
@@ -209,9 +209,9 @@ The [local MCP server](mcp-server.md) checks tiles without a user, so without li
 
 ## Offer a field that editors add
 
-A dimension can offer itself as a filter that editors add to the dashboards that want it, under [**Extra filters**](dashboards.md#add-extra-filters). For example, `.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one.
+A dimension can offer itself as a filter that editors add to the dashboards that want it, with [**Manage filters**](dashboards.md#choose-the-filters) in edit mode. For example, `.Dimension("Team", "Team", "t.TeamName").OffersFilter("Acme.Team", "t.TeamCode")`. The [contact city sample](extending-data-sources.md#offer-a-filter-that-editors-add-contact-city) is a complete one.
 
-An editor who has a tile of the data source finds the filter under **Extra filters**. You write no `ReportFilter` class, call no `FilterBy`, and name nothing in the registration's `Filters`: the library reads the choices from the data and narrows the queries itself.
+An editor who has a tile of the data source finds the filter there. You write no `ReportFilter` class, call no `FilterBy`, and name nothing in the registration's `Filters`: the library reads the choices from the data and narrows the queries itself.
 
 | Call, right after a `Dimension` | Where |
 |---|---|
@@ -228,11 +228,10 @@ An editor who has a tile of the data source finds the filter under **Extra filte
 
 | Use a registered `ReportFilter` with `LinksTo` and `FilterBy` when | Use `OffersFilter` when |
 |---|---|
-| Every dashboard with such a tile should have the filter. | Each dashboard decides. |
 | The choices come from somewhere else than the data. | The choices are the values in the data. |
 | You must limit who sees what, with [`GetAllowedValues`](#limit-what-a-person-may-see). | No one needs a limit of their own. |
 
-The library's data sources offer these ([Data sources that come with the library](built-in-data-sources.md#add-extra-filters)), with constants in `ReportingFilters`: `ActivityType`, `Page`, `ReferringSite`, `OrderStatus`, `PaymentMethod`, `ShippingMethod`, `EmailPurpose`, `MemberStatus`, `MemberSignIn`, `ContentStatus`, `ContentType`, `WorkflowStep` and `ContentLanguage`.
+The library's data sources offer these ([Data sources that come with the library](built-in-data-sources.md#filters-for-other-fields)), with constants in `ReportingFilters`: `ActivityType`, `Page`, `ReferringSite`, `OrderStatus`, `PaymentMethod`, `ShippingMethod`, `EmailPurpose`, `MemberStatus`, `MemberSignIn`, `ContentStatus`, `ContentType`, `WorkflowStep` and `ContentLanguage`.
 
 ## Use it in a data source or widget
 
@@ -354,7 +353,7 @@ What you can rely on:
 | A filter `ReadsFilter` returns `false` for | It has no entry for the filter. |
 | A filter the tile [ignores](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) | It is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |
 | A filter the tile has fixed values for | It has the tile's values, less those a limit doesn't allow, and under a view's lock only those in both. When none remains, your code isn't asked. They aren't checked against `GetOptions`. |
-| A filter the dashboard [hides](dashboards.md#hide-filters) | Whatever value is sent, it is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |
+| A filter that isn't on the [dashboard's list](dashboards.md#choose-the-filters), while **Filter by any chart item** is off | Whatever value is sent, it is the same as for **All**, so it has no entry, or the allowed values of a limited person. A view's lock still applies. |
 
 Pass the values through the `Where…` methods or your API's parameters, never as part of a query text you build, and parse numbers with the invariant culture.
 

@@ -10,7 +10,6 @@ using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.Loading;
-using XperienceCommunity.Reporting.Registration;
 
 [assembly: UIPage(
     parentType: typeof(DashboardListingPage),
@@ -29,9 +28,6 @@ namespace XperienceCommunity.Reporting.Admin.DashboardSettings;
 /// <param name="access">Tells which dashboards and workspaces the user can open.</param>
 /// <param name="links">Builds the new dashboard's path.</param>
 /// <param name="tiles">Reads and saves what belongs to a dashboard.</param>
-/// <param name="tileFilters">Tells which filters a tile reads; not used when creating.</param>
-/// <param name="activeDashboard">Tells the form's Hidden filters selector which filters the dashboard can hide.</param>
-/// <param name="registry">Names hidden filters; not used when creating.</param>
 /// <param name="accessFields">Builds and reads the fields that tell who can see the dashboard and its views.</param>
 /// <param name="permissions">Evaluates the permission to choose who can see it.</param>
 [UIEvaluatePermission(SystemPermissions.CREATE)]
@@ -42,11 +38,8 @@ internal sealed class DashboardCreatePage(
     DashboardAccess access,
     IPageLinkGenerator links,
     ITileStore tiles,
-    TileFilters tileFilters,
-    ActiveDashboardContext activeDashboard,
-    ReportRegistry registry,
     AccessFields accessFields,
-    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, tileFilters, activeDashboard, registry, accessFields, permissions)
+    IUIPermissionEvaluator permissions) : DashboardSettingsPageBase(formItems, formData, dashboards, access, links, tiles, accessFields, permissions)
 {
     /// <inheritdoc />
     protected override int? DashboardId => null;

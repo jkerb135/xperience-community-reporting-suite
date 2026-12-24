@@ -70,15 +70,20 @@ The [dashboard analyst](aira-agent.md) is a separate package, because everything
 - **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Labels and cells have no length limit.** The limits count series, points, rows and columns, not characters. Only a `TextResult` has one, 10,000 characters. Keep labels and cells short.
 
-## Extra filters
+## Choices of a filter
 
-- **A list has at most 1,000 values.** An [added filter](dashboards.md#add-extra-filters) keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
+These limits concern the filters whose choices are [read from the data](dashboards.md#the-choices-of-a-filter), such as **Order status**, and filters set by a chart item.
+
+- **A list has at most 1,000 values.** The list keeps those with the largest numbers. A value outside the list is refused when a tile loads if someone had chosen it, and a view or tile that sets it names it "(no longer available)".
 - **The first open after the cache expires reads the choices.** The queries run while the dashboard page opens, one filter after another, and all together may take as long as one tile (`TileTimeout`). When the time is up, the data sources not read yet have no values in the lists until a later open. A data source that fails has none either.
 - **Not every data source gives the values of all dates.** SQL data sources do. A row source or a data source that answers queries itself, when it has a date, gives those of the last `MaxRangeDays` days.
 - **Choices ignore view locks and other chosen filters.** A list can offer a value that leaves the tiles empty.
+- **A deleted value of a filter that only a chart item set stays until someone clears it.** The browser tab keeps the selected item like any other choice. A dashboard page doesn't read the choices of a filter that isn't on the dashboard's list, because that would run a query for each of them every time the dashboard opens, so it can't notice on a reload that the value is gone. The tiles then say that a filter value isn't one of the filter's options, until the filter is cleared under **Applied filters**.
+- **Items of one name are split on a dashboard that filters by any chart item.** When two stored values have the same label, such as a country code and a name typed by hand, a chart shows an item for each, with the stored value in parentheses. Each item needs a value of its own to filter by. Turn off [Filter by any chart item](dashboards.md#filter-by-any-chart-item) and leave the filter off the list to add them up.
 
 ## Filters in views
 
+- **A view that locks a filter you are removing needs a second save.** You can remove a filter from the dashboard's list and [lock a view to it](dashboard-views.md#filters-in-a-view), because a lock works without the list. When you do both before you save, **Save** refuses with "The filter … can't be removed, because the view … sets it". The dashboard's draft holds only its first and its latest state, so the check can't tell this from a view that already depended on the filter. Save after you remove the filter, and then lock the view and save again.
 - **A subscription can't choose All over a view's values.** Where a [view opens with values](dashboard-views.md#filters-in-a-view), an email with nothing chosen for that filter uses them. Choose the values you want instead.
 - **The subscription panel doesn't show what the view sets.** It lists a locked filter as a field you can change, which has no effect.
 - **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.

@@ -5,8 +5,8 @@ using XperienceCommunity.Reporting.Registration;
 namespace XperienceCommunity.Reporting.Loading;
 
 /// <summary>
-/// Finds the filters a tile reads: those its data source or widget declares and those the dashboard added of the ones its dimensions offer, less those its
-/// data source leaves out for the tile's settings.
+/// Finds the filters a tile reads: those its data source or widget declares and those its dimensions offer, less those its data source leaves out for the
+/// tile's settings. Whether the dashboard has a filter doesn't matter here: a view's lock and a tile's fixed values work without it.
 /// </summary>
 /// <param name="registry">The registered data sources, widgets and filters.</param>
 /// <param name="services">Creates the data source, to ask it.</param>
@@ -14,16 +14,27 @@ internal sealed class TileFilters(ReportRegistry registry, IServiceProvider serv
 {
     /// <summary>Lists the filters a stored tile reads.</summary>
     /// <param name="tile">The tile.</param>
-    /// <param name="dashboard">Its dashboard, for the filters added to it; null when it is gone.</param>
+    /// <param name="dashboard">Its dashboard, which gives the filters of dimensions their choices; null when it is gone.</param>
     /// <returns>The filters; none when its data source or widget is no longer registered.</returns>
     public IReadOnlyList<ReportFilterRegistration> Of(StoredTile tile, StoredDashboard? dashboard) =>
         registry.FindFor(tile) is { } component ? Of(component, tile.Properties, dashboard) : [];
 
-    /// <summary>Lists the filters a stored tile lets a dashboard add, whether it did or not.</summary>
+    /// <summary>Lists the filters the dimensions of a stored tile offer.</summary>
     /// <param name="tile">The tile.</param>
     /// <returns>The filters; none when its data source is no longer registered.</returns>
     public IReadOnlyList<ReportFilterRegistration> OfferedBy(StoredTile tile) =>
         registry.FindFor(tile) is { } component ? Read(component, tile.Properties, component.OfferedFilters) : [];
+
+    /// <summary>
+    /// Lists the filters of a stored tile that an editor can set rules for: registered ones, those people can filter the dashboard by, and those with a
+    /// rule already.
+    /// </summary>
+    /// <param name="tile">The tile.</param>
+    /// <param name="dashboard">Its dashboard; null when it is gone.</param>
+    /// <param name="ruled">Tells whether something has a rule for a filter, by its identifier.</param>
+    /// <returns>The filters.</returns>
+    public IEnumerable<ReportFilterRegistration> Settable(StoredTile tile, StoredDashboard? dashboard, Func<string, bool> ruled) =>
+        Of(tile, dashboard).Where(filter => filter.DashboardId == 0 || dashboard!.Follows(filter.Identifier) || ruled(filter.Identifier));
 
     /// <summary>Lists the filters whose dashboard or view value reaches a stored tile: those it reads, less those it ignores or has fixed values for.</summary>
     /// <param name="tile">The tile.</param>

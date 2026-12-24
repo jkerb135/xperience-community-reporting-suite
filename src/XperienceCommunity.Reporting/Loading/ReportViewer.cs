@@ -31,6 +31,17 @@ internal sealed class ReportViewer(int? userId, Func<string, Task<bool>> hasPerm
     /// </summary>
     public Func<string, string, IReadOnlyList<ReportWorkspace>, Task<bool>>? HasApplicationPermission { get; } = hasApplicationPermission;
 
+    /// <summary>
+    /// Gets the dashboard's tiles with the person's unsaved changes, whose data gives the choices of filters while they edit it; null for everyone else,
+    /// who gets those of the saved tiles.
+    /// </summary>
+    public IReadOnlyList<StoredTile>? EditedTiles { get; private init; }
+
+    /// <summary>Gives the same person while they edit a dashboard.</summary>
+    /// <param name="tiles">The dashboard's tiles with their unsaved changes.</param>
+    /// <returns>The person.</returns>
+    public ReportViewer Editing(IReadOnlyList<StoredTile> tiles) => new(UserId, HasPermission, CanView, HasApplicationPermission) { EditedTiles = tiles };
+
     /// <summary>Gets the person as filters see them. The local assistant has the user ID 0 there, so test <see cref="UserId"/> to tell it apart.</summary>
     public ReportFilterContext FilterContext => new(UserId ?? 0, CanView) { Viewer = this };
 

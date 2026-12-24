@@ -48,6 +48,9 @@ public sealed class StoreDashboard(DashboardProvisioner provisioner)
             ])
             {
                 DefaultRangeDays = 90,
+
+                // What people can choose in the Filters panel; without it, only selecting a chart item filters.
+                Filters = [PaymentMethodFilter.Identifier],
             },
             cancellationToken);
 }
@@ -66,7 +69,8 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `Tiles` | | These are the tiles, in any order. The list may be empty. |
 | `DefaultRangeDays` | 30 | It is the date range the dashboard opens with, which is 7, 30 or 90 days. |
 | `Workspace` | null | It is the code name of the workspace the dashboard belongs to ([Permissions › Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Null or empty shares it with everyone who can open Dashboards. |
-| `AddedFilters` | empty | These are the identifiers of [extra filters](dashboards.md#add-extra-filters) to add, as an editor does on **General**, such as `AddedFilters = [ReportingFilters.OrderStatus]`. Each must be one a data source offers with `OffersFilter`. A tile's `Filters` can name one only when it is here. |
+| `Filters` | empty | These are the identifiers of the [filters](dashboards.md#choose-the-filters) people can choose on the dashboard, in the order the panel offers them, such as `Filters = [ReportingFilters.Country, ReportingFilters.OrderStatus]`. Each is a registered filter, or one a data source offers with `OffersFilter`. One that no tile reads is shown once a tile does. |
+| `FilterByAnyItem` | true | It says whether selecting a chart item filters the other tiles also by a filter that isn't in `Filters` ([Filter by any chart item](dashboards.md#filter-by-any-chart-item)). |
 | `IsRestricted` | false | It says whether only administrators see the new dashboard, until someone chooses roles and users on its **General** page. False shows it, with all its totals, to everyone who can open it ([Who can see this](dashboard-views.md#who-can-see-this)). |
 
 `TileDefinition`:
@@ -143,12 +147,12 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - The default range is other than 7, 30 or 90 days.
 - The workspace doesn't exist on the site.
 - A data source or custom widget isn't registered.
-- An entry in `AddedFilters` isn't offered by any data source, or it is a registered filter, which tiles read without being added.
+- An entry in the dashboard's `Filters` is neither a registered filter nor offered by any data source.
 - The data source can't show a view, for example because of an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows. A view on a custom widget is refused too.
 - A Bar or Column is split by something other than a dimension, or by the field it groups by. It is also refused when it is stacked, also to 100%, with an average, rate or unique count.
 - `Properties` has a type other than the component's own class.
 - An instance in `ExtenderProperties` isn't of a settings class of one of the data source's extenders, or it is a second instance of one class.
-- A rule in `Filters` names a filter that the data source or widget neither declares nor offers, or an offered filter that isn't in `AddedFilters`. `TileFilter.Fixed` without values is refused too.
+- A rule in a tile's `Filters` names a filter that the data source or widget neither declares nor offers. The dashboard doesn't need to have the filter. `TileFilter.Fixed` without values is refused too.
 - Tiles overlap, lie outside the grid or are smaller than the component allows.
 
 A data source or widget made for the other Customer Data Platform mode is allowed. Its tile says "Not available with this site's marketing setup", as it does after a site switches modes ([Customer Data Platform in code](developer-customer-data-platform.md)).
@@ -174,6 +178,7 @@ public sealed class AcmeOverview(IConfiguration configuration) : SystemDashboard
         {
             // 7, 30 or 90 days.
             DefaultRangeDays = configuration.GetValue("Acme:DefaultRangeDays", 90),
+            Filters = [ReportingFilters.Country, ReportingFilters.Form],
             IsRestricted = true,
         };
 }
@@ -200,8 +205,9 @@ A reset puts back the name, default range and tiles of the definition. Changes p
 |---|---|
 | Workspace | The workspace stays also when the definition names another one. |
 | Who can see it | `IsRestricted` applies only when the dashboard is created. |
-| Hidden filters, email subscriptions | They are not part of the definition. |
-| Extra filters people added | They stay, besides those in the definition's `AddedFilters`. |
+| Email subscriptions | They are not part of the definition. |
+| Filters people added | They stay, besides those in the definition's `Filters`. |
+| Filter by any chart item | `FilterByAnyItem` applies only when the dashboard is created. |
 | Views | A tile with the same data source and title keeps its place in views. Views lose the tiles that no longer exist. |
 
 Because the title identifies a tile, renaming a tile in your definition takes it out of the views that showed it when someone resets.

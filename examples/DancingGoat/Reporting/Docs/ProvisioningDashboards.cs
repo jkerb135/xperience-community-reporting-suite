@@ -36,6 +36,9 @@ public sealed class StoreDashboard(DashboardProvisioner provisioner)
             ])
             {
                 DefaultRangeDays = 90,
+
+                // What people can choose in the Filters panel; without it, only selecting a chart item filters.
+                Filters = [PaymentMethodFilter.Identifier],
             },
             cancellationToken);
 }

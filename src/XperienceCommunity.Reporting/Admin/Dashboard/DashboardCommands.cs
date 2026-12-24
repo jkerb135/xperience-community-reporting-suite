@@ -20,7 +20,7 @@ namespace XperienceCommunity.Reporting.Admin.Dashboard;
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
 /// <param name="options">The ready-made tiles.</param>
 /// <param name="choices">Tells which filter values the user may choose.</param>
-/// <param name="dashboards">Reads which filters were added to the dashboard.</param>
+/// <param name="filterList">Checks the dashboard's filters.</param>
 internal sealed class DashboardCommands(
     DashboardDrafts drafts,
     TileVisibility visibility,
@@ -29,7 +29,7 @@ internal sealed class DashboardCommands(
     CustomerDataPlatformDetector customerDataPlatform,
     IOptions<ReportingOptions> options,
     FilterChoices choices,
-    ITileStore dashboards)
+    FilterCommands filterList)
 {
     /// <summary>Refuses a change from a user without the Update permission.</summary>
     internal static string NoUpdateMessage => ReportingText.Get("edit.noupdate");
@@ -121,10 +121,21 @@ internal sealed class DashboardCommands(
             return (NoUpdateMessage, false);
         }
 
-        var (problem, isConflict) = await drafts.Save(dashboardId, replaceOthers,
-            (draft, saved) => FindAccessProblem(draft, saved, canManageAccess, viewer, cancellationToken), cancellationToken);
+        var (problem, isConflict) = await drafts.Save(dashboardId, replaceOthers, async (draft, saved) =>
+            await FindFilterProblem(dashboardId, draft, viewer, cancellationToken) ?? await FindAccessProblem(draft, saved, canManageAccess, viewer, cancellationToken), cancellationToken);
         return (isConflict ? ConflictMessage : problem, isConflict);
     }
+
+    /// <summary>Checks the filters of a draft again: its tiles and views, the registered filters and what the user may use can have changed since they were chosen.</summary>
+    /// <param name="dashboardId">The dashboard.</param>
+    /// <param name="draft">The draft.</param>
+    /// <param name="viewer">The user.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>Why it can't be saved; null when it can.</returns>
+    private async Task<string?> FindFilterProblem(int dashboardId, StoredDraft draft, ReportViewer viewer, CancellationToken cancellationToken) =>
+        draft is { Filters: { } chosen, OriginalFilters: { } before } && await drafts.FindDashboard(dashboardId, cancellationToken) is { } dashboard
+            ? await filterList.FindProblem(dashboard.With(before), chosen, draft.Tiles, draft.Views, viewer.HasPermission)
+            : null;
 
     /// <summary>
     /// Tells whether a draft would give people access the user may not give. Whoever sees the dashboard or a view sees its tiles, so a tile
@@ -335,9 +346,10 @@ internal sealed class DashboardCommands(
         }
 
         // A rule for a filter that no longer exists stays, so the tile doesn't change when the filter comes back.
-        var known = component.FiltersOn(await dashboards.FindDashboard(dashboardId, cancellationToken))
+        var known = component.FiltersOn(await drafts.FindDashboard(dashboardId, cancellationToken))
             .ToDictionary(filter => filter.Identifier, StringComparer.OrdinalIgnoreCase);
         var rules = FilterRules.Read(edited.Filters).Where(rule => filters is null || !known.ContainsKey(rule.Key)).ToDictionary();
+        var person = viewer.Editing((await drafts.Read(dashboardId, cancellationToken)).Tiles).FilterContext;
         foreach (var (identifier, rule) in filters ?? new Dictionary<string, TileFilterRule>())
         {
             if (!known.TryGetValue(identifier, out var filter))
@@ -352,7 +364,7 @@ internal sealed class DashboardCommands(
                     return ReportingText.Get("edit.fixedvaluemissing", filter.DisplayName);
                 }
 
-                if (await choices.FindProblem(filter, rule.Values, edited.FindFilter(identifier)?.Values, viewer.FilterContext, cancellationToken) is { } refused)
+                if (await choices.FindProblem(filter, rule.Values, edited.FindFilter(identifier)?.Values, person, cancellationToken) is { } refused)
                 {
                     return refused;
                 }

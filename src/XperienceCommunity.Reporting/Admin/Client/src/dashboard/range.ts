@@ -1,5 +1,5 @@
 import { culture, text } from "./texts.ts";
-import type { DashboardFilter, Grain } from "./types.ts";
+import type { DashboardFilter, FilterOption, Grain } from "./types.ts";
 
 /** The chosen values per filter identifier; an empty list is "All", and a filter left as the view sets it is absent. */
 export type FilterValues = Readonly<Record<string, readonly string[]>>;
@@ -251,6 +251,29 @@ export const droppedOnOpen = (chosen: FilterValues, filters: readonly DashboardF
 export const selectLinked = (filters: FilterValues, filter: string, value: string): FilterValues => {
   const { [filter]: chosen, ...rest } = filters;
   return chosen?.length === 1 && chosen[0] === value ? rest : { ...rest, [filter]: [value] };
+};
+
+/**
+ * Gives the filters that only chart items set the value of the last item selected for them, so that the page can name it.
+ * @param filters The filters as the server gives them, or as they were after the last selection.
+ * @param selected The last selected value by filter identifier.
+ * @returns The filters.
+ */
+export const withSelected = (filters: readonly DashboardFilter[], selected: Readonly<Record<string, FilterOption>>): readonly DashboardFilter[] =>
+  filters.map((filter) => filter.byItemOnly && selected[filter.identifier] ? { ...filter, options: [selected[filter.identifier]!] } : filter);
+
+/**
+ * Reads the values of selected chart items saved in this tab.
+ * @param saved The saved JSON, or null.
+ * @returns The value with its name by filter identifier; none when the text can't be read.
+ */
+export const readSelected = (saved: string | null): Readonly<Record<string, FilterOption>> => {
+  try {
+    return Object.fromEntries(Object.entries(JSON.parse(saved ?? "{}") as Record<string, FilterOption>)
+      .filter(([, item]) => typeof item?.value === "string" && typeof item.label === "string"));
+  } catch {
+    return {};
+  }
 };
 
 /**

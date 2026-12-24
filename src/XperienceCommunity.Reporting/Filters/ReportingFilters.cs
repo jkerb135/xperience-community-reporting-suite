@@ -18,7 +18,7 @@ public static class ReportingFilters
     /// <summary>A Form Builder form; the value is the form's code name. Offers only the forms of workspaces the person may view.</summary>
     public const string Form = "XperienceReporting.Form";
 
-    /// <summary>The type of an activity; the value is its code name. Editors add it to a dashboard under Extra filters, as all filters below.</summary>
+    /// <summary>The type of an activity; the value is its code name. No filter class is registered for it or the filters below: a dimension offers each to dashboards.</summary>
     public const string ActivityType = "XperienceReporting.ActivityType";
 
     /// <summary>The page of an activity; the value is the page's GUID, or the address of an activity without an existing page.</summary>

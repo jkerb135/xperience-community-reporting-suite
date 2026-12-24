@@ -465,7 +465,7 @@ A Series, Breakdown or Grouped result can link its lines, bars, columns, parts, 
 | `GroupedResult.Filter` with `ReportCategory.FilterValue` | Set these to give each bar a filter value. Selecting any part of the bar sets the filter to that value. |
 | `GroupedResult.PartFilter` with `ReportPart.FilterValue` | Set these to give each part a filter value. Selecting the part's legend entry sets the filter to that value. |
 
-Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or while the dashboard [hides](dashboards.md#hide-filters) it, the tile shows no links.
+Name the filter in the registration's `Filters`, and read the selected values from `ReportContext.Filters` in `Load`, so the tile follows the filter it sets. Each filter has a list of values, and data that matches any of them belongs in the result, so use `WhereIn` rather than `WhereEquals` ([Filters › Read the selected values](filters.md#read-the-selected-values)). A widget written for one value per filter must change ([Upgrade code that reads a filter](filters.md#upgrade-code-that-reads-a-filter)). Without the filter in `Filters`, or on a dashboard that [doesn't have it](dashboards.md#choose-the-filters) while **Filter by any chart item** is off, the tile shows no links.
 
 ## Show records
 
