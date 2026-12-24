@@ -903,9 +903,9 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       {!editing && draftSince && (
         <NotificationBarWarning
           actions={
-            <span className="rp-draft">
-              <Button label={text("common.discard")} size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => setLeaving({ ask: "discard", busy: false, error: null })} />
-              <Button label={text("draft.continue")} size={ButtonSize.S} color={ButtonColor.Quinary} onClick={() => void startEditing()} />
+            <span className="rp-bar-actions">
+              <Button label={text("common.discard")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => setLeaving({ ask: "discard", busy: false, error: null })} />
+              <Button label={text("draft.continue")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => void startEditing()} />
             </span>
           }
         >
