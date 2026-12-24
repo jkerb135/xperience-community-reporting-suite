@@ -17,7 +17,7 @@ Find, create, rename, move, clone, reset, print and delete dashboards in the **D
 
 If **Dashboards** isn't in the menu, your role doesn't have the application's **View** permission. Ask an administrator ([Permissions › Give a role access to dashboards](permissions.md#give-a-role-access-to-dashboards)).
 
-![The list of dashboards with their tiles, default range and last modified date](assets/images/dashboards/dashboard-list.png)
+![The list of dashboards with their type, tiles, default range and last modified date; Marketing overview is marked System](assets/images/dashboards/dashboard-list.png)
 
 The list shows, for each dashboard:
 
