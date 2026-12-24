@@ -711,6 +711,12 @@
   <data name="xperiencecommunity.reporting.tile.notavailable" xml:space="preserve">
     <value>Not available with this site's marketing setup</value>
   </data>
+  <data name="xperiencecommunity.reporting.tile.notconfigured" xml:space="preserve">
+    <value>This tile can't be shown</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.notconfigured.explanation" xml:space="preserve">
+    <value>Its settings are missing or no longer valid. Ask someone who can edit this dashboard to fix it.</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.properties" xml:space="preserve">
     <value>Properties</value>
   </data>

@@ -19,6 +19,14 @@ public sealed class ReportFilterContext(int userId, Func<ReportWorkspace, Task<b
     /// <summary>Gets whether the choices are only to name values already in use, so what the person can't see counts too.</summary>
     internal bool IsForNames { get; init; }
 
+    /// <summary>Gets what is canceled when the time for reading the choices of several filters together is up; never by default.</summary>
+    internal CancellationToken TimeUp { get; init; }
+
+    /// <summary>Gives the same person with a time limit for reading choices.</summary>
+    /// <param name="timeUp">Canceled when the time is up.</param>
+    /// <returns>The context.</returns>
+    internal ReportFilterContext Until(CancellationToken timeUp) => new(UserId, canView) { Viewer = Viewer, IsForNames = IsForNames, TimeUp = timeUp };
+
     /// <summary>Tells whether the person may view an application's data in a workspace.</summary>
     /// <param name="workspace">The application and the workspace.</param>
     /// <returns>True when they may.</returns>

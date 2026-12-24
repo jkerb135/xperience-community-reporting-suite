@@ -218,7 +218,7 @@ public sealed class SalesProbe
 {
     private int loads;
 
-    /// <summary>Gets how many times the source loaded rows.</summary>
+    /// <summary>Gets how many times the sources loaded rows.</summary>
     public int Loads => loads;
 
     /// <summary>Gets or sets every row the source returns, whatever the range and filters.</summary>
@@ -227,12 +227,16 @@ public sealed class SalesProbe
     /// <summary>Gets or sets every row <see cref="ReturnsSource"/> returns.</summary>
     public IReadOnlyList<Sale> Returns { get; set; } = [];
 
+    /// <summary>Gets or sets whether the sources never answer.</summary>
+    public bool Hangs { get; set; }
+
     /// <summary>Records one load.</summary>
+    /// <param name="rows">What the source returns.</param>
     /// <returns>The rows.</returns>
-    internal Task<IEnumerable<Sale>> Record()
+    internal Task<IEnumerable<Sale>> Record(IReadOnlyList<Sale> rows)
     {
         Interlocked.Increment(ref loads);
-        return Task.FromResult<IEnumerable<Sale>>(Sales);
+        return Hangs ? new TaskCompletionSource<IEnumerable<Sale>>().Task : Task.FromResult<IEnumerable<Sale>>(rows);
     }
 }
 
@@ -260,7 +264,7 @@ public sealed class SalesSource(SalesProbe probe) : RowReportDataSource<Sale, No
         .Column("Amount", "Amount", sale => sale.Amount, ReportFormat.Number);
 
     /// <inheritdoc />
-    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record();
+    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record(probe.Sales);
 }
 
 /// <summary>
@@ -278,7 +282,7 @@ public sealed class ReturnsSource(SalesProbe probe) : RowReportDataSource<Sale, 
         .Count("Returns", "Returns");
 
     /// <inheritdoc />
-    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => Task.FromResult<IEnumerable<Sale>>(probe.Returns);
+    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record(probe.Returns);
 }
 
 /// <summary>One row of <see cref="PlacedSource"/>.</summary>

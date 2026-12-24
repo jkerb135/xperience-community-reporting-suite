@@ -64,7 +64,7 @@ internal sealed partial class FieldFilter(
         var seen = context.IsForNames ? saved : [.. (await visibility.List(saved, viewer, cancellationToken)).Where(item => item.IsVisible).Select(item => item.Tile)];
 
         // One limit for all of them, so slow ones don't add up while the page opens.
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.TimeUp);
         timeout.CancelAfter(options.Value.TileTimeout);
         var found = new List<IReadOnlyList<ReportFilterOption>>();
         foreach (var tile in seen.Where(tile => tileFilters.OfferedBy(tile).Any(IsThis)).DistinctBy(tile => (tile.ComponentIdentifier.ToUpperInvariant(), tile.Properties)))
@@ -76,11 +76,8 @@ internal sealed partial class FieldFilter(
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
+                // When the time is up, the others still give the values the cache holds.
                 ChoicesFailed(logger, exception, filter.Identifier, component.Identifier);
-                if (timeout.IsCancellationRequested)
-                {
-                    break;
-                }
             }
         }
 
@@ -131,10 +128,18 @@ internal sealed partial class FieldFilter(
         // Not keyed by user: what the person is limited to is in the key.
         var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
         var key = new ChoicesCacheKey(component.Identifier, properties ?? string.Empty, filter.Identifier, JsonSerializer.Serialize(limits), today, withCustomerDataPlatform, CultureInfo.CurrentUICulture.Name);
-        using var turn = component.CacheMinutes > 0 ? await gate.Enter(key, cancellationToken) : null;
-        if (component.CacheMinutes > 0 && cache.TryGetValue(key, out IReadOnlyList<ReportFilterOption>? cached) && cached is not null)
+        if (FindCached() is { } known)
         {
-            return cached;
+            return known;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        using var turn = component.CacheMinutes > 0 ? await gate.Enter(key, cancellationToken) : null;
+
+        // Another request may have read them while this one waited.
+        if (FindCached() is { } read)
+        {
+            return read;
         }
 
         // A source that is asked for the rows of a range can't give all dates, so it gives the longest range a dashboard can have.
@@ -153,6 +158,9 @@ internal sealed partial class FieldFilter(
         }
 
         return values;
+
+        IReadOnlyList<ReportFilterOption>? FindCached() =>
+            component.CacheMinutes > 0 && cache.TryGetValue(key, out IReadOnlyList<ReportFilterOption>? cached) ? cached : null;
     }
 
     /// <summary>Logs a data source whose values couldn't be read.</summary>

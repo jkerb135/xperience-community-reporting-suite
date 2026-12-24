@@ -232,6 +232,11 @@ internal sealed partial class EmailReportSender(
             if (outcome.State == TileState.Error)
             {
                 failedTiles.Add(key);
+            }
+
+            // An email with nothing but messages helps nobody.
+            if (outcome.State is TileState.Error or TileState.NeedsConfiguration)
+            {
                 failed++;
             }
 

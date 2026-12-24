@@ -21,6 +21,7 @@ When a tile can't show data, it shows a message instead. Each message below says
 | [Values below 0 have no share of a total](#values-below-0-have-no-share-of-a-total) | Choose **Stacked** or **Side by side** |
 | [None of this data is available to you](#none-of-this-data-is-available-to-you) | Ask a developer or an administrator, or leave it |
 | [Configure this tile](#configure-this-tile) | Open the tile's properties and fix them |
+| [This tile can't be shown](#configure-this-tile) | Ask someone who can edit the dashboard to fix it |
 | [Not available with this site's marketing setup](#not-available-with-this-sites-marketing-setup) | Remove the tile |
 | [This data source is no longer available](#this-data-source-is-no-longer-available) | Ask a developer, or remove the tile |
 
@@ -38,7 +39,6 @@ The data source failed, took too long, or returned more data than a tile can sho
 2. If it fails again, choose a shorter range. A long range is the most common reason a tile takes too long.
 3. If it still fails, tell an administrator the dashboard and the tile's title.
 
-People who can't edit the dashboard also see this message for a tile that needs [configuring](#configure-this-tile). Ask someone with the application's **Update** permission to configure it.
 
 The message also appears when the tile was removed after you opened the dashboard, and when an old link or browser tab asks for a range or a filter value that isn't allowed any more. Reload the dashboard, then choose a preset range and **All** in the filters.
 
@@ -102,7 +102,7 @@ Your site limits which data each person sees, for example to the countries of th
 
 ## Configure this tile
 
-Only people who can edit the dashboard see this message. The tile's properties don't fit its data source any more, for example:
+Only people who can edit the dashboard see this message. Everyone else sees "This tile can't be shown", and has to ask someone with the application's **Update** permission to fix it. The tile's properties don't fit its data source any more, for example:
 
 - a required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text);
 - a developer removed a field the tile's view used, or added a rule its settings don't meet;

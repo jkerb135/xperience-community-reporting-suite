@@ -167,6 +167,26 @@ public class EmailReportTests
         Assert.Contains(harness.SenderLogger.Entries, entry => entry.Exception is not null);
     }
 
+    // Bug: people get an email that holds only messages about tiles nobody configured.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task No_email_is_sent_when_every_tile_needs_configuring(bool hasOther, int expected)
+    {
+        using var harness = WithDashboards();
+        harness.Tiles.AddSource(1, view: null);
+        if (hasOther)
+        {
+            harness.Tiles.Add(2);
+        }
+
+        Subscribe(harness, 1);
+
+        await harness.SendDue();
+
+        Assert.Equal(expected, harness.Emails.Queue.Count);
+    }
+
     // Bug: every tile with a drop-down of a workspace's forms fails in the email, because its settings can only be checked for a signed-in user.
     [Fact]
     public async Task A_tile_whose_settings_rules_need_a_signed_in_user_loads_for_a_subscriber()

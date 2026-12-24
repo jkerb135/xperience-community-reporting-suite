@@ -118,7 +118,7 @@ internal sealed class FilterChoices(IServiceProvider services)
     /// <returns>The options in display order.</returns>
     private Task<IReadOnlyList<ReportFilterOption>> ReadOptions(ReportFilterRegistration filter, ReportFilterContext context, bool withAll, CancellationToken cancellationToken) =>
         knownOptions.GetOrRead((filter, context.UserId, withAll), () =>
-            Create(filter).GetOptions(withAll ? new ReportFilterContext(context.UserId, _ => Task.FromResult(true)) { Viewer = context.Viewer, IsForNames = true } : context, cancellationToken));
+            Create(filter).GetOptions(withAll ? new ReportFilterContext(context.UserId, _ => Task.FromResult(true)) { Viewer = context.Viewer, IsForNames = true, TimeUp = context.TimeUp } : context, cancellationToken));
 
     /// <summary>Creates a filter.</summary>
     /// <param name="filter">Its registration.</param>

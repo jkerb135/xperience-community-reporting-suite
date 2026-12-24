@@ -1,3 +1,4 @@
+using CMS.ContentEngine;
 using CMS.Membership;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -138,6 +139,22 @@ public class MissingAccessTests
 
         Assert.Equal(0, result.HiddenTiles.UserCount);
         Assert.Equal(counted ? ["Reader"] : [], result.Totals.Users!.Select(user => user.Name));
+    }
+
+    // Bugs: nobody is told that people see totals of email channels they can't open, or the warning also counts channels of another type.
+    [Theory]
+    [InlineData(new[] { 7, 8 }, false)]
+    [InlineData(new[] { 7 }, true)]
+    public async Task People_who_see_totals_of_an_email_channel_they_cannot_view_are_counted(int[] channels, bool counted)
+    {
+        using var harness = new LoaderHarness();
+        harness.Tiles.Dashboards.Add(new StoredDashboard(1, "Tests.Mail", "Mail", 30));
+        harness.Tiles.AddSource(1, """{"kind":"Number","measures":["EmailsSent"]}""", "XperienceReporting.Emails");
+        harness.Channels.Channels.AddRange([(7, ChannelType.Email), (8, ChannelType.Email), (9, ChannelType.Website)]);
+        harness.Audience.Add(Editor, "Editor", [SystemPermissions.VIEW, SystemPermissions.UPDATE], [7, 8], opensUsers: true);
+        harness.Audience.Add(2, "Reader", [SystemPermissions.VIEW], channels);
+
+        Assert.Equal(counted ? ["Reader"] : [], (await Find(harness)).Totals.Users!.Select(user => user.Name));
     }
 
     // Bug: one tile whose workspaces can't be read costs editors the warnings about all others.

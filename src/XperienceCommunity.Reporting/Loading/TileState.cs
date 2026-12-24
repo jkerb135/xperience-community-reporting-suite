@@ -18,7 +18,7 @@ internal enum TileState
     /// <summary>The range or a filter value was refused.</summary>
     InvalidRequest,
 
-    /// <summary>The tile's settings or view can't be read or no longer fit its data source; shown to users who can edit the dashboard.</summary>
+    /// <summary>The tile's settings or view can't be read or no longer fit its data source. Only people who can edit the dashboard are asked to configure it.</summary>
     NeedsConfiguration,
 
     /// <summary>The load failed, timed out or returned a result over its limits.</summary>
