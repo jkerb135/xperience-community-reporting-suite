@@ -24,6 +24,26 @@ Report dashboards in the Xperience by Kentico administration. Developers define 
 - **Customer Data Platform**: works with and without it.
 - **AIRA** (experimental, separate package): ask the AIRA chat about your dashboards. Relies on Kentico internals. See [Asking AIRA about dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/aira-agent).
 
+## Overview
+
+![A store performance dashboard over 90 days: revenue, average order and order count with their change from the previous period, orders by status as lines and shipping methods as a donut](https://raw.githubusercontent.com/jkerb135/xperience-community-reporting-suite/main/docs/assets/images/readme/dashboard.png)
+
+In edit mode, **Add tile** opens a searchable list of cards. Pick one to put it on the dashboard, then save. See [Building a dashboard](https://jkerb135.github.io/xperience-community-reporting-suite/building-a-dashboard#add-a-tile).
+
+![The Add tile dialog with a search box and tile cards grouped under Audience, Website, Forms and Store](https://raw.githubusercontent.com/jkerb135/xperience-community-reporting-suite/main/docs/assets/images/building-a-dashboard/add-tile-dialog.png)
+
+The filters in use stay listed above the tiles, and a tile that can't use one of them says so. See [Reading a dashboard](https://jkerb135.github.io/xperience-community-reporting-suite/reading-a-dashboard#applied-filters).
+
+![The Marketing overview dashboard filtered by country and channel, with the applied filters listed and tiles marked with the number of filters not applied](https://raw.githubusercontent.com/jkerb135/xperience-community-reporting-suite/main/docs/assets/images/reading-a-dashboard/applied-filters.png)
+
+Point at a part of a chart to read its value. Where a data source offers records and you have permission, select the part to list them. See [Show the records behind a number](https://jkerb135.github.io/xperience-community-reporting-suite/reading-a-dashboard#show-the-records-behind-a-number).
+
+![A column chart of each order status as a share of each month, with a tooltip giving the count and share of fulfilled orders in November](https://raw.githubusercontent.com/jkerb135/xperience-community-reporting-suite/main/docs/assets/images/views/column-stacked-100.png)
+
+The list marks a **System** dashboard, one that comes with the site's code. It can't be deleted, and it can be reset to the original. See [Dashboards](https://jkerb135.github.io/xperience-community-reporting-suite/dashboards#reset-a-dashboard-to-the-original).
+
+![The list of dashboards with a Type column that says System beside Marketing overview](https://raw.githubusercontent.com/jkerb135/xperience-community-reporting-suite/main/docs/assets/images/dashboards/dashboard-list.png)
+
 ## Requirements
 
 ### Library Version Matrix
