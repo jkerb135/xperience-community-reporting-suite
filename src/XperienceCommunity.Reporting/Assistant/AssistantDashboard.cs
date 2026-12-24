@@ -75,7 +75,7 @@ internal sealed record AssistantView
 {
     /// <summary>Gets the name of the view.</summary>
     [Description("Required. One of the views list_components gives for the data source. number: 1 measure as a big number. "
-        + "line: 1 to 6 measures over time, or 1 measure with splitBy. bar, donut: 1 measure by 1 groupBy field. "
+        + "line: 1 to 6 measures over time, or 1 measure with splitBy. bar (horizontal), column (vertical), donut: 1 measure by 1 groupBy field; bar and column by the time field show every period in date order, at most 50. "
         + "table: 1 to 6 measures by 0 to 2 groupBy fields. rows: detail rows, without measures or groupBy.")]
     public string? Kind { get; init; }
 
@@ -92,7 +92,7 @@ internal sealed record AssistantView
     public IReadOnlyList<string>? Measures { get; init; }
 
     /// <summary>Gets the identifiers of the fields grouped by.</summary>
-    [Description("Field identifiers from list_components to group by, for bar, donut and table.")]
+    [Description("Field identifiers from list_components to group by, for bar, column, donut and table.")]
     public IReadOnlyList<string>? GroupBy { get; init; }
 
     /// <summary>Gets the dimension a line view is split by.</summary>
@@ -104,11 +104,11 @@ internal sealed record AssistantView
     public string? Grain { get; init; }
 
     /// <summary>Gets the most groups or rows shown.</summary>
-    [Description("Most groups or rows shown. bar and donut: 5 to 50, default 10. table: 1 to 500, default 10. rows: 1 to 500, default 50.")]
+    [Description("Most groups or rows shown. bar, column and donut: 5 to 50, default 10; not used by bar and column grouped by a time field. table: 1 to 500, default 10. rows: 1 to 500, default 50.")]
     public int? TopN { get; init; }
 
     /// <summary>Gets whether the remaining groups are added up.</summary>
-    [Description("For bar and donut: whether to add up the remaining groups as \"Other\", which counts as one of the 50 groups.")]
+    [Description("For bar, column and donut: whether to add up the remaining groups as \"Other\", which counts as one of the 50 groups.")]
     public bool? Other { get; init; }
 
     /// <summary>Gets the identifier of the column sorted by.</summary>

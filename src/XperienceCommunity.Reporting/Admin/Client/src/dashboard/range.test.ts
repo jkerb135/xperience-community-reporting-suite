@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./testTexts.ts";
-import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse } from "./range.ts";
+import { choicesFor, droppedOnOpen, filterTexts, ignoredFilters, periodOf, periodsBetween, presetState, previousPeriod, rangeProblem, readState, rollOver, selectLinked, stepRange, toLocalDate, toLocalDay, valuesInUse } from "./range.ts";
 import type { DashboardFilter } from "./types.ts";
 
 const today = "2026-12-20";
@@ -127,4 +127,12 @@ test("a point stands for its period as far as it is in the range", () => {
 test("a tile ignores the filters in use that it doesn't read", () => {
   const filters = [{ identifier: "Channel" }, { identifier: "Country" }, { identifier: "Form" }];
   assert.deepEqual(ignoredFilters({ filters: ["Channel"] }, filters, { Channel: ["1"], Country: ["DE"] }), [{ identifier: "Country" }]);
+});
+
+// Bug: columns of an average close the gap of a month without data, or a month's length moves the next one.
+test("every day, week and month between two is listed once", () => {
+  assert.deepEqual(periodsBetween("2025-12-01", "2026-03-01", "Month"), ["2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01"]);
+  assert.deepEqual(periodsBetween("2026-02-23", "2026-03-09", "Week"), ["2026-02-23", "2026-03-02", "2026-03-09"]);
+  assert.deepEqual(periodsBetween("2026-02-28", "2026-03-01", "Day"), ["2026-02-28", "2026-03-01"]);
+  assert.deepEqual(periodsBetween("2026-02-01", "2026-02-01", "Month"), ["2026-02-01"]);
 });

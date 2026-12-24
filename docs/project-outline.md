@@ -11,7 +11,7 @@ XperienceCommunity.Reporting adds report dashboards to the Xperience by Kentico 
 
 ## Summary
 
-- **Marketers** build dashboards of tiles (numbers, lines, bars, donuts, tables, detail rows) and texts, with a date range, filters, numbers compared with the previous period, last year or a target, print or PDF, CSV export and email subscriptions.
+- **Marketers** build dashboards of tiles (numbers, lines, bars, columns, donuts, tables, detail rows) and texts, with a date range, filters, numbers compared with the previous period, last year or a target, print or PDF, CSV export and email subscriptions.
 - **Administrators** keep dashboards in workspaces and give roles and users views with their own tiles, layout and filter values, so one dashboard serves several audiences.
 - **Developers** register data sources and widgets as C# classes. SQL data sources can be described with typed tables and columns instead of SQL text, and row sources group data loaded from anywhere.
 - **AI tools** build and check dashboards through a local MCP server, and an experimental AIRA agent answers questions in the administration.
@@ -33,8 +33,8 @@ Every tile load goes through the tile loader, which checks access and filters, t
 | Area | Features |
 |---|---|
 | Dashboards | Grid layout with drag and resize, Save and Revert to published, clone, workspaces with a switcher, views per role or user, print and save as PDF ([Dashboards](dashboards.md)) |
-| Tiles | Number compared with the previous period, the same period last year or a target, Line (by measure or split by a dimension), Bar, Donut, Map, Table, detail Rows, funnels from custom widgets, text tiles, ready-made tiles ([Views](views.md)) |
-| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard, preset or locked per view, and ignored or fixed per tile; selecting a bar, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
+| Tiles | Number compared with the previous period, the same period last year or a target, Line (by measure or split by a dimension), Bar, Column, Donut, Map, Table, detail Rows, funnels from custom widgets, text tiles, ready-made tiles ([Views](views.md)) |
+| Filtering | Date range presets and a custom range; Country, Channel and Form filters, each with one or more values; choices and data limited per person; filters hidden per dashboard, preset or locked per view, and ignored or fixed per tile; selecting a bar, column, slice or line to filter ([Reading a dashboard](reading-a-dashboard.md)) |
 | Data sources | Activities, Contacts, Form submissions, Emails, Orders, Products sold, Members, Content items, with Customer Data Platform support ([Data sources that come with the library](built-in-data-sources.md)) |
 | Sharing data | CSV export of a tile, dashboards by email on a schedule with saved filters ([Exporting](exporting.md), [Dashboards by email](email-reports.md)) |
 | Setup | Options that leave out the tiles of an area a site doesn't use, such as digital commerce ([Getting started](getting-started.md)) |
@@ -49,7 +49,7 @@ Developers add data by registering classes; marketers then build tiles from them
 | `SqlReportDataSource` | Lets the library write the query from declared expressions, as SQL text or typed with `From<TInfo>`, `Join`, `Dimension<T>`, `Count`, `Sum<T>` and `Average<T>` ([SQL data sources](sql-data-sources.md)) |
 | `RowReportDataSource` | Groups and computes rows loaded from anywhere, such as an API, a file or a content query ([Writing a data source](writing-a-data-source.md#write-a-row-source)) |
 | `FilterBy` | Narrows an SQL or row data source to the values chosen in a filter ([Filters](filters.md#apply-the-filter)) |
-| `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, slice or line sets the filter |
+| `LinksTo` | Links a dimension to a dashboard filter, so selecting its bar, column, slice or line sets the filter |
 | `ReportWidget<TProperties>` | A tile of its own with a properties form ([Custom widgets](custom-widgets.md)) |
 | `ReportData` | Shapes the rows a custom widget loaded into a result, as a row source would ([Custom widgets](custom-widgets.md#shape-rows-with-reportdata)) |
 | `ReportFilter` | A list of choices in the Filters panel, whose options can depend on the person viewing, and which can [limit what each person sees](filters.md#limit-what-a-person-may-see) |

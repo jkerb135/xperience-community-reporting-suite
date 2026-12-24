@@ -51,6 +51,9 @@
   <data name="xperiencecommunity.reporting.chart.choices" xml:space="preserve">
     <value>Select to filter by {{filter}} or show records</value>
   </data>
+  <data name="xperiencecommunity.reporting.chart.column.summary" xml:space="preserve">
+    <value>Column chart of {{title}}: {{values}}.</value>
+  </data>
   <data name="xperiencecommunity.reporting.chart.donut.summary" xml:space="preserve">
     <value>Donut chart of {{title}}: {{values}}.</value>
   </data>
@@ -83,6 +86,9 @@
   </data>
   <data name="xperiencecommunity.reporting.chart.partial" xml:space="preserve">
     <value>Period not complete</value>
+  </data>
+  <data name="xperiencecommunity.reporting.chart.partial.last" xml:space="preserve">
+    <value>The last period isn’t complete.</value>
   </data>
   <data name="xperiencecommunity.reporting.chart.partial.month" xml:space="preserve">
     <value>First month partial: starts {{day}}.</value>

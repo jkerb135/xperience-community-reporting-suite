@@ -14,6 +14,13 @@ public sealed record ReportBreakdownRow(string Label, decimal Value, string? Fil
     /// </summary>
     public string? RecordsKey { get; init; }
 
+    /// <summary>
+    /// Gets or sets the first day of the period this row stands for, for rows that are days, weeks or months: a Monday for a week, the first for a
+    /// month. The chart then names the row by its date in the person's language instead of by <see cref="Label"/>, and bars and columns keep a gap
+    /// for a period without a row. Set <see cref="BreakdownResult.Grain"/> too, and give the rows in date order. Null for other rows.
+    /// </summary>
+    public DateOnly? Day { get; init; }
+
     /// <summary>Gets whether the row adds up everything the chart doesn't show on its own, which draws it in grey. The library sets it for its "Other" row.</summary>
     public bool IsOther { get; init; }
 }

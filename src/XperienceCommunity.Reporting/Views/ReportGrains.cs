@@ -29,6 +29,14 @@ internal static class ReportGrains
         _ => throw new ArgumentOutOfRangeException(nameof(grain), grain.ToString(), null),
     };
 
+    /// <summary>Counts the buckets a range touches.</summary>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="grain">The buckets.</param>
+    /// <returns>The number, with the first and last bucket also when the range has only a part of them.</returns>
+    public static int Count(DateOnly from, DateOnly to, ReportGrain grain) =>
+        Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(offset => BucketStart(from.AddDays(offset), grain)).Distinct().Count();
+
     /// <summary>Gives the SQL that turns a date expression into the first day of its bucket, matching <see cref="BucketStart"/>.</summary>
     /// <param name="sql">The developer's date or date-time expression.</param>
     /// <param name="grain">The buckets.</param>

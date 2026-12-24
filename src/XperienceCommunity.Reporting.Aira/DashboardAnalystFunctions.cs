@@ -135,7 +135,7 @@ internal sealed partial class DashboardAnalystFunctions(
 
         // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.
         var reading = outcome.Result is EmptyReportResult || ResultTables.From(tile, outcome.Result, component) is not { } table
-            ? new(ReportViews.NoDataMessage) { Tile = tile.Title, From = from, To = to }
+            ? new((outcome.Result as EmptyReportResult)?.ForAssistants ?? ReportViews.NoDataMessage) { Tile = tile.Title, From = from, To = to }
             : ToReading(tile, component, outcome.Result, table, from, to);
         return reading with { Filters = await NameFilters(tile, view, cancellationToken) };
     }

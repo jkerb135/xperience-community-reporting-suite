@@ -101,7 +101,7 @@ An activity is only there if Xperience logged it: activity tracking must be on, 
 1. Add an **Activities** tile and open its **Properties**.
 2. Set **View** to **Line**, **Measures** to **Activities**, **Split by** to **Page** and **Grain** to **Week**.
 3. Under **Activities settings**, set **Activity type** to **Page visit** and choose the pages in **Pages**.
-4. Select **Apply**. Each page has its own line; from the sixth page on, the least visited are added up as **Other**. For more pages, use **Bar** or **Table**.
+4. Select **Apply**. Each page has its own line; from the sixth page on, the least visited are added up as **Other**. For more pages, use **Bar**, **Column** or **Table**.
 
 ![The settings of an Activities tile with two pages chosen](assets/images/built-in-data-sources/pages.png)
 
@@ -297,7 +297,7 @@ The **Form** filter lists every form by name, to everyone who can see the filter
 
 ### Select a chart item to filter
 
-In these charts you can select a bar, slice, line or country on a map to set the filter to that item alone ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
+In these charts you can select a bar, column, slice, line or country on a map to set the filter to that item alone ([Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item)):
 
 | Data source | Grouped or split by | Sets the filter |
 |---|---|---|

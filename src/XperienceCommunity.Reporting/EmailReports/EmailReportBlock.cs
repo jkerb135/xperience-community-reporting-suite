@@ -21,7 +21,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
     /// <summary>Most rows of a table an email shows.</summary>
     public const int MaxRows = 10;
 
-    /// <summary>Most points in time of a line chart an email shows.</summary>
+    /// <summary>Most points in time of a line chart, or of bars or columns by date, an email shows.</summary>
     public const int MaxPoints = 14;
 
     /// <summary>Describes a loaded or refused tile, with numbers in the current culture.</summary>
@@ -41,7 +41,7 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             EmptyReportResult empty => new(tile.Title, empty.Message) { Notes = empty.Hint is { } hint ? [hint] : [] },
             KpiResult number => new(tile.Title, Format(number.Value, number.Format)) { Notes = number.PreviousValue is { } previous ? [Change(number, previous)] : [] },
             TextResult text => new(tile.Title, text.Text) { IsProse = true },
-            SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: outcome.Result is SeriesResult),
+            SeriesResult or BreakdownResult => Part(tile.Title, ResultTables.From(tile, outcome.Result, component!)!, last: IsInDateOrder(outcome.Result)),
 
             // The email stays in the site's email queue, where people without access to the dashboard can read it. So it never holds detail
             // rows, nor the table of a widget, which doesn't say whether it lists totals or people.
@@ -49,6 +49,12 @@ internal sealed record EmailReportBlock(string Title, string? Text, EmailReportT
             _ => new(tile.Title, ReportingText.Get("email.openforthis")),
         };
     }
+
+    /// <summary>Checks whether a result's rows run from the oldest to the newest, so the last ones matter most.</summary>
+    /// <param name="result">The result.</param>
+    /// <returns>True for a line, and for bars and columns of dates; a donut of dates starts with its largest slice.</returns>
+    private static bool IsInDateOrder(ReportResult? result) =>
+        result is SeriesResult or BreakdownResult { Display: BreakdownDisplay.Bar or BreakdownDisplay.Column, Rows: [{ Day: not null }, ..] };
 
     /// <summary>Shows the first or last rows of a table, and says when it has more.</summary>
     /// <param name="title">The tile's title.</param>

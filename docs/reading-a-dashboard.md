@@ -67,6 +67,8 @@ On a [Line](views.md#line) by week or month, the last point usually covers a wee
 
 ![New contacts by week, with a dashed line to the last week and the note under the chart](assets/images/views/line.png)
 
+A [Bar or Column by date](views.md#bars-and-columns-by-date) doesn't dash anything. Its note says when the first week or month is partial and when the last period isn't complete.
+
 ## Filter the whole dashboard
 
 When at least one tile on the dashboard follows a filter, the bar shows a **Filter** button. **Country**, **Channel** and **Form** come with the library ([Filter by country, channel or form](built-in-data-sources.md#filter-by-country-channel-or-form)); developers can add others. An editor can [hide filters](dashboards.md#hide-filters) from a dashboard, and a [view](dashboard-views.md#filters-in-a-view) can open with values already chosen, or lock a filter to them. A dashboard with no filter to offer has no Filter button.
@@ -105,7 +107,7 @@ With a keyboard, the arrow keys open the list and move in it, **Enter** chooses 
 
 ### Filter by selecting a chart item
 
-Some charts are linked to a filter: select a bar, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
+Some charts are linked to a filter: select a bar, a column, a slice, a line, a country on a map or a funnel step, and the dashboard filters to that item alone. It's the same as choosing only that value in the **Filters** panel and selecting **Apply**, so it replaces any other values chosen in that filter. Every tile that follows the filter reloads, the chart you selected included unless the tile [ignores the filter or has fixed values for it](#not-filtered-by), the **Filter** button counts the filter, and your other filters keep their values.
 
 ![The New contacts by country bar chart with the pointer on a bar and a tooltip that ends with Select to filter by Country](assets/images/reading-a-dashboard/chart-link.png)
 
@@ -115,18 +117,18 @@ To undo it, select the same item again while it's the only chosen value, which s
 
 | Chart | With a mouse | With a keyboard |
 |---|---|---|
-| [Bar](views.md#bar) | Select a bar. | Move to a bar with Tab, then press Enter or Space. |
+| [Bar](views.md#bar) or [Column](views.md#column) | Select a bar or column. | Move to a bar or column with Tab, then press Enter or Space. |
 | [Donut](views.md#donut) | Select a slice or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
 | [Line split by a dimension](views.md#line-split-by-a-dimension) | Select a line or its legend entry. | Move to the legend entry with Tab, then press Enter or Space. |
 | [Map](views.md#map) | Select a shaded country. | Move to a country with Tab, then press Enter or Space. |
 | [Funnel](custom-widgets.md#map-and-funnel) | Select a step or its list entry. | Move to the list entry with Tab, then press Enter or Space. |
 
-The tooltip of a linked bar, slice, line, country or step ends with "Select to filter by" and the filter's name, followed by "or show records" when it has both, as does the accessible name of a bar or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
+The tooltip of a linked bar, column, slice, line, country or step ends with "Select to filter by" and the filter's name, followed by "or show records" when it has both, as does the accessible name of a bar, a column or a country. While only one value of the filter is chosen, its legend entry is shown as pressed, in bold.
 
 A chart is linked when what it's grouped or split by stands for a filter, for example a country, a channel or a form ([Data sources that come with the library](built-in-data-sources.md#select-a-chart-item-to-filter)). These are never linked to a filter, though some of them [show records](#show-the-records-behind-a-number):
 
 - a chart while you're in edit mode, a printed dashboard or its PDF, and a dashboard email;
-- a chart over time that isn't split, tables, **Show as table** and Number tiles;
+- a chart over time that isn't split, including a Bar or Column by date, tables, **Show as table** and Number tiles;
 - the **Other** and **(none)** items;
 - an item the filter doesn't offer you, such as a country a developer's limit keeps from you. It still counts in the chart;
 - a chart whose filter the dashboard doesn't offer for it: the dashboard [hides](dashboards.md#hide-filters) the filter, the view locks it, or the tile doesn't read it. For example, an Activities tile that doesn't count only form submissions has no links to the **Form** filter. A chart on a tile that ignores the filter, or has fixed values for it, keeps its links while the panel offers the filter: selecting an item filters the other tiles.
@@ -155,7 +157,7 @@ The records are counted when the panel opens. So the numbers can differ from the
 
 When you may view all the records, there is no note. When you can view none of the data, **Show records** isn't offered.
 
-Select a number, a bar, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
+Select a number, a bar, a column, a slice, a country, a funnel step, a line, one point of a line, or a legend entry. When the item also [filters the dashboard](#filter-by-selecting-a-chart-item), a menu asks which you want: **Filter by** (or **Stop filtering by**) and the filter's name, or **Show records**. Otherwise the records open at once.
 
 The panel is titled with the tile, the item and the range, such as "New contacts by country: Germany, Sep 24 – Dec 22, 2026". A tile that isn't filtered by date has no range in the title.
 
@@ -165,9 +167,9 @@ The panel is titled with the tile, the item and the range, such as "New contacts
 - Point at a cut-off long text to see it whole. A wide table scrolls sideways.
 - Times show in your time zone, while the range and the bars follow the server's days ([Change the date range](#change-the-date-range)).
 - The records follow the tile's settings and date, your filters and any limit on what you may see. They're read each time the panel opens, so they can be newer than a cached figure.
-- A point of a line lists its day, week or month, as far as that lies in the dashboard's range. The line itself, or its legend entry, lists the whole range.
+- A point of a line lists its day, week or month, as far as that lies in the dashboard's range. So does a bar or column by date. The line itself, or its legend entry, lists the whole range.
 
-With a keyboard, move with Tab to a number, bar, country or legend entry and press **Enter**. For one point of a line, select [**Show as table**](#see-a-charts-numbers-as-a-table), where each value is a button. In the menu, the arrow keys move between the choices. **Escape** closes the menu or the panel, and the focus goes back.
+With a keyboard, move with Tab to a number, bar, column, country or legend entry and press **Enter**. For one point of a line, select [**Show as table**](#see-a-charts-numbers-as-a-table), where each value is a button. In the menu, the arrow keys move between the choices. **Escape** closes the menu or the panel, and the focus goes back.
 
 Records aren't offered in edit mode, on paper or in a PDF, in dashboard emails, in exports, to AIRA or to the MCP server. [Table](views.md#table) and [Rows](views.md#rows) tiles don't offer them either, and neither does an **Other** item.
 
@@ -179,7 +181,7 @@ A funnel lists its steps next to the chart, each with its value. From the second
 
 ## See a chart's numbers as a table
 
-Every chart (Line, Bar, Donut, Map and funnel) can show its data as a table instead.
+Every chart (Line, Bar, Column, Donut, Map and funnel) can show its data as a table instead.
 
 1. Point at the tile, or move the keyboard focus into it. Its buttons appear in its top corner.
 2. Select **Show as table**. The chart is replaced by a table of the same numbers.

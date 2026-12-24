@@ -446,6 +446,7 @@ internal sealed partial class TileLoader(
             BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { FilterValue = Usable(row.FilterValue) })], breakdown.Format, breakdown.Display)
             {
                 Total = breakdown.Total,
+                Grain = breakdown.Grain,
                 Filter = values is null ? null : filter,
             },
             SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { FilterValue = Usable(line.FilterValue) })], series.Format)
@@ -486,6 +487,7 @@ internal sealed partial class TileLoader(
         BreakdownResult breakdown => new BreakdownResult([.. breakdown.Rows.Select(row => row with { RecordsKey = null })], breakdown.Format, breakdown.Display)
         {
             Total = breakdown.Total,
+            Grain = breakdown.Grain,
             Filter = breakdown.Filter,
         },
         SeriesResult series => new SeriesResult([.. series.Series.Select(line => line with { RecordsKey = null })], series.Format) { Grain = series.Grain, Filter = series.Filter },

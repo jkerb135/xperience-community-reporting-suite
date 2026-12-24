@@ -1,7 +1,7 @@
 namespace XperienceCommunity.Reporting;
 
 /// <summary>
-/// Labeled values shown as a chart: up to <see cref="MaxRows"/> bars or slices, up to <see cref="MaxMapRows"/> map rows, or
+/// Labeled values shown as a chart: up to <see cref="MaxRows"/> bars, columns or slices, up to <see cref="MaxMapRows"/> map rows, or
 /// <see cref="MinFunnelSteps"/> to <see cref="MaxFunnelSteps"/> funnel steps that aren't negative.
 /// </summary>
 /// <param name="rows">The values in display order.</param>
@@ -37,6 +37,9 @@ public sealed class BreakdownResult(IReadOnlyList<ReportBreakdownRow> rows, Repo
     /// </summary>
     public decimal? Total { get; init; } = display == BreakdownDisplay.Donut ? rows?.Sum(row => row?.Value ?? 0) : null;
 
+    /// <summary>Gets or sets the period a row with a <see cref="ReportBreakdownRow.Day"/> stands for; a day by default.</summary>
+    public ReportGrain Grain { get; init; }
+
     /// <summary>
     /// Gets or sets the identifier of the dashboard filter that the rows' <c>FilterValue</c> belong to; clicking an item with a value sets that
     /// filter. Null for no links. The tile shows links only while the dashboard offers the filter and the component reads it.
@@ -62,9 +65,9 @@ public sealed class BreakdownResult(IReadOnlyList<ReportBreakdownRow> rows, Repo
             BreakdownDisplay.Map when Rows.Any(row => row.CountryCode is { } code && !IsCountryCode(code)) => "A map row's country code is not two letters A to Z.",
             BreakdownDisplay.Funnel when Rows.Count is < MinFunnelSteps or > MaxFunnelSteps => $"A funnel has {MinFunnelSteps} to {MaxFunnelSteps} steps.",
             BreakdownDisplay.Funnel when Rows.Any(row => row.Value < 0) => "A funnel step's value is negative.",
-            BreakdownDisplay.Bar or BreakdownDisplay.Donut when Rows.Count > MaxRows => $"A breakdown result holds at most {MaxRows} rows.",
-            BreakdownDisplay.Bar or BreakdownDisplay.Donut or BreakdownDisplay.Map or BreakdownDisplay.Funnel => null,
-            _ => "The breakdown's display is not Bar, Donut, Map or Funnel.",
+            BreakdownDisplay.Bar or BreakdownDisplay.Column or BreakdownDisplay.Donut when Rows.Count > MaxRows => $"A breakdown result holds at most {MaxRows} rows.",
+            BreakdownDisplay.Bar or BreakdownDisplay.Column or BreakdownDisplay.Donut or BreakdownDisplay.Map or BreakdownDisplay.Funnel => null,
+            _ => "The breakdown's display is not Bar, Column, Donut, Map or Funnel.",
         };
     }
 

@@ -17,7 +17,7 @@ internal sealed class TileView
     /// <summary>Gets or sets the identifiers of the measures shown.</summary>
     public List<string> Measures { get; set; } = [];
 
-    /// <summary>Gets or sets the identifiers of the fields grouped by (Bar, Donut and Table).</summary>
+    /// <summary>Gets or sets the identifiers of the fields grouped by (Bar, Column, Donut and Table).</summary>
     public List<string> GroupBy { get; set; } = [];
 
     /// <summary>Gets or sets the dimension a Line view splits its one measure by; null for one line per measure.</summary>
@@ -26,10 +26,10 @@ internal sealed class TileView
     /// <summary>Gets or sets the time buckets of the time dimension.</summary>
     public ReportGrain Grain { get; set; } = ReportGrain.Day;
 
-    /// <summary>Gets or sets how many groups or rows are kept (Bar, Donut, Table, Rows).</summary>
+    /// <summary>Gets or sets how many groups or rows are kept (Bar, Column, Donut, Table, Rows); a Bar or Column by a date shows every period.</summary>
     public int TopN { get; set; } = 10;
 
-    /// <summary>Gets or sets whether Bar and Donut fold the groups past <see cref="TopN"/> into "Other".</summary>
+    /// <summary>Gets or sets whether Bar, Column and Donut fold the groups past <see cref="TopN"/> into "Other".</summary>
     public bool Other { get; set; }
 
     /// <summary>Gets or sets the field or column a Table or Rows view sorts by; null for the first measure, or no order for Rows.</summary>

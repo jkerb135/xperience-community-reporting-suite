@@ -233,7 +233,7 @@ internal sealed class ReportingAssistantFunctions(
 
             // The message of an empty result is written by the widget and could hold data, so the library's own replaces it.
             states.Add(new AssistantTileState(tile.Title, tile.ComponentIdentifier, Name(outcome.State),
-                outcome.Result is EmptyReportResult ? ReportViews.NoDataMessage : outcome.Message, shape, count));
+                outcome.Result is EmptyReportResult empty ? empty.ForAssistants : outcome.Message, shape, count));
         }
 
         return new AssistantCheckResult(from, to, states);

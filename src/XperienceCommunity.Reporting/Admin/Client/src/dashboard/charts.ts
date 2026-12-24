@@ -15,10 +15,17 @@ export interface LineData {
   readonly points: readonly { readonly day: string; readonly value: number }[];
 }
 
-/** One bar or slice. */
+/** One bar, column, step or slice. */
 export interface PartData extends ChartItem {
   readonly value: number;
   readonly color: string;
+}
+
+/** A place for a bar or column on the axis, in order. One without a part stays empty. */
+export interface Category {
+  readonly label: string;
+  /** The label of the part that stands here, which is longer than the axis label for a date. */
+  readonly part: string;
 }
 
 /**
@@ -108,6 +115,23 @@ export const buttonSettings = (item: Item, format: (value: number) => string, li
   link && canSelect(item) ? { cursorOverStyle: "pointer", focusable: true, role: "button", ariaLabel: itemText(item, format, link) } : {};
 
 /**
+ * The vertical value axis of lines and columns: formatted values and dashed grid lines.
+ * @param root The chart's root.
+ * @param element The chart's element.
+ * @param format Formats a value.
+ * @returns The axis renderer.
+ */
+const valueRenderer = (root: am5.Root, element: HTMLElement, format: (value: number) => string) => {
+  const renderer = am5xy.AxisRendererY.new(root, {});
+  renderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
+  renderer.labels.template.adapters.add("text", (text, target) => {
+    const value = target.dataItem?.get("value" as never) as number | undefined;
+    return value === undefined ? text : format(value);
+  });
+  return renderer;
+};
+
+/**
  * Draws a Line chart by day, week or month with point markers and hover values.
  * @param element The chart's element.
  * @param lines The lines.
@@ -143,12 +167,7 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
     // Only the first day of a week has a point, so labels don't name the first day of a month.
     xAxis.set("gridIntervals", [1, 2, 3, 4, 6, 8, 13, 26, 52].map(count => ({ timeUnit: "week", count })));
   }
-  const yRenderer = am5xy.AxisRendererY.new(root, {});
-  yRenderer.grid.template.setAll({ stroke: resolve(element, "var(--color-border-default)"), strokeOpacity: 0.4, strokeDasharray: [4, 4] });
-  yRenderer.labels.template.adapters.add("text", (text, target) => {
-    const value = target.dataItem?.get("value" as never) as number | undefined;
-    return value === undefined ? text : format(value);
-  });
+  const yRenderer = valueRenderer(root, element, format);
   const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, renderer: yRenderer }));
 
   for (const line of lines) {
@@ -190,36 +209,86 @@ export const drawLines = (element: HTMLElement, lines: readonly LineData[], grai
 };
 
 /**
- * Draws horizontal bars, largest first, with the category labels never wrapping.
+ * Draws horizontal bars or vertical columns in the order given.
  * @param element The chart's element.
  * @param parts The bars.
+ * @param categories The places on the axis, in order; a place whose part is missing stays empty.
+ * @param isVertical Whether to draw columns.
  * @param format Formats a value for labels and tooltips.
  * @param still Whether to draw it without animation.
  * @param link What selecting a bar does; null when bars aren't linked. Linked bars are focusable buttons, the chart's keyboard path.
  * @returns Disposes the chart.
  */
-export const drawBars = (element: HTMLElement, parts: readonly PartData[], format: (value: number) => string, still: boolean, link: ChartLink | null) => {
+export const drawBars = (element: HTMLElement, parts: readonly PartData[], categories: readonly Category[], isVertical: boolean, format: (value: number) => string,
+  still: boolean, link: ChartLink | null) => {
   const root = rootIn(element, still);
   const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingRight: 8 }));
-  const yRenderer = am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 10 });
-  yRenderer.grid.template.set("forceHidden", true);
-  yRenderer.labels.template.setAll({ oversizedBehavior: "none" });
+  // Dates can skip labels, because their order tells the ones between. Every other name needs its own.
+  const isDated = categories.some((category) => category.label !== category.part);
+  const names = isVertical
+    ? am5xy.AxisRendererX.new(root, { minGridDistance: isDated ? 45 : 10 })
+    : am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: isDated ? 20 : 10 });
+  names.grid.template.set("forceHidden", true);
+  names.labels.template.setAll({ oversizedBehavior: isVertical && !isDated ? "truncate" : "none" });
   // Without this, amCharts reads [brackets] in a name as formatting and leaves them out.
-  yRenderer.labels.template.adapters.add("text", (label, target) => {
-    const name = target.dataItem?.get("category" as never) as string | undefined;
-    return name === undefined ? label : plain(name);
+  names.labels.template.adapters.add("text", (label, target) => {
+    const category = target.dataItem?.dataContext as Category | undefined;
+    return category === undefined ? label : plain(category.label);
   });
-  const yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, { categoryField: "label", renderer: yRenderer }));
-  const xRenderer = am5xy.AxisRendererX.new(root, {});
-  xRenderer.grid.template.set("forceHidden", true);
-  const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, extraMax: 0.15, renderer: xRenderer }));
-  const series = chart.series.push(am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueXField: "value", categoryYField: "label" }));
-  series.columns.template.setAll({ height: am5.percent(70), cornerRadiusTR: 4, cornerRadiusBR: 4, templateField: "columnSettings", tooltipText: "" });
+  const nameAxis = am5xy.CategoryAxis.new(root, { categoryField: "part", renderer: names as am5xy.AxisRenderer });
+  // A value below 0 needs its place on the axis.
+  const hasNegative = parts.some((part) => part.value < 0);
+  const extra = isVertical ? 0.1 : 0.15;
+  const values = isVertical ? valueRenderer(root, element, format) : am5xy.AxisRendererX.new(root, {});
+  if (!isVertical) {
+    values.grid.template.set("forceHidden", true);
+  }
+  const valueAxis = am5xy.ValueAxis.new(root, { min: hasNegative ? undefined : 0, extraMax: extra, extraMin: hasNegative ? extra : 0, renderer: values as am5xy.AxisRenderer });
+  const [xAxis, yAxis] = isVertical ? [nameAxis, valueAxis] : [valueAxis, nameAxis];
+  chart.xAxes.push(xAxis as am5xy.Axis<am5xy.AxisRenderer>);
+  chart.yAxes.push(yAxis as am5xy.Axis<am5xy.AxisRenderer>);
+  const series = chart.series.push(am5xy.ColumnSeries.new(root, {
+    xAxis, yAxis, ...(isVertical ? { valueYField: "value", categoryXField: "label" } : { valueXField: "value", categoryYField: "label" }),
+  } as am5xy.IColumnSeriesSettings));
+  series.columns.template.setAll({
+    ...(isVertical ? { width: am5.percent(70), maxWidth: 80, cornerRadiusTL: 4 } : { height: am5.percent(70), cornerRadiusBR: 4 }),
+    cornerRadiusTR: 4, templateField: "columnSettings", tooltipText: "",
+  });
   describe(series.columns.template, format, link);
-  series.bullets.push((_, __, dataItem) => am5.Bullet.new(root, {
-    locationX: 1,
-    sprite: am5.Label.new(root, { text: plain(format((dataItem.dataContext as PartData).value)), centerY: am5.p50, paddingLeft: 6, populateText: false }),
-  }));
+  const valueLabels: am5.Label[] = [];
+  series.bullets.push((_, __, dataItem) => {
+    const { value } = dataItem.dataContext as PartData;
+    // Past the bar's end, which is below or left of 0 for a negative value.
+    const label = am5.Label.new(root, {
+      text: plain(format(value)), populateText: false,
+      ...(isVertical
+        ? { centerX: am5.p50, centerY: value < 0 ? am5.p0 : am5.p100, paddingTop: 2, paddingBottom: 2 }
+        : { centerY: am5.p50, centerX: value < 0 ? am5.p100 : am5.p0, paddingLeft: 6, paddingRight: 6 }),
+    });
+    valueLabels.push(label);
+    fit();
+    return am5.Bullet.new(root, { ...(isVertical ? { locationY: 1 } : { locationX: 1 }), sprite: label });
+  });
+  // An average character is about 6.5 pixels wide.
+  const widest = (texts: readonly string[]) => Math.max(0, ...texts.map((text) => text.length)) * 6.5;
+  const [widestName, widestValue] = [widest(categories.map((category) => category.label)), widest(parts.map((part) => format(part.value)))];
+  /** Fits a column's texts to its width: slanted names when one doesn't fit, and no value when it would run into the next one, which the tooltip still has. */
+  const fit = () => {
+    const width = chart.plotContainer.width() / Math.max(1, categories.length);
+    if (!isVertical || width <= 0) {
+      return;
+    }
+    if (!isDated) {
+      const isSlanted = widestName > width;
+      // The first name reaches left past its column and the value axis, by its length at 45 degrees.
+      chart.set("paddingLeft", isSlanted ? Math.max(0, Math.min(90, widest([categories[0].label])) * Math.SQRT1_2 - 40) : 0);
+      names.labels.template.setAll(isSlanted
+        ? { rotation: -45, centerX: am5.p100, centerY: am5.p50, maxWidth: 90 }
+        : { rotation: 0, centerX: am5.p50, centerY: am5.p0, maxWidth: undefined });
+    }
+    valueLabels.forEach((label) => label.set("forceHidden", widestValue > width));
+  };
+  chart.plotContainer.onPrivate("width", fit);
   const data = parts.map((part) => ({
     ...part,
     columnSettings: {
@@ -228,8 +297,9 @@ export const drawBars = (element: HTMLElement, parts: readonly PartData[], forma
       ...buttonSettings(part, format, link),
     },
   }));
-  yAxis.data.setAll(data);
+  nameAxis.data.setAll([...categories]);
   series.data.setAll(data);
+  fit();
   return () => root.dispose();
 };
 

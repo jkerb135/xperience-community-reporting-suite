@@ -8,12 +8,12 @@ nav_order: 40
 
 > **Preview:** This library is a prerelease. Its API and behavior may include breaking changes before 1.0, based on feedback.
 
-A view is how a data source tile shows its data: one number, a line over time, bars, a donut, a world map, a table of totals, or the detail rows. Pick it in the tile's properties; each view then asks only for the fields it needs.
+A view is how a data source tile shows its data: one number, a line over time, bars, columns, a donut, a world map, a table of totals, or the detail rows. Pick it in the tile's properties; each view then asks only for the fields it needs.
 
 ## Choose a view
 
 1. Open the tile's properties ([Building a dashboard › Set a tile's properties](building-a-dashboard.md#set-a-tiles-properties)).
-2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers: Number, Line, Bar, Donut, Map, Table."
+2. Choose the **View**. The list holds only the views this data source supports; the text under it says which, for example "This data source offers: Number, Line, Bar, Column, Donut, Map, Table."
 3. If the panel has a **Date** field, choose the [date the range filters on](#pick-the-date).
 4. Fill in the fields that appear for the view, described below.
 5. Select **Apply**.
@@ -32,7 +32,7 @@ A data source offers its fields in three kinds, and the fields of each view only
 |---|---|
 | Number, Table | A measure. Every data source has at least one. |
 | Line | A date |
-| Bar, Donut | A dimension or a date |
+| Bar, Column, Donut | A dimension or a date |
 | Map | A dimension that holds countries |
 | Rows | Detail rows, if the data source offers them |
 
@@ -115,7 +115,7 @@ One measure over time, as one line per group of a dimension: activities by type,
 
 ## Bar
 
-One measure by one field, as horizontal bars from largest to smallest.
+One measure by one field, as horizontal bars from largest to smallest. Grouped by the date, the bars are [in date order](#bars-and-columns-by-date).
 
 | Field | Meaning |
 |---|---|
@@ -130,9 +130,25 @@ One measure by one field, as horizontal bars from largest to smallest.
 
 ![Submissions by form as bars](assets/images/views/bar.png)
 
+### Bars and columns by date
+
+Group a Bar or [Column](#column) by the date the tile follows to compare days, weeks or months. It shows every period of the range in date order, so **Top N** and **Group the rest as "Other"** don't apply and the panel hides them.
+
+- A period without data shows 0 for counts and sums. For averages and rates its place stays empty. Empty periods before the first or after the last period with data aren't drawn.
+- A chart holds at most 50 periods, counting partly covered ones. With more, the tile shows [a message](tile-messages.md#too-many-periods-for-a-chart) instead. 90 days by **Day** is too many, and so is a year by **Week**. Group by **Week** or **Month**, pick a shorter range, or use a [Line](#line).
+- All bars or columns have the same color.
+- A period is named in your language, such as "Nov 2026" for a month. A day, or a week's Monday, reads like "Nov 21, 2026".
+- A note under the chart names the grain for **Week** and **Month** and says when the first week or month is partial. For every grain it says "The last period isn't complete." when that period isn't over or the range ends within it.
+
+## Column
+
+The same fields and rules as [Bar](#bar), drawn as vertical columns. Grouped by the date, it follows [the date rules](#bars-and-columns-by-date).
+
+When the columns are narrow, names are slanted and long ones are cut off; dates skip some labels instead. Values that don't fit are left out. The tooltip and [**Show as table**](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) have them.
+
 ## Donut
 
-The same fields and rules as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut.
+The same fields as [Bar](#bar), drawn as a donut: each group is a slice, labeled with its value and its share of the total. On a narrow tile the legend moves below the donut. Grouped by the date, a Donut still shows the largest periods first, with **Top N** and **Other**.
 
 - The total in the center and the shares count every group, also those past **Top N**. When **Other** is off and groups were left out, a line under the donut says so; the ring itself shows only the groups in the legend.
 - Averages, rates and unique counts show no total and no shares, because the values of separate groups don't add up to a whole. A [Bar](#bar) usually suits them better.

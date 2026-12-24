@@ -48,9 +48,9 @@ public class DataSourceTileTests
     // Bug: a view is offered that the source has no field for, so the marketer can never finish the tile's settings.
     [Theory]
     [InlineData("", "Number|Table")]
-    [InlineData("day", "Number|Line|Bar|Donut|Table")]
-    [InlineData("channel", "Number|Bar|Donut|Table")]
-    [InlineData("country", "Number|Bar|Donut|Map|Table")]
+    [InlineData("day", "Number|Line|Bar|Column|Donut|Table")]
+    [InlineData("channel", "Number|Bar|Column|Donut|Table")]
+    [InlineData("country", "Number|Bar|Column|Donut|Map|Table")]
     public void Only_views_the_source_has_the_fields_for_are_offered(string field, string expected)
     {
         var source = new ReportDataSourceBuilder().Measure("Count", "Contacts", ReportFormat.Number);
@@ -80,6 +80,7 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Line","measures":["Count","Unique"],"grain":"Week"}""")]
     [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Country"}""")]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
+    [InlineData("""{"kind":"Column","measures":["Count"],"groupBy":["Country"],"topN":12,"other":true}""")]
     [InlineData("""{"kind":"Donut","measures":["Count"],"groupBy":["Channel"],"topN":7}""")]
     [InlineData("""{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
     [InlineData("""{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Country"],"topN":40,"sortBy":"Country","sortDescending":false}""")]
@@ -98,6 +99,7 @@ public class DataSourceTileTests
     [InlineData("Number", """{"kind":"Number","measures":["Count"]}""")]
     [InlineData("Line", """{"kind":"Line","measures":["Count","Unique"],"splitBy":"Channel"}""")]
     [InlineData("Bar", """{"kind":"Bar","measures":["Count"],"groupBy":["Day"]}""")]
+    [InlineData("Column", """{"kind":"Column","measures":["Count"],"groupBy":["Day"]}""")]
     [InlineData("Donut", """{"kind":"Donut","measures":["Count"],"groupBy":["Day"]}""")]
     [InlineData("Map", """{"kind":"Map","measures":["Count"],"groupBy":["Country"]}""")]
     [InlineData("Table", """{"kind":"Table","measures":["Count","Unique"],"groupBy":["Day","Channel"]}""")]

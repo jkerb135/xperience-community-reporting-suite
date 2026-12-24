@@ -26,7 +26,7 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Read a number's comparison with the previous period, last year or a target | [Reading a dashboard › Read the comparison with the previous period](reading-a-dashboard.md#read-the-comparison-with-the-previous-period) |
 | Filter every tile at once, for example by country | [Reading a dashboard › Filter the whole dashboard](reading-a-dashboard.md#filter-the-whole-dashboard) |
 | Keep a tile out of a filter, or always filter it by the same values | [Building a dashboard › Keep a tile out of a filter or fix its values](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values) |
-| Filter the dashboard by selecting a bar, slice or line | [Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) |
+| Filter the dashboard by selecting a bar, column, slice or line | [Reading a dashboard › Filter by selecting a chart item](reading-a-dashboard.md#filter-by-selecting-a-chart-item) |
 | Find out why a tile says "Not filtered by" | [Reading a dashboard › Not filtered by](reading-a-dashboard.md#not-filtered-by) |
 | See the numbers behind a chart | [Reading a dashboard › See a chart's numbers as a table](reading-a-dashboard.md#see-a-charts-numbers-as-a-table) |
 | Read a dashboard on a small screen | [Reading a dashboard › On a small screen](reading-a-dashboard.md#on-a-small-screen) |
@@ -37,7 +37,8 @@ Read and build report dashboards in the **Dashboards** application of the Xperie
 | Show one number compared with the previous period, last year or a target | [Views › Number](views.md#number) |
 | Show a trend by day, week or month | [Views › Line](views.md#line) |
 | Show a trend split into its top 5 groups and Other | [Views › Line split by a dimension](views.md#line-split-by-a-dimension) |
-| Compare groups as bars or a donut | [Views › Bar](views.md#bar) and [Views › Donut](views.md#donut) |
+| Compare groups as bars, columns or a donut | [Views › Bar](views.md#bar), [Views › Column](views.md#column) and [Views › Donut](views.md#donut) |
+| Compare days, weeks or months as bars or columns | [Views › Bars and columns by date](views.md#bars-and-columns-by-date) |
 | Compare countries on a world map | [Views › Map](views.md#map) |
 | Show measures grouped in a table | [Views › Table](views.md#table) |
 | Show the detail rows behind the numbers | [Views › Rows](views.md#rows) |

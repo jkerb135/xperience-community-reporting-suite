@@ -2,13 +2,13 @@ import { Icon } from "@kentico/xperience-admin-components";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Chart, type ChartData } from "./Chart.tsx";
 import { DataTable } from "./DataTable.tsx";
-import { change, dayText, formatValue } from "./format.ts";
+import { axisText, change, dayText, formatValue, periodText } from "./format.ts";
 import { colorOf } from "./palette.ts";
 import { canSelect, selectHint, spotBelow, type ChartItem, type ChartLink, type Spot } from "./links.ts";
-import { periodEnd, periodOf, rangeText } from "./range.ts";
+import { periodEnd, periodOf, periodsBetween, rangeText } from "./range.ts";
 import { funnelSteps, leavesOut, splitMap } from "./shapes.ts";
 import { text } from "./texts.ts";
-import type { DashboardTile, ReportFormat, ReportResult } from "./types.ts";
+import type { DashboardTile, Grain, ReportFormat, ReportResult } from "./types.ts";
 
 export interface TileBodyProps {
   readonly tile: DashboardTile;
@@ -138,7 +138,22 @@ const MapBody = ({ title, rows, valueText, link, printing }: {
   );
 };
 
-/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, a donut, a funnel, a map or a table. */
+/**
+ * Says what period the points, bars or columns of a chart stand for, and whether the first one starts before the range.
+ * @param grain The period.
+ * @param first The start of the first period; undefined for none.
+ * @param from The range's first day.
+ * @returns The sentences; none for days.
+ */
+const periodNotes = (grain: Grain, first: string | undefined, from: string) => {
+  const isWeek = grain === "Week";
+  return grain === "Day" ? [] : [
+    isWeek ? text("chart.grain.week") : text("chart.grain.month"),
+    ...(first !== undefined && first < from ? [isWeek ? text("chart.partial.week", { day: dayText(from) }) : text("chart.partial.month", { day: dayText(from) })] : []),
+  ];
+};
+
+/** The content of a loaded tile, drawn by the result's shape: a number with its change, lines, bars, columns, a donut, a funnel, a map or a table. */
 export const TileBody = ({ tile, result, from, to, today, asTable, printing, linkTo, onSelect }: TileBodyProps) => {
   const filter = result.shape === "breakdown" || result.shape === "series" ? result.filter : null;
   const filterLink = filter && onSelect ? linkTo(filter) : null;
@@ -152,6 +167,8 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
   const link: BodyLink | null = onSelect ? { filter: filterLink?.name ?? null, current: filterLink?.current, select } : null;
   /** Gives what an item offers here: its filter only while the page offers that filter, and nothing where nothing can be selected. */
   const offered = (item: Pick<ChartItem, "filterValue" | "recordsKey">) => ({ filterValue: filterLink ? item.filterValue : null, recordsKey: onSelect ? item.recordsKey : null });
+  /** Tells whether a chart's last period isn't complete: it is still going on, or the range ends within it. */
+  const isPartial = (last: string | undefined, grain: Grain) => last !== undefined && (periodEnd(last, grain) >= today || periodEnd(last, grain) > to);
   const format = (format: ReportFormat) => (value: number) => formatValue(value, format);
 
   if (result.shape === "kpi") {
@@ -222,14 +239,8 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
         />
       );
     }
-    const last = days[days.length - 1];
-    const partialLast = last !== undefined && (periodEnd(last, grain) >= today || periodEnd(last, grain) > to);
-    const first = days[0];
-    const isWeek = grain === "Week";
-    const footnote = grain === "Day" ? null : [
-      isWeek ? text("chart.grain.week") : text("chart.grain.month"),
-      ...(first !== undefined && first < from ? [isWeek ? text("chart.partial.week", { day: dayText(from) }) : text("chart.partial.month", { day: dayText(from) })] : []),
-    ].join(" ");
+    const partialLast = isPartial(days[days.length - 1], grain);
+    const footnote = periodNotes(grain, days[0], from).join(" ");
     const chart: ChartData = { kind: "line", lines, grain, partialLast };
     return (
       <>
@@ -241,7 +252,11 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
 
-  const parts = result.rows.map((row, index) => ({ label: row.label, value: row.value, color: colorOf(row, index), ...offered(row) }));
+  const isBars = result.display === "Bar" || result.display === "Column";
+  // Bars of one measure over time share a color; a cycling palette would suggest that the periods differ in kind.
+  const parts = result.rows.map((row, index) => ({
+    label: row.day ? periodText(row.day, result.grain) : row.label, value: row.value, color: colorOf(row, row.day && isBars ? 0 : index), ...offered(row),
+  }));
   const valueText = format(result.format);
   const total = result.total ?? null;
   const share = (value: number) => (total ? `${Math.round((value / total) * 100)}%` : "");
@@ -277,7 +292,7 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
   if (result.display === "Map" && !asTable) {
-    return <MapBody title={tile.title} rows={result.rows.map((row) => ({ ...row, ...offered(row) }))} valueText={valueText} link={link} printing={printing} />;
+    return <MapBody title={tile.title} rows={result.rows.map((row) => ({ label: row.label, value: row.value, countryCode: row.countryCode, ...offered(row) }))} valueText={valueText} link={link} printing={printing} />;
   }
   if (asTable) {
     return (
@@ -309,9 +324,17 @@ export const TileBody = ({ tile, result, from, to, today, asTable, printing, lin
     );
   }
   const folded = result.rows.some((row) => row.isOther);
+  const [first, last] = [result.rows[0]?.day, result.rows[result.rows.length - 1]?.day];
+  const categories = first && last
+    ? periodsBetween(first, last, result.grain).map((day) => ({ label: axisText(Date.parse(day), result.grain), part: periodText(day, result.grain) }))
+    : parts.map((part) => ({ label: part.label, part: part.label }));
+  const footnote = first && last ? [...periodNotes(result.grain, first, from), ...(isPartial(last, result.grain) ? [text("chart.partial.last")] : [])].join(" ") : null;
+  const isColumn = result.display === "Column";
   return (
     <>
-      <Chart still={printing} data={{ kind: "bar", parts }} format={valueText} link={link} summary={text("chart.bar.summary", { title: tile.title, values: listed })} />
+      <Chart still={printing} data={{ kind: isColumn ? "column" : "bar", parts, categories }} format={valueText} link={link}
+        summary={isColumn ? text("chart.column.summary", { title: tile.title, values: listed }) : text("chart.bar.summary", { title: tile.title, values: listed })} />
+      {footnote && <div className="rp-tfoot">{footnote}</div>}
       {folded && tile.view && <div className="rp-tfoot">{text("chart.top.other", { number: tile.view.topN, group: tile.view.groupBy ?? text("chart.top.group") })}</div>}
     </>
   );

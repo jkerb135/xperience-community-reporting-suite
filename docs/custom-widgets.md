@@ -206,7 +206,7 @@ public sealed class OrdersAndCustomersWidget(IInfoProvider<OrderInfo> orders, II
 - **Row limit.** There is no `MaxRows` check. The widget holds every row you loaded in memory. When you limit a query, detect a cut-off yourself: ask for one row more than your limit, and throw when you get it, so the tile doesn't show a partial total.
 - **Errors.** An invalid description, such as one without a measure, or a view that doesn't fit the fields throws `ArgumentException`. The tile shows an error and the exception is logged ([Troubleshooting](troubleshooting.md#when-a-tile-fails)).
 - **One result.** You can show one `ReportData` in several views, but a widget returns one result.
-- **Top N.** The ranges are those of `ReportView`: Bar and Donut keep 5 to 50 groups, including **Other**. Table and Rows show 1 to 500 rows.
+- **Top N.** The ranges are those of `ReportView`: Bar, Column and Donut keep 5 to 50 groups, including **Other**. A Bar or Column grouped by the date ignores `topN` and `other` and shows every period; with more than 50, the tile shows [a message](tile-messages.md#too-many-periods-for-a-chart). Table and Rows show 1 to 500 rows.
 - **Export.** The CSV file of a widget holds the rows of its result, so a Table or Rows view exports only the rows within its top N.
 
 ## Result shapes and their limits
@@ -217,7 +217,7 @@ Return one of these from `Load`. A result over its limits is refused, not cut: t
 |---|---|---|---|
 | Number | `KpiResult(value, previousValue, format)` | A big figure; with `previousValue`, a [comparison](#compare-a-number) | `format` isn't `ReportFormat.Text`. Pass null as `previousValue` for no comparison. A target is greater than 0. |
 | Series | `SeriesResult(series, format)` with `ReportSeries(Name, Points)` and `ReportPoint(Day, Value)` | A line chart, one line per series | 1 to 6 series (`SeriesResult.MaxSeries`); each named, with no more points than the range has days; `format` isn't text. For points per week or month, set `Grain` to `ReportGrain.Week` or `ReportGrain.Month` in an object initializer, and date each point on the Monday or the first day of the month; otherwise the line breaks between the points. `ReportData` does both. |
-| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Map and Funnel: [below](#map-and-funnel). |
+| Breakdown | `BreakdownResult(rows, format, display)` with `ReportBreakdownRow(Label, Value)` | `BreakdownDisplay.Bar` (the default), `Column`, `Donut`, `Map` or `Funnel` | Each row labeled; `format` isn't text. Bar, Column and Donut: at most 50 rows (`BreakdownResult.MaxRows`). Rows that are dates: [below](#rows-that-are-dates). Map and Funnel: [below](#map-and-funnel). |
 | Table | `TableResult(columns, rows)` with `ReportTableColumn(Header, Format)` | A table | 1 to 10 columns (`TableResult.MaxColumns`), at most 500 rows (`TableResult.MaxRows`), one cell per column. A text column holds strings, times or days ([below](#times-and-days-in-a-table)); other columns hold `int`, `long`, `decimal` or finite `double`. Null fits anywhere. |
 | Text | `TextResult(text)` | The [text](#show-text), with its line breaks; markup shows as typed | Not blank, at most 10,000 characters (`TextResult.MaxLength`) |
 | No data | `ReportResult.Empty(message)` | The no-data message, with your text | |
@@ -236,6 +236,17 @@ Give a date or time to a `ReportFormat.Text` column as it is. Don't format it to
 A `DateTimeOffset` works too. In the table of a widget, a `DateTime` at midnight is a time like any other, so return a `DateOnly` for a day. A table shaped with [`ReportData`](#shape-rows-with-reportdata), in `Records`, shows a column whose values are all midnight as days.
 
 Return `Empty` with a message that says what's missing, as the sample does, rather than a chart of zeros.
+
+### Rows that are dates
+
+When each row of a Breakdown is a day, week or month, set these so the chart names the rows by date:
+
+| Member | Default | What to set |
+|---|---|---|
+| `ReportBreakdownRow.Day` | null | The first day of the row's period: a Monday for a week, the first of the month for a month. Set it in an object initializer. |
+| `BreakdownResult.Grain` | `ReportGrain.Day` | The period a `Day` stands for. |
+
+Give the rows in date order. The chart names a row by its date in the person's language instead of by `Label`, which is still required. A Bar or Column keeps a gap for a period without a row between the first and the last, uses one color, and notes the grain and incomplete periods. **Show as table** names the period too; CSV files and emails give its first day. `ReportData` sets both members for a view grouped by the date.
 
 ### Compare a number
 
@@ -292,7 +303,7 @@ When a chart shows only some groups and adds the others up, tell the library whi
 
 | Member | Default | What it does |
 |---|---|---|
-| `ReportBreakdownRow.IsOther` | `false` | Draws the bar, slice or funnel step in grey, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
+| `ReportBreakdownRow.IsOther` | `false` | Draws the bar, column, slice or funnel step in grey, as the library's **Other** row. Set it in an object initializer, such as `new ReportBreakdownRow("Other", rest) { IsOther = true }`. A map doesn't use it. |
 | `ReportSeries.IsOther` | `false` | Draws the line in grey. The 6-series limit includes it. |
 | `BreakdownResult.Total` | For a donut, the sum of the rows; otherwise null | The whole that a donut shows in its center and that its slices are shares of. Set a larger value when your rows leave some groups out, or null when the values don't add up, such as averages and unique counts: the donut then shows no total and no shares. |
 
@@ -358,7 +369,7 @@ The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeS
 
 ## Link chart items to a filter
 
-A Series or Breakdown result can link its lines, bars, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter to its value alone:
+A Series or Breakdown result can link its lines, bars, columns, slices, countries or funnel steps to a dashboard filter, so selecting one sets that filter to its value alone:
 
 | Member | What to set |
 |---|---|
