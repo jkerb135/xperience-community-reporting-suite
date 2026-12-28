@@ -85,14 +85,14 @@ The Line view shows measures over time, with one line per measure.
 
 | Field | Meaning |
 |---|---|
-| **Measures** | Choose 1 to 6 measures, and each gets a line. This field is required. |
+| **Measures** | Choose 1 to 6 measures of the same format, and each gets a line. This field is required. |
 | **Split by** | Leave this field at **None** for one line per measure. To split one measure into groups, see [Line split by a dimension](#line-split-by-a-dimension). |
 | **Grain** | Choose **Day**, **Week** or **Month** to get one point per day, per week or per month. |
 
 - Weeks start on Monday, and each point sits on its week's Monday. Months start on the first day of the month.
 - A week or month that the range only partly covers is a partial point; the line to the last one is dashed ([Reading a dashboard › Incomplete periods](reading-a-dashboard.md#incomplete-periods)).
 - A day, week or month without data shows as 0 for counts and sums, such as orders, revenue or new contacts. For averages and rates the line breaks instead, because an average of nothing isn't 0; **Show as table** shows "–" there.
-- When the measures have different units, for example a count and an amount of money, the axis uses the unit of the first measure. Put such measures on separate tiles.
+- The lines share one axis, so all measures of a Line must have the same format. A count and a percentage, or a count and an amount of money, are refused when you select **Apply**, with "The measures of a Line view must have the same format. Put a count and a percentage, for example, on separate tiles." The same view is refused in code (`DashboardProvisioner`) and by the [MCP server](mcp-server.md), and a stored tile like that [asks to be configured](tile-messages.md#configure-this-tile).
 
 ![A Line tile by week](assets/images/views/line.png)
 

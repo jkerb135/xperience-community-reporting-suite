@@ -171,7 +171,7 @@ Average and distinct-count measures are declared with `additive: false`: two pay
 
 ## Narrow by a filter
 
-Call `FilterBy` in `Describe` with the filter's identifier and what its values are compared with. The **Orders** data source above does it with `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`. With SQL text, pass the column or expression instead: `.FilterBy(ReportingFilters.Country, "c.ContactCountryID")`.
+Call `FilterBy` in `Describe` with the filter's identifier and what its values are compared with. The **Orders** data source above does it with `.FilterBy<OrderInfo>(PaymentMethodFilter.Identifier, o => o.OrderPaymentMethodID)`. With SQL text, pass the column or expression instead: `.FilterBy(ReportingFilters.Country, "co.CountryName")`. The values of the library's **Country** and **Channel** filters are code names, so compare them with `CountryInfo.CountryName` or `ChannelInfo.ChannelName`, not with an ID column such as `ContactCountryID`. Join `CMS_Country` or `CMS_Channel` to read the code name.
 
 | Chosen in the panel | Condition |
 |---|---|
@@ -191,10 +191,10 @@ For a condition `FilterBy` can't express, such as a nested query, override [`Whe
 A dimension that stands for a dashboard filter can set it: marketers select a bar, column, slice or line, and the dashboard filters to that item alone. Call `LinksTo` right after the `Dimension`. The **Contacts** data source that comes with the library links and filters by its country with these three calls in `Describe`, after joining `CountryInfo` as `co`:
 
 - `.Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)`
-- `.LinksTo<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
-- `.FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)`
+- `.LinksTo<CountryInfo>(ReportingFilters.Country, co => co.CountryName)`
+- `.FilterBy<CountryInfo>(ReportingFilters.Country, co => co.CountryName)`
 
-The dimension gives the label, the country's name; `LinksTo` gives the value the filter takes, the country's ID.
+The dimension gives the label, the country's name; `LinksTo` gives the value the filter takes, the country's code name.
 
 - The value must be what the filter's options use as `Value` ([Filters](filters.md#register-a-filter)). A dimension whose data holds only a name can't link to a filter whose values are IDs.
 - The filter must be in the registration's `Filters`, such as `Filters = [ReportingFilters.Country]`, and the data source must narrow by it, with [`FilterBy`](#narrow-by-a-filter) or in `Where`, as for any filter.

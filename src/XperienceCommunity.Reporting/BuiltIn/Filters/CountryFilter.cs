@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CMS.DataEngine;
 using CMS.Globalization;
 
@@ -17,11 +15,11 @@ public class CountryFilter(IInfoProvider<CountryInfo> countries) : ReportFilter
     /// <summary>Gives one choice per country. Reads the database.</summary>
     /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>The choices by display name; each value is the country's ID.</returns>
+    /// <returns>The choices by display name; each value is the country's code name, which is the same in every environment.</returns>
     public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await countries.Get()
-                .Columns(nameof(CountryInfo.CountryID), nameof(CountryInfo.CountryDisplayName))
+                .Columns(nameof(CountryInfo.CountryName), nameof(CountryInfo.CountryDisplayName))
                 .OrderBy(nameof(CountryInfo.CountryDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(country => new ReportFilterOption(country.CountryID.ToString(CultureInfo.InvariantCulture), country.CountryDisplayName))];
+            .Select(country => new ReportFilterOption(country.CountryName, country.CountryDisplayName))];
 }

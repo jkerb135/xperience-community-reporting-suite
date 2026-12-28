@@ -29,6 +29,8 @@ public class DataSourceTileTests
     [InlineData("""{"kind":"Donut","measures":["Count","Unique"],"groupBy":["Country"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Day"]}""", true, "Loaded")]
     [InlineData("""{"kind":"Line","measures":["Count","Unique"],"splitBy":"Country"}""", true, "NeedsConfiguration")]
+    [InlineData("""{"kind":"Line","measures":["Count","Unique"]}""", true, "Loaded")]
+    [InlineData("""{"kind":"Line","measures":["Count","Amount"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Line","measures":["Count"],"splitBy":"Day"}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Line","measures":["Count","Unique","Count","Unique","Count","Unique","Count"]}""", true, "NeedsConfiguration")]
     [InlineData("""{"kind":"Bar","measures":["Count"],"groupBy":["Country"],"splitBy":"Country"}""", true, "NeedsConfiguration")]

@@ -53,7 +53,7 @@ public sealed class FormLeadsSource(IInfoProvider<ActivityInfo> activities, IInf
         .Dimension<CountryInfo>("Country", "Country", co => co.CountryDisplayName)
         .OnMap<CountryInfo>(co => co.CountryTwoLetterCode)
         .Dimension<ActivityInfo>("Page", "Page", a => a.ActivityURL)
-        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
+        .FilterBy<CountryInfo>(ReportingFilters.Country, co => co.CountryName)
         .Count("Submissions", "Submissions")
         .CountDistinct<ActivityInfo>("Contacts", "Contacts", a => a.ActivityContactID)
         .Rows();

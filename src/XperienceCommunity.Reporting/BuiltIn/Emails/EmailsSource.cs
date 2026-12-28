@@ -50,9 +50,9 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
     /// The name of every email in its channel's primary language, or in another language when it has none there. Emails that share a name get
     /// their code name added, or they would be counted as one.
     /// </summary>
-    private const string Emails = "(SELECT n.EmailConfigurationID, n.EmailConfigurationPurpose, n.ChannelID, n.ChannelDisplayName,"
+    private const string Emails = "(SELECT n.EmailConfigurationID, n.EmailConfigurationPurpose, n.ChannelID, n.ChannelName, n.ChannelDisplayName,"
         + " CASE WHEN COUNT(*) OVER (PARTITION BY n.EmailName) = 1 THEN n.EmailName ELSE n.EmailName + ' (' + n.EmailConfigurationName + ')' END AS EmailLabel"
-        + " FROM (SELECT e.EmailConfigurationID, e.EmailConfigurationName, e.EmailConfigurationPurpose, ch.ChannelID, ch.ChannelDisplayName,"
+        + " FROM (SELECT e.EmailConfigurationID, e.EmailConfigurationName, e.EmailConfigurationPurpose, ch.ChannelID, ch.ChannelName, ch.ChannelDisplayName,"
         + " ISNULL(m.EmailName, e.EmailConfigurationName) AS EmailName"
         + " FROM EmailLibrary_EmailConfiguration e"
         + " LEFT JOIN EmailLibrary_EmailChannel ec ON ec.EmailChannelID = e.EmailConfigurationEmailChannelID"
@@ -99,8 +99,8 @@ internal sealed class EmailsSource : SqlReportDataSource<EmailsSettings>
         .Dimension("Purpose", "{$xperiencecommunity.reporting.sources.emails.purpose$}", $"e.{nameof(EmailConfigurationInfo.EmailConfigurationPurpose)}", labels: purpose => EmailPurposeNames.Of((string)purpose))
         .OffersFilter<EmailConfigurationInfo>(ReportingFilters.EmailPurpose, e => e.EmailConfigurationPurpose, "{$xperiencecommunity.reporting.sources.emails.purposefilter$}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.emails.channel$}", $"e.{nameof(ChannelInfo.ChannelDisplayName)}")
-        .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
-        .FilterBy(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelID)}")
+        .LinksTo(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelName)}")
+        .FilterBy(ReportingFilters.Channel, $"e.{nameof(ChannelInfo.ChannelName)}")
         .Measure("EmailsSent", "{$xperiencecommunity.reporting.sources.emails.sent$}", "COUNT(*)", ReportFormat.Number)
         .Measure("Delivered", "{$xperiencecommunity.reporting.sources.emails.delivered$}", Delivered, ReportFormat.Number)
         .Measure("Opened", "{$xperiencecommunity.reporting.sources.emails.opened$}", "SUM(s.Opened)", ReportFormat.Number)

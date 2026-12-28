@@ -71,7 +71,7 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
     /// <summary>
     /// Makes the dimension declared just before stand for a dashboard filter the source reads, so clicking its bar, slice or line sets that
-    /// filter: <c>.Dimension("Country", "Country", r =&gt; r.CountryName).LinksTo(ReportingFilters.Country, r =&gt; r.CountryId)</c>.
+    /// filter: <c>.Dimension("Country", "Country", r =&gt; r.CountryName).LinksTo(ReportingFilters.Country, r =&gt; r.CountryCodeName)</c>.
     /// </summary>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
     /// <param name="filterValue">Reads the filter's value from a row, such as an ID; groups whose value is null get no link.</param>
@@ -186,7 +186,7 @@ public sealed class RowReportDataSourceBuilder<TRow>
 
     /// <summary>
     /// Keeps only the rows whose value equals one of those selected in a dashboard filter, ignoring case. Nothing is left out while the
-    /// filter is at "All": <c>.FilterBy(ReportingFilters.Country, r =&gt; r.CountryId)</c>.
+    /// filter is at "All": <c>.FilterBy(ReportingFilters.Country, r =&gt; r.CountryCodeName)</c>.
     /// </summary>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
     /// <param name="value">Reads the value the filter's values are compared with, such as an ID; a row where it is null is left out.</param>

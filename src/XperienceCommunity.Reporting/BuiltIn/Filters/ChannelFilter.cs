@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using CMS.ContentEngine;
 using CMS.DataEngine;
 
@@ -17,18 +15,22 @@ public class ChannelFilter(IInfoProvider<ChannelInfo> channels) : ReportFilter
     /// <summary>Gives one choice per channel. Reads the database.</summary>
     /// <param name="context">Not used: everyone gets the same choices.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
-    /// <returns>The choices by display name; each value is the channel's ID.</returns>
+    /// <returns>The choices by display name; each value is the channel's code name, which is the same in every environment.</returns>
     public override async Task<IReadOnlyList<ReportFilterOption>> GetOptions(ReportFilterContext context, CancellationToken cancellationToken) =>
         [.. (await channels.Get()
-                .Columns(nameof(ChannelInfo.ChannelID), nameof(ChannelInfo.ChannelDisplayName))
+                .Columns(nameof(ChannelInfo.ChannelName), nameof(ChannelInfo.ChannelDisplayName))
                 .OrderBy(nameof(ChannelInfo.ChannelDisplayName))
                 .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(channel => new ReportFilterOption(channel.ChannelID.ToString(CultureInfo.InvariantCulture), channel.ChannelDisplayName))];
+            .Select(channel => new ReportFilterOption(channel.ChannelName, channel.ChannelDisplayName))];
 
-    /// <summary>Names the chosen channels.</summary>
-    /// <param name="values">The channels' IDs.</param>
-    /// <param name="cancellationToken">Not used: nothing is read.</param>
-    /// <returns>The channels.</returns>
-    public override Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<ReportWorkspace>>([.. values.Select(value => new ReportChannel(int.Parse(value, CultureInfo.InvariantCulture)))]);
+    /// <summary>Names the chosen channels. Reads the database.</summary>
+    /// <param name="values">The channels' code names.</param>
+    /// <param name="cancellationToken">Cancels reading.</param>
+    /// <returns>The channels; none when they were deleted.</returns>
+    public override async Task<IReadOnlyList<ReportWorkspace>> GetWorkspaces(IReadOnlyList<string> values, CancellationToken cancellationToken) =>
+        [.. (await channels.Get()
+                .Columns(nameof(ChannelInfo.ChannelID))
+                .WhereIn(nameof(ChannelInfo.ChannelName), [.. values])
+                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
+            .Select(channel => new ReportChannel(channel.ChannelID))];
 }

@@ -28,10 +28,12 @@ The filter appears in a dashboard's Filters panel, opened by the round **Filter*
 
 | Filter | Constant | Value | Read by |
 |---|---|---|---|
-| Country | `ReportingFilters.Country` | The ID of a Kentico country (`CountryID`) | Contacts, Activities, Orders, Products sold |
+| Country | `ReportingFilters.Country` | The code name of a Kentico country (`CountryName`), such as `Germany` or `USA` | Contacts, Activities, Orders, Products sold |
 | State | `ReportingFilters.State` | The code name of a Kentico state (`StateName`), such as `Ohio` | Contacts, Activities |
-| Channel | `ReportingFilters.Channel` | The ID of a channel (`ChannelID`) | Activities, Emails |
+| Channel | `ReportingFilters.Channel` | The code name of a channel (`ChannelName`) | Activities, Emails |
 | Form | `ReportingFilters.Form` | The code name of a Form Builder form | Form submissions, and Activities when the tile's activity type is Form submission |
+
+All four filters use code names as values, so the values stored in views, tiles, dashboards and subscriptions mean the same country, state, channel or form on every environment. When your own data source applies **Country** or **Channel** with `FilterBy` or `LinksTo`, compare with the code name, such as `.FilterBy<CountryInfo>(ReportingFilters.Country, co => co.CountryName)` on a data source that joins `CountryInfo` (the `CMS_Country` table).
 
 The **Form** filter offers every form to everyone who can see the filter, whatever workspace the form is in, because totals are the same for everyone who can see a dashboard. To limit who gets which forms, [derive from it](#limit-what-a-person-may-see).
 
@@ -140,22 +142,15 @@ public sealed class TeamCountryFilter(IInfoProvider<CountryInfo> countries, IInf
     /// <summary>Limits the members of the role to Germany. Reads the database.</summary>
     /// <param name="context">Whom the limit is for.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
-    /// <returns>The ID of Germany for members of the role; null, no limit, for everyone else.</returns>
+    /// <returns>The code name of Germany for members of the role; null, no limit, for everyone else.</returns>
     public override async Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)
     {
         var memberships = await userRoles.Get()
             .WhereEquals(nameof(UserRoleInfo.UserID), context.UserId)
             .WhereIn(nameof(UserRoleInfo.RoleID), roles.Get().WhereEquals(nameof(RoleInfo.RoleName), GermanTeam).Column(nameof(RoleInfo.RoleID)))
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-        if (!memberships.Any())
-        {
-            return null;
-        }
 
-        return [.. (await countries.Get()
-                .WhereEquals(nameof(CountryInfo.CountryName), "Germany")
-                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(country => country.CountryID.ToString(CultureInfo.InvariantCulture))];
+        return memberships.Any() ? ["Germany"] : null;
     }
 }
 ```
@@ -168,7 +163,7 @@ Limits are opt-in: a filter that doesn't override the method limits nobody, and 
 
 ### Replace a filter of the library
 
-`CountryFilter`, `StateFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too, and `GetWorkspaces` of `FormFilter` and `ChannelFilter` is inherited. If your choices aren't forms' code names or channels' IDs, override it as well. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
+`CountryFilter`, `StateFilter`, `ChannelFilter` and `FormFilter`, in `XperienceCommunity.Reporting.BuiltIn`, are public classes to derive from. A class derived from the filter registered under the same identifier replaces it, whichever registration is read first, and its display name is the one people see. Its choices stay those of the base class unless you override `GetOptions` too, and `GetWorkspaces` of `FormFilter` and `ChannelFilter` is inherited. If your choices aren't forms' code names or channels' code names, override it as well. A filter of your own can override `GetAllowedValues` in the same way, without a second registration.
 
 ### Where the limit applies
 
@@ -181,7 +176,7 @@ The library calls `GetAllowedValues` on every load of a tile that reads the filt
 - When none remains, or the person may see no value and the filter is at **All**, the tile says "None of this data is available to you." and the data source or widget isn't asked. A value the person had chosen before is refused instead, as any value that isn't one of their choices.
 - Limited results are cached apart from unlimited ones, because the values are part of the cache key.
 
-Return values as the filter's options write them: for **Country**, the country's ID. At **All** the library passes on what you return, sorted and each value once. It doesn't compare it with `GetOptions`, so a limit on **Form** should name only forms the person may view.
+Return values as the filter's options write them: for **Country**, the country's code name, such as `Germany`. At **All** the library passes on what you return, sorted and each value once. It doesn't compare it with `GetOptions`, so a limit on **Form** should name only forms the person may view.
 
 When `GetAllowedValues` throws, nobody gets unlimited data: the tile shows an error. The dashboard page and the subscription panel also call the method to list their choices, so while it throws for a filter they offer, they don't load. A scheduled email with a saved value for that filter isn't sent in that run and stays due.
 
@@ -297,8 +292,8 @@ On an SQL data source, `FilterBy` has two forms, both on `SqlReportDataSourceBui
 
 | Method | What the values are compared with |
 |---|---|
-| `FilterBy<TInfo>(filter, column)` | The values are compared with a property of an Info class that you declared with `From`, `Join` or `LeftJoin`, such as `c => c.ContactCountryID`. |
-| `FilterBy(filter, sql)` | The values are compared with a column or SQL expression, such as `"c.ContactCountryID"`. |
+| `FilterBy<TInfo>(filter, column)` | The values are compared with a property of an Info class that you declared with `From`, `Join` or `LeftJoin`, such as `co => co.CountryName`. |
+| `FilterBy(filter, sql)` | The values are compared with a column or SQL expression, such as `"co.CountryName"`. |
 
 The filter's `Value`s must be what the column or expression holds. Startup refuses a `FilterBy` whose filter isn't in the registration's `Filters`, and an SQL data source that registers a filter but has neither a `FilterBy` for it nor its own `Where` ([Troubleshooting › Description problems](troubleshooting.md#description-problems)).
 
@@ -339,7 +334,7 @@ Custom widgets read every filter their registration names.
 
 The values arrive in `ReportContext.Filters`, an `IReadOnlyDictionary<string, IReadOnlyList<string>>` keyed by the filter's identifier, ignoring case. You need it only for what `FilterBy` can't do. Read the list with `TryGetValue(identifier, out var values)`, and keep data that matches any of the values, for example with `WhereIn`.
 
-The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) does this for **Country**: an activity has no country, so its queries keep the activities whose contact is in one of the chosen countries, with a nested query on the contacts.
+The example site's **Coffee sampler funnel** widget (`Reporting/Examples/CoffeeSamplerFunnelWidget.cs`) does this for **Country**: an activity has no country, so its queries keep the activities whose contact is in one of the chosen countries, with a nested query on the contacts and another on the countries, which finds the IDs of the chosen code names.
 
 What you can rely on:
 
@@ -363,8 +358,8 @@ Pass the values through the `Where…` methods or your API's parameters, never a
 
 | Before | Now |
 |---|---|
-| `TryGetValue(identifier, out string? country)` | `TryGetValue(identifier, out var countries)` |
-| `WhereEquals(column, int.Parse(country, CultureInfo.InvariantCulture))` | `WhereIn(column, countries.Select(country => int.Parse(country, CultureInfo.InvariantCulture)).ToList())` |
+| `TryGetValue(identifier, out string? method)` | `TryGetValue(identifier, out var methods)` |
+| `WhereEquals(column, int.Parse(method, CultureInfo.InvariantCulture))` | `WhereIn(column, methods.Select(method => int.Parse(method, CultureInfo.InvariantCulture)).ToList())` |
 | `new Dictionary<string, string>()` in a test | `new Dictionary<string, IReadOnlyList<string>>()` |
 
 In an SQL data source, you can usually replace the filter's condition in `Where` with `FilterBy`, and delete the override if nothing else is left in it. Email subscriptions saved with one value per filter keep working; you don't need to change them.

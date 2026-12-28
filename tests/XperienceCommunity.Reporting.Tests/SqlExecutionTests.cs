@@ -209,6 +209,91 @@ public class SqlExecutionTests
             sortBy == "team" ? rows.Select(row => row.Split(':')[1]) : rows);
     }
 
+    // Bugs: a view locked to a country or channel shows another one after a deployment, because its ID differs there; or selecting a country or
+    // channel in a chart filters the other tiles by a value they don't know.
+    [DatabaseTheory]
+    [InlineData(ContactsSource.Identifier, "NewContacts", "Country", "Germany")]
+    [InlineData(ActivitiesSource.Identifier, "Activities", null, "Germany")]
+    [InlineData(ActivitiesSource.Identifier, "Activities", "Channel", "Blog")]
+    [InlineData(OrdersSource.Identifier, "Orders", "Country", "Germany")]
+    [InlineData(ProductsSoldSource.Identifier, "Orders", "Country", "Germany")]
+    [InlineData(EmailsSource.Identifier, "EmailsSent", "Channel", "Blog")]
+    public async Task A_country_or_channel_is_the_same_choice_in_databases_with_other_IDs(string source, string measure, string? dimension, string value)
+    {
+        using var harness = new LoaderHarness();
+        var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
+        string filter = value == "Blog" ? ReportingFilters.Channel : ReportingFilters.Country;
+
+        // The two rows of Germany or Blog have ID 1 in one database and 2 in the other, where the single row of USA or Shop has 1.
+        foreach (int id in (int[])[1, 2])
+        {
+            Assert.Equal(2, Convert.ToInt32(Assert.Single(await Ask(id, [], new() { [filter] = [value] }))[0], System.Globalization.CultureInfo.InvariantCulture));
+
+            if (dimension is not null)
+            {
+                var field = harness.Registry.FindComponent(source)!.Schema!.Find(dimension)!;
+                var rows = await Ask(id, [new(field.Identifier, null), new(field.Link()!.Identifier, null)], []);
+                Assert.Equal(value, Assert.Single(rows, row => (string)row[0] == $"{value} name")[1]);
+            }
+        }
+
+        async Task<List<object[]>> Ask(int id, IReadOnlyList<ReportGrouping> groups, Dictionary<string, IReadOnlyList<string>> filters)
+        {
+            var query = new ReportQuery(new ReportContext(from, to, filters, false), ReportQueryKind.Aggregate, groups, [measure], [], null, 10);
+            string text = (source switch
+            {
+                ContactsSource.Identifier => new ContactsSource(detector).BuildQuery(query, new ContactsSettings()),
+                ActivitiesSource.Identifier => new ActivitiesSource(detector, Options.Create(new WebsiteChannelDomainOptions())).BuildQuery(query, new ActivitiesSettings()),
+                OrdersSource.Identifier => new OrdersSource(Options.Create(new ReportingOptions())).BuildQuery(query, new OrdersSettings()),
+                ProductsSoldSource.Identifier => new ProductsSoldSource(Options.Create(new ReportingOptions())).BuildQuery(query, new OrdersSettings()),
+                _ => new EmailsSource().BuildQuery(query, new EmailsSettings()),
+            }).ToString(true);
+            foreach (string table in (string[])["CMS_Country", "CMS_Channel", "OM_Contact", "OM_Activity", "Commerce_Order", "Commerce_OrderAddress", "Commerce_OrderItem",
+                "EmailLibrary_EmailStatisticsHits", "EmailLibrary_EmailConfiguration", "EmailLibrary_EmailChannel"])
+            {
+                text = System.Text.RegularExpressions.Regex.Replace(text, $@"\b{table}\b", $"#{table}");
+            }
+
+            await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);
+            await connection.OpenAsync();
+            await using var command = new SqlCommand($"""
+                CREATE TABLE #CMS_Country (CountryID int, CountryName nvarchar(200) COLLATE DATABASE_DEFAULT, CountryDisplayName nvarchar(200) COLLATE DATABASE_DEFAULT, CountryTwoLetterCode nvarchar(2) COLLATE DATABASE_DEFAULT);
+                INSERT #CMS_Country VALUES ({id}, 'Germany', 'Germany name', 'DE'), ({3 - id}, 'USA', 'USA name', 'US');
+                CREATE TABLE #CMS_Channel (ChannelID int, ChannelName nvarchar(200) COLLATE DATABASE_DEFAULT, ChannelDisplayName nvarchar(200) COLLATE DATABASE_DEFAULT);
+                INSERT #CMS_Channel VALUES ({id}, 'Blog', 'Blog name'), ({3 - id}, 'Shop', 'Shop name');
+                CREATE TABLE #Row (ID int, PlaceID int);
+                INSERT #Row VALUES (1, {id}), (2, {id}), (3, {3 - id});
+                SELECT TOP 0 * INTO #OM_Contact FROM OM_Contact UNION ALL SELECT TOP 0 * FROM OM_Contact;
+                INSERT #OM_Contact (ContactID, ContactGUID, ContactLastModified, ContactCreated, ContactCountryID) SELECT ID, NEWID(), GETDATE(), '20260602', PlaceID FROM #Row;
+                SELECT TOP 0 * INTO #OM_Activity FROM OM_Activity UNION ALL SELECT TOP 0 * FROM OM_Activity;
+                INSERT #OM_Activity (ActivityID, ActivityContactID, ActivityCreated, ActivityType, ActivityChannelID) SELECT ID, ID, '20260602', 'pagevisit', PlaceID FROM #Row;
+                CREATE TABLE #Commerce_Order (OrderID int, OrderOrderStatusID int, OrderCustomerID int, OrderCreatedWhen datetime2);
+                INSERT #Commerce_Order SELECT ID, NULL, NULL, '20260602' FROM #Row;
+                CREATE TABLE #Commerce_OrderAddress (OrderAddressID int, OrderAddressOrderID int, OrderAddressType nvarchar(50) COLLATE DATABASE_DEFAULT, OrderAddressCountryID int);
+                INSERT #Commerce_OrderAddress SELECT ID, ID, 'billing', PlaceID FROM #Row;
+                CREATE TABLE #Commerce_OrderItem (OrderItemID int, OrderItemOrderID int, OrderItemSKU nvarchar(50) COLLATE DATABASE_DEFAULT, OrderItemName nvarchar(50) COLLATE DATABASE_DEFAULT);
+                INSERT #Commerce_OrderItem SELECT ID, ID, 'A', 'Coffee' FROM #Row;
+                CREATE TABLE #EmailLibrary_EmailStatisticsHits (EmailStatisticsHitsEmailConfigurationID int, EmailStatisticsHitsMailoutGUID uniqueidentifier, EmailStatisticsHitsType int, EmailStatisticsHitsTime datetime2);
+                INSERT #EmailLibrary_EmailStatisticsHits SELECT ID, NEWID(), 0, '20260602' FROM #Row;
+                CREATE TABLE #EmailLibrary_EmailConfiguration (EmailConfigurationID int, EmailConfigurationName nvarchar(50) COLLATE DATABASE_DEFAULT, EmailConfigurationPurpose nvarchar(50) COLLATE DATABASE_DEFAULT, EmailConfigurationEmailChannelID int, EmailConfigurationContentItemID int);
+                INSERT #EmailLibrary_EmailConfiguration SELECT ID, 'Email', 'Regular', PlaceID, 0 FROM #Row;
+                CREATE TABLE #EmailLibrary_EmailChannel (EmailChannelID int, EmailChannelChannelID int, EmailChannelPrimaryContentLanguageID int);
+                INSERT #EmailLibrary_EmailChannel VALUES (1, 1, 1), (2, 2, 1);
+                {text}
+                """, connection);
+            await using var reader = await command.ExecuteReaderAsync();
+            var rows = new List<object[]>();
+            while (await reader.ReadAsync())
+            {
+                object[] row = new object[reader.FieldCount];
+                reader.GetValues(row);
+                rows.Add(row);
+            }
+
+            return rows;
+        }
+    }
+
     // Bug: a table the team sample joins makes a field, filter or column of the data source ambiguous, so tiles or records that worked before fail.
     [DatabaseTheory]
     [InlineData(ActivitiesSource.Identifier, false)]
