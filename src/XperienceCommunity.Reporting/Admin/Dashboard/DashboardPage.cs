@@ -138,7 +138,7 @@ internal sealed partial class DashboardPage(
         var outcome = await loader.Load(DashboardId, arguments.TileId, asked.Viewer, from, to, arguments.Filters ?? [],
             await CanUpdate(cancellationToken), cancellationToken, draft: asked.Draft, viewId: arguments.ViewId, draftView: asked.View, draftDashboard: asked.Dashboard);
         return ResponseFrom(new LoadTileResult(outcome.State.ToString(), outcome.Message, outcome.ComponentIdentifier,
-            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result is TableResult table ? table.WithOffsets(timeProvider.LocalTimeZone) : outcome.Result, resultJson), outcome.IsFiltered));
+            outcome.Result is null ? null : JsonSerializer.Serialize(outcome.Result is TableResult table ? table.WithOffsets(timeProvider.LocalTimeZone) : outcome.Result, resultJson), outcome.IsFiltered, outcome.LeavesOutTestTraffic));
     }
 
     /// <summary>Lists the records behind a number, bar, slice, country or point. The loader checks the person's access to them on every request.</summary>

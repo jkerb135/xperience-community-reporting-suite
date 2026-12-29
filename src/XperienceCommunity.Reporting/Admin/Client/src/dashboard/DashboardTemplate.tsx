@@ -67,6 +67,12 @@ const requestOf = (tile: DashboardTile, viewId: number, state: ViewState) => ({
 const leavesOutRows = (load: TileLoad | undefined) => load?.status === "done" && load.answer.isFiltered;
 
 /**
+ * Tells whether a loaded tile leaves out the site's test traffic.
+ * @param load The tile's load.
+ */
+const leavesOutTestTraffic = (load: TileLoad | undefined) => load?.status === "done" && load.answer.leavesOutTestTraffic;
+
+/**
  * Has the browser save text as a file.
  * @param name The file's name.
  * @param content The file's text.
@@ -941,6 +947,7 @@ export const DashboardTemplate = (props: DashboardProperties) => {
       ignored={tile.isHidden || tile.isStatic ? 0 : ignoredFilters(tile, filters, inUse).length}
       hints={tile.isHidden || tile.isStatic ? [] : [
         ...(leavesOutRows(loads[tile.id]) ? [text("tile.hint.filteredrows")] : []),
+        ...(leavesOutTestTraffic(loads[tile.id]) ? [text("tile.hint.testtraffic")] : []),
         ...(tile.filteredByDate ? [] : [text("tile.hint.norange")]),
         ...tile.fixedFilters.map((filter) => filter.text),
         // Named only for filters in use, so the tile says which chosen filter it ignores. A fixed filter has its own line.

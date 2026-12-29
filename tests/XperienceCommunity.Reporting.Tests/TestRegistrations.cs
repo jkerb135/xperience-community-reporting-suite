@@ -7,6 +7,7 @@ using DancingGoat.Reporting.Docs;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.Tests;
+using XperienceCommunity.Reporting.Traffic;
 
 // The test assembly is discoverable (see the project file), so AddXperienceReporting finds these through Kentico's discovery.
 [assembly: RegisterReportFilter<ChannelFilter>("Tests.Channel", "Channel")]
@@ -29,6 +30,7 @@ using XperienceCommunity.Reporting.Tests;
 [assembly: RegisterReportDataSource<ReturnsSource>("Tests.Returns", "Returns", Permission = "Tests.Returns", Filters = ["Tests.Channel"])]
 [assembly: RegisterReportDataSource<ArticleSource>("Tests.Articles", "Articles", Permission = "Tests.Secret", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSource<PlacedSource>("Tests.Placed", "Placed", Permission = "Tests.Secret")]
+[assembly: RegisterReportDataSource<VisitsSource>("Tests.Visits", "Visits", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSource<ParticularSource>("Tests.Particular", "Particular", Permission = "Tests.Secret")]
 [assembly: RegisterReportDataSourceExtender<RegionExtender>("Tests.RegionExtender", "Tests.Particular", Filters = ["Tests.Region"])]
 [assembly: RegisterReportDataSourceExtender<CityLimitExtender>("Tests.CityLimit", "Tests.Particular")]
@@ -283,6 +285,25 @@ public sealed class ReturnsSource(SalesProbe probe) : RowReportDataSource<Sale, 
 
     /// <inheritdoc />
     public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) => probe.Record(probe.Returns);
+}
+
+/// <summary>A source the test traffic rule applies to: with a rule, whatever it says, the last of the sales is test traffic.</summary>
+/// <param name="probe">The test's probe.</param>
+[RecordsPermission(MembersApplication.IDENTIFIER)]
+public sealed class VisitsSource(SalesProbe probe) : RowReportDataSource<Sale, NoSettings>, ILeavesOutTestTraffic
+{
+    /// <inheritdoc />
+    public override void Describe(RowReportDataSourceBuilder<Sale> source) => source
+        .TimeDimension("At", "At", sale => sale.At)
+        .Count("Visits", "Visits")
+        .Column("Buyer", "Buyer", sale => sale.Buyer);
+
+    /// <inheritdoc />
+    public override Task<IEnumerable<Sale>> Load(ReportContext context, NoSettings settings, CancellationToken cancellationToken) =>
+        probe.Record(context.TestTraffic is null ? probe.Sales : [.. probe.Sales.SkipLast(1)]);
+
+    /// <inheritdoc />
+    void ILeavesOutTestTraffic.ExceptOwnSites(CMS.DataEngine.WhereCondition condition, string field) => throw new NotSupportedException();
 }
 
 /// <summary>One row of <see cref="PlacedSource"/>.</summary>

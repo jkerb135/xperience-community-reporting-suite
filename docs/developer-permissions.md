@@ -41,6 +41,7 @@ The permissions the application declares, as constants of `ReportingPermissions`
 | Marketing data | `ReportingPermissions.MarketingData` (`"XperienceReporting.MarketingData"`) | Marketing data |
 | Export | `ReportingPermissions.Export` (`"XperienceReporting.Export"`) | Export |
 | Manage subscriptions | `ReportingPermissions.ManageSubscriptions` (`"XperienceReporting.ManageSubscriptions"`) | Manage subscriptions |
+| Manage test traffic | `ReportingPermissions.ManageTestTraffic` (`"XperienceReporting.ManageTestTraffic"`) | Manage test traffic |
 
 An empty `Permission` stops the site at startup with "the permission is empty" ([Troubleshooting](troubleshooting.md#startup-errors)). The name isn't checked against the declared permissions at startup: a misspelled name is a permission nobody has, so its tiles are hidden from everyone but administrators. Use the constants.
 

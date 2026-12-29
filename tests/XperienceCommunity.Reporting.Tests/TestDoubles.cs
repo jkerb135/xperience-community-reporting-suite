@@ -24,6 +24,7 @@ using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Traffic;
 
 namespace XperienceCommunity.Reporting.Tests;
 
@@ -457,6 +458,23 @@ internal sealed class FakeEmails : IEmailService
     }
 }
 
+/// <summary>The test traffic rule held in memory instead of the database.</summary>
+internal sealed class FakeTrafficRule : ITrafficRuleStore
+{
+    /// <summary>Gets or sets the rule's JSON; none by default.</summary>
+    public string? Rule { get; set; }
+
+    /// <inheritdoc />
+    public Task<string?> Read(CancellationToken cancellationToken) => Task.FromResult(Rule);
+
+    /// <inheritdoc />
+    public Task Save(string rule, CancellationToken cancellationToken)
+    {
+        Rule = rule;
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>A clock stopped at one instant.</summary>
 /// <param name="now">The instant; its offset is the server's time zone.</param>
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -515,6 +533,7 @@ internal sealed class LoaderHarness : IDisposable
         var services = new ServiceCollection().AddLogging().AddXperienceReporting(configure);
         services.AddSingleton<ITileStore>(Tiles);
         services.AddSingleton<IDraftStore>(new FakeDrafts());
+        services.AddSingleton<ITrafficRuleStore>(TrafficRule);
         services.AddSingleton<IAuthenticatedUserAccessor>(SignedIn);
         services.AddSingleton<IDashboardAudience>(Audience);
         services.AddSingleton<IUIPermissionEvaluator>(Permissions);
@@ -587,6 +606,9 @@ internal sealed class LoaderHarness : IDisposable
 
     /// <summary>Gets the stored tiles.</summary>
     public FakeTiles Tiles { get; } = new();
+
+    /// <summary>Gets the site's test traffic rule.</summary>
+    public FakeTrafficRule TrafficRule { get; } = new();
 
     /// <summary>Gets the probe of <see cref="ProbeWidget"/>.</summary>
     public WidgetProbe Probe { get; } = new();

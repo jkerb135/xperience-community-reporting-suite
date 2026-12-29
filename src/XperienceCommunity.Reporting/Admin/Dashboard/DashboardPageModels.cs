@@ -326,7 +326,8 @@ internal sealed class ExportTileArguments : LoadTileArguments
 /// <param name="ComponentIdentifier">The identifier of a data source or widget no longer registered, for editors only; otherwise null.</param>
 /// <param name="Result">The loaded result as JSON with a "shape" discriminator; null unless loaded.</param>
 /// <param name="IsFiltered">Whether the rows of a Rows tile leave out those the person may not see.</param>
-internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result, bool IsFiltered = false);
+/// <param name="LeavesOutTestTraffic">Whether the numbers leave out the site's test traffic.</param>
+internal sealed record LoadTileResult(string State, string? Message, string? ComponentIdentifier, string? Result, bool IsFiltered = false, bool LeavesOutTestTraffic = false);
 
 /// <summary>Asks for the records behind something a tile shows.</summary>
 internal sealed class ListRecordsArguments : LoadTileArguments

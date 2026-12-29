@@ -17,4 +17,7 @@ public static class ReportingPermissions
 
     /// <summary>Lets a user who may edit a dashboard choose the roles and users each of its views is for.</summary>
     public const string ManageAccess = "XperienceReporting.ManageAccess";
+
+    /// <summary>Lets a user change the site's one rule for test traffic, which changes the numbers of everyone's dashboards in every workspace.</summary>
+    public const string ManageTestTraffic = "XperienceReporting.ManageTestTraffic";
 }

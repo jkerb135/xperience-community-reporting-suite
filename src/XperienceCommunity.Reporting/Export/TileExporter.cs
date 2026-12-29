@@ -87,7 +87,7 @@ internal sealed partial class TileExporter(
         var serverZone = timeProvider.LocalTimeZone;
         var zone = timeZone is not null && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var found) ? found : serverZone;
         Exported(logger, viewer.UserId, dashboardId, tileId, tile.ComponentIdentifier, from, to, table.Rows.Count);
-        return new ExportResult(CsvFile.Name(dashboard.DisplayName, tile.Title, from, to), CsvFile.Write(table.WithOffsets(serverZone), zone), table.Rows.Count, null);
+        return new ExportResult(CsvFile.Name(dashboard.DisplayName, tile.Title, from, to, outcome.LeavesOutTestTraffic ? ReportingText.Get("export.testtraffic") : null), CsvFile.Write(table.WithOffsets(serverZone), zone), table.Rows.Count, null);
     }
 
     /// <summary>Logs an export.</summary>

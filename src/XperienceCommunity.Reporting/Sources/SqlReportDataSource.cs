@@ -1,6 +1,7 @@
 using CMS.DataEngine;
 
 using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Traffic;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting;
@@ -193,7 +194,7 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         return order is null ? data : data.OrderBy(OrderDirection.Descending, $"[{newest}]");
     }
 
-    /// <summary>Gives the conditions besides the range: the filters described with <c>FilterBy</c>, then the source's own.</summary>
+    /// <summary>Gives the conditions besides the range: the filters described with <c>FilterBy</c>, then the source's own and the test traffic rule.</summary>
     /// <param name="schema">The source's description.</param>
     /// <param name="query">The query, with the selected filter values.</param>
     /// <param name="settings">The tile's settings.</param>
@@ -230,7 +231,13 @@ public abstract class SqlReportDataSource<TSettings> : ReportDataSource<TSetting
         // On its own, so that an OR in it can't let in rows the filters leave out.
         var own = new WhereCondition();
         Where(own, query, settings);
-        return where.Where(own);
+        where.Where(own);
+        if (query.Context.TestTraffic is { } rule && this is ILeavesOutTestTraffic source)
+        {
+            TrafficRuleSql.LeaveOut(where, rule, schema, source);
+        }
+
+        return where;
     }
 
     /// <summary>Gives a result column's alias: <c>g</c> for groups, <c>m</c> for measures, <c>c</c> for row columns, numbered within each.</summary>

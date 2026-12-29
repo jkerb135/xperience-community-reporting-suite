@@ -32,6 +32,8 @@ You can export every tile that shows data, which leaves out a [text](building-a-
 
 The file is named after the dashboard, the tile and the range, for example `marketing-overview-contact-us-submissions-2026-11-21-2026-12-20.csv`.
 
+When a tile of **Activities** leaves out [test traffic](test-traffic.md), the name ends with "without test traffic", for example `marketing-overview-top-pages-2026-11-29-2026-12-28-without-test-traffic.csv`. The file itself holds only the data, so a program that reads it isn't disturbed by a note.
+
 You can export a [Rows](views.md#rows) tile only if you may see its rows. The file holds only the rows your permissions let you see, and doesn't say that others were left out ([Permissions › Who can show records](permissions.md#who-can-show-records)).
 
 A Rows tile can hold personal data, such as the names and email addresses people entered in a form. Store and share the file according to your organization's data protection policy. Administrators can see who exported what ([Permissions › Audit of exports](permissions.md#audit-of-exports)).

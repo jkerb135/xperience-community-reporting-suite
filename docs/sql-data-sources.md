@@ -331,6 +331,58 @@ The data source also overrides `GetWorkspaces`, so only people who can view the 
 The library comes with a [Form submissions](built-in-data-sources.md#form-submissions) data source that does this; this sample shows how to build one like it.
 {: .developer }
 
+## Leave test traffic out of your own queries
+
+The library applies the site's [test traffic rule](test-traffic.md) to its **Activities** data source, including the fields that [extenders](extending-data-sources.md) add to it. A query of your own over `OM_Activity` counts test traffic until you call `TestTraffic.LeaveOut`. `TestTraffic` is in the `XperienceCommunity.Reporting` namespace, and you get it through dependency injection after `AddXperienceReporting`. This [custom widget](custom-widgets.md) counts the page visits of the range without test traffic. `GetCountAsync` is in the `CMS.DataEngine.Query` namespace.
+
+<!-- sample: TestTraffic.cs#page-visits -->
+```csharp
+/// <summary>Counts the page visits of the range without test traffic.</summary>
+/// <param name="testTraffic">Applies the site's test traffic rule.</param>
+/// <param name="activities">Reads activities.</param>
+public sealed class PageVisitsWidget(TestTraffic testTraffic, IInfoProvider<ActivityInfo> activities) : ReportWidget
+{
+    /// <summary>Counts the visits. Reads the database.</summary>
+    /// <param name="context">The selected range.</param>
+    /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
+    /// <returns>The number of visits.</returns>
+    public override async Task<ReportResult> Load(ReportContext context, CancellationToken cancellationToken)
+    {
+        var where = new WhereCondition()
+            .WhereEquals(nameof(ActivityInfo.ActivityType), PredefinedActivityType.PAGE_VISIT)
+            .WhereGreaterOrEquals(nameof(ActivityInfo.ActivityCreated), context.From.ToDateTime(TimeOnly.MinValue))
+            .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        await testTraffic.LeaveOut(where, nameof(ActivityInfo.ActivityID), cancellationToken);
+
+        int count = await activities.Get().Where(where).GetCountAsync(cancellationToken);
+
+        return new KpiResult(count, previousValue: null, ReportFormat.Number);
+    }
+}
+```
+
+Register it like any widget ([Custom widgets › Register a widget](custom-widgets.md#register-a-widget)):
+
+<!-- sample: TestTraffic.cs#page-visits-registration -->
+```csharp
+[assembly: RegisterReportWidget<PageVisitsWidget>(
+    "DancingGoat.PageVisits",
+    "Page visits without test traffic",
+    Description = "This tile counts the page visits of the range without the site's test traffic.",
+    IconName = Icons.Eye,
+    Permission = ReportingPermissions.MarketingData,
+    CacheMinutes = 0)]
+```
+
+`LeaveOut(where, activityIdColumn, cancellationToken)` reads the rule from the database and adds one condition to `where`, joined with `AND`: the ID in `activityIdColumn` must be among the activities that the rule keeps. It adds nothing when there is no rule.
+
+- `activityIdColumn` is the column with the activity's ID in your query, such as `ActivityID`, or `a.ActivityID` when your SQL gives `OM_Activity` the alias `a`. It becomes SQL, so never pass text from a user.
+- It throws `System.Text.Json.JsonException` when the stored rule can't be read. Don't catch it and show a number: the number would include test traffic. Let it reach the library, and the tile shows an error.
+- It throws `ArgumentNullException` when `where` is null, and `ArgumentException` when the column is null or blank.
+- **Set `CacheMinutes = 0`,** as above, or accept old numbers. The library adds the rule to the cache key of its own Activities data source only, so a cached result of your widget or data source follows a changed rule only after `CacheMinutes` (5 by default).
+- Your tile doesn't say **Test traffic left out**, and its export and email don't either. Say it yourself where readers need to know.
+- `LeaveOut` is asynchronous. The [`Where`](#add-conditions) method of an SQL data source is synchronous, so it can't await the call ([Known limitations](known-limitations.md#test-traffic)). Use a custom widget, or a data source whose load is asynchronous.
+
 ## Why values can't inject SQL
 
 Marketers choose settings, filter values and ranges, and none of them can become SQL:

@@ -1,6 +1,7 @@
 import { useId, useMemo, useRef } from "react";
 import { Icon, Tag } from "@kentico/xperience-admin-components";
 import Select, { components, type ClearIndicatorProps, type DropdownIndicatorProps, type MenuListProps, type MultiValueProps, type OptionProps, type SelectInstance } from "react-select";
+import CreatableSelect from "react-select/creatable";
 import { chosenAfter } from "./choices.ts";
 import { text } from "./texts.ts";
 import type { FilterOption } from "./types.ts";
@@ -14,6 +15,8 @@ interface MultiSelectProps {
   readonly onChange: (chosen: string[]) => void;
   /** What shows, and is read out, while nothing is chosen. */
   readonly none: string;
+  /** Lets people type a value that isn't in the list, and words the choice that adds it. Without it, only the options can be chosen. */
+  readonly addLabel?: (typed: string) => string;
 }
 
 /** A chosen option as Kentico's tag, with a button that takes it out. */
@@ -49,15 +52,16 @@ const Clear = (props: ClearIndicatorProps<FilterOption, true>) => (
 const PARTS = { MultiValue: ChosenTag, Option: CheckedOption, MenuList: List, DropdownIndicator: Arrow, ClearIndicator: Clear };
 
 /** A field to choose several options from a list that filters as people type. It looks like the multi-select of Kentico's forms, which is built on the same package but not exported. */
-export const MultiSelect = ({ label, options: given, chosen, onChange, none }: MultiSelectProps) => {
+export const MultiSelect = ({ label, options: given, chosen, onChange, none, addLabel }: MultiSelectProps) => {
   const id = useId();
   // Callers build the options anew on each render. The select tells them apart by reference, so new ones would move the keyboard's place back to the top.
   const options = useMemo(() => given, [JSON.stringify(given)]);
   const select = useRef<SelectInstance<FilterOption, true>>(null);
+  const Field = addLabel ? CreatableSelect : Select;
   return (
     <div className="rp-ms">
       <label htmlFor={id}>{label}</label>
-      <Select<FilterOption, true>
+      <Field<FilterOption, true>
         ref={select}
         inputId={id}
         isMulti
@@ -66,6 +70,10 @@ export const MultiSelect = ({ label, options: given, chosen, onChange, none }: M
         value={options.filter((option) => chosen.includes(option.value))}
         onChange={(next) => onChange(chosenAfter(options, chosen, next.map((option) => option.value)))}
         placeholder={none}
+        {...(addLabel && {
+          formatCreateLabel: addLabel,
+          onCreateOption: (typed: string) => onChange([...chosen, typed.trim()]),
+        })}
         noOptionsMessage={({ inputValue }) => (inputValue ? text("select.nomatch") : text("select.empty"))}
         // Escape closes an open list only; without this, the side panel around it would close too and drop the choices.
         onKeyDown={(event) => event.key === "Escape" && select.current?.props.menuIsOpen && event.stopPropagation()}

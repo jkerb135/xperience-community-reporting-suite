@@ -11,6 +11,7 @@ using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
+using XperienceCommunity.Reporting.Admin.TestTraffic;
 using XperienceCommunity.Reporting.Assistant;
 using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
@@ -47,7 +48,7 @@ public class DashboardAccessTests
     /// <returns>The page types.</returns>
     public static TheoryData<Type> DashboardPages() =>
         [.. typeof(DashboardAccess).Assembly.GetCustomAttributes<UIPageAttribute>().Select(page => page.Type)
-            .Except([typeof(DashboardsApplication), typeof(DashboardsWorkspacePage), typeof(DashboardListingPage), typeof(DashboardCreatePage)])];
+            .Except([typeof(DashboardsApplication), typeof(DashboardsWorkspacePage), typeof(DashboardListingPage), typeof(DashboardCreatePage), typeof(TestTrafficPage)])];
 
     /// <summary>Creates a page of a dashboard and validates it, as Kentico does before showing it and before each command. Services the tests don't have are null.</summary>
     /// <param name="services">The services.</param>

@@ -1,4 +1,5 @@
 using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Traffic;
 
 namespace XperienceCommunity.Reporting;
 
@@ -77,6 +78,9 @@ public sealed class ReportContext
     /// <summary>Gets the workspaces and channels whose single records the person may see; null for all. Totals ignore it, so that they are the same for everyone.</summary>
     internal IReadOnlyList<ReportWorkspace>? VisiblePlaces { get; init; }
 
+    /// <summary>Gets the rule for the test traffic to leave out; null for none, for a data source it doesn't apply to and for a context created in a test.</summary>
+    internal TrafficRule? TestTraffic { get; init; }
+
     /// <summary>Gives the context of the previous period, for a comparison query.</summary>
     /// <returns>The same filters and contact model over <see cref="PreviousFrom"/> to <see cref="PreviousTo"/>.</returns>
     internal ReportContext ForPreviousPeriod() => With(PreviousFrom, PreviousTo, Date);
@@ -123,5 +127,5 @@ public sealed class ReportContext
     /// <param name="date">What <see cref="Date"/> holds.</param>
     /// <returns>Everything else as here.</returns>
     private ReportContext With(DateOnly from, DateOnly to, string? date) =>
-        new(from, to, Filters, CustomerDataPlatform) { Date = date, Extenders = Extenders, VisiblePlaces = VisiblePlaces };
+        new(from, to, Filters, CustomerDataPlatform) { Date = date, Extenders = Extenders, VisiblePlaces = VisiblePlaces, TestTraffic = TestTraffic };
 }

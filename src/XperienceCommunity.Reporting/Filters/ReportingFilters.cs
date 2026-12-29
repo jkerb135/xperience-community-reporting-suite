@@ -27,6 +27,9 @@ public static class ReportingFilters
     /// <summary>The site a visitor came from; the value is its domain.</summary>
     public const string ReferringSite = "XperienceReporting.ReferringSite";
 
+    /// <summary>The site an activity happened on; the value is its domain. An activity without an address, such as a click in an email, has none.</summary>
+    public const string VisitedSite = "XperienceReporting.VisitedSite";
+
     /// <summary>
     /// Whether the site knows who a contact is now; the value is "identified" or "anonymous", and with Customer Data Platform "verified" or
     /// "anonymous".

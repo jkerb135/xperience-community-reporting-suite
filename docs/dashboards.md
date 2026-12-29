@@ -15,6 +15,8 @@ Find, create, rename, move, clone, reset, print and delete dashboards in the **D
 1. In the Xperience administration, open the application menu and choose **Digital marketing › Dashboards**.
 2. The application opens on the list of dashboards.
 
+With the **Manage test traffic** permission, the list also has the **Test traffic** button, which opens the site's [test traffic rule](test-traffic.md).
+
 If **Dashboards** isn't in the menu, your role doesn't have the application's **View** permission. Ask an administrator ([Permissions › Give a role access to dashboards](permissions.md#give-a-role-access-to-dashboards)).
 
 ![The list of dashboards with their type, tiles, default range and last modified date; Marketing overview is marked System](assets/images/dashboards/dashboard-list.png)

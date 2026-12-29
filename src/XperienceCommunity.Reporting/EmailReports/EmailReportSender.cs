@@ -261,7 +261,7 @@ internal sealed partial class EmailReportSender(
 
                 // The days at the top of the email don't apply to a tile that ignores them.
                 bool followsRange = component?.Schema is not { } schema || !ReportViews.TryRead(tile.View, out var view) || schema.ForDate(view!.Date)?.TimeDimension is not null;
-                block = block with { Notes = [.. block.Notes, .. followsRange ? Array.Empty<string>() : [ReportingText.Get("email.alldates")], .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => ReportingText.Get("email.notfiltered", filter.Name))] };
+                block = block with { Notes = [.. block.Notes, .. followsRange ? Array.Empty<string>() : [ReportingText.Get("email.alldates")], .. outcome.LeavesOutTestTraffic ? [ReportingText.Get("email.testtraffic")] : Array.Empty<string>(), .. own.Values.Select(text => $"{text}."), .. ignored.Select(filter => ReportingText.Get("email.notfiltered", filter.Name))] };
             }
 
             blocks.Add(block);

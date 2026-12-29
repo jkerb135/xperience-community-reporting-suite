@@ -40,6 +40,8 @@ The data source failed, took too long, or returned more data than a tile can sho
 3. If it still fails, tell an administrator the dashboard and the tile's title.
 
 
+An **Activities** tile also shows this message when the stored [test traffic rule](test-traffic.md#when-something-is-wrong) can't be read. Someone with **Manage test traffic** has to build the rule again and save it.
+
 The message also appears when the tile was removed after you opened the dashboard, and when an old link or browser tab asks for a range or a filter value that isn't allowed any more. Reload the dashboard, then choose a preset range and **All** in the filters.
 
 The application log names the data source and the tile ID of every failed load, and why it failed.
@@ -129,6 +131,12 @@ The data source or custom widget the tile was built from no longer exists on the
 
 - People who can edit the dashboard also see the data source's identifier, for example `DancingGoat.EmailStatistics`. Give it to a developer if the data source should come back; otherwise remove the tile. Removing it, like any change in edit mode, takes effect for others when you save the dashboard.
 - Everyone else sees only the message. The tile isn't hidden from anyone, because without the data source the library can't tell which permission it needs.
+
+## Test traffic left out
+
+This is a note, not a problem. A tile of the **Activities** data source says **Test traffic left out** under its ⓘ button while the site has a [test traffic rule](test-traffic.md): its numbers don't count the activities that the rule describes, also when the rule leaves nothing out of this tile. A printed dashboard shows the note under the tile. No tile can opt out. To change what is left out, someone with **Manage test traffic** opens **Test traffic**.
+
+![A tile with its information button open, showing Test traffic left out](assets/images/test-traffic/tile-note.png)
 
 ## This dashboard has no tiles yet
 
