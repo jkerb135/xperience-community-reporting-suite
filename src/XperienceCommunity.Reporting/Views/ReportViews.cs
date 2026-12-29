@@ -133,6 +133,9 @@ internal static class ReportViews
             ReportViewKind.Line when view.SplitBy is not null && (measures.Count != 1 || !filled) => ReportingText.Get("viewproblems.split"),
             ReportViewKind.Line when !filled => ReportingText.Get("viewproblems.linemeasures", MaxMeasures),
 
+            // The lines share one axis, which shows every value in one format.
+            ReportViewKind.Line when measures.Select(measure => schema.Find(measure)!.Format).Distinct().Count() > 1 => ReportingText.Get("viewproblems.lineformats"),
+
             // The parts of a bar are groups of another field than the bars.
             ReportViewKind.Bar or ReportViewKind.Column when view.SplitBy is { } split
                 && (schema.Find(split) is not { Kind: ReportFieldKind.Dimension } || groupBy.Contains(split, StringComparer.OrdinalIgnoreCase)) => ReportingText.Get("viewproblems.barsplit"),

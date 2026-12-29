@@ -153,7 +153,7 @@ For example:
 
 Then select **Apply**, and **Save** in the header. **Always use chosen values** needs at least one value: without one, **Apply** says "Choose at least one value of the filter “Country”, or another option for it."
 
-- The list offers the values you may choose yourself. A value the tile already has stays when someone who isn't offered it applies the panel. One that no longer exists shows as its ID and "(no longer available)".
+- The list offers the values you may choose yourself. A value the tile already has stays when someone who isn't offered it applies the panel. One that no longer exists shows as its stored value, such as a code name, and "(no longer available)".
 - A view that [locks the filter](dashboard-views.md#filters-in-a-view) also narrows a tile that ignores it. A tile with fixed values then shows only the values that are in both. If there are none, it says "None of this data is available to you."
 - Fixed values apply also when the filter isn't on the [dashboard's list](dashboards.md#choose-the-filters).
 - When every tile ignores a filter or has fixed values for it, the **Filters** panel doesn't offer it.

@@ -10,6 +10,10 @@ nav_order: 140
 
 This page lists what the library deliberately doesn't do yet. Each entry explains what the limit means for your site and, where there is one, how to work around it. A later release may lift any of these limits.
 
+## Installation
+
+- **A failed first installation blocks deleting workspaces.** The library creates its database tables when the site starts. If that installation fails at the first start, Kentico can't delete any workspace until a later start installs successfully. The site itself keeps running, and the event log records the failure as "Report dashboards installation failed". Fix the cause named there and restart the site.
+
 ## Xperience versions
 
 Kentico's public API doesn't cover everything a reporting application needs, so parts of the library call types in Kentico's `Internal` namespaces, such as `CMS.Scheduler.Internal`. Kentico can change or remove these types in any update, without notice. The library is built and tested with Xperience 32.0.2, and NuGet doesn't stop you from installing a newer version with it.
@@ -67,7 +71,6 @@ The [dashboard analyst](aira-agent.md) is a separate package, because everything
 - **Only Number tiles compare with last year or a target.** A Line has no line for last year or for a goal, and other views have no comparison.
 - **A map holds at most 300 rows.** There is no Top N or **Other** on a map, and it can't pan or zoom, so small countries are hard to see and select with a mouse. **Show as table** lists every value.
 - **Only SQL data sources and row sources can offer a Map view.** `OnMap` is a member of their builders, not of `ReportDataSourceBuilder`. For a data source that answers queries itself, return a map from a [custom widget](custom-widgets.md#map-and-funnel).
-- **A Line with mixed formats uses the first measure's format.** A Line of a count and a percentage shows both as counts. Put measures with different formats on separate tiles.
 - **Labels and cells have no length limit.** The limits count series, points, rows and columns, not characters. Only a `TextResult` has one, 10,000 characters. Keep labels and cells short.
 
 ## Choices of a filter
@@ -87,8 +90,8 @@ These limits concern the filters whose choices are [read from the data](dashboar
 - **A subscription can't choose All over the values a dashboard or view opens with.** Where the [dashboard](dashboards.md#values-the-dashboard-opens-with) or the reader's [view](dashboard-views.md#filters-in-a-view) opens with values, an email with nothing chosen for that filter uses them. Choose the values you want instead.
 - **The subscription panel doesn't show what the view sets.** It lists a filter that the view locks or leaves out as a field you can change, which has no effect.
 - **A view can open with values its reader may not see.** When a developer's [filter limit](filters.md#limit-what-a-person-may-see) leaves none of them, the tiles say that none of this data is available, while the Filters panel shows **All**. Selecting **Apply** there gives the reader the data they may see.
-- **An editor can see an ID instead of a name.** The panel **Filters of the view** shows a value that the filter doesn't offer this editor as its ID and "(no longer available)", also when it still exists.
-- **Filter values aren't translated between environments.** Continuous integration and deployment carry the values of a view and the fixed values of a tile as stored, and the ID of a country or a channel can differ on the target.
+- **An editor can see a stored value instead of a name.** The panel **Filters of the view** shows a value that the filter doesn't offer this editor as the value that is stored, such as a country's code name, followed by "(no longer available)", also when it still exists.
+- **Filter values aren't translated between environments.** Continuous integration and deployment carry the values of a view and the fixed values of a tile as stored. The library's **Country**, **State**, **Channel** and **Form** filters store code names, so their values are safe to move. A filter of your own whose values are IDs, or one whose values are read from data that differs on the target, can point to other data or none there, so check those views and tiles after a deployment ([Deployment](deployment.md#what-to-check-after-the-move)).
 
 ## Data sources
 
@@ -128,6 +131,7 @@ These limits concern the filters whose choices are [read from the data](dashboar
 - **The warning checks every user when a dashboard opens.** On a site with thousands of administration users it can take a while to appear. The tiles don't wait for it.
 - **Seeing a dashboard shows its data.** Whoever can see a dashboard or view sees the figures of its saved tiles, without **Marketing data** and without access to the workspaces it reads. Single records are [checked separately](permissions.md#who-can-show-records). A new view starts as **Everyone with View** when its author has the **Manage access** permission, and otherwise for administrators only. A dashboard created in code without `IsRestricted` is open to everyone with **View** too. A permission a developer declared still applies. A tile set to read all forms shows new forms too, also ones in workspaces its author or its viewers can't access. People are chosen by hand on each environment, because continuous integration carries who can see something as a choice but not its roles and users. The MCP server and the C# export don't show or create views, and the code for a restricted dashboard creates one for administrators only.
 - **Unsaved changes aren't merged.** Each editor has one unsaved copy of a dashboard. **Save** publishes all of it, and when somebody else saved first it either replaces their version whole or is given up with **Revert to published**. Two people's changes to one dashboard can't be combined.
+- **Saves at almost the same moment aren't detected.** Normally the library notices that somebody else saved first and asks before it replaces their version. When two editors select **Save** within the same fraction of a second, the later save replaces the earlier one without asking.
 - **Unsaved changes stay until someone discards them.** They aren't deleted when old, only with the dashboard or the user, and continuous integration doesn't carry them.
 - **The warning about totals doesn't count every source.** It counts only workspaces and channels that a data source or widget names in `GetWorkspaces`, and those of a channel application it names for its records. So **Emails** counts every email channel, also one without emails of the tile's purpose. **Activities** doesn't name the workspaces of forms. The **Marketing data** permission isn't counted.
 - **Dashboards has no workspace permissions of its own.** Kentico has no public way for a library to add an application to a role's workspace permissions, so **View** in Content hub or Forms opens the dashboards of a workspace ([Keep a dashboard to one workspace](permissions.md#keep-a-dashboard-to-one-workspace)). Creating, changing and deleting aren't separate per workspace either: a role with **Update** can change every dashboard it can open.

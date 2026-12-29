@@ -88,7 +88,7 @@ The library creates its tables when the application starts, so call `Ensure` aft
 | `ExtenderProperties` | empty | These are the settings of the data source's [extenders](extending-data-sources.md#add-settings), with at most one instance of each of their settings classes. An extender without one here uses its defaults. |
 | `Filters` | empty | It says what the tile does with [dashboard filters](filters.md) instead of following them. It is an `IReadOnlyDictionary<string, TileFilter>` keyed by filter identifier. |
 
-A `TileFilter` is `TileFilter.Ignored`, which shows all data, or `TileFilter.Fixed(params string[] values)`, which always uses those values. For example, `Filters = new Dictionary<string, TileFilter> { [ReportingFilters.Country] = TileFilter.Ignored }` keeps a total beside filtered tiles. Fixed values are the `Value`s of the filter's options, often IDs, which differ between databases; `Ensure` doesn't check that they exist. A view's lock and a person's limit still apply ([what the tile then shows](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
+A `TileFilter` is `TileFilter.Ignored`, which shows all data, or `TileFilter.Fixed(params string[] values)`, which always uses those values. For example, `Filters = new Dictionary<string, TileFilter> { [ReportingFilters.Country] = TileFilter.Ignored }` keeps a total beside filtered tiles. Fixed values are the `Value`s of the filter's options; `Ensure` doesn't check that they exist. The library's **Country**, **State**, **Channel** and **Form** filters use code names, such as `TileFilter.Fixed("Germany")`, which are the same on every environment. A filter of your own may use IDs, which differ between databases. A view's lock and a person's limit still apply ([what the tile then shows](building-a-dashboard.md#keep-a-tile-out-of-a-filter-or-fix-its-values)).
 
 Settings hold what the form control stores, not what it shows. A drop-down stores the option's value: if your options provider gives form IDs, look the ID up and set that.
 
@@ -149,7 +149,7 @@ When two application instances call `Ensure` for the same new dashboard at the s
 - The workspace doesn't exist on the site.
 - A data source or custom widget isn't registered.
 - An entry in the dashboard's `Filters` is neither a registered filter nor offered by any data source.
-- The data source can't show a view, for example because of an unknown measure, a date it doesn't offer, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows. A view on a custom widget is refused too.
+- The data source can't show a view, for example because of an unknown measure, a date it doesn't offer, a Line of measures with different formats, a Line or a grouping by date without a date to follow, a comparison over all dates, or Rows without detail rows. A view on a custom widget is refused too.
 - A Bar or Column is split by something other than a dimension, or by the field it groups by. It is also refused when it is stacked, also to 100%, with an average, rate or unique count.
 - `Properties` has a type other than the component's own class.
 - An instance in `ExtenderProperties` isn't of a settings class of one of the data source's extenders, or it is a second instance of one class.

@@ -1326,6 +1326,9 @@
   <data name="xperiencecommunity.reporting.viewproblems.kind" xml:space="preserve">
     <value>The view has no kind.</value>
   </data>
+  <data name="xperiencecommunity.reporting.viewproblems.lineformats" xml:space="preserve">
+    <value>The measures of a Line view must have the same format. Put a count and a percentage, for example, on separate tiles.</value>
+  </data>
   <data name="xperiencecommunity.reporting.viewproblems.linemeasures" xml:space="preserve">
     <value>A Line view shows 1 to {0} measures.</value>
   </data>

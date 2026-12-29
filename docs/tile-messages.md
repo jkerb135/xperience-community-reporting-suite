@@ -106,6 +106,7 @@ Only people who can edit the dashboard see this message. Everyone else sees "Thi
 
 - A required setting was never filled in, such as the text of a new [**Text** tile](building-a-dashboard.md#add-a-text).
 - A developer removed a field the tile's view used, or added a rule its settings don't meet.
+- A Line view has measures of different formats, such as a count and a percentage. **Apply** says "The measures of a Line view must have the same format. Put a count and a percentage, for example, on separate tiles." ([Views › Line](views.md#line)).
 - The view stacks, also to 100%, a measure that can't be added up, such as an average or a unique count ([Views › Split bars and columns](views.md#split-bars-and-columns)).
 - A developer removed the date the tile follows ([Views › Pick the date](views.md#pick-the-date)). The tile doesn't switch to another date.
 

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using CMS.Activities;
 using CMS.ContactManagement;
 using CMS.DataEngine;
+using CMS.Globalization;
 using CMS.OnlineForms;
 using CMS.Websites;
 
@@ -132,12 +133,14 @@ public sealed class CoffeeSamplerFunnelWidget(IInfoProvider<ActivityInfo> activi
             .WhereGreaterOrEquals(nameof(ActivityInfo.ActivityCreated), context.From.ToDateTime(TimeOnly.MinValue))
             .WhereLessThan(nameof(ActivityInfo.ActivityCreated), context.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
-        // The library has already checked that each value is one of the filter's options, so it is a country ID.
+        // The library has already checked that each value is one of the filter's options, so it is a country's code name.
         if (context.Filters.TryGetValue(ReportingFilters.Country, out var countries))
         {
             query.WhereIn(nameof(ActivityInfo.ActivityContactID), new ObjectQuery<ContactInfo>()
                 .Column(nameof(ContactInfo.ContactID))
-                .WhereIn(nameof(ContactInfo.ContactCountryID), countries.Select(country => int.Parse(country, System.Globalization.CultureInfo.InvariantCulture)).ToList()));
+                .WhereIn(nameof(ContactInfo.ContactCountryID), new ObjectQuery<CountryInfo>()
+                    .Column(nameof(CountryInfo.CountryID))
+                    .WhereIn(nameof(CountryInfo.CountryName), countries.ToList())));
         }
 
         return query;

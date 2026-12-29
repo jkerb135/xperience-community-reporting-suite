@@ -95,13 +95,14 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     private const string ContactColumn = "XperienceReportingContact";
 
     /// <summary>
-    /// The activities with their type, channel, contact, the contact's state, page, referring site and, for form submissions, form. An
+    /// The activities with their type, channel, contact, the contact's country and state, page, referring site and, for form submissions, form. An
     /// activity type that was deleted leaves its code name. The item ID is a form's ID only for form submissions; other activities use it for other objects.
     /// </summary>
     private static readonly string activities = "OM_Activity a"
         + " LEFT JOIN OM_ActivityType t ON t.ActivityTypeName = a.ActivityType"
         + " LEFT JOIN CMS_Channel ch ON ch.ChannelID = a.ActivityChannelID"
         + $" LEFT JOIN OM_Contact c ON c.ContactID = a.{nameof(ActivityInfo.ActivityContactID)}"
+        + $" LEFT JOIN CMS_Country co ON co.CountryID = c.{nameof(ContactInfo.ContactCountryID)}"
         + $" LEFT JOIN CMS_State st ON st.StateID = c.{nameof(ContactInfo.ContactStateID)}"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
         + $" LEFT JOIN {PagesByID} p ON p.PageGUID = a.ActivityWebPageItemGUID"
@@ -122,6 +123,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Reads<ChannelInfo>("ch")
         .Reads<BizFormInfo>("f")
         .Reads<ContactInfo>("c")
+        .Reads<CountryInfo>("co")
         .Reads<StateInfo>("st")
         .TimeDimension("Logged", "{$xperiencecommunity.reporting.sources.activities.logged$}", $"a.{nameof(ActivityInfo.ActivityCreated)}")
         .Dimension("Type", "{$xperiencecommunity.reporting.sources.activities.activitytype$}", TypeName)
@@ -131,17 +133,17 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Dimension("Form", "{$xperiencecommunity.reporting.sources.activities.form$}", $"f.{nameof(BizFormInfo.FormDisplayName)}")
         .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
-        .LinksTo(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
+        .LinksTo<ChannelInfo>(ReportingFilters.Channel, ch => ch.ChannelName)
         .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", "referrer.Site")
         .OffersFilter(ReportingFilters.ReferringSite, "referrer.Site")
         .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.activities.state$}", st => st.StateDisplayName)
         .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
         .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
-        .FilterBy<ContactInfo>(ReportingFilters.Country, c => c.ContactCountryID)
+        .FilterBy<CountryInfo>(ReportingFilters.Country, co => co.CountryName)
 
         // Read only by a tile of form submissions; a form outside the tile's own forms leaves no rows.
         .FilterBy(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
-        .FilterBy(ReportingFilters.Channel, $"a.{nameof(ActivityInfo.ActivityChannelID)}")
+        .FilterBy<ChannelInfo>(ReportingFilters.Channel, ch => ch.ChannelName)
         .Measure("Activities", "{$xperiencecommunity.reporting.sources.activities.activities$}", "COUNT(*)", ReportFormat.Number)
         .Measure("Contacts", "{$xperiencecommunity.reporting.sources.activities.uniquecontacts$}", "COUNT(DISTINCT person.PersonID)", ReportFormat.Number, additive: false, zeroWhenEmpty: true)
         .RecordsOnly();

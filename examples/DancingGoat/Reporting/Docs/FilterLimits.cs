@@ -1,7 +1,6 @@
 #nullable enable
 
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,22 +34,15 @@ public sealed class TeamCountryFilter(IInfoProvider<CountryInfo> countries, IInf
     /// <summary>Limits the members of the role to Germany. Reads the database.</summary>
     /// <param name="context">Whom the limit is for.</param>
     /// <param name="cancellationToken">Canceled when the tile times out or the request ends.</param>
-    /// <returns>The ID of Germany for members of the role; null, no limit, for everyone else.</returns>
+    /// <returns>The code name of Germany for members of the role; null, no limit, for everyone else.</returns>
     public override async Task<IReadOnlyList<string>?> GetAllowedValues(ReportFilterContext context, CancellationToken cancellationToken)
     {
         var memberships = await userRoles.Get()
             .WhereEquals(nameof(UserRoleInfo.UserID), context.UserId)
             .WhereIn(nameof(UserRoleInfo.RoleID), roles.Get().WhereEquals(nameof(RoleInfo.RoleName), GermanTeam).Column(nameof(RoleInfo.RoleID)))
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-        if (!memberships.Any())
-        {
-            return null;
-        }
 
-        return [.. (await countries.Get()
-                .WhereEquals(nameof(CountryInfo.CountryName), "Germany")
-                .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken))
-            .Select(country => country.CountryID.ToString(CultureInfo.InvariantCulture))];
+        return memberships.Any() ? ["Germany"] : null;
     }
 }
 // docs:end country-limit

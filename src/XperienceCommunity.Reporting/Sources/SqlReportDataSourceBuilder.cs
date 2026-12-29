@@ -277,7 +277,7 @@ public sealed class SqlReportDataSourceBuilder
 
     /// <summary>
     /// Narrows every query to the values selected in a dashboard filter: only rows whose expression equals one of them are read. Nothing is
-    /// narrowed while the filter is at "All": <c>.FilterBy(ReportingFilters.Country, "c.ContactCountryID")</c>.
+    /// narrowed while the filter is at "All": <c>.FilterBy(ReportingFilters.Country, "co.CountryName")</c>.
     /// </summary>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
     /// <param name="sql">The expression the filter's values are compared with, such as an ID column.</param>
@@ -294,7 +294,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <summary>Narrows every query to the values selected in a dashboard filter, compared with a column of a declared Info class.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
-    /// <param name="column">The property holding the filter's value, such as <c>c =&gt; c.ContactCountryID</c>.</param>
+    /// <param name="column">The property holding the filter's value, such as <c>co =&gt; co.CountryName</c>.</param>
     /// <returns>The builder.</returns>
     /// <exception cref="ArgumentException">When the filter is empty, the column isn't a property, or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder FilterBy<TInfo>(string filter, Expression<Func<TInfo, object?>> column)
@@ -329,7 +329,7 @@ public sealed class SqlReportDataSourceBuilder
 
     /// <summary>
     /// Makes the dimension declared just before stand for a dashboard filter the source reads, so clicking its bar, slice or line sets that filter:
-    /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").LinksTo(ReportingFilters.Country, "c.ContactCountryID")</c>.
+    /// <c>.Dimension("Country", "Country", "co.CountryDisplayName").LinksTo(ReportingFilters.Country, "co.CountryName")</c>.
     /// </summary>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
     /// <param name="filterValue">The expression of the filter's value for each group, such as an ID; groups whose value is NULL get no link.</param>
@@ -345,7 +345,7 @@ public sealed class SqlReportDataSourceBuilder
     /// <summary>Makes the dimension declared just before stand for a dashboard filter, whose value is a column of a declared Info class.</summary>
     /// <typeparam name="TInfo">The Info class, declared with From or a join.</typeparam>
     /// <param name="filter">The filter's identifier; it must be one of the source's registered <c>Filters</c>.</param>
-    /// <param name="filterValue">The property holding the filter's value, such as <c>c =&gt; c.ContactCountryID</c>.</param>
+    /// <param name="filterValue">The property holding the filter's value, such as <c>co =&gt; co.CountryName</c>.</param>
     /// <returns>The builder.</returns>
     /// <exception cref="ArgumentException">When the field declared just before isn't a dimension, the column isn't a property, or the class isn't declared.</exception>
     public SqlReportDataSourceBuilder LinksTo<TInfo>(string filter, Expression<Func<TInfo, object?>> filterValue)

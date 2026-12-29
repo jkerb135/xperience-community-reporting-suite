@@ -110,6 +110,7 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 - The agent can't use an optional data source that a developer hasn't switched on ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)). A new dashboard, or a data source the dashboard doesn't have yet, is refused: "New tiles can't use 'XperienceReporting.Orders': it isn't included on this site. A developer includes it in AddXperienceReporting." Replacing a dashboard that already has tiles of that data source may keep using it.
 - The settings that [extenders](extending-data-sources.md#add-settings) add to a data source are listed and set together with its own.
 - A Bar or Column view can be split into parts, with `splitBy` and `arrangement` (`clustered`, the default, `stacked` or `stacked100`) in the view. `get_dashboard_code` writes both ([Views › Split bars and columns](views.md#split-bars-and-columns)).
+- A Line view whose measures have different formats, such as a count and a percentage, is refused with "The measures of a Line view must have the same format. Put a count and a percentage, for example, on separate tiles." ([Views › Line](views.md#line)).
 - The agent can't see any figures, so look at the dashboard in the admin yourself.
 - Replacing a dashboard overwrites everything on it, including changes made in the admin. Changes an editor has not saved in the admin are not touched; the editor's **Save** then asks whether to replace the agent's version. The agent is told to do it only for a dashboard you asked to change.
 - Only administrators can see a new dashboard until someone chooses roles and users on its **General** page in the admin. Replacing a dashboard keeps who can see it.
@@ -121,11 +122,11 @@ Ask for what you want to see, for example "Build a store dashboard with weekly r
 
 `save_dashboard` takes the identifiers of the filters people can choose on the dashboard in `filters`, for example `["XperienceReporting.Country"]`, and `get_dashboard` gives them. `list_components` lists the identifiers that each data source and widget reads or offers. A new dashboard saved without `filters` has none, though selecting a chart item still filters the other tiles ([Dashboards › Choose the filters](dashboards.md#choose-the-filters)). A replaced dashboard keeps the filters it has, besides those the agent sends; remove one in edit mode with **Manage filters** ([Dashboards › Remove a filter](dashboards.md#remove-a-filter)).
 
-`filterValues` holds the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with), by the identifier of a filter that is in `filters`, for example `"filterValues": {"XperienceReporting.Country": ["US"]}`. A filter that isn't in it opens at **All**. A replaced dashboard keeps the values of the filters the agent leaves out; clear them in edit mode with **Manage filters**. Values that don't exist aren't refused, but match nothing.
+`filterValues` holds the [values the dashboard opens with](dashboards.md#values-the-dashboard-opens-with), by the identifier of a filter that is in `filters`, for example `"filterValues": {"XperienceReporting.Country": ["Germany"]}`. A filter that isn't in it opens at **All**. A replaced dashboard keeps the values of the filters the agent leaves out; clear them in edit mode with **Manage filters**. Values that don't exist aren't refused, but match nothing.
 
 ### Filter rules of a tile
 
-A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"Acme.Country": {"mode": "fixed", "values": ["5"]}}`. A rule works also when the dashboard doesn't have the filter.
+A tile that must not follow a dashboard filter has a `filters` object in the JSON of `get_dashboard` and `save_dashboard`, keyed by filter identifier, for example `"filters": {"XperienceReporting.Country": {"mode": "fixed", "values": ["Germany"]}}`. A rule works also when the dashboard doesn't have the filter.
 
 | `mode` | The tile | `values` |
 |---|---|---|
@@ -140,7 +141,7 @@ A dashboard the agent saves is only in your local database. Ask for its code whe
 
 Check these before you commit it:
 
-- **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. A tile's fixed filter values that are numbers get a comment too, without a name. Replace it with a lookup by code name.
+- **IDs.** Settings such as a form or a channel often hold an ID, and another database has other IDs. The code marks each one with a comment that names what it stands for, when it can. A tile's fixed filter values that are numbers, which a filter of your own may use, get a comment too, without a name. Replace it with a lookup by code name. The values of the library's **Country**, **State**, **Channel** and **Form** filters are code names, so they need no change.
 - **The workspace** is written as its code name. `Ensure` refuses the dashboard on a site without that workspace.
 - **Pages and content items** are stored by GUID, without a comment. A GUID stays the same when the item is moved with continuous integration or deployment, and differs when somebody creates the item again by hand.
 - **Problems.** The tool lists what stops the code from repeating the dashboard, such as a data source that is no longer registered. For a restricted dashboard it says "Only some people can see this dashboard. The code doesn't say who, so it creates one for administrators only, until someone chooses roles and users on its General page." The code then contains `IsRestricted = true`. ([Views of a dashboard](dashboard-views.md#who-can-see-this)).
