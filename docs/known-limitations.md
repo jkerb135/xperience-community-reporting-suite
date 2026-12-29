@@ -115,6 +115,15 @@ These limits concern the filters whose choices are [read from the data](dashboar
 - **SQL sources describe themselves for every query.** `Describe` of an SQL data source runs at startup and again for each query, and that of a row source at startup and again for each load, so keep it to the builder calls.
 - **Measure names don't switch with Customer Data Platform.** `CustomerDataPlatformDisplayName` renames the data source or widget only; field and measure display names stay the same in both modes. The **Profiles** data source therefore counts "New contacts", and **Activities** counts "Unique contacts"; both figures are profiles.
 
+## Test traffic
+
+- **There is one rule for the whole site.** It applies to every dashboard, workspace and person, and no tile can opt out ([Test traffic](test-traffic.md)).
+- **Only Activities follows it.** Contacts, form submissions and every other data source count what testers did. The library's records of the same people and forms are unchanged.
+- **Your own queries need a call.** Custom widgets and data sources that read `OM_Activity` follow the rule only when they call [`TestTraffic.LeaveOut`](sql-data-sources.md#leave-test-traffic-out-of-your-own-queries). Their tiles, exports and emails don't say that test traffic is left out, and their cached results follow a changed rule only after `CacheMinutes`.
+- **An SQL data source of your own can't await the call.** `SqlReportDataSource.Where` is synchronous and `LeaveOut` isn't.
+- **The rule costs query time.** Measured with 200,000 activities on one processor, before caching: about 0.05 s without a rule, 0.4 s with one condition and 0.8 s with two. The condition that `LeaveOut` adds looks for the rule in all activities, not only in those of your range.
+- **Visited site and Referring site read the start of an address.** The domain is taken from the first 300 characters, and at most 253 characters of it.
+
 ## Show records
 
 - **Table tiles offer no records.** Neither do Rows tiles, which already list them, or **Other** items.

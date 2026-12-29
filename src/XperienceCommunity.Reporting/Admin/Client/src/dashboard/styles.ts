@@ -163,6 +163,20 @@ export const STYLES = `
 .rp-rule summary strong{flex:none;max-width:50%;font-weight:500;overflow-wrap:anywhere}
 .rp-rule summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--color-text-low-emphasis)}
 /* multi-select, in the look of the ones in Kentico's forms */
+/* test traffic */
+.rp-tt-intro{margin:0;font-size:14px;line-height:20px;max-width:760px}
+.rp-tt-effect{margin:0;font-size:16px;line-height:24px;font-weight:700}
+.rp-tt{max-width:960px}
+[data-add-group]{margin-top:16px}
+.rp-tt-word{color:var(--color-text-default-on-light)}
+.rp-tt-match{min-width:120px}
+.rp-tt-ghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rp-tt-ghead h2{margin:0;font-size:16px;line-height:24px;font-weight:700}
+.rp-tt-card{display:flex;align-items:flex-start;gap:12px;padding:16px;border-radius:16px;background:var(--color-paper-background);box-shadow:0 0 8px rgba(38,38,38,.08)}
+.rp-tt-inputs{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:16px}
+.rp-tt-field{flex:1 1 180px}
+.rp-tt-operator{flex:1 1 140px}
+.rp-tt-values{flex:2 1 260px;min-width:0}
 .rp-ms{font-size:14px;line-height:16px}
 .rp-ms label{display:block;margin-bottom:8px;color:var(--color-text-low-emphasis)}
 .rp-ms-control{min-height:40px;border:1px solid var(--color-input-border);border-radius:20px;background:var(--color-input-background);cursor:pointer}

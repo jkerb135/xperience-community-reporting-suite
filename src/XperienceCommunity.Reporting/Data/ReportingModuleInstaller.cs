@@ -40,6 +40,9 @@ internal sealed class ReportingModuleInstaller(
     /// <summary>Name of the index behind reading a dashboard's views.</summary>
     internal const string ViewDashboardIndexName = "IX_XperienceReporting_View_ViewDashboardID";
 
+    /// <summary>Name of the index that keeps the site to one test traffic rule.</summary>
+    internal const string TrafficRuleNameIndexName = "UX_XperienceReporting_TrafficRule_TrafficRuleName";
+
     private const string LockResource = "XperienceReporting.Install";
     private const int LockTimeoutMs = 120_000;
 
@@ -64,6 +67,7 @@ internal sealed class ReportingModuleInstaller(
         EnsureClass(resource, SubscriptionInfo.TYPEINFO, "Report dashboard subscription", SubscriptionForm());
         EnsureClass(resource, DraftInfo.TYPEINFO, "Report dashboard draft", DraftForm());
         EnsureClass(resource, ViewInfo.TYPEINFO, "Report dashboard view", ViewForm());
+        EnsureClass(resource, TrafficRuleInfo.TYPEINFO, "Report test traffic rule", TrafficRuleForm());
 
         // No-op when the index exists. The bool in each tuple means ascending.
         new TableManager(null).CreateIndex(
@@ -91,6 +95,11 @@ internal sealed class ReportingModuleInstaller(
             TableName(ViewInfo.CLASS_NAME),
             false,
             [(nameof(ViewInfo.ViewDashboardID), true)]);
+        new TableManager(null).CreateIndex(
+            TrafficRuleNameIndexName,
+            TableName(TrafficRuleInfo.CLASS_NAME),
+            true,
+            [(nameof(TrafficRuleInfo.TrafficRuleName), true)]);
 
         // After everything dashboards need, so a failure here costs only the emails.
         if (options.Value.EmailReports)
@@ -200,6 +209,18 @@ internal sealed class ReportingModuleInstaller(
         Add(form, nameof(ViewInfo.ViewUsers), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewFilters), FieldDataType.LongText, allowEmpty: true);
         Add(form, nameof(ViewInfo.ViewLastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declares the table of the test traffic rule.</summary>
+    /// <returns>The form definition.</returns>
+    private static FormInfo TrafficRuleForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(TrafficRuleInfo.TrafficRuleID));
+        Add(form, nameof(TrafficRuleInfo.TrafficRuleGUID), FieldDataType.Guid);
+        Add(form, nameof(TrafficRuleInfo.TrafficRuleName), FieldDataType.Text, TrafficRuleInfo.NameMaxLength);
+        Add(form, nameof(TrafficRuleInfo.TrafficRuleConditions), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TrafficRuleInfo.TrafficRuleLastModified), FieldDataType.DateTime);
         return form;
     }
 

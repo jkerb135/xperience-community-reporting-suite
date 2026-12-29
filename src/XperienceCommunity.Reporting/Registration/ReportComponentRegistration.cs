@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Traffic;
 
 namespace XperienceCommunity.Reporting.Registration;
 
@@ -63,6 +64,9 @@ internal sealed record ReportComponentRegistration(
 
     /// <summary>Gets whether its tiles show the same whatever the range and filters are, so they don't name the filters they ignore.</summary>
     public bool IsStatic { get; init; }
+
+    /// <summary>Gets whether the test traffic rule applies to it.</summary>
+    public bool LeavesOutTestTraffic => typeof(ILeavesOutTestTraffic).IsAssignableFrom(ComponentType);
 
     /// <summary>Gets the settings types of its tiles, each once: its own first, then those of its extenders.</summary>
     public IReadOnlyList<Type> SettingsTypes { get; } = [.. Extenders.Select(extender => extender.SettingsType).Prepend(SettingsType).OfType<Type>().Distinct()];

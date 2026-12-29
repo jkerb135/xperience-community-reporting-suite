@@ -8,12 +8,14 @@ using XperienceCommunity.Reporting.Admin;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
 using XperienceCommunity.Reporting.Assistant;
+using XperienceCommunity.Reporting.BuiltIn;
 using XperienceCommunity.Reporting.Data;
 using XperienceCommunity.Reporting.EmailReports;
 using XperienceCommunity.Reporting.Export;
 using XperienceCommunity.Reporting.Layout;
 using XperienceCommunity.Reporting.Loading;
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Traffic;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -91,6 +93,12 @@ public static class ReportingServiceCollectionExtensions
         services.AddScoped<TileFilters>();
         services.AddScoped<FilterChoices>();
         services.AddScoped<TileExporter>();
+        services.AddScoped<ITrafficRuleStore, TrafficRuleStore>();
+        services.AddScoped<TrafficRules>();
+
+        // Its constructor takes internal types, so it isn't public and the container can't call it.
+        services.AddScoped(provider => new TestTraffic(provider.GetRequiredService<TrafficRules>(), provider.GetRequiredService<ReportRegistry>(),
+            provider.GetRequiredService<ActivitiesSource>(), provider.GetRequiredService<CustomerDataPlatformDetector>(), provider));
         services.AddScoped<IChannelAccess, ChannelAccess>();
         services.AddScoped<WorkspaceAccess>();
         services.AddScoped<DashboardAccess>();

@@ -42,10 +42,11 @@ internal static partial class CsvFile
     /// <param name="tile">The tile's title.</param>
     /// <param name="from">First day of the range.</param>
     /// <param name="to">Last day of the range.</param>
+    /// <param name="note">What explains the numbers, at the end of the name, because a line in the file would break programs that read it; null for nothing.</param>
     /// <returns>The file name.</returns>
-    public static string Name(string dashboard, string tile, DateOnly from, DateOnly to)
+    public static string Name(string dashboard, string tile, DateOnly from, DateOnly to, string? note = null)
     {
-        string name = string.Create(CultureInfo.InvariantCulture, $"{dashboard} {tile} {from:yyyy-MM-dd} {to:yyyy-MM-dd}");
+        string name = string.Create(CultureInfo.InvariantCulture, $"{dashboard} {tile} {from:yyyy-MM-dd} {to:yyyy-MM-dd} {note}");
         return $"{NotInFileName().Replace(name, "-").Trim('-').ToLowerInvariant()}.csv";
     }
 

@@ -28,6 +28,7 @@ namespace XperienceCommunity.Reporting.Admin;
 [UIPermission(ReportingPermissions.Export, "{$xperiencecommunity.reporting.permissions.export$}")]
 [UIPermission(ReportingPermissions.ManageAccess, "{$xperiencecommunity.reporting.permissions.manageaccess$}")]
 [UIPermission(ReportingPermissions.ManageSubscriptions, "{$xperiencecommunity.reporting.permissions.managesubscriptions$}")]
+[UIPermission(ReportingPermissions.ManageTestTraffic, "{$xperiencecommunity.reporting.permissions.managetesttraffic$}")]
 [UIPermission(ReportingPermissions.MarketingData, "{$xperiencecommunity.reporting.permissions.marketingdata$}")]
 public sealed class DashboardsApplication : ApplicationPage
 {

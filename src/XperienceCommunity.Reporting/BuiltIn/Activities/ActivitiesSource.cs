@@ -13,6 +13,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting;
 using XperienceCommunity.Reporting.BuiltIn;
+using XperienceCommunity.Reporting.Traffic;
 
 [assembly: RegisterReportDataSource<ActivitiesSource>(
     ActivitiesSource.Identifier,
@@ -29,7 +30,7 @@ namespace XperienceCommunity.Reporting.BuiltIn;
 /// <param name="channelDomains">The domains the site's configuration gives its website channels, besides those stored with the channels.</param>
 [RecordsPermission(ContactManagementApplication.IDENTIFIER, Availability = ReportAvailability.WithoutCustomerDataPlatform)]
 [RecordsPermission(CustomerDataPlatformNames.ProfilesApplication, Availability = ReportAvailability.WithCustomerDataPlatform)]
-internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerDataPlatform, IOptions<WebsiteChannelDomainOptions> channelDomains) : SqlReportDataSource<ActivitiesSettings>
+internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerDataPlatform, IOptions<WebsiteChannelDomainOptions> channelDomains) : SqlReportDataSource<ActivitiesSettings>, ILeavesOutTestTraffic
 {
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Activities";
@@ -50,22 +51,20 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + " l.ContentItemLanguageMetadataContentLanguageID) m"
         + " WHERE EXISTS (SELECT 1 FROM CMS_WebPageUrlPath u WHERE u.WebPageUrlPathWebPageItemID = w.WebPageItemID)) n)";
 
-    /// <summary>
-    /// The site a visitor came from: the domain of the referrer without "www.", or null without a referrer. Never its path or query, which can
-    /// hold what a person searched for.
-    /// </summary>
-    private const string Referrer = " CROSS APPLY (SELECT CASE WHEN a.ActivityURLReferrer LIKE '%://%'"
-        + " THEN SUBSTRING(a.ActivityURLReferrer, CHARINDEX('://', a.ActivityURLReferrer) + 3, 300) END AS Address) ra"
-        + " CROSS APPLY (SELECT NULLIF(LEFT(ra.Address, PATINDEX('%[/?#:]%', ra.Address + '/') - 1), '') AS Host) rh"
-        + " CROSS APPLY (SELECT CASE WHEN rh.Host LIKE 'www.%' THEN STUFF(rh.Host, 1, 4, '') ELSE rh.Host END AS Site) referrer";
+    /// <summary>The site a visitor came from, or null without a referrer.</summary>
+    private const string ReferringSite = "referrer.Site";
 
     /// <summary>
-    /// Leaves out activities whose referring site is the domain stored with a website channel; those without a referrer stay. A stored domain can
-    /// have a port or a path, which a referring site never has.
+    /// The domains stored with the website channels as one text, "|a.example|b.example|", so they are read once and not for each activity. A stored domain
+    /// can have "www.", a port or a path, which a site here never has.
     /// </summary>
-    private const string NotFromStoredDomains = "NOT EXISTS (SELECT 1 FROM CMS_WebsiteChannel own"
-        + " CROSS APPLY (SELECT LEFT(own.WebsiteChannelDomain, PATINDEX('%[/?#:]%', own.WebsiteChannelDomain + '/') - 1) AS Host) oh"
-        + " WHERE referrer.Site = CASE WHEN oh.Host LIKE 'www.%' THEN STUFF(oh.Host, 1, 4, '') ELSE oh.Host END)";
+    private const string StoredSites = " CROSS JOIN (SELECT CONCAT(CONVERT(nvarchar(max), '|'),"
+        + " STRING_AGG(CONVERT(nvarchar(max), LOWER(CASE WHEN oh.Host LIKE 'www.%' THEN STUFF(oh.Host, 1, 4, '') ELSE oh.Host END) + '|'), '')) COLLATE Latin1_General_BIN2 AS Sites"
+        + " FROM CMS_WebsiteChannel own CROSS APPLY (SELECT LEFT(own.WebsiteChannelDomain, PATINDEX('%[/?#:]%', own.WebsiteChannelDomain + '/') - 1) AS Host) oh"
+        + " WHERE oh.Host <> '') owned";
+
+    /// <summary>The site an activity happened on, or null for one without an address, such as a click in an email.</summary>
+    private const string VisitedSite = "visited.Site";
 
     /// <summary>
     /// The pages with one row per ID by its GROUP BY, which changes no row but proves to SQL Server that the join can't add any. It then skips the
@@ -95,7 +94,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     private const string ContactColumn = "XperienceReportingContact";
 
     /// <summary>
-    /// The activities with their type, channel, contact, the contact's country and state, page, referring site and, for form submissions, form. An
+    /// The activities with their type, channel, contact, the contact's country and state, page, referring and visited site and, for form submissions, form. An
     /// activity type that was deleted leaves its code name. The item ID is a form's ID only for form submissions; other activities use it for other objects.
     /// </summary>
     private static readonly string activities = "OM_Activity a"
@@ -106,14 +105,16 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + $" LEFT JOIN CMS_State st ON st.StateID = c.{nameof(ContactInfo.ContactStateID)}"
         + $" LEFT JOIN CMS_Form f ON f.FormID = a.ActivityItemID AND a.ActivityType = '{PredefinedActivityType.BIZFORM_SUBMIT}'"
         + $" LEFT JOIN {PagesByID} p ON p.PageGUID = a.ActivityWebPageItemGUID"
-        + Referrer
+        + SiteOf($"a.{nameof(ActivityInfo.ActivityURLReferrer)}", "referrer")
+        + SiteOf($"a.{nameof(ActivityInfo.ActivityURL)}", "visited")
+        + StoredSites
         + $" CROSS APPLY (SELECT {TypeName} AS {TypeColumn}, {PageName} AS {PageColumn},"
         + $" {PersonSql.Label("c.ContactFirstName", "c.ContactLastName", "c.ContactEmail")} AS {ContactColumn}) names";
 
     /// <summary>Each activity's contact and its status.</summary>
     private static readonly string byContact = activities + ContactStatus.ByEmail + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
 
-    /// <summary>Declares the date, the type, page, form, channel, referring site and the contact's state and status, and the counts of activities and people.
+    /// <summary>Declares the date, the type, page, form, channel, referring and visited site and the contact's state and status, and the counts of activities and people.
     /// Who did what shows only as records.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
@@ -134,8 +135,10 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .LinksTo(ReportingFilters.Form, $"f.{nameof(BizFormInfo.FormName)}")
         .Dimension("Channel", "{$xperiencecommunity.reporting.sources.activities.channel$}", $"ch.{nameof(ChannelInfo.ChannelDisplayName)}")
         .LinksTo<ChannelInfo>(ReportingFilters.Channel, ch => ch.ChannelName)
-        .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", "referrer.Site")
-        .OffersFilter(ReportingFilters.ReferringSite, "referrer.Site")
+        .Dimension("ReferringSite", "{$xperiencecommunity.reporting.sources.activities.referringsite$}", ReferringSite)
+        .OffersFilter(ReportingFilters.ReferringSite, ReferringSite)
+        .Dimension("VisitedSite", "{$xperiencecommunity.reporting.sources.activities.visitedsite$}", VisitedSite)
+        .OffersFilter(ReportingFilters.VisitedSite, VisitedSite)
         .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.activities.state$}", st => st.StateDisplayName)
         .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
         .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
@@ -202,12 +205,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
 
         if (ActivitiesSettings.HasPages(settings.ActivityType) && settings.LeaveOutOwnSites)
         {
-            where.Where(NotFromStoredDomains);
-            if (ConfiguredSites() is { Count: > 0 } sites)
-            {
-                // NOT IN alone would also leave out the visits without a referrer.
-                where.Where(own => own.WhereNull("referrer.Site").Or().WhereNotIn("referrer.Site", sites));
-            }
+            LeaveOutOwnSites(where, ReferringSite);
         }
 
         if (string.Equals(settings.ActivityType, PredefinedActivityType.BIZFORM_SUBMIT, StringComparison.OrdinalIgnoreCase)
@@ -216,6 +214,47 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
             where.WhereIn($"f.{nameof(BizFormInfo.FormName)}", forms);
         }
     }
+
+    /// <inheritdoc />
+    public void ExceptOwnSites(WhereCondition condition, string field)
+    {
+        if (string.Equals(field, ReportingFilters.VisitedSite, StringComparison.OrdinalIgnoreCase))
+        {
+            LeaveOutOwnSites(condition, VisitedSite);
+        }
+        else if (string.Equals(field, ReportingFilters.ReferringSite, StringComparison.OrdinalIgnoreCase))
+        {
+            LeaveOutOwnSites(condition, ReferringSite);
+        }
+    }
+
+    /// <summary>
+    /// Leaves out the site's own domains, those stored with its website channels and those in its configuration; rows without a site stay.
+    /// </summary>
+    /// <param name="where">Collects the conditions.</param>
+    /// <param name="site">The column with the site.</param>
+    private void LeaveOutOwnSites(WhereCondition where, string site)
+    {
+        // One mention of the site, because SQL Server reads the address again for each. Domains can't have a "|".
+        string configured = string.Concat(ConfiguredSites().Select(own => $"{own.ToLowerInvariant()}|"));
+        where.Where($"ISNULL(CHARINDEX('|' + LOWER({site}) COLLATE Latin1_General_BIN2 + '|', owned.Sites + @ConfiguredSites), 0) = 0",
+            new QueryDataParameters { { "ConfiguredSites", configured } });
+    }
+
+    /// <summary>
+    /// Writes the join that gives the site in an address: its domain without "www.", or null without an address. Never the path or query, which can
+    /// hold what a person searched for. This runs for every activity: only the start of the address is read, byte by byte, and each step mentions the one
+    /// before as seldom as it can, because SQL Server repeats a step for each mention.
+    /// </summary>
+    /// <param name="address">The column with the address.</param>
+    /// <param name="alias">The alias whose <c>Site</c> column holds the site.</param>
+    /// <returns>The SQL to add to the tables.</returns>
+    private static string SiteOf(string address, string alias) =>
+        $" CROSS APPLY (SELECT CONVERT(nvarchar(300), {address}) COLLATE Latin1_General_BIN2 AS Url) {alias}url"
+        + $" CROSS APPLY (SELECT SUBSTRING({alias}url.Url, CHARINDEX('://', {alias}url.Url + '://') + 3, 253) AS Rest) {alias}rest"
+        // An empty domain becomes null.
+        + $" CROSS APPLY (SELECT LEFT({alias}rest.Rest, NULLIF(PATINDEX('%[/?#:]%', {alias}rest.Rest + '/'), 1) - 1) AS Host) {alias}host"
+        + $" CROSS APPLY (SELECT STUFF({alias}host.Host, 1, CASE WHEN {alias}rest.Rest LIKE '[wW][wW][wW].%' THEN 4 ELSE 0 END, '') COLLATE DATABASE_DEFAULT AS Site) {alias}";
 
     /// <summary>Lists the domains in the site's configuration, main and alias, of every channel and language, written like a referring site: without "www.", port or path.</summary>
     /// <returns>The domains, once each; empty when the configuration names none.</returns>

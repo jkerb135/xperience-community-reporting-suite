@@ -10,6 +10,9 @@ internal sealed record TileOutcome(TileState State, ReportResult? Result, string
     /// <summary>Gets whether single records were left out because the person may not see them.</summary>
     public bool IsFiltered { get; init; }
 
+    /// <summary>Gets whether the site's test traffic rule applies to the result.</summary>
+    public bool LeavesOutTestTraffic { get; init; }
+
     /// <summary>Gets how many records there are when some may be left out; null when nothing is left out or they couldn't be counted.</summary>
     public RecordsCount? Count { get; init; }
 

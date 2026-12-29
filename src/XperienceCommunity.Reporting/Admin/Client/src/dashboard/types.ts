@@ -275,6 +275,8 @@ export interface LoadTileResult {
   readonly result: string | null;
   /** Whether the rows of a Rows tile leave out those the user may not see. */
   readonly isFiltered: boolean;
+  /** Whether the numbers leave out the site's test traffic. */
+  readonly leavesOutTestTraffic: boolean;
 }
 
 /** The ListRecords command's answer: a table as JSON, or why there is none. */

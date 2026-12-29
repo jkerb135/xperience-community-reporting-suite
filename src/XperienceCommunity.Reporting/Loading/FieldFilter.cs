@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Registration;
+using XperienceCommunity.Reporting.Traffic;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Loading;
@@ -26,6 +27,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="gate">Keeps simultaneous requests from each running the same query.</param>
 /// <param name="timeProvider">Gives today's date in the server's time zone.</param>
 /// <param name="customerDataPlatform">Tells whether Customer Data Platform is on.</param>
+/// <param name="trafficRules">Reads the test traffic rule, whose activities give no choices.</param>
 /// <param name="options">The time the queries may take together, and the longest range.</param>
 /// <param name="logger">Receives failures, naming only the filter and the data source.</param>
 internal sealed partial class FieldFilter(
@@ -40,6 +42,7 @@ internal sealed partial class FieldFilter(
     TileLoadGate gate,
     TimeProvider timeProvider,
     CustomerDataPlatformDetector customerDataPlatform,
+    TrafficRules trafficRules,
     IOptions<ReportingOptions> options,
     ILogger<FieldFilter> logger) : ReportFilter
 {
@@ -127,7 +130,8 @@ internal sealed partial class FieldFilter(
 
         // Not keyed by user: what the person is limited to is in the key.
         var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
-        var key = new ChoicesCacheKey(component.Identifier, properties ?? string.Empty, filter.Identifier, JsonSerializer.Serialize(limits), today, withCustomerDataPlatform, CultureInfo.CurrentUICulture.Name);
+        var testTraffic = await trafficRules.FindFor(component, cancellationToken);
+        var key = new ChoicesCacheKey(component.Identifier, properties ?? string.Empty, filter.Identifier, JsonSerializer.Serialize(limits), today, withCustomerDataPlatform, CultureInfo.CurrentUICulture.Name, testTraffic?.ToJson());
         if (FindCached() is { } known)
         {
             return known;
@@ -150,6 +154,7 @@ internal sealed partial class FieldFilter(
             {
                 Date = schema.OffersAllDates ? ReportContext.AllDates : null,
                 Extenders = component.CreateExtenders(services, settings),
+                TestTraffic = testTraffic,
             }, MaxChoices, cancellationToken).WaitAsync(cancellationToken);
         if (component.CacheMinutes > 0)
         {
@@ -179,5 +184,6 @@ internal sealed partial class FieldFilter(
     /// <param name="Today">The last day of the data.</param>
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     /// <param name="Language">The language of the names.</param>
-    private sealed record ChoicesCacheKey(string Component, string Properties, string Filter, string Limits, DateOnly Today, bool CustomerDataPlatform, string Language);
+    /// <param name="TestTraffic">The test traffic rule as JSON; null for none.</param>
+    private sealed record ChoicesCacheKey(string Component, string Properties, string Filter, string Limits, DateOnly Today, bool CustomerDataPlatform, string Language, string? TestTraffic);
 }

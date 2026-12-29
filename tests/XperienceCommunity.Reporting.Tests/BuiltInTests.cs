@@ -134,8 +134,8 @@ public class BuiltInTests
                 new ActivitiesSettings { ActivityType = PredefinedActivityType.PAGE_VISIT, LeaveOutOwnSites = leaveOut })
             .ToString(true);
 
-        Assert.Equal(leaveOut, query.Contains("'alias.example'", StringComparison.Ordinal));
-        Assert.Equal(leaveOut, query.Contains("'french.example'", StringComparison.Ordinal));
+        Assert.Equal(leaveOut, query.Contains("alias.example", StringComparison.Ordinal));
+        Assert.Equal(leaveOut, query.Contains("french.example", StringComparison.Ordinal));
     }
 
     // Bug: a tile says it follows a filter but ignores the value, so it shows the figures of every country or channel.

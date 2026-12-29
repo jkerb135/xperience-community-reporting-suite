@@ -699,6 +699,132 @@
   <data name="xperiencecommunity.reporting.table.weekof" xml:space="preserve">
     <value>Week of</value>
   </data>
+  <data name="xperiencecommunity.reporting.testtraffic.add" xml:space="preserve">
+    <value>Add "{{value}}"</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.addcondition" xml:space="preserve">
+    <value>Add condition</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.addgroup" xml:space="preserve">
+    <value>Add group</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.all" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.and" xml:space="preserve">
+    <value>And</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.any" xml:space="preserve">
+    <value>any</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.choose" xml:space="preserve">
+    <value>Choose or type values</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.condition" xml:space="preserve">
+    <value>Condition {{number}}: {{field}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.condition.removed" xml:space="preserve">
+    <value>The condition was removed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.conditions.after" xml:space="preserve">
+    <value>of these conditions are true.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.conditions.before" xml:space="preserve">
+    <value>An activity matches when</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.contains" xml:space="preserve">
+    <value>contains</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.counting" xml:space="preserve">
+    <value>Counting the activities the rule leaves out…</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.effect" xml:space="preserve">
+    <value>Leaves out {{leftOut}} of {{total}} activities of the last 30 days.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.endswith" xml:space="preserve">
+    <value>ends with</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.gone" xml:space="preserve">
+    <value>The field {{field}} no longer exists, so this condition leaves nothing out. Remove it, or ask a developer to bring the field back.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.group" xml:space="preserve">
+    <value>Group {{number}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.group.removed" xml:space="preserve">
+    <value>The group was removed.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.groups.after" xml:space="preserve">
+    <value>of these groups.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.groups.before" xml:space="preserve">
+    <value>Leave out activities that match</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.headline" xml:space="preserve">
+    <value>Test traffic</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.intro" xml:space="preserve">
+    <value>Some activities aren't from real visitors, such as those on a staging site or from people who test pages. Describe them here, and every tile that counts activities leaves them out, on all dashboards and for everyone. Nothing is deleted: remove the rule and the activities count again. Conditions on the visited or referring site never match the site's own domains.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.is" xml:space="preserve">
+    <value>is</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.isnot" xml:space="preserve">
+    <value>is not</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.loading" xml:space="preserve">
+    <value>Loading the values…</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.nocount" xml:space="preserve">
+    <value>The activities couldn't be counted. Change the rule to try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.none" xml:space="preserve">
+    <value>No rule is set up. All activities count.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.novalues" xml:space="preserve">
+    <value>The values in the data couldn't be read. You can still type a value.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.operator" xml:space="preserve">
+    <value>Comparison</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.or" xml:space="preserve">
+    <value>Or</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.remove.label" xml:space="preserve">
+    <value>Remove condition {{number}}: {{field}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.removegroup" xml:space="preserve">
+    <value>Remove group</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.removegroup.label" xml:space="preserve">
+    <value>Remove group {{number}}</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.savefailed" xml:space="preserve">
+    <value>The rule couldn't be saved. Try again.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.startswith" xml:space="preserve">
+    <value>starts with</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.unfinished" xml:space="preserve">
+    <value>Give every condition a value to see what the rule leaves out.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.unreadable" xml:space="preserve">
+    <value>The saved rule can't be read, so tiles that count activities show an error. Build the rule again and save it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.values" xml:space="preserve">
+    <value>Values</value>
+  </data>
   <data name="xperiencecommunity.reporting.tile.addfilter" xml:space="preserve">
     <value>Add filter</value>
   </data>
@@ -758,6 +884,9 @@
   </data>
   <data name="xperiencecommunity.reporting.tile.hint.noview" xml:space="preserve">
     <value>In no view</value>
+  </data>
+  <data name="xperiencecommunity.reporting.tile.hint.testtraffic" xml:space="preserve">
+    <value>Test traffic left out</value>
   </data>
   <data name="xperiencecommunity.reporting.tile.identifier" xml:space="preserve">
     <value>Identifier:</value>

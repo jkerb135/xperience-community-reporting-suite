@@ -9,6 +9,7 @@ using Kentico.Xperience.Admin.Base;
 using XperienceCommunity.Reporting.Admin.Dashboard;
 using XperienceCommunity.Reporting.Admin.DashboardListing;
 using XperienceCommunity.Reporting.Admin.DashboardSettings;
+using XperienceCommunity.Reporting.Admin.TestTraffic;
 using XperienceCommunity.Reporting.Data;
 
 [assembly: UIPage(
@@ -80,6 +81,12 @@ internal sealed class DashboardListingPage(DashboardAccess access, IInfoProvider
             .AddColumn(nameof(DashboardInfo.DashboardLastModified), ReportingText.Get("listing.lastmodified"));
 
         PageConfiguration.HeaderActions.AddLink<DashboardCreatePage>(ReportingText.Get("listing.newdashboard"), Icons.Plus, parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
+        if ((await permissions.Evaluate(ReportingPermissions.ManageTestTraffic)).Succeeded)
+        {
+            PageConfiguration.HeaderActions.AddLink<TestTrafficPage>(ReportingText.Get("testtraffic.name"), Icons.Funnel);
+            PageConfiguration.HeaderActions[^1].ButtonColor = ButtonColor.Secondary;
+        }
+
         PageConfiguration.AddEditRowAction<DashboardSectionPage>(parameters: new PageParameterValues { { typeof(DashboardsWorkspacePage), WorkspaceId } });
         // The settings page sits under the dashboard's ID in the URL, which a link built once for the table can't carry, so the row action is a command that navigates.
         PageConfiguration.TableActions.AddCommand(ReportingText.Get("listing.edit"), nameof(Edit), Icons.Edit, actionStateEvaluator: DisableForViewers);

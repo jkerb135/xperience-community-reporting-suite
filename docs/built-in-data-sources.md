@@ -15,7 +15,7 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 | Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | [Records](reading-a-dashboard.md#show-the-records-behind-a-number) | Settings |
 |---|---|---|---|---|---|---|
 | [Contacts](#contacts) | Created | Country, State, Contact status | New contacts | No | Yes | None |
-| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site, State, Contact status | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site, Visited site, State, Contact status | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Yes | Forms |
 | [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Yes | Order statuses |
 | [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Yes | Order statuses |
@@ -91,12 +91,14 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - **Forms** appears when the type is **Form submission**. Choose one or more forms; leave it empty for all of them.
 - **Leave out my own sites** appears with **Pages**. It doesn't count visits that came from another page of your website channels: from the domain set in **Channel management**, or from any domain, alias or language-specific domain in the site's `WebsiteChannelDomainOptions`. It uses the domains configured now, so visits from a domain you no longer use count as visits from another site.
 - Group or split by **Referring site** to see where visitors came from. It's the domain only, without `www.`: the rest of the address can hold what somebody searched for. A visit without a referring site, for example one typed into the browser or one whose site hides it, is under **(none)**.
+- Group or split by **Visited site** to see on which domain things happened, such as your live site or a staging site. It's the domain only, without `www.`, a port or a path. An activity without an address, such as a click in an email, is under **(none)**.
 - Group or split by **Page** to compare pages. A page counts once, whatever its language, domain or former address. It has its name in the channel's main language; pages with the same name also show their channel and path. An activity without a page, or whose page was deleted, shows its address without what follows a `?`.
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
 - The **Form** filter applies only to a tile whose **Activity type** is **Form submission**. Any other Activities tile ignores it and says **Not filtered by Form**.
 - Group or split by **State** to compare the states of the people behind the activities, as they are stored with their contacts now.
 - Group or split by [**Contact status**](#contact-status) to compare what known and anonymous people do. It is their status today, not at the time of the activity.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
+- Your site's [test traffic rule](test-traffic.md) applies to every Activities tile, and no tile can opt out.
 - It has no **Rows** view. The records behind its figures list each activity with the contact's name and email address, to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
 An activity is only there if Xperience logged it: activity tracking must be on, and the visitor must have agreed where the site asks for consent.
@@ -353,6 +355,7 @@ Besides the filters above, an editor can add these to a dashboard with [**Manage
 | Activity type | Activities | `XperienceReporting.ActivityType` |
 | Page | Activities | `XperienceReporting.Page` |
 | Referring site | Activities | `XperienceReporting.ReferringSite` |
+| Visited site | Activities | `XperienceReporting.VisitedSite` |
 | [Contact status](#contact-status) | Contacts, Activities (one filter for both) | `XperienceReporting.ContactStatus` |
 | Order status | Orders, Products sold (one filter for both) | `XperienceReporting.OrderStatus` |
 | Payment method | Orders | `XperienceReporting.PaymentMethod` |
@@ -381,7 +384,7 @@ To add fields, filters or conditions to one of these data sources, write an [ext
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
 | Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `Status`, `NewContacts` | `ContactsSettings` is empty. |
-| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `ContactStatus`, `Activities`, `Contacts` | `ActivitiesSettings` has `ActivityType` (the type's code name, such as `pagevisit`), `Pages` (the GUIDs of web pages), `LeaveOutOwnSites` and `Forms` (code names of forms). |
+| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `VisitedSite`, `State`, `ContactStatus`, `Activities`, `Contacts` | `ActivitiesSettings` has `ActivityType` (the type's code name, such as `pagevisit`), `Pages` (the GUIDs of web pages), `LeaveOutOwnSites` and `Forms` (code names of forms). |
 | Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings` has `Forms`, which holds the forms' code names. |
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings` has `OrderStatuses`, which holds the statuses' code names. |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | It uses `OrdersSettings`, as Orders does. |

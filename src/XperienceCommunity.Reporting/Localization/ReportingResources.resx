@@ -159,6 +159,9 @@
   <data name="xperiencecommunity.reporting.email.reason.own" xml:space="preserve">
     <value>You asked for this dashboard by email. To change or stop it, open the dashboard and choose Subscriptions.</value>
   </data>
+  <data name="xperiencecommunity.reporting.email.testtraffic" xml:space="preserve">
+    <value>Test traffic left out.</value>
+  </data>
   <data name="xperiencecommunity.reporting.export.denied" xml:space="preserve">
     <value>You don't have permission to export.</value>
   </data>
@@ -173,6 +176,9 @@
   </data>
   <data name="xperiencecommunity.reporting.export.seconds" xml:space="preserve">
     <value>{0} (seconds)</value>
+  </data>
+  <data name="xperiencecommunity.reporting.export.testtraffic" xml:space="preserve">
+    <value>without test traffic</value>
   </data>
   <data name="xperiencecommunity.reporting.export.toomany" xml:space="preserve">
     <value>This tile has more than {0} rows for this range, the most one export can hold. Choose a shorter range or a filter and try again.</value>
@@ -320,6 +326,9 @@
   </data>
   <data name="xperiencecommunity.reporting.permissions.managesubscriptions" xml:space="preserve">
     <value>Manage subscriptions</value>
+  </data>
+  <data name="xperiencecommunity.reporting.permissions.managetesttraffic" xml:space="preserve">
+    <value>Manage test traffic</value>
   </data>
   <data name="xperiencecommunity.reporting.permissions.marketingdata" xml:space="preserve">
     <value>Marketing data</value>
@@ -548,6 +557,9 @@
   </data>
   <data name="xperiencecommunity.reporting.sources.activities.uniquecontacts" xml:space="preserve">
     <value>Unique contacts</value>
+  </data>
+  <data name="xperiencecommunity.reporting.sources.activities.visitedsite" xml:space="preserve">
+    <value>Visited site</value>
   </data>
   <data name="xperiencecommunity.reporting.sources.contacts.country" xml:space="preserve">
     <value>Country</value>
@@ -947,6 +959,24 @@
   </data>
   <data name="xperiencecommunity.reporting.subscriptions.sentnow" xml:space="preserve">
     <value>The email to you is on its way.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.denied" xml:space="preserve">
+    <value>You need the permission Manage test traffic to do this.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.failed" xml:space="preserve">
+    <value>The rule doesn't work with the site's data. Check the values you typed. The event log has the details.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.incomplete" xml:space="preserve">
+    <value>The rule wasn't accepted, because a condition has no value. Give every condition a value or remove it.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.name" xml:space="preserve">
+    <value>Test traffic</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.saved" xml:space="preserve">
+    <value>Saved. The numbers of all dashboards follow the rule now.</value>
+  </data>
+  <data name="xperiencecommunity.reporting.testtraffic.slow" xml:space="preserve">
+    <value>The activities couldn't be counted in time. You can still save the rule.</value>
   </data>
   <data name="xperiencecommunity.reporting.tile.configure" xml:space="preserve">
     <value>Configure this tile.</value>

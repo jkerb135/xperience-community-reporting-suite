@@ -487,6 +487,8 @@ A widget that shapes its result with [`ReportData`](#shape-rows-with-reportdata)
 
 The result is cached for `CacheMinutes` (5 by default) per range, filter values, properties and Customer Data Platform mode, and shared by every user allowed to see it. Don't return anything that depends on who is looking. Set `CacheMinutes = 0` for a widget whose result must always be fresh ([Caching and limits](caching-and-limits.md)).
 
+A widget that reads `OM_Activity` doesn't follow the site's [test traffic rule](test-traffic.md) by itself. Call [`TestTraffic.LeaveOut`](sql-data-sources.md#leave-test-traffic-out-of-your-own-queries) in `Load`.
+
 ### Related pages
 
 - [Report context](report-context.md)

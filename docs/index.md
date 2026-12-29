@@ -31,10 +31,11 @@ Read and build dashboards in the **Dashboards** application.
 5. [Views](views.md)<span>Learn what each view shows and which fields it asks for.</span>
 6. [Data sources that come with the library](built-in-data-sources.md)<span>Count contacts, activities, form submissions, orders, products sold, emails, members and content items without a developer.</span>
 7. [Dashboards by email](email-reports.md)<span>Get a dashboard every day, week or month.</span>
-8. [Exporting](exporting.md)<span>Download a tile's data as a CSV file.</span>
-9. [Walkthrough: form submissions](walkthrough-form-submissions.md)<span>Count a form's submissions by week, list them row by row and open them in Excel.</span>
-10. [Tile messages](tile-messages.md)<span>Learn what each message on a tile means and what to do.</span>
-11. [Customer Data Platform](customer-data-platform.md)<span>See what changes when the site uses profiles.</span>
+8. [Test traffic](test-traffic.md)<span>Leave visits from testers and staging sites out of the activity numbers.</span>
+9. [Exporting](exporting.md)<span>Download a tile's data as a CSV file.</span>
+10. [Walkthrough: form submissions](walkthrough-form-submissions.md)<span>Count a form's submissions by week, list them row by row and open them in Excel.</span>
+11. [Tile messages](tile-messages.md)<span>Learn what each message on a tile means and what to do.</span>
+12. [Customer Data Platform](customer-data-platform.md)<span>See what changes when the site uses profiles.</span>
 
 </section>
 <section markdown="1">

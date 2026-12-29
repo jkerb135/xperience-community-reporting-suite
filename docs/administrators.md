@@ -14,6 +14,7 @@ Decide who can read and build dashboards, who can export their data, how dashboa
 |---|---|
 | Let a role open dashboards, create, edit or delete them | [Permissions › Give a role access to dashboards](permissions.md#give-a-role-access-to-dashboards) |
 | Decide who can see personal data, and who can export it | [Permissions › Detail rows and personal data](permissions.md#detail-rows-and-personal-data) |
+| Let a role leave test traffic out of the numbers | [Test traffic](test-traffic.md) |
 | Give a role access to a data source that needs its own permission | [Permissions › Data source permissions](permissions.md#data-source-permissions) |
 | Find out who exported what | [Permissions › Audit of exports](permissions.md#audit-of-exports) |
 | Move dashboards from development to production | [Deployment › Move dashboards between environments](deployment.md#move-dashboards-between-environments) |

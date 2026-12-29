@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Reporting.Registration;
 using XperienceCommunity.Reporting.Sources;
+using XperienceCommunity.Reporting.Traffic;
 using XperienceCommunity.Reporting.Views;
 
 namespace XperienceCommunity.Reporting.Loading;
@@ -30,6 +31,7 @@ namespace XperienceCommunity.Reporting.Loading;
 /// <param name="tileFilters">Tells which filters a tile reads.</param>
 /// <param name="recordsAccess">Tells who may list the records behind a tile's numbers.</param>
 /// <param name="filterChoices">Reads what a user may choose in a filter and is limited to.</param>
+/// <param name="trafficRules">Reads the test traffic rule.</param>
 /// <param name="logger">Receives failures, naming only the data source or widget identifier and the tile ID.</param>
 internal sealed partial class TileLoader(
     ITileStore tiles,
@@ -45,6 +47,7 @@ internal sealed partial class TileLoader(
     TileFilters tileFilters,
     RecordsAccess recordsAccess,
     FilterChoices filterChoices,
+    TrafficRules trafficRules,
     ILogger<TileLoader> logger)
 {
     /// <summary>
@@ -176,6 +179,9 @@ internal sealed partial class TileLoader(
                 return TileOutcome.Loaded(ReportResult.Empty(ReportingText.Get("results.noaccess")));
             }
 
+            // Throws for a rule that can't be read, so the tile shows an error instead of numbers with test traffic in them.
+            var testTraffic = await trafficRules.FindFor(component, timeout.Token);
+
             // The others count as plain dimensions, so their charts aren't split by values nobody can choose.
             var followed = read.Select(filter => filter.Identifier).Where(filter => (dashboard is not null && FilterRules.Follows(filter, dashboard, openView)) || selected.ContainsKey(filter)).ToList();
 
@@ -189,21 +195,24 @@ internal sealed partial class TileLoader(
                 JsonSerializer.Serialize(followed.Select(filter => new { Identifier = filter, Values = selected.GetValueOrDefault(filter) })),
                 withCustomerDataPlatform,
                 CultureInfo.CurrentUICulture.Name,
-                records.Key);
+                records.Key,
+                testTraffic?.ToJson());
             bool cacheable = component.CacheMinutes > 0 && exportRows is null && recordsKey is null;
 
             // The first of several simultaneous loads runs the query; the others wait here and find its result in the cache. After a failure the next one tries.
             using var turn = cacheable ? await gate.Enter(key, timeout.Token) : null;
             if (cacheable && cache.TryGetValue(key, out ReportResult? cached) && cached is not null)
             {
-                return TileOutcome.Loaded(await Offer(cached), isFiltered);
+                return TileOutcome.Loaded(await Offer(cached), isFiltered) with { LeavesOutTestTraffic = testTraffic is not null };
             }
 
             var context = new ReportContext(from, to, selected, withCustomerDataPlatform)
             {
                 Extenders = component.CreateExtenders(services, settings),
                 VisiblePlaces = records.Visible,
+                TestTraffic = testTraffic,
             };
+            trafficRules.WarnOfMissingFields(testTraffic, component);
             var schema = component.Schema?.InCurrency(options.Value.CurrencyCode).Offering(followed);
             if (recordsKey is not null)
             {
@@ -220,7 +229,7 @@ internal sealed partial class TileLoader(
                 }
 
                 var count = isFiltered && listed.Count is not null ? await TryCount(listed.Count, component.Identifier, tileId, timeout.Token, cancellationToken) : null;
-                return TileOutcome.Loaded(found, isFiltered && count?.Hidden != 0) with { Count = count };
+                return TileOutcome.Loaded(found, isFiltered && count?.Hidden != 0) with { Count = count, LeavesOutTestTraffic = testTraffic is not null };
             }
 
             var load = instance switch
@@ -255,7 +264,7 @@ internal sealed partial class TileLoader(
                 cache.Set(key, result, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(component.CacheMinutes), Size = 1 });
             }
 
-            return TileOutcome.Loaded(await Offer(result!), isFiltered);
+            return TileOutcome.Loaded(await Offer(result!), isFiltered) with { LeavesOutTestTraffic = testTraffic is not null };
 
             // What a person may do with a result depends on them and the dashboard, so it isn't in the cached one.
             async Task<ReportResult> Offer(ReportResult loaded)
@@ -525,7 +534,7 @@ internal sealed partial class TileLoader(
     [LoggerMessage(EventId = 12, EventName = "RESULT_REFUSED", Level = LogLevel.Error, Message = "Report component {Identifier} returned a result for tile {TileId} that was refused: {Problem}")]
     private static partial void ResultRefused(ILogger logger, string identifier, int tileId, string problem);
 
-    /// <summary>Identifies a cached result: the same component, settings, view, range, filter values, contact model, language and visible records give the same result for every user.</summary>
+    /// <summary>Identifies a cached result: the same component, settings, view, range, filter values, contact model, language, visible records and test traffic rule give the same result for every user.</summary>
     /// <param name="Component">The data source or widget identifier.</param>
     /// <param name="Properties">The settings JSON as stored; empty when it has no settings.</param>
     /// <param name="View">The view JSON as stored; empty for a widget.</param>
@@ -538,5 +547,6 @@ internal sealed partial class TileLoader(
     /// <param name="CustomerDataPlatform">Whether Customer Data Platform was on.</param>
     /// <param name="Language">The language of the names and labels in the result.</param>
     /// <param name="Records">Which single records it holds.</param>
-    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language, string Records);
+    /// <param name="TestTraffic">The test traffic rule it leaves out, as JSON; null for none.</param>
+    private sealed record TileCacheKey(string Component, string Properties, string View, DateOnly From, DateOnly To, string Filters, bool CustomerDataPlatform, string Language, string Records, string? TestTraffic);
 }
