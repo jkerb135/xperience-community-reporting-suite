@@ -28,6 +28,12 @@ The library's data sources count people in the following way.
 
 Contacts from before Customer Data Platform was turned on don't become profiles. They don't count in **Profiles**, and what they did counts as activities but not as unique contacts. A range that starts before Customer Data Platform was turned on therefore shows few or no people in its early part, and the comparison with the previous period can show a rise that isn't one.
 
+### Contact status
+
+The [**Contact status**](built-in-data-sources.md#contact-status) field and filter of **Profiles** and **Activities** use Kentico's profile verification instead of the email address. A person is **Verified now** after registering as a member, as in the **Profiles** application. Everyone else is **Anonymous now**, also a person who gave a name and an email address in a form, and in **Activities** also a contact without a profile.
+
+A view, tile or dashboard that chose **Identified now** before Customer Data Platform was turned on matches nothing afterward, because that status no longer exists. Open it and choose again.
+
 ## What isn't available
 
 Customer Data Platform doesn't record some data that sites without it do, such as custom activities and email marketing. Data sources and custom widgets built on that data are marked by their developers as working only without Customer Data Platform:

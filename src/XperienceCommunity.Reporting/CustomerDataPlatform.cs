@@ -21,6 +21,15 @@ internal static class CustomerDataPlatformNames
     /// <summary>The identifier of Kentico's Profiles application, whose class isn't public.</summary>
     public const string ProfilesApplication = "Kentico.Xperience.Application.Profiles";
 
+    /// <summary>The table of the profiles.</summary>
+    public const string ProfileTable = "OM_Profile";
+
+    /// <summary>The column of a profile that holds its ID.</summary>
+    public const string ProfileIdColumn = nameof(ProfileInfo.ProfileID);
+
+    /// <summary>The column of a profile that tells whether the person registered as a member.</summary>
+    public const string ProfileIsVerifiedColumn = nameof(ProfileInfo.ProfileIsVerified);
+
     /// <summary>The table that links each profile to its contact.</summary>
     public const string ProfileReferenceTable = "OM_ProfileReference";
 

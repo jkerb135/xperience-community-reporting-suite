@@ -29,12 +29,18 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
     /// <summary>The identifier of the data source.</summary>
     public const string Identifier = "XperienceReporting.Contacts";
 
-    /// <summary>Declares the creation date, the country, the state and a count.</summary>
+    /// <summary>The contacts with their country and state.</summary>
+    private const string Contacts = "OM_Contact c"
+        + $" LEFT JOIN CMS_Country co ON co.CountryID = c.{nameof(ContactInfo.ContactCountryID)}"
+        + $" LEFT JOIN CMS_State st ON st.StateID = c.{nameof(ContactInfo.ContactStateID)}";
+
+    /// <summary>Declares the creation date, the country, the state, the status and a count.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
-        .From<ContactInfo>("c")
-        .LeftJoin<ContactInfo, CountryInfo>("co", c => c.ContactCountryID, co => co.CountryID)
-        .LeftJoin<ContactInfo, StateInfo>("st", c => c.ContactStateID, st => st.StateID)
+        .From(Contacts + ContactStatus.ByEmail)
+        .Reads<ContactInfo>("c")
+        .Reads<CountryInfo>("co")
+        .Reads<StateInfo>("st")
         .TimeDimension<ContactInfo>("Created", "{$xperiencecommunity.reporting.sources.contacts.created$}", c => c.ContactCreated)
         .Dimension<CountryInfo>("Country", "{$xperiencecommunity.reporting.sources.contacts.country$}", co => co.CountryDisplayName)
         .LinksTo<CountryInfo>(ReportingFilters.Country, co => co.CountryName)
@@ -43,6 +49,8 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
         .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.contacts.state$}", st => st.StateDisplayName)
         .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
         .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
+        .Dimension("Status", "{$xperiencecommunity.reporting.contactstatus$}", ContactStatus.Column, labels: ContactStatus.NameOf)
+        .OffersFilter(ReportingFilters.ContactStatus, ContactStatus.Column)
         .CountDistinct<ContactInfo>("NewContacts", "{$xperiencecommunity.reporting.sources.contacts.newcontacts$}", c => c.ContactID)
         .RecordsOnly();
 
@@ -60,6 +68,11 @@ internal sealed class ContactsSource(CustomerDataPlatformDetector customerDataPl
             new(nameof(CountryInfo.CountryDisplayName), "{$xperiencecommunity.reporting.sources.contacts.country$}", ReportFormat.Text),
             new(nameof(StateInfo.StateDisplayName), "{$xperiencecommunity.reporting.sources.contacts.state$}", ReportFormat.Text),
         ]);
+
+    /// <summary>Reads the status from the profile instead of the email address while Customer Data Platform is on.</summary>
+    /// <param name="settings">Not used: there are none.</param>
+    /// <returns>The contacts with their profile's status, or null for the contacts with their own.</returns>
+    public override string? From(ContactsSettings settings) => customerDataPlatform.IsEnabled ? Contacts + ContactStatus.ByProfile : null;
 
     /// <summary>
     /// While Customer Data Platform is on, keeps only contacts with a profile. A profile has no creation date of its own, so its contact's

@@ -226,7 +226,7 @@ An editor who has a tile of the data source finds the filter there. You write no
 | The choices come from somewhere else than the data. | The choices are the values in the data. |
 | You must limit who sees what, with [`GetAllowedValues`](#limit-what-a-person-may-see). | No one needs a limit of their own. |
 
-The library's data sources offer these ([Data sources that come with the library](built-in-data-sources.md#filters-for-other-fields)), with constants in `ReportingFilters`: `ActivityType`, `Page`, `ReferringSite`, `OrderStatus`, `PaymentMethod`, `ShippingMethod`, `EmailPurpose`, `MemberStatus`, `MemberSignIn`, `ContentStatus`, `ContentType`, `WorkflowStep` and `ContentLanguage`.
+The library's data sources offer these ([Data sources that come with the library](built-in-data-sources.md#filters-for-other-fields)), with constants in `ReportingFilters`: `ActivityType`, `Page`, `ReferringSite`, `ContactStatus`, `OrderStatus`, `PaymentMethod`, `ShippingMethod`, `EmailPurpose`, `MemberStatus`, `MemberSignIn`, `ContentStatus`, `ContentType`, `WorkflowStep` and `ContentLanguage`.
 
 ## Use it in a data source or widget
 

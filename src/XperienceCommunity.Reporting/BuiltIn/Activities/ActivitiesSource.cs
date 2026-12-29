@@ -110,10 +110,10 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         + $" CROSS APPLY (SELECT {TypeName} AS {TypeColumn}, {PageName} AS {PageColumn},"
         + $" {PersonSql.Label("c.ContactFirstName", "c.ContactLastName", "c.ContactEmail")} AS {ContactColumn}) names";
 
-    /// <summary>Each activity's contact.</summary>
-    private static readonly string byContact = activities + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
+    /// <summary>Each activity's contact and its status.</summary>
+    private static readonly string byContact = activities + ContactStatus.ByEmail + " CROSS APPLY (SELECT a.ActivityContactID AS PersonID) person";
 
-    /// <summary>Declares the date, the type, page, form, channel, referring site and the contact's state, and the counts of activities and people.
+    /// <summary>Declares the date, the type, page, form, channel, referring site and the contact's state and status, and the counts of activities and people.
     /// Who did what shows only as records.</summary>
     /// <param name="source">Collects the table and the fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
@@ -139,6 +139,8 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
         .Dimension<StateInfo>("State", "{$xperiencecommunity.reporting.sources.activities.state$}", st => st.StateDisplayName)
         .LinksTo<StateInfo>(ReportingFilters.State, st => st.StateName)
         .FilterBy<StateInfo>(ReportingFilters.State, st => st.StateName)
+        .Dimension("ContactStatus", "{$xperiencecommunity.reporting.contactstatus$}", ContactStatus.Column, labels: ContactStatus.NameOf)
+        .OffersFilter(ReportingFilters.ContactStatus, ContactStatus.Column)
         .FilterBy<CountryInfo>(ReportingFilters.Country, co => co.CountryName)
 
         // Read only by a tile of form submissions; a form outside the tile's own forms leaves no rows.
@@ -168,7 +170,7 @@ internal sealed class ActivitiesSource(CustomerDataPlatformDetector customerData
     /// <param name="settings">Not used: the people don't depend on them.</param>
     /// <returns>The activities with their profile, or null for the activities with their contact.</returns>
     public override string? From(ActivitiesSettings settings) => customerDataPlatform.IsEnabled
-        ? $"{activities} OUTER APPLY (SELECT MAX(r.{CustomerDataPlatformNames.ProfileReferenceProfileIdColumn}) AS PersonID"
+        ? $"{activities}{ContactStatus.ByProfile} OUTER APPLY (SELECT MAX(r.{CustomerDataPlatformNames.ProfileReferenceProfileIdColumn}) AS PersonID"
             + $" FROM {CustomerDataPlatformNames.ProfileReferenceTable} r"
             + $" WHERE r.{CustomerDataPlatformNames.ProfileReferenceContactIdColumn} = a.{nameof(ActivityInfo.ActivityContactID)}) person"
         : null;

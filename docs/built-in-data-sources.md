@@ -14,8 +14,8 @@ All of them need the **Marketing data** permission ([Permissions › Data source
 
 | Data source | Dates by | Group or split by | Measures | [Rows](views.md#rows) | [Records](reading-a-dashboard.md#show-the-records-behind-a-number) | Settings |
 |---|---|---|---|---|---|---|
-| [Contacts](#contacts) | Created | Country, State | New contacts | No | Yes | None |
-| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site, State | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
+| [Contacts](#contacts) | Created | Country, State, Contact status | New contacts | No | Yes | None |
+| [Activities](#activities) | Logged | Activity type, Page, Form, Channel, Referring site, State, Contact status | Activities, Unique contacts | No | Yes | Activity type, then Pages and Leave out my own sites, or Forms |
 | [Form submissions](#form-submissions) | Submitted | Form | Submissions | Yes | Yes | Forms |
 | [Orders](#orders) (optional) | Order placed | Status, Payment method, Shipping method, Country, Customer | Orders, Order value, Average order value, Customers, Tax, Shipping | Yes | Yes | Order statuses |
 | [Products sold](#products-sold) (optional) | Order placed | Product, SKU, Status, Country | Units, Sales, Orders | No | Yes | Order statuses |
@@ -78,6 +78,8 @@ Counts the contacts Xperience created in the range: people seen for the first ti
 
 On a site with Customer Data Platform this data source is called **Profiles** and counts only contacts that belong to a profile ([Customer Data Platform](customer-data-platform.md)).
 
+Group or split by [**Contact status**](#contact-status) to see how many of the new contacts your site knows today.
+
 It has no **Rows** view. The records behind its figures show names and email addresses to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
 ## Activities
@@ -93,6 +95,7 @@ Counts what people do: page visits, form submissions, email clicks, registration
 - Group or split by **Form** to compare forms. Activities that aren't form submissions are under **(none)**.
 - The **Form** filter applies only to a tile whose **Activity type** is **Form submission**. Any other Activities tile ignores it and says **Not filtered by Form**.
 - Group or split by **State** to compare the states of the people behind the activities, as they are stored with their contacts now.
+- Group or split by [**Contact status**](#contact-status) to compare what known and anonymous people do. It is their status today, not at the time of the activity.
 - **Unique contacts** counts each person once per group, however often they came. The same person can appear in several groups, so the figures of the groups don't add up to the total.
 - It has no **Rows** view. The records behind its figures list each activity with the contact's name and email address, to people who can view **Contact management**, or **Profiles** with Customer Data Platform.
 
@@ -118,6 +121,33 @@ To count one kind of activity next to another, such as visits to a page and subm
 | Counts | It counts submissions by visitors who are tracked. | It counts every stored submission. |
 | Unique contacts | Yes | No |
 | What people sent | No | Yes, with the **Rows** view |
+
+## Contact status
+
+**Contacts** and **Activities** have the field **Contact status**, which tells whether your site knows who a contact is. Group or split a tile by it, or add the **Contact status** filter with [**Manage filters**](dashboards.md#choose-the-filters) to keep only one status. One filter serves both data sources.
+
+| Site | Status | Which contacts have it |
+|---|---|---|
+| Without Customer Data Platform | **Identified now** | The contact has an email address. |
+| Without Customer Data Platform | **Anonymous now** | The contact has no email address. |
+| With [Customer Data Platform](customer-data-platform.md) | **Verified now** | Kentico verified the contact's profile, because the person registered as a member. It is the same status as in the **Profiles** application. |
+| With Customer Data Platform | **Anonymous now** | Everyone else, also a person who gave a name and an email address in a form. |
+
+For example, you can build the following tiles.
+
+- **How many new contacts do you know?** Add a **Contacts** tile, set **View** to **Donut**, **Group by** to **Contact status** and **Measure** to **New contacts**.
+- **Is that changing by week?** On a **Contacts** tile, set **View** to **Column**, **Group by** to **Created**, **Grain** to **Week** and **Split by** to **Contact status**.
+- **What do anonymous visitors read?** Add the **Top pages** tile, add the **Contact status** filter to the dashboard and choose **Anonymous now**.
+- **What does each group do?** On an **Activities** tile, set **View** to **Bar**, **Group by** to **Activity type** and **Split by** to **Contact status**.
+
+**Orders**, **Products sold**, **Members**, **Form submissions**, **Emails** and **Content items** don't have the field and don't follow the filter. To see form submissions by status, use an **Activities** tile with **Activity type** set to **Form submission** and split it by **Contact status**. It counts tracked visitors only.
+
+### What the figures can't tell you
+
+- **The status is today's.** It isn't the status on the day the contact was created or did something. Kentico doesn't store when a contact became known, so the share of known contacts in a period isn't a conversion rate. To follow conversion over time, use Kentico's [customer journeys](https://docs.kentico.com/documentation/business-users/digital-marketing/customer-journeys).
+- **Past figures can change.** Kentico merges contacts with the same email address, so an anonymous contact can disappear into a known one.
+- **Deleting inactive contacts can raise the known share of older periods.** If your site deletes inactive contacts automatically (**Settings** > **Digital marketing** > **Contact management**), their activities are deleted with them. Contacts without an email address are likely to be affected more, so the share of known contacts in older periods can rise by itself. Compare only periods shorter than the number of days in that setting.
+- **Anonymous now isn't all unknown traffic.** Visitors Kentico doesn't track, for example because they didn't give consent, have no contact and aren't counted at all.
 
 ## Form submissions
 
@@ -323,6 +353,7 @@ Besides the filters above, an editor can add these to a dashboard with [**Manage
 | Activity type | Activities | `XperienceReporting.ActivityType` |
 | Page | Activities | `XperienceReporting.Page` |
 | Referring site | Activities | `XperienceReporting.ReferringSite` |
+| [Contact status](#contact-status) | Contacts, Activities (one filter for both) | `XperienceReporting.ContactStatus` |
 | Order status | Orders, Products sold (one filter for both) | `XperienceReporting.OrderStatus` |
 | Payment method | Orders | `XperienceReporting.PaymentMethod` |
 | Shipping method | Orders | `XperienceReporting.ShippingMethod` |
@@ -341,13 +372,16 @@ Customers aren't offered as a filter.
 In code, for example in [Provisioning dashboards](provisioning-dashboards.md), use these names. A name never changes with Customer Data Platform.
 {: .developer }
 
+The values of the **Contact status** filter are `identified` and `anonymous`, and with Customer Data Platform `verified` and `anonymous`. Use them in the `FilterValues` of a dashboard declared in code.
+{: .developer }
+
 To add fields, filters or conditions to one of these data sources, write an [extender](extending-data-sources.md) instead of a copy of it.
 {: .developer }
 
 | Data source | Identifier | Fields | Settings class in `XperienceCommunity.Reporting.BuiltIn` |
 |---|---|---|---|
-| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `NewContacts` | `ContactsSettings` is empty. |
-| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `Activities`, `Contacts` | `ActivitiesSettings` has `ActivityType` (the type's code name, such as `pagevisit`), `Pages` (the GUIDs of web pages), `LeaveOutOwnSites` and `Forms` (code names of forms). |
+| Contacts | `XperienceReporting.Contacts` | `Created`, `Country`, `State`, `Status`, `NewContacts` | `ContactsSettings` is empty. |
+| Activities | `XperienceReporting.Activities` | `Logged`, `Type`, `Page`, `Form`, `Channel`, `ReferringSite`, `State`, `ContactStatus`, `Activities`, `Contacts` | `ActivitiesSettings` has `ActivityType` (the type's code name, such as `pagevisit`), `Pages` (the GUIDs of web pages), `LeaveOutOwnSites` and `Forms` (code names of forms). |
 | Form submissions | `XperienceReporting.FormSubmissions` | `Submitted`, `Form`, `Submissions` | `FormSubmissionsSettings` has `Forms`, which holds the forms' code names. |
 | Orders | `XperienceReporting.Orders` | `Created`, `Status`, `PaymentMethod`, `ShippingMethod`, `Country`, `Customer`, `Orders`, `OrderValue`, `AverageOrderValue`, `Customers`, `Tax`, `Shipping` | `OrdersSettings` has `OrderStatuses`, which holds the statuses' code names. |
 | Products sold | `XperienceReporting.ProductsSold` | `Created`, `Product`, `Sku`, `Status`, `Country`, `Units`, `Sales`, `Orders` | It uses `OrdersSettings`, as Orders does. |
