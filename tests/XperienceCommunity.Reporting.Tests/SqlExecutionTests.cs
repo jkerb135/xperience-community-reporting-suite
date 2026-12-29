@@ -294,6 +294,59 @@ public class SqlExecutionTests
         }
     }
 
+    // Bugs: a contact without an email address counts as known; with Customer Data Platform an email address alone does; or a status chosen on a
+    // dashboard shows other people in the contacts than in the activities. Each contact lives in a state of its own, which tells who was counted.
+    [DatabaseTheory]
+    [InlineData(ContactsSource.Identifier, false, "identified", "Ohio|Virginia")]
+    [InlineData(ActivitiesSource.Identifier, false, "identified", "Ohio|Virginia")]
+    [InlineData(ContactsSource.Identifier, false, "anonymous", "Pennsylvania|Texas")]
+    [InlineData(ActivitiesSource.Identifier, false, "anonymous", "Pennsylvania|Texas")]
+    [InlineData(ContactsSource.Identifier, true, "verified", "Texas|Virginia")]
+    [InlineData(ActivitiesSource.Identifier, true, "verified", "Texas|Virginia")]
+    [InlineData(ContactsSource.Identifier, true, "anonymous", "Ohio|Pennsylvania")]
+    [InlineData(ActivitiesSource.Identifier, true, "anonymous", "Ohio|Pennsylvania")]
+    public async Task A_contact_status_shows_the_same_people_in_contacts_and_activities(string source, bool customerDataPlatform, string status, string expected)
+    {
+        using var harness = new LoaderHarness { CustomerDataPlatform = customerDataPlatform };
+        var detector = harness.Services.GetRequiredService<CustomerDataPlatformDetector>();
+        var context = new ReportContext(from, to, new Dictionary<string, IReadOnlyList<string>> { [ReportingFilters.ContactStatus] = [status] }, customerDataPlatform);
+        string measure = source == ContactsSource.Identifier ? "NewContacts" : "Contacts";
+        var query = new ReportQuery(context, ReportQueryKind.Aggregate, [new("State", null)], [measure], [], null, 10);
+        string text = (source == ContactsSource.Identifier
+            ? new ContactsSource(detector).BuildQuery(query, new ContactsSettings())
+            : new ActivitiesSource(detector, Options.Create(new WebsiteChannelDomainOptions())).BuildQuery(query, new ActivitiesSettings())).ToString(true);
+        foreach (string table in (string[])["OM_Contact", "OM_Activity", "OM_Profile", "OM_ProfileReference"])
+        {
+            text = System.Text.RegularExpressions.Regex.Replace(text, $@"\b{table}\b", $"#{table}");
+        }
+
+        await using var connection = new SqlConnection(DatabaseTheoryAttribute.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand($"""
+            CREATE TABLE #Person (ID int, State nvarchar(200) COLLATE DATABASE_DEFAULT, Email nvarchar(200) COLLATE DATABASE_DEFAULT, IsVerified bit);
+            INSERT #Person VALUES (1, 'Ohio', 'ohio@example.com', 0), (2, 'Virginia', 'virginia@example.com', 1), (3, 'Texas', '', 1), (4, 'Pennsylvania', NULL, 0);
+            SELECT TOP 0 * INTO #OM_Contact FROM OM_Contact UNION ALL SELECT TOP 0 * FROM OM_Contact;
+            INSERT #OM_Contact (ContactID, ContactGUID, ContactLastModified, ContactCreated, ContactEmail, ContactStateID)
+            SELECT ID, NEWID(), GETDATE(), '20260602', Email, (SELECT StateID FROM CMS_State WHERE StateName = State) FROM #Person;
+            SELECT TOP 0 * INTO #OM_Activity FROM OM_Activity UNION ALL SELECT TOP 0 * FROM OM_Activity;
+            INSERT #OM_Activity (ActivityID, ActivityContactID, ActivityCreated, ActivityType) SELECT ID, ID, '20260602', 'pagevisit' FROM #Person;
+            CREATE TABLE #OM_Profile (ProfileID int, ProfileIsVerified bit);
+            INSERT #OM_Profile SELECT ID + 10, IsVerified FROM #Person;
+            CREATE TABLE #OM_ProfileReference (ProfileReferenceProfileID int, ProfileReferenceContactID int);
+            INSERT #OM_ProfileReference SELECT ID + 10, ID FROM #Person;
+            {text}
+            """, connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var states = new List<string>();
+        while (await reader.ReadAsync())
+        {
+            Assert.Equal(1, reader.GetInt32(1));
+            states.Add(reader.GetString(0));
+        }
+
+        Assert.Equal(expected.Split('|'), states.Order(StringComparer.Ordinal));
+    }
+
     // Bug: a table the team sample joins makes a field, filter or column of the data source ambiguous, so tiles or records that worked before fail.
     [DatabaseTheory]
     [InlineData(ActivitiesSource.Identifier, false)]

@@ -27,6 +27,12 @@ public static class ReportingFilters
     /// <summary>The site a visitor came from; the value is its domain.</summary>
     public const string ReferringSite = "XperienceReporting.ReferringSite";
 
+    /// <summary>
+    /// Whether the site knows who a contact is now; the value is "identified" or "anonymous", and with Customer Data Platform "verified" or
+    /// "anonymous".
+    /// </summary>
+    public const string ContactStatus = "XperienceReporting.ContactStatus";
+
     /// <summary>The status of an order; the value is its code name.</summary>
     public const string OrderStatus = "XperienceReporting.OrderStatus";
 

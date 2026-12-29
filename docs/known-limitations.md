@@ -95,6 +95,9 @@ These limits concern the filters whose choices are [read from the data](dashboar
 
 ## Data sources
 
+- **Contact status is today's status.** **Contacts** and **Activities** show whether your site knows a contact now, not when the contact was created or did something, so it gives no conversion rate ([What the figures can't tell you](built-in-data-sources.md#what-the-figures-cant-tell-you)).
+- **Contact status figures for the past can change.** Kentico merges contacts with the same email address, and automatic deletion of inactive contacts can raise the share of known contacts in older periods ([What the figures can't tell you](built-in-data-sources.md#what-the-figures-cant-tell-you)).
+- **Untracked visitors have no contact status.** Visitors Kentico doesn't track have no contact, so **Anonymous now** isn't all unknown traffic ([What the figures can't tell you](built-in-data-sources.md#what-the-figures-cant-tell-you)).
 - **The library can't tell which Xperience features a site uses.** The store, email and member data sources are off until a developer switches them on, and Kentico's `UseCommerce()` doesn't do it ([Getting started › Switch on the optional data sources](getting-started.md#switch-on-the-optional-data-sources)).
 - **Content items has no history.** It shows how content is now. How it looked last month isn't stored, so you can't report its status or workflow step over time. A tile can follow the date an item was [created or last modified](built-in-data-sources.md#content-items), but only the latest change is stored, so earlier edits aren't counted, and items deleted since aren't either.
 - **Content items can't be limited to one workspace or channel.** **Kind** and **Content types** narrow it, but there is no setting for a workspace or a channel. An author who can see only one channel can add a tile only for content types that no other channel uses.

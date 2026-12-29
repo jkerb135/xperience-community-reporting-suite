@@ -39,6 +39,18 @@
   <data name="xperiencecommunity.reporting.comparisons.target" xml:space="preserve">
     <value>Target</value>
   </data>
+  <data name="xperiencecommunity.reporting.contactstatus" xml:space="preserve">
+    <value>Contact status</value>
+  </data>
+  <data name="xperiencecommunity.reporting.contactstatus.anonymous" xml:space="preserve">
+    <value>Anonymous now</value>
+  </data>
+  <data name="xperiencecommunity.reporting.contactstatus.identified" xml:space="preserve">
+    <value>Identified now</value>
+  </data>
+  <data name="xperiencecommunity.reporting.contactstatus.verified" xml:space="preserve">
+    <value>Verified now</value>
+  </data>
   <data name="xperiencecommunity.reporting.dashboard.name" xml:space="preserve">
     <value>Dashboard</value>
   </data>
